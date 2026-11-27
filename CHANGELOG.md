@@ -5,8 +5,9 @@
 # Changelog
 
 All notable changes to this project will be documented in this file.
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
@@ -332,7 +333,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 ### Changed
 
 - `lota fuse` builds with Fledge 0.5.1, was 0.5.0.
-- Breaking: `lota fuse` refuses a game whose Gemfile has no `Gemfile.lock`, whose lockfile does not lock the platform it builds for, or whose lockfile locks another version of Lota; it fused a game with a Gemfile before, without the Gemfile's gems, and warned.
+- **Breaking:** `lota fuse` refuses a game whose Gemfile has no `Gemfile.lock`, whose lockfile does not lock the platform it builds for, or whose lockfile locks another version of Lota; it fused a game with a Gemfile before, without the Gemfile's gems, and warned.
 
 ### Fixed
 
@@ -489,3 +490,25 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 - `Lota::Physics::World#callbacks=` and `#callbacks`, translating `World:setCallbacks` and `getCallbacks`, take and give back the four contact callbacks (begin, end, pre-solve, and post-solve), and `World#contact_filter=` and `#contact_filter` translate `setContactFilter` and `getContactFilter`; each is anything that answers `call`, receives only as many of LÖVE's arguments as it declares, and runs within `World#update` as LÖVE's do, and the World keeps it alive until another replaces it or the World is destroyed.
 - Dependency on Box2D 2.4, which LÖVE bundles, now linked into `Lota::Native` with LÖVE's physics module, which Lota changes with a patch of its own (`ext/lota/engine/physics.patch`).
 - `Lota::Sound::Decoder#decode`, `channel_count`, `bit_depth`, `sample_rate`, and `duration`.
+
+[Unreleased]: https://github.com/setdef/Lota/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/setdef/Lota/releases/tag/v0.8.0
+[0.7.1]: https://github.com/setdef/Lota/releases/tag/v0.7.1
+[0.7.0]: https://github.com/setdef/Lota/releases/tag/v0.7.0
+[0.6.0]: https://github.com/setdef/Lota/releases/tag/v0.6.0
+[0.5.5]: https://github.com/setdef/Lota/releases/tag/v0.5.5
+[0.5.4]: https://github.com/setdef/Lota/releases/tag/v0.5.4
+[0.5.3]: https://github.com/setdef/Lota/releases/tag/v0.5.3
+[0.5.2]: https://github.com/setdef/Lota/releases/tag/v0.5.2
+[0.5.1]: https://github.com/setdef/Lota/releases/tag/v0.5.1
+[0.5.0]: https://github.com/setdef/Lota/releases/tag/v0.5.0
+[0.4.0]: https://github.com/setdef/Lota/releases/tag/v0.4.0
+[0.3.1]: https://github.com/setdef/Lota/releases/tag/v0.3.1
+[0.3.0]: https://github.com/setdef/Lota/releases/tag/v0.3.0
+[0.2.2]: https://github.com/setdef/Lota/releases/tag/v0.2.2
+[0.2.1]: https://github.com/setdef/Lota/releases/tag/v0.2.1
+[0.2.0]: https://github.com/setdef/Lota/releases/tag/v0.2.0
+[0.1.3]: https://github.com/setdef/Lota/releases/tag/v0.1.3
+[0.1.2]: https://github.com/setdef/Lota/releases/tag/v0.1.2
+[0.1.1]: https://github.com/setdef/Lota/releases/tag/v0.1.1
+[0.1.0]: https://github.com/setdef/Lota/releases/tag/v0.1.0
