@@ -22,7 +22,7 @@ gem "ostruct", "~> 0.6.3"
 gem "inch", "~> 0.4"
 gem "flog", "4.8.0"
 gem "steep"
-gem "rdoc", "~> 7.0"
+gem "rdoc", "~> 8.1"
 
 # Lota's raw pointers are Fiddle's (Lota::Data#pointer), which a game adds
 # to its own Gemfile when it wants them; Lota's tests use them.
