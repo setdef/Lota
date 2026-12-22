@@ -44,7 +44,7 @@ module Lota
 
       private def self.debugname_of: (String? debugname) -> String
 
-      private def self.mark_deprecated_uses: (Native::Shader native, Thread::Backtrace::Location? location) -> void
+      private def self.mark_deprecated_uses: (Native::Shader native, ::Thread::Backtrace::Location? location) -> void
 
       private def self.transform_glsl_error_messages: (String message) -> String
 
@@ -52,7 +52,7 @@ module Lota
 
       def warnings: () -> String
 
-      private def self.compute: (source first, source second, Thread::Backtrace::Location? location, ?defines: defines, ?debugname: String?, ?write: boolish) -> Shader
+      private def self.compute: (source first, source second, ::Thread::Backtrace::Location? location, ?defines: defines, ?debugname: String?, ?write: boolish) -> Shader
 
       def buffer_format: (String name) -> Array[BufferFormat]
 
