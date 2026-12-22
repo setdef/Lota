@@ -11,12 +11,12 @@ module Lota
 
     def self.background_events?: () -> bool
 
-    def self.set_gamepad_mapping: (String guid, Symbol | String button, Symbol | String inputtype, Integer inputindex, ?(Symbol | String)? hatdir) -> bool
+    def self.set_gamepad_mapping: (text_or_number guid, Symbol | String button, Symbol | String inputtype, number_or_text inputindex, ?(Symbol | String)? hatdir) -> bool
 
-    def self.load_gamepad_mappings: (String mappings) -> nil
+    def self.load_gamepad_mappings: (text_or_number mappings) -> nil
 
-    def self.save_gamepad_mappings: (?String? filename) -> String
+    def self.save_gamepad_mappings: (?text_or_number? filename) -> String
 
-    def self.gamepad_mapping_string: (String guid) -> String?
+    def self.gamepad_mapping_string: (text_or_number guid) -> String?
   end
 end

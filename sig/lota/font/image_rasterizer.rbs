@@ -4,7 +4,7 @@
 module Lota
   module Font
     module ImageRasterizer
-      def self.new: (image image, String glyphs, ?Integer? extraspacing, ?(Float | Integer)? dpiscale) -> Rasterizer
+      def self.new: (image image, text_or_number glyphs, ?number_or_text? extraspacing, ?(number_or_text)? dpiscale) -> Rasterizer
 
       def self.===: (::Object? object) -> bool
     end

@@ -19,6 +19,16 @@ class NumberTextArgumentsTest < Minitest::Test
     EngineHelper.open_window
   end
 
+  # The pixels a small canvas has once the block has drawn to it.
+  def drawn
+    canvas = Lota::Graphics::Canvas.new(60, 40)
+    Lota::Graphics.canvas = canvas
+    Lota::Graphics.clear(0, 0, 0, 1)
+    yield
+    Lota::Graphics.canvas = nil
+    Lota::Graphics.readback_texture(canvas).string
+  end
+
   def test_a_number_takes_text
     Lota::Graphics.line_width = "2.5"
 
@@ -50,22 +60,35 @@ class NumberTextArgumentsTest < Minitest::Test
     Lota::Window.title = title
   end
 
-  def test_text_that_reads_as_no_number_raises_loves_error_with_the_methods_name
-    {
-      "Lota::Graphics.line_width=" => -> { Lota::Graphics.line_width = "wide" },
-      "Lota::Graphics.circle" => -> { Lota::Graphics.circle(:fill, "left", 0, 5) },
-      "Lota::Math::Transform#translate" => -> { Lota::Math::Transform.new.translate("", 0) },
-    }.each do |method, call|
-      error = assert_raises(TypeError, &call)
-
-      assert_equal "bad argument to '#{method}' (number expected, got string)", error.message
-    end
-  end
-
   def test_a_name_takes_a_number_and_is_refused_as_a_name
     error = assert_raises(ArgumentError) { Lota::Graphics.circle(1, 0, 0, 5) }
 
     assert_match(/\AInvalid draw mode '1', expected one of: /, error.message)
+  end
+
+  # The two lines a LÖVE tutorial is likeliest to have.
+  def test_print_takes_a_number_to_print_and_text_for_a_position
+    assert_equal drawn { Lota::Graphics.print("42", 10, 10) }, drawn { Lota::Graphics.print(42, 10, 10) }
+    assert_equal drawn { Lota::Graphics.print("Score", 10, 10) }, drawn { Lota::Graphics.print("Score", "10", 10) }
+    refute_equal drawn { Lota::Graphics.print("Score", 0, 10) }, drawn { Lota::Graphics.print("Score", "10", 10) }
+  end
+
+  def test_colored_text_takes_numbers_in_both_its_places
+    font = Lota::Graphics.font
+
+    assert_equal Lota::Graphics::TextBatch.new(font, "0.1").dimensions,
+      Lota::Graphics::TextBatch.new(font, [["1", 0, 0], 0.1]).dimensions
+  end
+
+  def test_a_list_of_numbers_takes_text
+    assert_equal drawn { Lota::Graphics.polygon(:fill, 0, 0, 20, 0, 20, 20) },
+      drawn { Lota::Graphics.polygon(:fill, "0", 0, "20", 0, "0x14", 20) }
+  end
+
+  def test_a_setting_takes_text
+    canvas = Lota::Graphics::Canvas.new("16", 8, msaa: "0", dpiscale: "2")
+
+    assert_equal [16, 8, 2.0], [canvas.width, canvas.height, canvas.dpi_scale]
   end
 
   # lua_type tells a glyph's text from its number, so text that reads as a
@@ -85,5 +108,20 @@ class NumberTextArgumentsTest < Minitest::Test
     assert_raises(TypeError) { Lota::Math.random("6") }
     assert_raises(TypeError) { Lota::Math.perlin_noise("0.5") }
     assert_raises(TypeError) { Lota::Math::RandomGenerator.new.random_normal("1") }
+  end
+
+  def test_text_that_reads_as_no_number_raises_loves_error_with_the_methods_name
+    {
+      "Lota::Graphics.line_width=" => -> { Lota::Graphics.line_width = "wide" },
+      "Lota::Graphics.print" => -> { Lota::Graphics.print("Score", "left", 10) },
+      "Lota::Graphics::Canvas.new" => -> { Lota::Graphics::Canvas.new("wide", 4) },
+      "Lota::Graphics::Font.new" => -> { Lota::Graphics::Font.new(12, :mono, "two") },
+      "Lota::Graphics.circle" => -> { Lota::Graphics.circle(:fill, "left", 0, 5) },
+      "Lota::Math::Transform#translate" => -> { Lota::Math::Transform.new.translate("", 0) },
+    }.each do |method, call|
+      error = assert_raises(TypeError, &call)
+
+      assert_equal "bad argument to '#{method}' (number expected, got string)", error.message
+    end
   end
 end

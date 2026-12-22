@@ -11,7 +11,7 @@ module Lota
 
     def self.key_repeat?: () -> bool
 
-    def self.text_input=: (bool | [bool, Float | Integer, Float | Integer, Float | Integer, Float | Integer] enable) -> void
+    def self.text_input=: (bool | [bool, number_or_text, number_or_text, number_or_text, number_or_text] enable) -> void
 
     def self.text_input?: () -> bool
 

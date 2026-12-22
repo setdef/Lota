@@ -219,10 +219,8 @@ module Lota
     def self.read(first, second = nil, third = nil)
       if second.is_a?(String)
         read_into(EnumName.of(first), second, third)
-      elsif first.is_a?(String)
-        read_into(nil, first, second)
       else
-        raise TypeError, "wrong argument type #{first.class} (expected String)"
+        read_into(nil, Lua.check_text(first), second)
       end
     end
 
@@ -297,7 +295,7 @@ module Lota
       binary = source.start_with?(BINARY_MAGIC)
       raise SyntaxError, "Syntax error: #{WRONG_MODE}\n" unless mode_name.include?(binary ? "b" : "t")
 
-      [chunk(binary ? load_binary(source) : compile(source, name))]
+      [chunk(binary ? load_binary(source) : compile(source, Lua.text(name)))]
     end
 
     # The first bytes of a RubyVM::InstructionSequence#to_binary string,
@@ -449,13 +447,11 @@ module Lota
       return file_data_of(source) if name.empty?
 
       bytes = case source
-      when String then source
+      when String, Integer, Float then Lua.text(source)
       when Lota::Data then source.string
       else raise TypeError, "wrong argument type #{source.class} (expected String or Lota::Data)"
       end
-      filename = name.fetch(0)
-      raise TypeError, "wrong argument type #{filename.class} (expected String)" unless filename.is_a?(String)
-
+      filename = Lua.check_text(name.fetch(0))
       [FileData.__send__(:from_native, Native::Filesystem.new_file_data(bytes, filename))]
     end
 
@@ -466,7 +462,7 @@ module Lota
     # with nil and a message in its place when the file cannot be read. :nodoc:
     private_class_method def self.file_data_of(source)
       case source
-      when String
+      when String, Integer, Float
         case Native::Filesystem.new_file_data_of_file(source)
         in [Native::FileData => data] then [FileData.__send__(:from_native, data)]
         in [nil, String => message] then [nil, message]
@@ -491,7 +487,7 @@ module Lota
     # is used as it is. :nodoc:
     private_class_method def self.native_data(source)
       case source
-      when String then Native::Filesystem.file_data(source)
+      when String, Integer, Float then Native::Filesystem.file_data(source)
       when File then native_read(source)
       when Lota::Data then source.__send__(:native)
       else raise TypeError, "wrong argument type #{source.class} (expected filename, File, or Data)"
@@ -505,7 +501,7 @@ module Lota
     # Lota::Filesystem::FileData is used as it is. :nodoc:
     private_class_method def self.native_file_data(source)
       case source
-      when String then Native::Filesystem.file_data(source)
+      when String, Integer, Float then Native::Filesystem.file_data(source)
       when File then native_read(source)
       when FileData then source.__send__(:native)
       else raise TypeError, "wrong argument type #{source.class} (expected filename, File, or FileData)"
@@ -556,7 +552,7 @@ module Lota
     #   ok, message = Lota::Filesystem.write("", "x") # => [nil, "Could not open file . ..."]
     def self.write(filename, data, size = nil)
       case data
-      when String then Native::Filesystem.write_string(filename, data, size)
+      when String, Integer, Float then Native::Filesystem.write_string(filename, data, size)
       when Lota::Data then Native::Filesystem.write_data(filename, data.__send__(:native), size)
       else raise TypeError, "wrong argument type #{data.class} (expected String or Lota::Data)"
       end
@@ -579,7 +575,7 @@ module Lota
     # at "\n", and a "\r" before it is taken off too; text after the last
     # "\n" is a last line of its own. With a block, it returns +nil+.
     # Raises TypeError, with LÖVE's words, "expected filename.", for a
-    # +filename+ that is not a String, and RuntimeError with the engine's
+    # +filename+ that is neither a String nor a number, and RuntimeError with the engine's
     # message when the file cannot be opened.
     #
     # === Examples
@@ -590,7 +586,7 @@ module Lota
     #     @rows << row
     #   end
     def self.lines(filename, &block)
-      raise TypeError, "wrong argument type #{filename.class} (expected filename.)" unless filename.is_a?(String)
+      raise TypeError, "wrong argument type #{filename.class} (expected filename.)" unless Lua.text?(filename)
 
       reader = Native::Filesystem::Lines.new(filename)
       return enumerate_lines(reader) unless block
@@ -632,7 +628,7 @@ module Lota
     #   Lota::Filesystem.append("log.txt", "level 2\n") # => [true]
     def self.append(filename, data, size = nil)
       case data
-      when String then Native::Filesystem.append_string(filename, data, size)
+      when String, Integer, Float then Native::Filesystem.append_string(filename, data, size)
       when Lota::Data then Native::Filesystem.append_data(filename, data.__send__(:native), size)
       else raise TypeError, "wrong argument type #{data.class} (expected String or Lota::Data)"
       end
@@ -726,7 +722,7 @@ module Lota
     def self.mount(archive, *rest)
       case archive
       when FileData
-        return mount_data(archive, archive.filename, rest[0], rest[1]) unless rest[1].is_a?(String)
+        return mount_data(archive, archive.filename, rest[0], rest[1]) unless Lua.text?(rest[1])
 
         mount_data(archive, string!(rest[0]), rest[1], rest[2])
       when Lota::Data then mount_data(archive, string!(rest[0]), rest[1], rest[2])
@@ -749,9 +745,7 @@ module Lota
     # +value+, a String, or a TypeError, as luaL_checkstring raises for
     # anything else. :nodoc:
     private_class_method def self.string!(value)
-      return value if value.is_a?(String)
-
-      raise TypeError, "wrong argument type #{value.class} (expected String)"
+      Lua.check_text(value)
     end
 
     # +value+ when it is true or false, and +false+ for anything else, as
@@ -773,7 +767,6 @@ module Lota
     #   Lota::Filesystem.unmount("dlc.zip") # => true
     def self.unmount(archive)
       case archive
-      when String then Native::Filesystem.unmount_archive(archive)
       when Lota::Data then Native::Filesystem.unmount_data(archive.__send__(:native))
       else Native::Filesystem.unmount_archive(string!(archive))
       end

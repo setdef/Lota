@@ -8,7 +8,7 @@ module Lota
 
       private def self.from_native: (Native::Transform native) -> Transform
 
-      def self.new: (?(Float | Integer)? x, ?(Float | Integer)? y, ?(Float | Integer)? angle, ?(Float | Integer)? sx, ?(Float | Integer)? sy, ?(Float | Integer)? ox, ?(Float | Integer)? oy, ?(Float | Integer)? kx, ?(Float | Integer)? ky) -> Transform
+      def self.new: (?(number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? angle, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> Transform
 
       def initialize_copy: (Transform source) -> void
 
@@ -22,25 +22,25 @@ module Lota
 
       def *: (Transform other) -> Transform
 
-      def translate: (Float | Integer x, Float | Integer y) -> self
+      def translate: (number_or_text x, number_or_text y) -> self
 
-      def rotate: (Float | Integer angle) -> self
+      def rotate: (number_or_text angle) -> self
 
-      def scale: (Float | Integer sx, ?(Float | Integer)? sy) -> self
+      def scale: (number_or_text sx, ?(number_or_text)? sy) -> self
 
-      def shear: (Float | Integer kx, Float | Integer ky) -> self
+      def shear: (number_or_text kx, number_or_text ky) -> self
 
       def reset: () -> self
 
-      def transformation=: (Float | Integer | Array[(Float | Integer)?] placement) -> void
+      def transformation=: (number_or_text | Array[(number_or_text)?] placement) -> void
 
       def matrix: () -> Array[Float]
 
       def matrix=: (matrix matrix) -> void
 
-      def transform_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
-      def inverse_transform_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def inverse_transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
       private def self.native_of: (Transform transform) -> Native::Transform
 

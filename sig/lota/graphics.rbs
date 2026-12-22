@@ -3,23 +3,23 @@
 
 module Lota
   module Graphics
-    def self.canvas=: (Texture | Array[Texture | Integer | Float] | nil canvas) -> void
+    def self.canvas=: (Texture | Array[Texture | number_or_text] | nil canvas) -> void
 
-    def self.set_canvas: (*(Texture | Integer | Float | Array[Texture | Array[Texture | Hash[Symbol, Integer]]] | nil) canvases, ?depthstencil: (Texture | bool | Array[Texture | Hash[Symbol, Integer]])?, ?depth: ::Object?, ?stencil: ::Object?, ?shaderlayer: ::Object?) -> nil
+    def self.set_canvas: (*(Texture | number_or_text | Array[Texture | Array[Texture | Hash[Symbol, number_or_text]]] | nil) canvases, ?depthstencil: (Texture | bool | Array[Texture | Hash[Symbol, number_or_text]])?, ?depth: ::Object?, ?stencil: ::Object?, ?shaderlayer: ::Object?) -> nil
 
-    def self.clear: (*(Float | Integer | bool | Array[Float | Integer])? arguments) -> nil
+    def self.clear: (*(number_or_text | bool | Array[number_or_text])? arguments) -> nil
 
-    private def self.raise_clear_arity: (Integer count) -> bot
+    private def self.raise_clear_arity: (number_or_text count) -> bot
 
-    private def self.clear_canvases: (Array[(Float | Integer | bool | Array[Float | Integer])?] arguments) -> nil
+    private def self.clear_canvases: (Array[(number_or_text | bool | Array[number_or_text])?] arguments) -> nil
 
     def self.discard: (?(bool | Array[bool?])? color, ?bool? depthstencil) -> nil
 
-    def self.readback_texture: (Texture texture, ?Integer? slice, ?Integer? mipmap, ?Integer? x, ?Integer? y, ?Integer? width, ?Integer? height, ?Lota::Image::ImageData? dest, ?Integer? destx, ?Integer? desty) -> Lota::Image::ImageData
+    def self.readback_texture: (Texture texture, ?number_or_text? slice, ?number_or_text? mipmap, ?number_or_text? x, ?number_or_text? y, ?number_or_text? width, ?number_or_text? height, ?Lota::Image::ImageData? dest, ?number_or_text? destx, ?number_or_text? desty) -> Lota::Image::ImageData
 
-    def self.readback_buffer: (GraphicsBuffer buffer, ?Integer? offset, ?Integer? size, ?Lota::Data::ByteData? dest, ?Integer? destoffset) -> Lota::Data::ByteData
+    def self.readback_buffer: (GraphicsBuffer buffer, ?number_or_text? offset, ?number_or_text? size, ?Lota::Data::ByteData? dest, ?number_or_text? destoffset) -> Lota::Data::ByteData
 
-    def self.readback_buffer_async: (GraphicsBuffer buffer, ?Integer? offset, ?Integer? size, ?Lota::Data::ByteData? dest, ?Integer? destoffset) -> GraphicsReadback
+    def self.readback_buffer_async: (GraphicsBuffer buffer, ?number_or_text? offset, ?number_or_text? size, ?Lota::Data::ByteData? dest, ?number_or_text? destoffset) -> GraphicsReadback
 
     private def self.check_readback: (::Object? buffer, ::Object? dest) -> void
 
@@ -27,13 +27,13 @@ module Lota
 
     private def self.texture_argument: (::Object? texture, String name) -> Native::Texture
 
-    def self.copy_buffer: (GraphicsBuffer source, GraphicsBuffer dest, ?Integer? sourceoffset, ?Integer? destoffset, ?Integer? size) -> nil
+    def self.copy_buffer: (GraphicsBuffer source, GraphicsBuffer dest, ?number_or_text? sourceoffset, ?number_or_text? destoffset, ?number_or_text? size) -> nil
 
-    def self.copy_buffer_to_texture: (GraphicsBuffer source, Texture dest, ?Integer? sourceoffset, ?Integer? sourcewidth, ?Integer? slice, ?Integer? mipmap, ?Integer? x, ?Integer? y, ?Integer? width, ?Integer? height) -> nil
+    def self.copy_buffer_to_texture: (GraphicsBuffer source, Texture dest, ?number_or_text? sourceoffset, ?number_or_text? sourcewidth, ?number_or_text? slice, ?number_or_text? mipmap, ?number_or_text? x, ?number_or_text? y, ?number_or_text? width, ?number_or_text? height) -> nil
 
-    def self.copy_texture_to_buffer: (Texture source, GraphicsBuffer dest, ?Integer? slice, ?Integer? mipmap, ?Integer? x, ?Integer? y, ?Integer? width, ?Integer? height, ?Integer? destoffset, ?Integer? destwidth) -> nil
+    def self.copy_texture_to_buffer: (Texture source, GraphicsBuffer dest, ?number_or_text? slice, ?number_or_text? mipmap, ?number_or_text? x, ?number_or_text? y, ?number_or_text? width, ?number_or_text? height, ?number_or_text? destoffset, ?number_or_text? destwidth) -> nil
 
-    def self.readback_texture_async: (Texture texture, ?Integer? slice, ?Integer? mipmap, ?Integer? x, ?Integer? y, ?Integer? width, ?Integer? height, ?Lota::Image::ImageData? dest, ?Integer? destx, ?Integer? desty) -> GraphicsReadback
+    def self.readback_texture_async: (Texture texture, ?number_or_text? slice, ?number_or_text? mipmap, ?number_or_text? x, ?number_or_text? y, ?number_or_text? width, ?number_or_text? height, ?Lota::Image::ImageData? dest, ?number_or_text? destx, ?number_or_text? desty) -> GraphicsReadback
 
     def self.active?: () -> bool
 
@@ -48,11 +48,11 @@ module Lota
 
     def self.pop: () -> nil
 
-    def self.translate: (Float | Integer x, Float | Integer y) -> nil
+    def self.translate: (number_or_text x, number_or_text y) -> nil
 
-    def self.scale: (?(Float | Integer) sx, ?(Float | Integer)? sy) -> nil
+    def self.scale: (?(number_or_text) sx, ?(number_or_text)? sy) -> nil
 
-    def self.shear: (Float | Integer kx, Float | Integer ky) -> nil
+    def self.shear: (number_or_text kx, number_or_text ky) -> nil
 
     def self.dpi_scale: () -> Float
 
@@ -82,7 +82,7 @@ module Lota
 
     SCREENSHOT_TARGETS: String
 
-    def self.capture_screenshot: (String | Lota::Thread::Channel | callable target) -> nil
+    def self.capture_screenshot: (text_or_number | Lota::Thread::Channel | callable target) -> nil
                                | () { (Lota::Image::ImageData image_data) -> void } -> nil
 
     interface _Callable
@@ -91,15 +91,15 @@ module Lota
 
     type callable = ::Object & _Callable
 
-    def self.rotate: (Float | Integer angle) -> nil
+    def self.rotate: (number_or_text angle) -> nil
 
-    def self.apply_transform: (?(Math::Transform | Float | Integer)? transform, *(Float | Integer)? placement) -> nil
+    def self.apply_transform: (?(Math::Transform | number_or_text)? transform, *(number_or_text)? placement) -> nil
 
-    def self.replace_transform: (?(Math::Transform | Float | Integer)? transform, *(Float | Integer)? placement) -> nil
+    def self.replace_transform: (?(Math::Transform | number_or_text)? transform, *(number_or_text)? placement) -> nil
 
-    def self.transform_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+    def self.transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
-    def self.inverse_transform_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+    def self.inverse_transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
     def self.projection=: (Math::Transform | Math::Transform::matrix projection) -> void
 
@@ -115,13 +115,13 @@ module Lota
 
     def self.dimensions: () -> Array[Integer]
 
-    def self.color=: (Array[Float | Integer] color) -> void
-    private def self.color_components: [T] (Array[Float | Integer] color, String function) { (Float | Integer, Float | Integer, Float | Integer, Float | Integer) -> T } -> T
-    private def self.color_element: (Array[Float | Integer] elements, Integer index, String function) -> (Float | Integer)
+    def self.color=: (Array[number_or_text] color) -> void
+    private def self.color_components: [T] (Array[number_or_text] color, String function) { (Float | Integer, Float | Integer, Float | Integer, Float | Integer) -> T } -> T
+    private def self.color_element: (Array[number_or_text] elements, Integer index, String function) -> (Float | Integer)
 
     def self.color: () -> Array[Float]
 
-    def self.line_width=: (Float | Integer width) -> void
+    def self.line_width=: (number_or_text width) -> void
 
     def self.line_width: () -> Float
 
@@ -129,53 +129,53 @@ module Lota
 
     def self.line_style: () -> Symbol
 
-    def self.rectangle: ((Symbol | String) mode, Float | Integer x, Float | Integer y, Float | Integer width, Float | Integer height, ?(Float | Integer)? rx, ?(Float | Integer)? ry, ?Integer? segments) -> nil
+    def self.rectangle: ((Symbol | String) mode, number_or_text x, number_or_text y, number_or_text width, number_or_text height, ?(number_or_text)? rx, ?(number_or_text)? ry, ?number_or_text? segments) -> nil
 
-    def self.circle: ((Symbol | String) mode, Float | Integer x, Float | Integer y, Float | Integer radius, ?Integer? segments) -> nil
+    def self.circle: ((Symbol | String) mode, number_or_text x, number_or_text y, number_or_text radius, ?number_or_text? segments) -> nil
 
-    def self.ellipse: ((Symbol | String) mode, Float | Integer x, Float | Integer y, Float | Integer radius_x, ?(Float | Integer)? radius_y, ?Integer? segments) -> nil
+    def self.ellipse: ((Symbol | String) mode, number_or_text x, number_or_text y, number_or_text radius_x, ?(number_or_text)? radius_y, ?number_or_text? segments) -> nil
 
-    def self.arc: ((Symbol | String) drawmode, *(Symbol | String | Float | Integer | nil) arguments) -> nil
+    def self.arc: ((Symbol | String) drawmode, *(Symbol | String | number_or_text | nil) arguments) -> nil
 
-    def self.line: (*(Float | Integer | Array[Float | Integer]) points) -> nil
+    def self.line: (*(number_or_text | Array[number_or_text]) points) -> nil
 
-    def self.draw: (Texture | SpriteBatch | TextBatch | Mesh | ParticleSystem | Video drawable, ?(Quad | Math::Transform | Float | Integer)? quad, ?(Math::Transform | Float | Integer)? x, ?(Float | Integer)? y, ?(Float | Integer)? r, ?(Float | Integer)? sx, ?(Float | Integer)? sy, ?(Float | Integer)? ox, ?(Float | Integer)? oy, ?(Float | Integer)? kx, ?(Float | Integer)? ky) -> nil
+    def self.draw: (Texture | SpriteBatch | TextBatch | Mesh | ParticleSystem | Video drawable, ?(Quad | Math::Transform | number_or_text)? quad, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
 
     private def self.not_drawable: (::Object drawable) -> String
 
-    private def self.transform_quad: ((Quad | Float | Integer)? quad) -> Quad
+    private def self.transform_quad: ((Quad | number_or_text)? quad) -> Quad
 
     private def self.draw_with_transform: (Texture | SpriteBatch | TextBatch | Mesh | ParticleSystem | Video drawable, Quad? quad, Math::Transform transform) -> nil
 
-    def self.draw_layer: (Texture texture, Integer | Float layer, ?(Quad | Math::Transform | Float | Integer)? quad, ?(Math::Transform | Float | Integer)? x, ?(Float | Integer)? y, ?(Float | Integer)? r, ?(Float | Integer)? sx, ?(Float | Integer)? sy, ?(Float | Integer)? ox, ?(Float | Integer)? oy, ?(Float | Integer)? kx, ?(Float | Integer)? ky) -> nil
+    def self.draw_layer: (Texture texture, number_or_text layer, ?(Quad | Math::Transform | number_or_text)? quad, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
 
-    def self.draw_instanced: (Mesh mesh, Integer instancecount, ?(Math::Transform | Float | Integer)? x, ?(Float | Integer)? y, ?(Float | Integer)? r, ?(Float | Integer)? sx, ?(Float | Integer)? sy, ?(Float | Integer)? ox, ?(Float | Integer)? oy, ?(Float | Integer)? kx, ?(Float | Integer)? ky) -> nil
+    def self.draw_instanced: (Mesh mesh, number_or_text instancecount, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
 
-    def self.draw_indirect: (Mesh mesh, GraphicsBuffer argsbuffer, Integer argsindex, ?(Math::Transform | Float | Integer)? x, ?(Float | Integer)? y, ?(Float | Integer)? r, ?(Float | Integer)? sx, ?(Float | Integer)? sy, ?(Float | Integer)? ox, ?(Float | Integer)? oy, ?(Float | Integer)? kx, ?(Float | Integer)? ky) -> nil
+    def self.draw_indirect: (Mesh mesh, GraphicsBuffer argsbuffer, number_or_text argsindex, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
 
-    def self.dispatch_threadgroups: (Shader shader, Integer x, ?Integer? y, ?Integer? z) -> nil
+    def self.dispatch_threadgroups: (Shader shader, number_or_text x, ?number_or_text? y, ?number_or_text? z) -> nil
 
-    def self.dispatch_indirect: (Shader shader, GraphicsBuffer argsbuffer, ?Integer? argsindex) -> nil
+    def self.dispatch_indirect: (Shader shader, GraphicsBuffer argsbuffer, ?number_or_text? argsindex) -> nil
 
-    def self.draw_from_shader: (GraphicsBuffer | Symbol | String source, Integer count, ?Integer? instancecount, *::Object? rest) -> nil
+    def self.draw_from_shader: (GraphicsBuffer | Symbol | String source, number_or_text count, ?number_or_text? instancecount, *::Object? rest) -> nil
 
-    def self.draw_from_shader_indirect: (GraphicsBuffer | Symbol | String source, GraphicsBuffer argsbuffer, ?Integer? argsindex, ?Texture? texture) -> nil
+    def self.draw_from_shader_indirect: (GraphicsBuffer | Symbol | String source, GraphicsBuffer argsbuffer, ?number_or_text? argsindex, ?Texture? texture) -> nil
 
     private def self.drawn_texture: (::Object? texture) -> ::Object?
 
     def self.quad_index_buffer: () -> GraphicsBuffer?
 
-    type text = String | Array[String | Array[Float | Integer]]
+    type text = text_or_number | Array[text_or_number | Array[number_or_text]]
 
     def self.font=: (Font font) -> void
 
     def self.font: () -> Font
 
-    def self.set_new_font: (*Font::argument? arguments, ?hinting: Font::argument?, ?dpiscale: Font::argument?, ?sdf: bool) -> Font
+    def self.set_new_font: (*Font::argument? arguments, ?hinting: Font::argument?, ?dpiscale: number_or_text?, ?sdf: bool) -> Font
 
-    def self.print: (text text, ?(Font | Math::Transform | Float | Integer)? font, ?(Math::Transform | Float | Integer)? x, ?(Float | Integer)? y, ?(Float | Integer)? r, ?(Float | Integer)? sx, ?(Float | Integer)? sy, ?(Float | Integer)? ox, ?(Float | Integer)? oy, ?(Float | Integer)? kx, ?(Float | Integer)? ky) -> nil
+    def self.print: (text text, ?(Font | Math::Transform | number_or_text)? font, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
 
-    def self.printf: (text text, Font | Math::Transform | Float | Integer font, Math::Transform | Float | Integer x, ?(Float | Integer | Symbol | String)? y, ?(Math::Transform | Float | Integer | Symbol | String)? limit, ?(Symbol | String | Float | Integer)? align, ?(Float | Integer)? r, ?(Float | Integer)? sx, ?(Float | Integer)? sy, ?(Float | Integer)? ox, ?(Float | Integer)? oy, ?(Float | Integer)? kx, ?(Float | Integer)? ky) -> nil
+    def self.printf: (text text, Font | Math::Transform | number_or_text font, Math::Transform | number_or_text x, ?(number_or_text | Symbol | String)? y, ?(Math::Transform | number_or_text | Symbol | String)? limit, ?(Symbol | String | number_or_text)? align, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
 
     private def self.number: (::Object? value) -> (Float | Integer)
 
@@ -185,21 +185,21 @@ module Lota
 
     private def self.colored_text: (text text, String function) -> Array[[String, Float | Integer, Float | Integer, Float | Integer, Float | Integer]]
 
-    private def self.placement: (Float | Integer x, Float | Integer y, (Float | Integer)? r, (Float | Integer)? sx, (Float | Integer)? sy, (Float | Integer)? ox, (Float | Integer)? oy, (Float | Integer)? kx, (Float | Integer)? ky) -> Array[Float | Integer]
+    private def self.placement: (number_or_text x, number_or_text y, (number_or_text)? r, (number_or_text)? sx, (number_or_text)? sy, (number_or_text)? ox, (number_or_text)? oy, (number_or_text)? kx, (number_or_text)? ky) -> Array[number_or_text]
 
-    private def self.standard_placement: (*(Float | Integer)? numbers) -> Array[Float | Integer]
+    private def self.standard_placement: (*(number_or_text)? numbers) -> Array[number_or_text]
 
-    private def self.placement_after: ((Quad | Float | Integer)? quad, (Float | Integer)? x, (Float | Integer)? y, (Float | Integer)? r, (Float | Integer)? sx, (Float | Integer)? sy, (Float | Integer)? ox, (Float | Integer)? oy, (Float | Integer)? kx, (Float | Integer)? ky) -> Array[Float | Integer]
+    private def self.placement_after: ((Quad | number_or_text)? quad, (number_or_text)? x, (number_or_text)? y, (number_or_text)? r, (number_or_text)? sx, (number_or_text)? sy, (number_or_text)? ox, (number_or_text)? oy, (number_or_text)? kx, (number_or_text)? ky) -> Array[number_or_text]
 
-    def self.default_filter=: (Symbol | String | Array[Symbol | String | Integer | Float] filter) -> void
+    def self.default_filter=: (Symbol | String | Array[Symbol | String | number_or_text] filter) -> void
 
     def self.default_filter: () -> [Symbol, Symbol, Integer]
 
-    def self.default_mipmap_filter=: (Symbol | String | Array[Symbol | String | Integer | Float | nil] | nil filter) -> void
+    def self.default_mipmap_filter=: (Symbol | String | Array[Symbol | String | number_or_text | nil] | nil filter) -> void
 
     def self.default_mipmap_filter: () -> [Symbol?, Float]
 
-    def self.background_color=: (Array[Float | Integer] color) -> void
+    def self.background_color=: (Array[number_or_text] color) -> void
 
     def self.blend_mode=: (Symbol | String | Array[Symbol | String] mode) -> void
 
@@ -229,7 +229,7 @@ module Lota
 
     def self.shader: () -> Shader?
 
-    def self.validate_shader: (bool gles, String | Filesystem::FileData | nil first, ?(String | Filesystem::FileData)? second, ?defines: Hash[String | Symbol, String | Integer | Float | bool] | Array[String | Symbol] | nil, ?debugname: String?, ?write: boolish) -> ([true] | [false, String])
+    def self.validate_shader: (bool gles, text_or_number | Filesystem::FileData | nil first, ?(text_or_number | Filesystem::FileData)? second, ?defines: Hash[String | Symbol, text_or_number | number_or_text | bool] | Array[String | Symbol] | nil, ?debugname: String?, ?write: boolish) -> ([true] | [false, String])
 
     def self.line_join=: (Symbol | String join) -> void
 
@@ -239,29 +239,29 @@ module Lota
 
     def self.mesh_cull_mode: () -> Symbol
 
-    def self.point_size=: (Float | Integer size) -> void
+    def self.point_size=: (number_or_text size) -> void
 
     def self.point_size: () -> Float
 
-    def self.scissor=: (Array[Float | Integer | nil] | nil rect) -> void
+    def self.scissor=: (Array[number_or_text | nil] | nil rect) -> void
 
     def self.scissor: () -> Array[Float]
 
-    def self.intersect_scissor: (Float | Integer x, Float | Integer y, Float | Integer width, Float | Integer height) -> nil
+    def self.intersect_scissor: (number_or_text x, number_or_text y, number_or_text width, number_or_text height) -> nil
 
     def self.stack_depth: () -> Integer
 
-    def self.stencil_state=: (Array[Symbol | String | Float | Integer] | nil state) -> void
+    def self.stencil_state=: (Array[Symbol | String | number_or_text] | nil state) -> void
 
     def self.stencil_state: () -> Array[Symbol | Integer]
 
-    def self.stencil_mode=: (Symbol | String | Array[Symbol | String | Float | Integer | nil] | nil mode) -> void
+    def self.stencil_mode=: (Symbol | String | Array[Symbol | String | number_or_text | nil] | nil mode) -> void
 
     def self.stencil_mode: () -> [Symbol, Integer]
 
     def self.stencil: [T] (?(Symbol | String)? action, ?(Float | Integer)? value, ?::Object? keepvalues) { () -> T } -> T
 
-    def self.stencil_test=: (Symbol | String | Array[Symbol | String | Float | Integer | nil] | nil test) -> void
+    def self.stencil_test=: (Symbol | String | Array[Symbol | String | number_or_text | nil] | nil test) -> void
 
     def self.stencil_test: () -> Array[Symbol | Integer]
 
@@ -275,10 +275,10 @@ module Lota
 
     def self.renderer_info: () -> [String, String, String, String]
 
-    def self.points: (*(Float | Integer | Array[Float | Integer]) points) -> nil
-                   | (Array[Array[Float | Integer]] points) -> nil
+    def self.points: (*(number_or_text | Array[number_or_text]) points) -> nil
+                   | (Array[Array[number_or_text]] points) -> nil
 
-    def self.polygon: ((Symbol | String) mode, *(Float | Integer | Array[Float | Integer]) vertices) -> nil
+    def self.polygon: ((Symbol | String) mode, *(number_or_text | Array[number_or_text]) vertices) -> nil
 
     private def self.coordinates: (Array[::Object?] values) -> Array[::Object?]
 

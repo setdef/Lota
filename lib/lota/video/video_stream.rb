@@ -59,7 +59,7 @@ module Lota
       #   Lota::Video::VideoStream.new(file)
       def self.new(file)
         native = case file
-        when String then Native::Video.new_video_stream(file)
+        when String, Integer, Float then Native::Video.new_video_stream(file)
         when Filesystem::File then Native::Video.new_video_stream_from_file(file.__send__(:native))
         else raise TypeError, "wrong argument type #{file.class} (expected String or Lota::Filesystem::File)"
         end

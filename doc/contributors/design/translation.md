@@ -56,6 +56,7 @@ Lota does not make Ruby imitate Lua. It translates LÖVE's API by fixed rules, s
 | 40 | When these rules give a module and a class the same full Ruby name, they are one class. | `love.data.compress("string", "zlib", s)`, a `Data` | `Lota::Data.compress(:string, :zlib, s)`, a `Lota::Data` |
 | 41 | A class with its own `getType` has no `type`, only `object_type`. | `body:type()` | `body.object_type` (`"Body"`) |
 | 42 | `type` is also called `object_type`. | `img:type()` | `img.object_type` |
+| 43 | Where LÖVE asks for text, a number is the text Lua writes for it; where LÖVE asks for a number, text is the number Lua reads from it. | `love.graphics.print(42, "10", 10)` | `Lota::Graphics.print(42, "10", 10)` |
 
 ## Why the rules say what they say
 
@@ -82,6 +83,8 @@ Rule 41 gives `type` neither meaning on a class that also has `getType`, because
 Rule 18 names Buffer's class `GraphicsBuffer` because that is the type name LÖVE's `Buffer.cpp` registers, and rule 25 then makes `Buffer` a module, as it makes `Image` one for Texture. Rule 19's `Lota::Object` and `Lota::Data` hide Ruby's classes of the same names inside `Lota`, so Lota's own code writes `::Object` and `::Data` for Ruby's. Rule 20 keeps `clone` because a copy in LÖVE is a copy in Ruby; both `clone` and `dup` make LÖVE's copy through `initialize_copy`. Rule 21 ports LÖVE's LuaJIT code (`wrap_SoundData.lua`, `wrap_ImageData.lua`) rather than the C++ it replaces, because that Lua is what a LÖVE game runs. Rule 22's hooks exist for LÖVE's own Lua wrappers, which Lota replaces.
 
 Rule 23 passes LÖVE's own error messages on with a module's name rewritten by rule 1 and a function's name rewritten to its exact Ruby name, looked up in the binding generator's name table rather than snake-cased, so a Lota developer never meets a `love.` name.
+
+Rule 43 exists because Lua converts the two for any C function that asks, so tutorials pass a score straight to `print`. It follows the LuaJIT that LÖVE runs, whose text for a number has at most 14 significant digits: `10.0` is `10`, `0.1` is `0.1`, and `100000000000000` is `1e+14`, for a Ruby Integer too. Its numbers include `"0x10"`, `"0b101"`, `" 10 "`, and `"inf"`, but not `"1_000"`, which Ruby reads. Lota converts only where Lua does. Some of LÖVE's functions ask for a value's type with `lua_type`, which tells `"65"` from `65`: `font:getWidth("65")` measures two digits, and `font:getWidth(65)` the letter A. Those that LÖVE writes in Lua, such as `ImageData:getPixel`, `SoundData:getSample`, `love.math.random`, and `love.math.perlinNoise`, don't convert text. A Symbol is a name (rule 9), so it is never text here. Text that reads as no number raises TypeError in LÖVE's words, without the argument's position, which Lota's methods don't always know.
 
 ## When no rule fits
 

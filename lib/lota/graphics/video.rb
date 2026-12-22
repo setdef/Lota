@@ -296,11 +296,7 @@ module Lota
       #   video.filter = :linear, :linear, 2
       def filter=(filter)
         min, mag, anisotropy = filter.is_a?(Array) ? filter : [filter]
-        anisotropy = case anisotropy
-        when Integer, Float then anisotropy
-        when nil then 1
-        else raise TypeError, "wrong argument type #{anisotropy.class} for anisotropy (expected Integer)"
-        end
+        anisotropy = anisotropy.nil? ? 1 : Lua.check_number(anisotropy)
         @native.set_filter(EnumName.of(min), mag && EnumName.of(mag), anisotropy)
       end
 

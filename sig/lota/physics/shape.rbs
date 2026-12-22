@@ -22,43 +22,43 @@ module Lota
 
       def density: () -> Float
 
-      def density=: (Float | Integer density) -> void
+      def density=: (number_or_text density) -> void
 
       def friction: () -> Float
 
-      def friction=: (Float | Integer friction) -> void
+      def friction=: (number_or_text friction) -> void
 
       def restitution: () -> Float
 
-      def restitution=: (Float | Integer restitution) -> void
+      def restitution=: (number_or_text restitution) -> void
 
       def category: () -> Array[Integer]
 
-      def category=: (Integer | Array[Integer | Array[Integer]] categories) -> void
+      def category=: (Integer | Array[Integer | Array[number_or_text]] categories) -> void
 
       def mask: () -> Array[Integer]
 
-      def mask=: (Integer | Array[Integer | Array[Integer]] masks) -> void
+      def mask=: (Integer | Array[Integer | Array[number_or_text]] masks) -> void
 
       def group_index: () -> Integer
 
-      def group_index=: (Integer index) -> void
+      def group_index=: (number_or_text index) -> void
 
       def filter_data: () -> Array[Integer]
 
-      def filter_data=: ([Integer, Integer, Integer] filter_data) -> void
+      def filter_data=: ([Integer, number_or_text, number_or_text] filter_data) -> void
 
       def shape: () -> self
 
-      def test_point: (Float | Integer x, Float | Integer y, ?(Float | Integer)? angle, ?(Float | Integer)? px, ?(Float | Integer)? py) -> bool
+      def test_point: (number_or_text x, number_or_text y, ?(number_or_text)? angle, ?(number_or_text)? px, ?(number_or_text)? py) -> bool
 
-      def ray_cast: (Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, Float | Integer max_fraction, *(Float | Integer)? arguments) -> Array[Float]
+      def ray_cast: (number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, number_or_text max_fraction, *(number_or_text)? arguments) -> Array[Float]
 
-      def compute_aabb: (Float | Integer x, Float | Integer y, Float | Integer angle, ?Integer? child) -> Array[Float]
+      def compute_aabb: (number_or_text x, number_or_text y, number_or_text angle, ?number_or_text? child) -> Array[Float]
 
-      def bounding_box: (?Integer? child) -> Array[Float]
+      def bounding_box: (?number_or_text? child) -> Array[Float]
 
-      def compute_mass: (Float | Integer density) -> Array[Float]
+      def compute_mass: (number_or_text density) -> Array[Float]
 
       def mass_data: () -> Array[Float]
 
@@ -72,17 +72,17 @@ module Lota
     end
 
     class CircleShape < Shape[Native::CircleShape]
-      def self.new: (Body | Float | Integer first, *Float | Integer arguments) -> CircleShape
+      def self.new: (Body | number_or_text first, *number_or_text arguments) -> CircleShape
 
-      def radius=: (Float | Integer radius) -> void
+      def radius=: (number_or_text radius) -> void
 
       def point: () -> Array[Float]
 
-      def point=: ([Float | Integer, Float | Integer] point) -> void
+      def point=: ([number_or_text, number_or_text] point) -> void
     end
 
     class PolygonShape < Shape[Native::PolygonShape]
-      def self.new: (Body | Float | Integer | Array[Float | Integer] first, *(Float | Integer | Array[Float | Integer]) coordinates) -> PolygonShape
+      def self.new: (Body | number_or_text | Array[number_or_text] first, *(number_or_text | Array[number_or_text]) coordinates) -> PolygonShape
 
       def points: () -> Array[Float]
 
@@ -90,47 +90,47 @@ module Lota
     end
 
     class EdgeShape < Shape[Native::EdgeShape]
-      def self.new: (Body | Float | Integer first, *(Float | Integer)? arguments) -> EdgeShape
+      def self.new: (Body | number_or_text first, *(number_or_text)? arguments) -> EdgeShape
 
       def points: () -> Array[Float]
 
       def next_vertex: () -> Array[Float]
 
-      def next_vertex=: ([Float | Integer, Float | Integer] vertex) -> void
+      def next_vertex=: ([number_or_text, number_or_text] vertex) -> void
 
       def previous_vertex: () -> Array[Float]
 
-      def previous_vertex=: ([Float | Integer, Float | Integer] vertex) -> void
+      def previous_vertex=: ([number_or_text, number_or_text] vertex) -> void
     end
 
     class ChainShape < Shape[Native::ChainShape]
-      def self.new: (Body | bool first, *(bool | Float | Integer | Array[Float | Integer]) arguments) -> ChainShape
+      def self.new: (Body | bool first, *(bool | number_or_text | Array[number_or_text]) arguments) -> ChainShape
 
       def points: () -> Array[Float]
 
       def vertex_count: () -> Integer
 
-      def point: (Integer index) -> Array[Float]
+      def point: (number_or_text index) -> Array[Float]
 
-      def child_edge: (Integer index) -> EdgeShape
+      def child_edge: (number_or_text index) -> EdgeShape
 
       def next_vertex: () -> Array[Float]
 
-      def next_vertex=: ([Float | Integer, Float | Integer] vertex) -> void
+      def next_vertex=: ([number_or_text, number_or_text] vertex) -> void
 
       def previous_vertex: () -> Array[Float]
 
-      def previous_vertex=: ([Float | Integer, Float | Integer] vertex) -> void
+      def previous_vertex=: ([number_or_text, number_or_text] vertex) -> void
     end
 
     module RectangleShape
       def self.===: (top object) -> bool
-      def self.new: (Body | Float | Integer first, *(Float | Integer)? arguments) -> PolygonShape
+      def self.new: (Body | number_or_text first, *(number_or_text)? arguments) -> PolygonShape
     end
 
     module Fixture
       def self.===: (top object) -> bool
-      def self.new: (Body body, Shape shape, ?(Float | Integer)? density) -> Shape
+      def self.new: (Body body, Shape shape, ?(number_or_text)? density) -> Shape
     end
   end
 end

@@ -130,7 +130,7 @@ module Lota
 
       # A mode's name, which LÖVE requires to be a string. :nodoc:
       private_class_method def self.name_of(mode)
-        return EnumName.of(mode) if mode.is_a?(Symbol) || mode.is_a?(String)
+        return EnumName.of(mode) if mode.is_a?(Symbol) || Lua.text?(mode)
 
         raise TypeError, "wrong argument type #{mode.class} (expected Symbol)"
       end
@@ -156,10 +156,10 @@ module Lota
           [
             buffer.__send__(:native),
             attribute[:location],
-            attribute[:name]&.to_s,
+            attribute[:name] && EnumName.of(attribute[:name]),
             step && EnumName.of(step),
             attribute[:locationinbuffer],
-            attribute[:nameinbuffer]&.to_s,
+            attribute[:nameinbuffer] && EnumName.of(attribute[:nameinbuffer]),
             attribute[:startindex],
           ]
         end
@@ -207,11 +207,7 @@ module Lota
         name, type, components = entry
         name = legacy_string(name)
         type = legacy_string(type)
-        count = case components
-        when Integer then components
-        when Float then components.to_i
-        else raise TypeError, "wrong argument type #{components.class} (expected Integer)"
-        end
+        count = Lua.check_integer(components)
         format = legacy_format(type, count)
         unless format
           raise ArgumentError, "Invalid vertex data type '#{type}', expected one of: 'float', 'byte', 'unorm8', 'unorm16'"
@@ -224,8 +220,7 @@ module Lota
       # reads: a String or Symbol as its name, or a number as the text Lua
       # makes of it; anything else is a TypeError.
       private_class_method def self.legacy_string(value)
-        return EnumName.of(value) if value.is_a?(Symbol) || value.is_a?(String)
-        return value.to_s if value.is_a?(Numeric)
+        return EnumName.of(value) if value.is_a?(Symbol) || Lua.text?(value)
 
         raise TypeError, "wrong argument type #{value.class} (expected String)"
       end

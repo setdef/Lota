@@ -10,13 +10,13 @@ module Lota
 
       def canvas?: () -> bool
 
-      def width: (?Integer? mipmap) -> Integer
+      def width: (?number_or_text? mipmap) -> Integer
 
-      def height: (?Integer? mipmap) -> Integer
+      def height: (?number_or_text? mipmap) -> Integer
 
-      def dimensions: (?Integer? mipmap) -> [Integer, Integer]
+      def dimensions: (?number_or_text? mipmap) -> [Integer, Integer]
 
-      def depth: (?Integer? mipmap) -> Integer
+      def depth: (?number_or_text? mipmap) -> Integer
 
       def layer_count: () -> Integer
 
@@ -36,7 +36,7 @@ module Lota
 
       def view_formats: () -> Array[Symbol]
 
-      def new_image_data: (?Integer? slice, ?Integer? mipmap, ?Integer? x, ?Integer? y, ?Integer? width, ?Integer? height) -> Lota::Image::ImageData
+      def new_image_data: (?number_or_text? slice, ?number_or_text? mipmap, ?number_or_text? x, ?number_or_text? y, ?number_or_text? width, ?number_or_text? height) -> Lota::Image::ImageData
 
       def format_linear?: () -> bool
 
@@ -52,11 +52,11 @@ module Lota
 
       def debug_name: () -> String?
 
-      def filter=: (Symbol | String | Array[Symbol | String | Integer | Float | nil] filter) -> void
+      def filter=: (Symbol | String | Array[Symbol | String | number_or_text | nil] filter) -> void
 
       def filter: () -> [Symbol, Symbol, Integer]
 
-      def mipmap_filter=: (Symbol | String | Array[Symbol | String | Integer | Float | nil] | nil filter) -> void
+      def mipmap_filter=: (Symbol | String | Array[Symbol | String | number_or_text | nil] | nil filter) -> void
 
       def mipmap_filter: () -> [Symbol?, Float]
 
@@ -72,7 +72,7 @@ module Lota
 
       def replace_pixels: (::Object imagedata, ?Integer? slice, ?Integer? mipmap, ?Integer? x, ?Integer? y, ?bool? reloadmipmaps, ?Integer? srcmipmap) -> nil
 
-      def render_to: (?Integer? slice) { () -> void } -> nil
+      def render_to: (?number_or_text? slice) { () -> void } -> nil
     end
   end
 end

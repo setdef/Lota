@@ -18,9 +18,9 @@ module Lota
 
       private def self.from_native: (Native::World native) -> World
 
-      def self.new: (?(Float | Integer) gx, ?(Float | Integer) gy, ?bool sleep) -> World
+      def self.new: (?(number_or_text) gx, ?(number_or_text) gy, ?bool sleep) -> World
 
-      def update: (Float | Integer dt, ?Integer? velocity_iterations, ?Integer? position_iterations) -> nil
+      def update: (number_or_text dt, ?number_or_text? velocity_iterations, ?number_or_text? position_iterations) -> nil
 
       def callbacks: () -> Array[callback]
 
@@ -44,9 +44,9 @@ module Lota
 
       def gravity: () -> Array[Float]
 
-      def gravity=: ([Float | Integer, Float | Integer] gravity) -> void
+      def gravity=: ([number_or_text, number_or_text] gravity) -> void
 
-      def translate_origin: (Float | Integer x, Float | Integer y) -> nil
+      def translate_origin: (number_or_text x, number_or_text y) -> nil
 
       def sleeping_allowed?: () -> bool
 
@@ -54,7 +54,7 @@ module Lota
 
       def locked?: () -> bool
 
-      def shapes_in_area: (Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, ?Integer? mask) -> Array[Shape?]
+      def shapes_in_area: (number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text? mask) -> Array[Shape?]
 
       def query_shapes_in_area: [T] (Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, *T arguments) { (Shape?, *T) -> ::Object? } -> nil
 
@@ -62,9 +62,9 @@ module Lota
 
       def ray_cast: [T] (Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, *T arguments) { (Shape?, *(Float | T)) -> (Float | Integer) } -> nil
 
-      def ray_cast_any: (Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, ?Integer? mask) -> Array[Shape? | Float]
+      def ray_cast_any: (number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text? mask) -> Array[Shape? | Float]
 
-      def ray_cast_closest: (Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, ?Integer? mask) -> Array[Shape? | Float]
+      def ray_cast_closest: (number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text? mask) -> Array[Shape? | Float]
 
       def destroyed?: () -> bool
 

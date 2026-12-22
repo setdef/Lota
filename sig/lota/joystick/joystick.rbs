@@ -28,15 +28,15 @@ module Lota
 
       def hat_count: () -> Integer
 
-      def axis: (Integer axis) -> Float
+      def axis: (number_or_text axis) -> Float
 
       def axes: () -> Array[Float]
 
-      def hat: (Integer hat) -> Symbol
+      def hat: (number_or_text hat) -> Symbol
 
-      def down?: (*(Integer | Array[Integer]) buttons) -> bool
+      def down?: (*(number_or_text | Array[number_or_text]) buttons) -> bool
 
-      def player_index=: (Integer index) -> void
+      def player_index=: (number_or_text index) -> void
 
       def player_index: () -> Integer
 
@@ -54,7 +54,7 @@ module Lota
 
       def vibration_supported?: () -> bool
 
-      def set_vibration: (?(Float | Integer)? left, ?(Float | Integer)? right, ?(Float | Integer)? duration) -> bool
+      def set_vibration: (?(number_or_text)? left, ?(number_or_text)? right, ?(number_or_text)? duration) -> bool
 
       def vibration: () -> [Float, Float]
 

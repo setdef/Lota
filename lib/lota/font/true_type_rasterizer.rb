@@ -86,7 +86,7 @@ module Lota
             "wrong number of arguments (given #{arguments.size}, expected #{source.nil? ? '0..3' : '1..4'})"
         end
 
-        size = Font.__send__(:optional_integer, size, "size")
+        size = Font.__send__(:optional_integer, size)
         hinting, dpiscale = settings(legacy, hinting, dpiscale, sdf)
         return Native::Font.new_default_truetype_rasterizer(size, hinting, dpiscale, sdf) if source.nil?
 
@@ -99,16 +99,16 @@ module Lota
       # keywords, as luax_checktruetypesettings reads a string or a table
       # (src/modules/font/wrap_Font.cpp:67-104).
       private_class_method def self.settings(legacy, hinting, dpiscale, sdf)
-        legacy_hinting, legacy_dpiscale = legacy
+        legacy_hinting, legacy_dpiscale = legacy #: [::Object?, number_or_text?]
         case legacy_hinting
         when nil
-          [name_of(hinting), Font.__send__(:optional_number, dpiscale, "dpiscale")]
+          [name_of(hinting), dpiscale]
         when Symbol, String
           unless hinting.nil? && dpiscale.nil? && !sdf
             raise ArgumentError, "give the hinting and DPI scale after the size or as keywords, not both"
           end
 
-          [name_of(legacy_hinting), Font.__send__(:optional_number, legacy_dpiscale, "dpiscale")]
+          [name_of(legacy_hinting), legacy_dpiscale]
         else raise TypeError, "wrong argument type #{legacy_hinting.class} for hinting (expected Symbol)"
         end
       end

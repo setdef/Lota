@@ -64,24 +64,17 @@ module Lota
       #   Lota::Sound::SoundData.new("sounds/click.wav", 4096, :memory)
       #   Lota::Sound::SoundData.new(1378, 44_100, 16, 1)
       def self.new(source, second = nil, third = nil, channels = nil)
-        return silence(source, second, third, channels) if source.is_a?(Numeric)
+        samples = Lua.number(source)
+        return silence(samples, second, third && Lua.check_number(third), channels) if samples
 
-        # luaL_checkstring reads a number given as the stream type as its
-        # digits, which then name no stream type.
-        type = third.is_a?(Numeric) ? third.to_s : third
-        decoder = source.is_a?(Decoder) ? source : Decoder.new(source, second || Decoder::DEFAULT_BUFFER_SIZE, type)
+        decoder = source.is_a?(Decoder) ? source : Decoder.new(source, second || Decoder::DEFAULT_BUFFER_SIZE, third)
         from_native(Native::Sound.new_sound_data_from_decoder(decoder.__send__(:native)))
       end
 
       # The silence form of ::new, with LÖVE's defaults for what is left
       # out (wrap_Sound.cpp:93-96).
       private_class_method def self.silence(samples, sample_rate, bit_depth, channels)
-        bit_depth = case bit_depth
-        when nil then 16
-        when Numeric then bit_depth.to_i
-        else raise TypeError, "wrong argument type #{bit_depth.class} (expected Integer)"
-        end
-        from_native(Native::Sound.new_sound_data(samples, sample_rate || 44_100, bit_depth, channels || 2))
+        from_native(Native::Sound.new_sound_data(samples, sample_rate || 44_100, bit_depth || 16, channels || 2))
       end
 
       # Makes this SoundData, a copy of +source+ by Ruby's +clone+ or

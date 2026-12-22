@@ -59,11 +59,11 @@ class WindowModeTest < Minitest::Test
   # (wrap_Window.cpp:113-121), so a value that is no number raises.
   def test_a_position_that_is_no_number_raises
     error = assert_raises(TypeError) { Lota::Window.update_mode(x: "abc") }
-    assert_equal "wrong argument type String for x (expected Integer)", error.message
+    assert_equal "bad argument to 'Lota::Window.update_mode' (number expected, got string)", error.message
     error = assert_raises(TypeError) { Lota::Window.update_mode(y: true) }
-    assert_equal "wrong argument type TrueClass for y (expected Integer)", error.message
+    assert_equal "bad argument to 'Lota::Window.update_mode' (number expected, got boolean)", error.message
     error = assert_raises(TypeError) { Lota::Window.update_mode(x: 10, y: :top) }
-    assert_equal "wrong argument type Symbol for y (expected Integer)", error.message
+    assert_equal "bad argument to 'Lota::Window.update_mode' (number expected, got string)", error.message
     assert_raises(TypeError) { Lota::Window.set_mode(360, 240, x: "abc") }
   end
 

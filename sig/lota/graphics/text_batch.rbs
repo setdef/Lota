@@ -10,11 +10,11 @@ module Lota
 
       def set: (Graphics::text text) -> nil
 
-      def setf: (Graphics::text text, Float | Integer wraplimit, Symbol | String align) -> nil
+      def setf: (Graphics::text text, number_or_text wraplimit, Symbol | String align) -> nil
 
-      def add: (Graphics::text text, *(Math::Transform | Float | Integer)? placement) -> Integer
+      def add: (Graphics::text text, *(Math::Transform | number_or_text)? placement) -> Integer
 
-      def addf: (Graphics::text text, Float | Integer wraplimit, Symbol | String align, *(Math::Transform | Float | Integer)? placement) -> Integer
+      def addf: (Graphics::text text, number_or_text wraplimit, Symbol | String align, *(Math::Transform | number_or_text)? placement) -> Integer
 
       def clear: () -> nil
 
@@ -22,11 +22,11 @@ module Lota
 
       def font: () -> Font
 
-      def width: (?Integer? index) -> Float
+      def width: (?number_or_text? index) -> Float
 
-      def height: (?Integer? index) -> Float
+      def height: (?number_or_text? index) -> Float
 
-      def dimensions: (?Integer? index) -> [Float, Float]
+      def dimensions: (?number_or_text? index) -> [Float, Float]
     end
   end
 end

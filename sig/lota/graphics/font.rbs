@@ -6,30 +6,30 @@ module Lota
     class Font < Object[Native::Graphics::Font]
       private def self.from_native: (Native::Graphics::Font native) -> Font
 
-      def self.new: (*argument? arguments, ?hinting: argument?, ?dpiscale: argument?, ?sdf: bool) -> Font
+      def self.new: (*argument? arguments, ?hinting: argument?, ?dpiscale: number_or_text?, ?sdf: bool) -> Font
 
-      def initialize: (*argument? arguments, ?hinting: argument?, ?dpiscale: argument?, ?sdf: bool) -> void
+      def initialize: (*argument? arguments, ?hinting: argument?, ?dpiscale: number_or_text?, ?sdf: bool) -> void
 
       type argument = Filesystem::File | Lota::Data | Lota::Font::Rasterizer | Integer | Float | Symbol | String | Array[Filesystem::File | Filesystem::FileData | Lota::Image::ImageData | String | nil]
 
-      private def initialize_bmfont: (::Object data, Array[argument?] rest, bool settings) -> Native::Graphics::Font
+      private def initialize_bmfont: (::Object data, Array[::Object?] rest, bool settings) -> Native::Graphics::Font
 
 
-      private def native_font: (::Object? data, argument? size, argument? hinting, argument? dpiscale, bool sdf) -> Native::Graphics::Font
+      private def native_font: (::Object? data, argument? size, argument? hinting, number_or_text? dpiscale, bool sdf) -> Native::Graphics::Font
 
-      private def truetype_settings: (argument? hinting, argument? dpiscale) -> [String?, (Float | Integer)?]
+      private def truetype_settings: (argument? hinting, number_or_text? dpiscale) -> [String?, number_or_text?]
 
       def height: () -> Float
 
-      def width: (String | Integer | Float text) -> Float
+      def width: (text_or_number | number_or_text text) -> Float
 
-      def wrap: (Graphics::text text, Float | Integer wraplimit) -> [Float, Array[String]]
+      def wrap: (Graphics::text text, number_or_text wraplimit) -> [Float, Array[String]]
 
-      def line_height=: (Float | Integer height) -> void
+      def line_height=: (number_or_text height) -> void
 
       def line_height: () -> Float
 
-      def filter=: (Symbol | String | Array[Symbol | String | Integer | Float | nil] filter) -> void
+      def filter=: (Symbol | String | Array[Symbol | String | number_or_text | nil] filter) -> void
 
       def filter: () -> [Symbol, Symbol, Integer]
 
@@ -39,10 +39,10 @@ module Lota
 
       def baseline: () -> Float
 
-      def glyphs?: (*(String | Integer | Float) glyphs) -> bool
+      def glyphs?: (*(text_or_number | number_or_text) glyphs) -> bool
 
-      def kerning: (String left, String right) -> Float
-                 | (Integer | Float left, Integer | Float right) -> Float
+      def kerning: (text_or_number left, text_or_number right) -> Float
+                 | (number_or_text left, number_or_text right) -> Float
 
       def fallbacks=: (Font | Array[Font] fonts) -> void
 

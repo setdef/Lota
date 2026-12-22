@@ -44,9 +44,9 @@ module Lota
 
       private def self.mark_deprecated_bindings: (Native::Buffer | Native::Mesh native, String where) -> void
 
-      def set_array_data: (::Object data, ?Integer? source, ?Integer? destination, ?Integer? count) -> nil
+      def set_array_data: (::Object data, ?number_or_text? source, ?number_or_text? destination, ?number_or_text? count) -> nil
 
-      def clear: (?(Float | Integer)? offset, ?(Float | Integer)? size) -> nil
+      def clear: (?(number_or_text)? offset, ?(number_or_text)? size) -> nil
 
       def element_count: () -> Integer
 

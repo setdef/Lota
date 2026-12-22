@@ -929,16 +929,8 @@ module Lota
     # doc/contributors/design/translation.md). :nodoc:
     private_class_method def self.color_element(elements, index, function)
       value = elements[index]
-      return value if value.is_a?(Numeric)
-
-      lua_type = case value
-      when nil then "nil"
-      when true, false then "boolean"
-      when String then "string"
-      when ::Array, ::Hash then "table"
-      else "userdata"
-      end
-      raise TypeError, "bad argument ##{index - 4} to '#{function}' (number expected, got #{lua_type})"
+      Lua.number(value) ||
+        raise(TypeError, "bad argument ##{index - 4} to '#{function}' (number expected, got #{Lua.type_name(value)})")
     end
 
     # The color everything is drawn in, as an Array of red, green, blue,
@@ -1311,17 +1303,17 @@ module Lota
       kx = nil, ky = nil
     )
       raise TypeError, "wrong argument type #{texture.class} (expected Lota::Graphics::Texture)" unless texture.is_a?(Texture)
-      raise TypeError, "wrong argument type #{layer.class} for layer (expected Integer)" unless layer.is_a?(Integer) || layer.is_a?(Float)
+      layer = Lua.check_integer(layer)
 
       if quad.is_a?(Math::Transform)
-        return Native::Graphics.draw_layer_with_transform(texture.__send__(:native), layer.to_i, nil, quad.__send__(:native))
+        return Native::Graphics.draw_layer_with_transform(texture.__send__(:native), layer, nil, quad.__send__(:native))
       end
       if x.is_a?(Math::Transform)
-        return Native::Graphics.draw_layer_with_transform(texture.__send__(:native), layer.to_i, transform_quad(quad).__send__(:native),
+        return Native::Graphics.draw_layer_with_transform(texture.__send__(:native), layer, transform_quad(quad).__send__(:native),
           x.__send__(:native))
       end
 
-      Native::Graphics.draw_layer(texture.__send__(:native), layer.to_i, quad.is_a?(Quad) ? quad.__send__(:native) : nil,
+      Native::Graphics.draw_layer(texture.__send__(:native), layer, quad.is_a?(Quad) ? quad.__send__(:native) : nil,
         placement_after(quad, x, y, r, sx, sy, ox, oy, kx, ky))
     end
 
@@ -1796,9 +1788,7 @@ module Lota
 
     # +value+, a number LÖVE reads with luaL_checknumber, or TypeError.
     private_class_method def self.number(value)
-      return value if value.is_a?(Integer) || value.is_a?(Float)
-
-      raise TypeError, "wrong argument type #{value.class} (expected Float or Integer)"
+      Lua.check_number(value)
     end
 
     # +value+, a number LÖVE reads with luaL_optnumber: nil for its
@@ -1828,14 +1818,14 @@ module Lota
     # as a table is for w_setColor, with +function+, Lota's name for the
     # function whose argument +text+ is, in the error. :nodoc:
     private_class_method def self.colored_text(text, function)
-      return [[text, 1.0, 1.0, 1.0, 1.0]] if text.is_a?(String)
+      return colored_text([text], function) unless text.is_a?(Array)
 
       color = [1.0, 1.0, 1.0, 1.0] #: [Float | Integer, Float | Integer, Float | Integer, Float | Integer]
       parts = [] #: Array[[String, Float | Integer, Float | Integer, Float | Integer, Float | Integer]]
-      Array(text).each do |part|
+      text.each do |part|
         case part
         when Array then color = color_components(part, function) { |red, green, blue, alpha| [red, green, blue, alpha] }
-        when String then parts << [part, color[0], color[1], color[2], color[3]]
+        when String, Integer, Float then parts << [Lua.text(part), color[0], color[1], color[2], color[3]]
         else raise TypeError, "wrong argument type #{part.class} (expected String or Array)"
         end
       end
@@ -1900,11 +1890,7 @@ module Lota
     #   Lota::Graphics.default_filter = :linear, :nearest, 4
     def self.default_filter=(filter)
       min, mag, anisotropy = filter.is_a?(Array) ? filter : [filter]
-      anisotropy = case anisotropy
-      when Integer, Float then anisotropy
-      when nil then 1
-      else raise TypeError, "wrong argument type #{anisotropy.class} for anisotropy (expected Integer)"
-      end
+      anisotropy = anisotropy.nil? ? 1 : Lua.check_number(anisotropy)
       Native::Graphics.set_default_filter(EnumName.of(min), mag && EnumName.of(mag), anisotropy)
     end
 
@@ -1944,11 +1930,7 @@ module Lota
     #   Lota::Graphics.default_mipmap_filter = nil
     def self.default_mipmap_filter=(filter)
       mode, sharpness = filter.is_a?(Array) ? filter : [filter]
-      sharpness = case sharpness
-      when Integer, Float then sharpness
-      when nil then 0
-      else raise TypeError, "wrong argument type #{sharpness.class} for sharpness (expected Float)"
-      end
+      sharpness = sharpness.nil? ? 0 : Lua.check_number(sharpness)
       Native::Graphics.set_default_mipmap_filter(mode && EnumName.of(mode), sharpness)
     end
 
@@ -2898,8 +2880,9 @@ module Lota
     def self.capture_screenshot(target = nil, &block)
       raise ArgumentError, "wrong number of arguments (given 1 and a block, expected 1 or a block)" if target && block
 
-      case (callable = block || target)
-      when String then Native::Graphics.capture_screenshot_to_file(callable)
+      callable = block || target
+      case callable
+      when String, Integer, Float then Native::Graphics.capture_screenshot_to_file(callable)
       when Lota::Thread::Channel then capture_screenshot { |image_data| callable.push(image_data) }
       when nil then raise TypeError, "wrong argument type NilClass (#{SCREENSHOT_TARGETS})"
       else
@@ -2976,11 +2959,7 @@ module Lota
     # +value+, a number LÖVE reads with luaL_optinteger, which LuaJIT cuts
     # to the whole number toward 0, or TypeError.
     private_class_method def self.integer(value)
-      case value
-      when Integer then value
-      when Float then value.truncate
-      else raise TypeError, "wrong argument type #{value.class} (expected Integer)"
-      end
+      Lua.check_integer(value)
     end
   end
 end

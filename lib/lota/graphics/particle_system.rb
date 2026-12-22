@@ -884,10 +884,7 @@ module Lota
       # +value+ when it is a number or +nil+; TypeError for anything else.
       # :nodoc:
       private def number(value)
-        case value
-        when Float, Integer, nil then value
-        else raise TypeError, "wrong argument type #{value.class} (expected Float)"
-        end
+        value.nil? ? nil : Lua.check_number(value)
       end
 
       # The two numbers of a writer that takes exactly two, as two values or

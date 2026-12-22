@@ -38,7 +38,7 @@ module Lota
 
       def self.check_count: (Array[::Object?] arguments, Range[Integer] count) -> void
 
-      def self.size: (::Object? value, String name) -> Integer
+      def self.size: (::Object? value) -> Integer
 
       def self.number?: (::Object? value) -> bool
     end

@@ -8,11 +8,11 @@ module Lota
 
       private def self.from_native: (Native::ByteData native) -> ByteData
 
-      def self.new: (Integer | String | Data source, ?Integer? offset, ?Integer? size) -> ByteData
+      def self.new: (Integer | String | Data source, ?number_or_text? offset, ?number_or_text? size) -> ByteData
 
       def initialize_copy: (ByteData source) -> void
 
-      def string=: (String | [String, Float | Integer] string_and_offset) -> void
+      def string=: (text_or_number | [String, number_or_text] string_and_offset) -> void
 
       def float=: (values offset_and_values) -> void
 

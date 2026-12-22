@@ -156,7 +156,7 @@ module Lota
     # LÖVE's deprecated form, with no container, the function first, still
     # works, returns a String, and prints LÖVE's notice on its first use.
     # Raises ArgumentError for an unknown container or function, and
-    # TypeError for a +source+ that is neither a String nor a Data.
+    # TypeError for a +source+ that is not a String, a number, or a Data.
     #
     # === Examples
     #
@@ -169,10 +169,9 @@ module Lota
       if Native::Data.hash_function?(EnumName.of(container))
         Deprecation.mark("Lota::Data.hash", :functionvariant, :replaced, "variant with container return type parameter",
           where: Deprecation.where(caller_locations(1, 1)))
-        container, function, source = :string, container, function
+        container, function, source = :string, container, function #: [Symbol, Symbol | String, source]
       end
-      source = source.__send__(:native) if source.is_a?(Data)
-      result_of(Native::Data.hash_bytes(EnumName.of(container), source, EnumName.of(function)))
+      result_of(Native::Data.hash_bytes(EnumName.of(container), source_of(source), EnumName.of(function)))
     end
 
     # +values+ packed into bytes by +format+, matching love.data.pack
@@ -228,7 +227,7 @@ module Lota
     def self.unpack(format, source, position = nil)
       bytes = case source
       when Data then source.size.zero? ? "".b : source.string.b
-      when String then source.b
+      when String, Integer, Float then Lua.text(source).b
       else raise TypeError, "wrong argument type #{source.class} (expected String or Lota::Data)"
       end
       Packing.unpack(format, bytes, position)
@@ -254,11 +253,8 @@ module Lota
     # reads as a number and casts to a size_t, as the processor converts
     # a negative one, to 0.
     private_class_method def self.pack_into(data, offset, format, values)
-      start = case offset
-      when Integer then offset.negative? ? 0 : offset
-      when Float then (offset.nan? || offset.negative?) ? 0 : offset.truncate
-      else raise TypeError, "wrong argument type #{offset.class} (expected Float or Integer)"
-      end
+      offset = Lua.check_number(offset)
+      start = offset.positive? ? offset.to_i : 0
       packed = Packing.pack(format, values)
       if start + packed.bytesize > data.size
         raise "The given byte offset and pack format parameters do not fit within the ByteData's size."
@@ -272,7 +268,8 @@ module Lota
     private_class_method def self.source_of(source)
       case source
       when Data then source.__send__(:native)
-      else source
+      when String, Integer, Float then Lua.text(source)
+      else raise TypeError, "wrong argument type #{source.class} (expected String or Lota::Data)"
       end
     end
 

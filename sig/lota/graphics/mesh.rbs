@@ -48,15 +48,15 @@ module Lota
 
       private def self.mark_legacy_format: (Array[::Object] format, String where) -> void
 
-      def set_vertices: (::Object? data, ?Integer? start, ?Integer? count) -> nil
+      def set_vertices: (::Object? data, ?number_or_text? start, ?number_or_text? count) -> nil
 
       def vertex=: (Array[::Object] arguments) -> void
 
-      def vertex: (Integer index) -> Array[Float | Integer]
+      def vertex: (number_or_text index) -> Array[Float | Integer]
 
       def vertex_attribute=: (Array[::Object] arguments) -> void
 
-      def vertex_attribute: (Integer vertex, Integer attribute) -> Array[Float | Integer]
+      def vertex_attribute: (number_or_text vertex, number_or_text attribute) -> Array[Float | Integer]
 
       def vertex_count: () -> Integer
 
@@ -64,11 +64,11 @@ module Lota
 
       def attribute_enabled=: (Array[::Object] arguments) -> void
 
-      def attribute_enabled?: (String | Integer attribute) -> bool
+      def attribute_enabled?: (text_or_number | number_or_text attribute) -> bool
 
-      def attach_attribute: (String | Integer attribute, GraphicsBuffer | Mesh source, ?name? step, ?(String | Integer)? attach, ?Integer? startindex) -> nil
+      def attach_attribute: (text_or_number | number_or_text attribute, GraphicsBuffer | Mesh source, ?name? step, ?(text_or_number | number_or_text)? attach, ?number_or_text? startindex) -> nil
 
-      def detach_attribute: (String name) -> bool
+      def detach_attribute: (text_or_number name) -> bool
 
       def vertex_buffer: () -> GraphicsBuffer?
 
@@ -92,7 +92,7 @@ module Lota
 
       def draw_mode: () -> Symbol
 
-      def draw_range=: (Array[Integer]? range) -> void
+      def draw_range=: (Array[number_or_text]? range) -> void
 
       def draw_range: () -> Array[Integer]
     end

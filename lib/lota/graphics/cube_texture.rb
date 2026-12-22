@@ -54,7 +54,7 @@ module Lota
         native.set_type("cube")
         images = arguments.first
         if TextureSettings.number?(images)
-          native.width = native.height = TextureSettings.size(images, "size")
+          native.width = native.height = TextureSettings.size(images)
           TextureSettings.read(native, settings, opt: true, check_type: false, check_dimensions: false)
           return Texture.__send__(:from_native, Native::Graphics.new_empty_texture(native))
         end

@@ -13,7 +13,7 @@ module Lota
 
     def self.volume: () -> Float
 
-    def self.volume=: (Float | Integer volume) -> void
+    def self.volume=: (number_or_text volume) -> void
 
     def self.active_source_count: () -> Integer
 
@@ -31,7 +31,7 @@ module Lota
 
     def self.velocity: () -> [Float, Float, Float]
 
-    def self.doppler_scale=: (Float | Integer scale) -> void
+    def self.doppler_scale=: (number_or_text scale) -> void
 
     def self.doppler_scale: () -> Float
 
@@ -42,9 +42,9 @@ module Lota
     def self.pause: (?nil source) -> Array[Source]
                   | (Source | Array[Source] source, *Source more) -> nil
 
-    def self.set_effect: (String name, ?bool? enabled, **Source::setting settings) -> bool
+    def self.set_effect: (text_or_number name, ?bool? enabled, **Source::setting settings) -> bool
 
-    def self.effect: (String name) -> Effect?
+    def self.effect: (text_or_number name) -> Effect?
 
     def self.active_effects: () -> Array[String]
 
@@ -60,11 +60,11 @@ module Lota
 
     def self.playback_devices: () -> Array[String]
 
-    def self.set_playback_device: (?String? name) -> Array[bool | String]
+    def self.set_playback_device: (?text_or_number? name) -> Array[bool | String]
 
     def self.recording_devices: () -> Array[RecordingDevice]
 
-    def self.set_output_spatialization: (bool enable, ?String? filter) -> bool
+    def self.set_output_spatialization: (bool enable, ?text_or_number? filter) -> bool
 
     def self.output_spatialization: () -> Array[bool | String | nil]
 

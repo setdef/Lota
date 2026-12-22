@@ -21,11 +21,11 @@ module Lota
 
       def size: () -> Array[Integer | nil | String]
 
-      def read: (?(Symbol | String | Integer | Float)? container, ?(Integer | Float)? size) -> Array[String | FileData | Integer | nil]
+      def read: (?(Symbol | String | number_or_text)? container, ?(number_or_text)? size) -> Array[String | FileData | Integer | nil]
 
-      private def read_into: (String? container, (Integer | Float)? size) -> Array[String | FileData | Integer | nil]
+      private def read_into: (String? container, (number_or_text)? size) -> Array[String | FileData | Integer | nil]
 
-      def write: (String | Lota::Data data, ?Integer? size) -> Array[bool | nil | String]
+      def write: (text_or_number | Lota::Data data, ?number_or_text? size) -> Array[bool | nil | String]
 
       def flush: () -> Array[bool | nil | String]
 
@@ -33,9 +33,9 @@ module Lota
 
       def tell: () -> Array[Integer | nil | String]
 
-      def seek: (Integer | Float position) -> bool
+      def seek: (number_or_text position) -> bool
 
-      def set_buffer: (Symbol | String mode, ?(Integer | Float) size) -> Array[bool | nil | String]
+      def set_buffer: (Symbol | String mode, ?(number_or_text) size) -> Array[bool | nil | String]
 
       def buffer: () -> ([Symbol, Integer] | [nil, String])
 

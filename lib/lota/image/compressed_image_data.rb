@@ -71,7 +71,7 @@ module Lota
       #   compressed.width    # => 64
       #   compressed.width(2) # => 32
       def width(mipmap = nil)
-        @native.width(Integer(mipmap || 1))
+        @native.width(mipmap || 1)
       end
 
       # The height in pixels of +mipmap+, as #width measures its width,
@@ -83,7 +83,7 @@ module Lota
       #
       #   compressed.height(3) # => 16
       def height(mipmap = nil)
-        @native.height(Integer(mipmap || 1))
+        @native.height(mipmap || 1)
       end
 
       # The width and height in pixels of +mipmap+, as #width measures
@@ -97,7 +97,7 @@ module Lota
       #
       #   width, height = compressed.dimensions
       def dimensions(mipmap = nil)
-        @native.dimensions(Integer(mipmap || 1))
+        @native.dimensions(mipmap || 1)
       end
 
       # How many mipmaps the image holds, the full-size image among them,

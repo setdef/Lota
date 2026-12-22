@@ -6,17 +6,17 @@ module Lota
     class SpriteBatch < Object[Native::SpriteBatch]
       private def self.from_native: (Native::SpriteBatch native) -> SpriteBatch
 
-      def self.new: (Texture texture, ?Integer? size, *(Symbol | String) usage) -> SpriteBatch
+      def self.new: (Texture texture, ?number_or_text? size, *(Symbol | String) usage) -> SpriteBatch
 
-      def add: (?(Quad | Math::Transform | Float | Integer)? quad, ?(Math::Transform | Float | Integer)? x, ?(Float | Integer)? y, ?(Float | Integer)? r, ?(Float | Integer)? sx, ?(Float | Integer)? sy, ?(Float | Integer)? ox, ?(Float | Integer)? oy, ?(Float | Integer)? kx, ?(Float | Integer)? ky) -> Integer
+      def add: (?(Quad | Math::Transform | number_or_text)? quad, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> Integer
 
-      def set: (Integer index, ?(Quad | Math::Transform | Float | Integer)? quad, ?(Math::Transform | Float | Integer)? x, ?(Float | Integer)? y, ?(Float | Integer)? r, ?(Float | Integer)? sx, ?(Float | Integer)? sy, ?(Float | Integer)? ox, ?(Float | Integer)? oy, ?(Float | Integer)? kx, ?(Float | Integer)? ky) -> nil
+      def set: (number_or_text index, ?(Quad | Math::Transform | number_or_text)? quad, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
 
-      def add_layer: (Integer layer, ?(Quad | Math::Transform | Float | Integer)? quad, ?(Math::Transform | Float | Integer)? x, ?(Float | Integer)? y, ?(Float | Integer)? r, ?(Float | Integer)? sx, ?(Float | Integer)? sy, ?(Float | Integer)? ox, ?(Float | Integer)? oy, ?(Float | Integer)? kx, ?(Float | Integer)? ky) -> Integer
+      def add_layer: (number_or_text layer, ?(Quad | Math::Transform | number_or_text)? quad, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> Integer
 
-      def layer=: (Array[Quad | Math::Transform | Float | Integer | nil] sprite) -> void
+      def layer=: (Array[Quad | Math::Transform | number_or_text | nil] sprite) -> void
 
-      private def quad_and_placement: ((Quad | Math::Transform | Float | Integer)? quad, (Math::Transform | Float | Integer)? x, (Float | Integer)? y, (Float | Integer)? r, (Float | Integer)? sx, (Float | Integer)? sy, (Float | Integer)? ox, (Float | Integer)? oy, (Float | Integer)? kx, (Float | Integer)? ky) -> [Native::Quad?, Array[Float | Integer] | Native::Transform]
+      private def quad_and_placement: ((Quad | Math::Transform | number_or_text)? quad, (Math::Transform | number_or_text)? x, (number_or_text)? y, (number_or_text)? r, (number_or_text)? sx, (number_or_text)? sy, (number_or_text)? ox, (number_or_text)? oy, (number_or_text)? kx, (number_or_text)? ky) -> [Native::Quad?, Array[Float | Integer] | Native::Transform]
 
       def clear: () -> nil
 
@@ -26,7 +26,7 @@ module Lota
 
       def texture: () -> Texture
 
-      def color=: (Array[Float | Integer] color) -> void
+      def color=: (Array[number_or_text] color) -> void
 
       def color: () -> Array[Float]
 
@@ -34,11 +34,11 @@ module Lota
 
       def buffer_size: () -> Integer
 
-      def draw_range=: (Array[Integer]? range) -> void
+      def draw_range=: (Array[number_or_text]? range) -> void
 
       def draw_range: () -> Array[Integer]
 
-      def attach_attribute: (String name, GraphicsBuffer | Mesh source) -> nil
+      def attach_attribute: (text_or_number name, GraphicsBuffer | Mesh source) -> nil
     end
   end
 end

@@ -49,7 +49,7 @@ class AudioSourceTest < Minitest::Test
     device = Lota::Audio::RecordingDevice.__send__(:from_native, nil)
 
     error = assert_raises(TypeError) { device.start(nil, 44_100) }
-    assert_equal "wrong argument type NilClass for samples (expected Integer)", error.message
+    assert_equal "bad argument to 'Lota::Audio::RecordingDevice#start' (number expected, got nil)", error.message
     assert_raises(TypeError) { device.start(nil) }
     assert_raises(TypeError) { device.start("all", 44_100) }
   end
@@ -245,7 +245,7 @@ class AudioSourceTest < Minitest::Test
     error = assert_raises(TypeError) { synth.queue("samples") }
     assert_equal "wrong argument type String (expected Lota::Sound::SoundData)", error.message
     error = assert_raises(TypeError) { synth.queue(data, nil) }
-    assert_equal "wrong argument type NilClass (expected Float or Integer)", error.message
+    assert_equal "bad argument to 'Lota::Audio::Source#queue' (number expected, got nil)", error.message
     assert_raises(TypeError) { synth.queue(data, 0, nil) }
     assert_raises(TypeError) { synth.queue(data, "start", 16) }
     assert synth.queue(data, 16)

@@ -93,7 +93,7 @@ module Lota
         r = @native.random
         if !max.nil?
           low = RandomGenerator.__send__(:number, min) #: Float | Integer
-          high = RandomGenerator.__send__(:number, max) #: Float | Integer
+          high = Lua.check_number(max)
           whole = (r * (high.to_f - low + 1)).floor
           # The same sum either way, which Steep types for each kind of bound.
           case low
@@ -141,7 +141,7 @@ module Lota
       #   generator.seed = 0xCBBF7A44, 0x0139408D
       def seed=(seed)
         low, high = seed.is_a?(Array) ? seed : [seed]
-        @native.set_seed(RandomGenerator.__send__(:number, low), high && RandomGenerator.__send__(:number, high))
+        @native.set_seed(Lua.check_number(low), high)
       end
 
       # The seed's low and high 32 bits, as an Array of two Integers,

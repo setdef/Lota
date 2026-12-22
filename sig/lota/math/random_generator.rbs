@@ -6,19 +6,19 @@ module Lota
     class RandomGenerator < Object[Native::RandomGenerator]
       private def self.from_native: (Native::RandomGenerator native) -> RandomGenerator
 
-      def self.new: (?(Float | Integer) low, ?(Float | Integer)? high) -> RandomGenerator
+      def self.new: (?(number_or_text) low, ?(number_or_text)? high) -> RandomGenerator
 
-      def random: (?(Float | Integer)? min, ?(Float | Integer)? max) -> (Float | Integer)
+      def random: (?(number_or_text)? min, ?(number_or_text)? max) -> (Float | Integer)
 
       def random_normal: (?(Float | Integer)? stddev, ?(Float | Integer)? mean) -> Float
 
-      def seed=: (Float | Integer | Array[(Float | Integer)?] seed) -> void
+      def seed=: (number_or_text | Array[(number_or_text)?] seed) -> void
 
       def seed: () -> [Integer, Integer]
 
       def state: () -> String
 
-      def state=: (String state) -> void
+      def state=: (text_or_number state) -> void
 
       private def self.number: (::Object? value) -> (Float | Integer)
     end

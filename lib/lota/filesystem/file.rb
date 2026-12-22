@@ -183,7 +183,7 @@ module Lota
       #   file.write("ada 120\n") # => [true]
       def write(data, size = nil)
         case data
-        when String then @native.write_string(data, size)
+        when String, Integer, Float then @native.write_string(data, size)
         when Lota::Data then @native.write_data(data.native, size)
         else raise TypeError, "wrong argument type #{data.class} (expected String or Lota::Data)"
         end

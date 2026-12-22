@@ -407,11 +407,7 @@ module Lota
       #   card.filter = :linear, :nearest, 4
       def filter=(filter)
         min, mag, anisotropy = filter.is_a?(Array) ? filter : [filter]
-        anisotropy = case anisotropy
-        when Integer, Float then anisotropy
-        when nil then 1
-        else raise TypeError, "wrong argument type #{anisotropy.class} for anisotropy (expected Integer)"
-        end
+        anisotropy = anisotropy.nil? ? 1 : Lua.check_number(anisotropy)
         @native.set_filter(EnumName.of(min), mag && EnumName.of(mag), anisotropy)
       end
 
@@ -448,11 +444,7 @@ module Lota
       #   card.mipmap_filter = nil
       def mipmap_filter=(filter)
         mode, sharpness = filter.is_a?(Array) ? filter : [filter]
-        sharpness = case sharpness
-        when Integer, Float then sharpness
-        when nil then 0
-        else raise TypeError, "wrong argument type #{sharpness.class} for sharpness (expected Float)"
-        end
+        sharpness = sharpness.nil? ? 0 : Lua.check_number(sharpness)
         @native.set_mipmap_filter(mode && EnumName.of(mode), sharpness)
       end
 

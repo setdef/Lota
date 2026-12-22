@@ -77,6 +77,7 @@ module Lota
       # thread +code+ makes (new). :nodoc:
       private_class_method def self.source(code)
         case code
+        when Integer, Float then source(Lua.text(code))
         when String
           return ["@string", code] if code.bytesize >= 1024 || code.include?("\n")
 

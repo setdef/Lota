@@ -50,11 +50,9 @@ module Lota
       #
       #   mic.start(32_000, 44_100) # => true
       def start(samples = (no_settings = true) && nil, samplerate = nil, bitdepth = nil, channels = nil)
-        unless no_settings || samples.is_a?(Integer) || samples.is_a?(Float)
-          raise TypeError, "wrong argument type #{samples.class} for samples (expected Integer)"
-        end
+        samples = Lua.check_integer(samples) unless no_settings
 
-        @native.start(samples&.to_i, samplerate, bitdepth, channels)
+        @native.start(samples, samplerate, bitdepth, channels)
       end
 
       # Stops recording, matching RecordingDevice:stop

@@ -88,14 +88,14 @@ module Lota
       #   file, = Lota::Filesystem.open_file("assets/logo.png", :r)
       #   Lota::Image::ImageData.new(file)
       def initialize(source, height = nil, format = nil, rawdata = nil)
-        @native = case source
-        when Numeric
+        @native = if Lua.number?(source)
           bytes = case rawdata
           when Data then data_bytes(rawdata)
           else rawdata
           end
-          Native::Image.new_sized_image_data(source, Integer(height), format && EnumName.of(format), bytes)
-        else Native::Image.new_image_data(Filesystem.__send__(:native_data, source))
+          Native::Image.new_sized_image_data(Lua.check_integer(source), Lua.check_integer(height), format && EnumName.of(format), bytes)
+        else
+          Native::Image.new_image_data(Filesystem.__send__(:native_data, source))
         end
         freeze
       end
@@ -207,7 +207,7 @@ module Lota
       def paste(source, dx, dy, sx = 0, sy = 0, sw = nil, sh = nil)
         raise TypeError, "wrong argument type #{source.class} (expected Lota::Image::ImageData)" unless source.is_a?(ImageData)
 
-        @native.paste(source.native, Integer(dx), Integer(dy), Integer(sx), Integer(sy), sw && Integer(sw), sh && Integer(sh))
+        @native.paste(source.native, dx, dy, sx, sy, sw, sh)
       end
 
       # The image encoded as a file in +format+, as a

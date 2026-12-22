@@ -313,26 +313,17 @@ module Lota
       # luaL_checkinteger: a number, truncated toward zero as LuaJIT's
       # lua_tointeger truncates a double.
       private_class_method def self.integer(value)
-        case value
-        when Integer then value
-        when Float then value.to_i
-        else raise TypeError, "wrong argument type #{value.class} (expected Integer)"
-        end
+        Lua.check_integer(value)
       end
 
       # luaL_checknumber.
       private_class_method def self.float(value)
-        case value
-        when Integer, Float then value.to_f
-        else raise TypeError, "wrong argument type #{value.class} (expected Float or Integer)"
-        end
+        Lua.check_number(value).to_f
       end
 
       # luaL_checklstring.
       private_class_method def self.string(value)
-        raise TypeError, "wrong argument type #{value.class} (expected String)" unless value.is_a?(String)
-
-        value
+        Lua.check_text(value)
       end
 
       # SPDX-SnippetEnd

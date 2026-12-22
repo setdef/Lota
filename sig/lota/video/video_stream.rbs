@@ -6,7 +6,7 @@ module Lota
     class VideoStream < Object[Native::VideoStream]
       private def self.from_native: (Native::VideoStream native) -> VideoStream
 
-      def self.new: (String | Filesystem::File file) -> VideoStream
+      def self.new: (text_or_number | Filesystem::File file) -> VideoStream
 
       def sync=: (Audio::Source | VideoStream | nil sync) -> void
 
@@ -18,7 +18,7 @@ module Lota
 
       def pause: () -> nil
 
-      def seek: (Float | Integer offset) -> nil
+      def seek: (number_or_text offset) -> nil
 
       def rewind: () -> nil
 

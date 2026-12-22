@@ -6,17 +6,17 @@ module Lota
     class Quad < Object[Native::Quad]
       private def self.from_native: (Native::Quad native) -> Quad
 
-      def self.new: (Float | Integer x, Float | Integer y, Float | Integer w, Float | Integer h, Texture | Float | Integer first, ?(Texture | Float | Integer)? second, ?(Float | Integer)? third) -> Quad
+      def self.new: (number_or_text x, number_or_text y, number_or_text w, number_or_text h, Texture | number_or_text first, ?(Texture | number_or_text)? second, ?(number_or_text)? third) -> Quad
 
       def viewport: () -> Array[Float]
 
-      def viewport=: (Array[Float | Integer] viewport) -> void
+      def viewport=: (Array[number_or_text] viewport) -> void
 
       def texture_dimensions: () -> Array[Float]
 
       def layer: () -> Integer
 
-      def layer=: (Integer layer) -> void
+      def layer=: (number_or_text layer) -> void
     end
   end
 end

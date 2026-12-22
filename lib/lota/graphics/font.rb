@@ -115,7 +115,7 @@ module Lota
           return
         end
 
-        size, legacy_hinting, legacy_dpiscale = data ? arguments.drop(1) : arguments
+        size, legacy_hinting, legacy_dpiscale = data ? arguments.drop(1) : arguments #: [argument?, argument?, number_or_text?]
         # w_newTrueTypeRasterizer reads the settings after the size only when
         # the first of them is given (src/modules/font/wrap_Font.cpp:118-119
         # and 127-128), so a DPI scale after a nil hinting is ignored.
@@ -134,15 +134,12 @@ module Lota
       # lines 158-196): the definition in +data+ with its +images+ and
       # DPI scale.
       private def initialize_bmfont(data, rest, settings)
-        images, dpiscale, *more = rest
+        images, given_dpiscale, *more = rest
+        dpiscale = given_dpiscale #: number_or_text?
         raise ArgumentError, "a BMFont takes no hinting, dpiscale:, or sdf: settings" if settings
         raise ArgumentError, "wrong number of arguments (given #{more.size + 3}, expected 2..3)" unless more.empty?
 
         definition = Filesystem.__send__(:native_file_data, data)
-        dpiscale = case dpiscale
-        when Float, Integer, nil then dpiscale
-        else raise TypeError, "wrong argument type #{dpiscale.class} (expected Float)"
-        end
         pages = (images.is_a?(Array) ? images : [images]).map { |image| Lota::Font.__send__(:image_data, image) }
         @native = Native::Graphics.new_bmfont(definition, pages, dpiscale)
       end
@@ -156,11 +153,7 @@ module Lota
       # settings, then the font, as w_newTrueTypeRasterizer does
       # (wrap_Font.cpp:124-138).
       private def native_font(data, size, hinting, dpiscale, sdf)
-        size = case size
-        when Integer, nil then size
-        when Float then size.truncate
-        else raise TypeError, "wrong argument type #{size.class} for size (expected Integer)"
-        end
+        size = Lua.check_integer(size) unless size.nil?
         if data.nil?
           hinting, dpiscale = truetype_settings(hinting, dpiscale)
           return Native::Graphics.new_default_font(size, hinting, dpiscale, sdf)
@@ -182,10 +175,7 @@ module Lota
         when nil then nil
         else raise TypeError, "wrong argument type #{hinting.class} for hinting (expected Symbol)"
         end
-        case dpiscale
-        when Float, Integer, nil then [name, dpiscale]
-        else raise TypeError, "wrong argument type #{dpiscale.class} for dpiscale (expected Float)"
-        end
+        [name, dpiscale]
       end
 
       # The height of a line of text, without the line height's spacing,
@@ -269,11 +259,7 @@ module Lota
       #   font.filter = :linear, :nearest, 4
       def filter=(filter)
         min, mag, anisotropy = filter.is_a?(Array) ? filter : [filter]
-        anisotropy = case anisotropy
-        when Integer, Float then anisotropy
-        when nil then 1
-        else raise TypeError, "wrong argument type #{anisotropy.class} for anisotropy (expected Integer)"
-        end
+        anisotropy = anisotropy.nil? ? 1 : Lua.check_number(anisotropy)
         @native.set_filter(EnumName.of(min), mag && EnumName.of(mag), anisotropy)
       end
 
@@ -350,16 +336,15 @@ module Lota
       # glyphs, given as Integer code points, matching Font:getKerning
       # (src/modules/graphics/wrap_Font.cpp, w_Font_getKerning).
       #
-      # Raises TypeError for a String and a number together.
+      # The first decides how both are read: after a String, a number is the
+      # text Lua writes for it, and after a number, a String that does not
+      # read as one raises TypeError.
       #
       # === Example
       #
       #   font.kerning("A", "V")
       def kerning(left, right)
-        return @native.text_kerning(left, right) if left.is_a?(String) && right.is_a?(String)
-        return @native.glyph_kerning(left, right) if !left.is_a?(String) && !right.is_a?(String)
-
-        raise TypeError, "wrong argument types #{left.class} and #{right.class} (expected two Strings or two Integers)"
+        left.is_a?(String) ? @native.text_kerning(left, right) : @native.glyph_kerning(left, right)
       end
 
       # Sets the fonts whose glyphs stand in, in order, for those this one

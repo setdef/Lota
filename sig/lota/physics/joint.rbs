@@ -16,9 +16,9 @@ module Lota
 
       def anchors: () -> Array[Float]
 
-      def reaction_force: (Float | Integer dt) -> Array[Float]
+      def reaction_force: (number_or_text dt) -> Array[Float]
 
-      def reaction_torque: (Float | Integer dt) -> Float
+      def reaction_torque: (number_or_text dt) -> Float
 
       def collide_connected: () -> bool
 
@@ -32,47 +32,47 @@ module Lota
 
       private
 
-      def self.flag: ((Float | Integer | bool)? value, bool default) -> bool
+      def self.flag: ((number_or_text | bool)? value, bool default) -> bool
     end
 
     class DistanceJoint < Joint[Native::DistanceJoint]
-      def self.new: (Body body1, Body body2, Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, ?bool? collide_connected) -> DistanceJoint
+      def self.new: (Body body1, Body body2, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?bool? collide_connected) -> DistanceJoint
 
       def length: () -> Float
 
-      def length=: (Float | Integer length) -> void
+      def length=: (number_or_text length) -> void
 
       def stiffness: () -> Float
 
-      def stiffness=: (Float | Integer stiffness) -> void
+      def stiffness=: (number_or_text stiffness) -> void
 
       def damping: () -> Float
 
-      def damping=: (Float | Integer damping) -> void
+      def damping=: (number_or_text damping) -> void
     end
 
     class MouseJoint < Joint[Native::MouseJoint]
-      def self.new: (Body body, Float | Integer x, Float | Integer y) -> MouseJoint
+      def self.new: (Body body, number_or_text x, number_or_text y) -> MouseJoint
 
       def target: () -> Array[Float]
 
-      def target=: ([Float | Integer, Float | Integer] target) -> void
+      def target=: ([number_or_text, number_or_text] target) -> void
 
       def max_force: () -> Float
 
-      def max_force=: (Float | Integer force) -> void
+      def max_force=: (number_or_text force) -> void
 
       def stiffness: () -> Float
 
-      def stiffness=: (Float | Integer stiffness) -> void
+      def stiffness=: (number_or_text stiffness) -> void
 
       def damping: () -> Float
 
-      def damping=: (Float | Integer damping) -> void
+      def damping=: (number_or_text damping) -> void
     end
 
     class RevoluteJoint < Joint[Native::RevoluteJoint]
-      def self.new: (Body body1, Body body2, *(Float | Integer | bool | nil) arguments) -> RevoluteJoint
+      def self.new: (Body body1, Body body2, *(number_or_text | bool | nil) arguments) -> RevoluteJoint
 
       def joint_angle: () -> Float
 
@@ -84,13 +84,13 @@ module Lota
 
       def motor_speed: () -> Float
 
-      def motor_speed=: (Float | Integer speed) -> void
+      def motor_speed=: (number_or_text speed) -> void
 
       def max_motor_torque: () -> Float
 
-      def max_motor_torque=: (Float | Integer torque) -> void
+      def max_motor_torque=: (number_or_text torque) -> void
 
-      def motor_torque: (Float | Integer inv_dt) -> Float
+      def motor_torque: (number_or_text inv_dt) -> Float
 
       def limits_enabled?: () -> bool
 
@@ -98,47 +98,47 @@ module Lota
 
       def lower_limit: () -> Float
 
-      def lower_limit=: (Float | Integer limit) -> void
+      def lower_limit=: (number_or_text limit) -> void
 
       def upper_limit: () -> Float
 
-      def upper_limit=: (Float | Integer limit) -> void
+      def upper_limit=: (number_or_text limit) -> void
 
       def limits: () -> Array[Float]
 
-      def limits=: ([Float | Integer, Float | Integer] limits) -> void
+      def limits=: ([number_or_text, number_or_text] limits) -> void
 
       def reference_angle: () -> Float
     end
 
     class FrictionJoint < Joint[Native::FrictionJoint]
-      def self.new: (Body body1, Body body2, *(Float | Integer | bool | nil) arguments) -> FrictionJoint
+      def self.new: (Body body1, Body body2, *(number_or_text | bool | nil) arguments) -> FrictionJoint
 
       def max_force: () -> Float
 
-      def max_force=: (Float | Integer force) -> void
+      def max_force=: (number_or_text force) -> void
 
       def max_torque: () -> Float
 
-      def max_torque=: (Float | Integer torque) -> void
+      def max_torque=: (number_or_text torque) -> void
     end
 
     class WeldJoint < Joint[Native::WeldJoint]
-      def self.new: (Body body1, Body body2, *(Float | Integer | bool | nil) arguments) -> WeldJoint
+      def self.new: (Body body1, Body body2, *(number_or_text | bool | nil) arguments) -> WeldJoint
 
       def stiffness: () -> Float
 
-      def stiffness=: (Float | Integer stiffness) -> void
+      def stiffness=: (number_or_text stiffness) -> void
 
       def damping: () -> Float
 
-      def damping=: (Float | Integer damping) -> void
+      def damping=: (number_or_text damping) -> void
 
       def reference_angle: () -> Float
     end
 
     class PrismaticJoint < Joint[Native::PrismaticJoint]
-      def self.new: (Body body1, Body body2, *(Float | Integer | bool | nil) arguments) -> PrismaticJoint
+      def self.new: (Body body1, Body body2, *(number_or_text | bool | nil) arguments) -> PrismaticJoint
 
       def joint_translation: () -> Float
 
@@ -150,13 +150,13 @@ module Lota
 
       def motor_speed: () -> Float
 
-      def motor_speed=: (Float | Integer speed) -> void
+      def motor_speed=: (number_or_text speed) -> void
 
       def max_motor_force: () -> Float
 
-      def max_motor_force=: (Float | Integer force) -> void
+      def max_motor_force=: (number_or_text force) -> void
 
-      def motor_force: (Float | Integer inv_dt) -> Float
+      def motor_force: (number_or_text inv_dt) -> Float
 
       def limits_enabled?: () -> bool
 
@@ -164,15 +164,15 @@ module Lota
 
       def lower_limit: () -> Float
 
-      def lower_limit=: (Float | Integer limit) -> void
+      def lower_limit=: (number_or_text limit) -> void
 
       def upper_limit: () -> Float
 
-      def upper_limit=: (Float | Integer limit) -> void
+      def upper_limit=: (number_or_text limit) -> void
 
       def limits: () -> Array[Float]
 
-      def limits=: ([Float | Integer, Float | Integer] limits) -> void
+      def limits=: ([number_or_text, number_or_text] limits) -> void
 
       def axis: () -> Array[Float]
 
@@ -180,7 +180,7 @@ module Lota
     end
 
     class WheelJoint < Joint[Native::WheelJoint]
-      def self.new: (Body body1, Body body2, *(Float | Integer | bool | nil) arguments) -> WheelJoint
+      def self.new: (Body body1, Body body2, *(number_or_text | bool | nil) arguments) -> WheelJoint
 
       def joint_translation: () -> Float
 
@@ -192,35 +192,35 @@ module Lota
 
       def motor_speed: () -> Float
 
-      def motor_speed=: (Float | Integer speed) -> void
+      def motor_speed=: (number_or_text speed) -> void
 
       def max_motor_torque: () -> Float
 
-      def max_motor_torque=: (Float | Integer torque) -> void
+      def max_motor_torque=: (number_or_text torque) -> void
 
-      def motor_torque: (Float | Integer inv_dt) -> Float
+      def motor_torque: (number_or_text inv_dt) -> Float
 
       def spring_stiffness: () -> Float
 
-      def spring_stiffness=: (Float | Integer stiffness) -> void
+      def spring_stiffness=: (number_or_text stiffness) -> void
 
       def spring_damping: () -> Float
 
-      def spring_damping=: (Float | Integer damping) -> void
+      def spring_damping=: (number_or_text damping) -> void
 
       def stiffness: () -> Float
 
-      def stiffness=: (Float | Integer stiffness) -> void
+      def stiffness=: (number_or_text stiffness) -> void
 
       def damping: () -> Float
 
-      def damping=: (Float | Integer damping) -> void
+      def damping=: (number_or_text damping) -> void
 
       def axis: () -> Array[Float]
     end
 
     class PulleyJoint < Joint[Native::PulleyJoint]
-      def self.new: (Body body1, Body body2, Float | Integer gx1, Float | Integer gy1, Float | Integer gx2, Float | Integer gy2, Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, ?(Float | Integer) ratio, ?bool? collide_connected) -> PulleyJoint
+      def self.new: (Body body1, Body body2, number_or_text gx1, number_or_text gy1, number_or_text gx2, number_or_text gy2, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?(number_or_text) ratio, ?bool? collide_connected) -> PulleyJoint
 
       def ground_anchors: () -> Array[Float]
 
@@ -232,45 +232,45 @@ module Lota
     end
 
     class GearJoint < Joint[Native::GearJoint]
-      def self.new: (Joint joint1, Joint joint2, ?(Float | Integer) ratio, ?bool? collide_connected) -> GearJoint
+      def self.new: (Joint joint1, Joint joint2, ?(number_or_text) ratio, ?bool? collide_connected) -> GearJoint
 
       def ratio: () -> Float
 
-      def ratio=: (Float | Integer ratio) -> void
+      def ratio=: (number_or_text ratio) -> void
 
       def joints: () -> Array[Joint?]
     end
 
     class RopeJoint < Joint[Native::RopeJoint]
-      def self.new: (Body body1, Body body2, Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, Float | Integer max_length, ?bool? collide_connected) -> RopeJoint
+      def self.new: (Body body1, Body body2, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, number_or_text max_length, ?bool? collide_connected) -> RopeJoint
 
       def max_length: () -> Float
 
-      def max_length=: (Float | Integer length) -> void
+      def max_length=: (number_or_text length) -> void
     end
 
     class MotorJoint < Joint[Native::MotorJoint]
-      def self.new: (Body body1, Body body2, ?(Float | Integer)? correction_factor, ?bool? collide_connected) -> MotorJoint
+      def self.new: (Body body1, Body body2, ?(number_or_text)? correction_factor, ?bool? collide_connected) -> MotorJoint
 
       def linear_offset: () -> Array[Float]
 
-      def linear_offset=: ([Float | Integer, Float | Integer] offset) -> void
+      def linear_offset=: ([number_or_text, number_or_text] offset) -> void
 
       def angular_offset: () -> Float
 
-      def angular_offset=: (Float | Integer offset) -> void
+      def angular_offset=: (number_or_text offset) -> void
 
       def max_force: () -> Float
 
-      def max_force=: (Float | Integer force) -> void
+      def max_force=: (number_or_text force) -> void
 
       def max_torque: () -> Float
 
-      def max_torque=: (Float | Integer torque) -> void
+      def max_torque=: (number_or_text torque) -> void
 
       def correction_factor: () -> Float
 
-      def correction_factor=: (Float | Integer factor) -> void
+      def correction_factor=: (number_or_text factor) -> void
     end
   end
 end

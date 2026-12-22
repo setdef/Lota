@@ -4,7 +4,7 @@
 module Lota
   module Audio
     module QueueableSource
-      def self.new: (Integer samplerate, Integer bitdepth, Integer channels, ?Integer buffers) -> Source
+      def self.new: (number_or_text samplerate, number_or_text bitdepth, number_or_text channels, ?number_or_text buffers) -> Source
 
       def self.===: (::Object? object) -> bool
     end

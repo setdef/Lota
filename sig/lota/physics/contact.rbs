@@ -22,19 +22,19 @@ module Lota
 
       def friction: () -> Float
 
-      def friction=: (Float | Integer friction) -> void
+      def friction=: (number_or_text friction) -> void
 
       def reset_friction: () -> nil
 
       def restitution: () -> Float
 
-      def restitution=: (Float | Integer restitution) -> void
+      def restitution=: (number_or_text restitution) -> void
 
       def reset_restitution: () -> nil
 
       def tangent_speed: () -> Float
 
-      def tangent_speed=: (Float | Integer speed) -> void
+      def tangent_speed=: (number_or_text speed) -> void
 
       def destroyed?: () -> bool
 

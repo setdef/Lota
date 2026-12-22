@@ -5,7 +5,7 @@ module Lota
   interface _EngineNative
     def object_type: () -> String
 
-    def type_of?: (String name) -> bool
+    def type_of?: (text_or_number name) -> bool
 
     def to_s: () -> String
 

@@ -9,8 +9,6 @@ module Lota
 
     private def self.image_data: (::Object? image) -> Native::ImageData
 
-    private def self.optional_number: (::Object? value, String name) -> (Float | Integer)?
-
-    private def self.optional_integer: (::Object? value, String name) -> Integer?
+    private def self.optional_integer: (::Object? value) -> Integer?
   end
 end

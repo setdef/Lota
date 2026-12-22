@@ -8,13 +8,13 @@ module Lota
 
       private def self.from_native: (Native::Decoder native) -> Decoder
 
-      def self.new: (String | Filesystem::File | Lota::Data file, ?Integer? buffer_size, ?(Symbol | String)? type) -> Decoder
+      def self.new: (text_or_number | Filesystem::File | Lota::Data file, ?number_or_text? buffer_size, ?(Symbol | text_or_number)? type) -> Decoder
 
       def initialize_copy: (Decoder source) -> void
 
       def decode: () -> SoundData?
 
-      def seek: (Float | Integer offset) -> nil
+      def seek: (number_or_text offset) -> nil
 
       def channel_count: () -> Integer
 

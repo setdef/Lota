@@ -157,9 +157,9 @@ module Lota
 ]
       raise "Expected at least one argument" if width.nil? && given.all?(&:nil?)
 
-      if width.is_a?(Integer) || width.is_a?(Float)
-        w = width.to_i
-        h = Integer(height)
+      if Lua.number?(width)
+        w = Lua.check_integer(width)
+        h = Lua.check_integer(height)
       end
       unless given.all?(&:nil?)
         read_window_settings(settings, fullscreen:, fullscreentype:, vsync:, msaa:, stencil:, depth:, resizable:,
@@ -237,7 +237,7 @@ module Lota
       stencil:, depth:, resizable:, minwidth:, minheight:, borderless:, centered:, displayindex:, display:, highdpi:,
       usedpiscale:, x:, y:, where:
     )
-      unless fullscreentype.nil? || settings.set_fullscreentype(fullscreentype.to_s)
+      unless fullscreentype.nil? || settings.set_fullscreentype(EnumName.of(fullscreentype))
         expected = Native::Window.fullscreen_types.map { |name| "'#{name}'" }.join(", ")
         raise ArgumentError, "Invalid fullscreen type '#{fullscreentype}', expected one of: #{expected}"
       end
@@ -257,8 +257,8 @@ module Lota
       settings.vsync = vsync_of(vsync, settings.vsync)
       settings.useposition = !(x.nil? && y.nil?)
       if settings.useposition
-        settings.x = coordinate(x, "x")
-        settings.y = coordinate(y, "y")
+        settings.x = coordinate(x)
+        settings.y = coordinate(y)
       end
       settings
     end
@@ -277,10 +277,7 @@ module Lota
     # counting from 1, which must be a number (luaL_checkinteger).
     private_class_method def self.deprecated_display(value, where)
       Deprecation.mark("window.display", :field, :replaced, "displayindex field", where:)
-      case value
-      when Integer, Float then value.to_i
-      else raise TypeError, "wrong argument type #{value.class} for display (expected Integer)"
-      end
+      Lua.check_integer(value)
     end
 
     # highdpi (wrap_Window.cpp:98-107), marked deprecated: whether high DPI
@@ -307,27 +304,22 @@ module Lota
 
     # luax_intflag (src/common/runtime.cpp): the default unless a number.
     private_class_method def self.integer(value, default)
-      (value.is_a?(Integer) || value.is_a?(Float)) ? value.to_i : default
+      Lua.number(value)&.to_i || default
     end
 
     # readWindowSettings' x and y (wrap_Window.cpp:113-121), read with
     # luaL_optinteger: 0 when nil, else a number.
-    private_class_method def self.coordinate(value, name)
-      case value
-      when nil then 0
-      when Integer, Float then value.to_i
-      else raise TypeError, "wrong argument type #{value.class} for #{name} (expected Integer)"
-      end
+    private_class_method def self.coordinate(value)
+      value.nil? ? 0 : Lua.check_integer(value)
     end
 
     # readWindowSettings' vsync: a number, or true for 1 and false for 0;
     # anything else leaves the default.
     private_class_method def self.vsync_of(value, default)
       case value
-      when Integer, Float then value.to_i
       when true then 1
       when false then 0
-      else default
+      else Lua.number(value)&.to_i || default
       end
     end
 
@@ -437,7 +429,7 @@ module Lota
     #
     #   Lota::Window.set_fullscreen(true, :exclusive) or Lota::Window.set_fullscreen(true)
     def self.set_fullscreen(fullscreen, fullscreentype = nil)
-      Native::Window.set_fullscreen(fullscreen, fullscreentype&.to_s)
+      Native::Window.set_fullscreen(fullscreen, fullscreentype && EnumName.of(fullscreentype))
     end
 
     # Closes the window, matching love.window.close
@@ -555,9 +547,7 @@ module Lota
       value = case vsync
       when true then 1
       when false then 0
-      when Integer then vsync
-      when Float then vsync.to_i
-      else raise TypeError, "wrong argument type #{vsync.class} for vsync (expected Integer, true, or false)"
+      else Lua.check_integer(vsync)
       end
       Native::Window.set_vsync(value)
     end
@@ -871,7 +861,7 @@ module Lota
       if buttons_or_type.is_a?(Array)
         type, attachtowindow = options
         Native::Window.show_message_box_with_buttons(title, message, buttons_or_type, enterbutton, escapebutton,
-          type&.to_s, attachtowindow.nil? || !!attachtowindow)
+          type.nil? ? nil : EnumName.of(type), attachtowindow.nil? || !!attachtowindow)
       else
         unless enterbutton.nil? && escapebutton.nil?
           raise ArgumentError, "enterbutton and escapebutton need an Array of buttons"
@@ -880,7 +870,7 @@ module Lota
         raise ArgumentError, "wrong number of arguments (given #{options.size + 3}, expected 2..4)" if options.size > 1
 
         attachtowindow = options.first
-        Native::Window.show_message_box(title, message, buttons_or_type&.to_s, attachtowindow.nil? || !!attachtowindow)
+        Native::Window.show_message_box(title, message, buttons_or_type && EnumName.of(buttons_or_type), attachtowindow.nil? || !!attachtowindow)
       end
     end
 
@@ -932,7 +922,7 @@ module Lota
       filters: nil, multiselect: nil, attachtowindow: nil, &block
     )
       data = Native::FileDialogData.new
-      unless data.set_type(type.to_s)
+      unless data.set_type(EnumName.of(type))
         expected = Native::Window.file_dialog_types.map { |name| "'#{name}'" }.join(", ")
         raise ArgumentError, "Invalid file dialog type '#{type}', expected one of: #{expected}"
       end
@@ -969,7 +959,7 @@ module Lota
     private_class_method def self.dialog_string(value, name)
       case value
       when nil then ""
-      when String then value
+      when String, Integer, Float then Lua.text(value)
       else raise TypeError, "wrong argument type #{value.class} for #{name} (expected String)"
       end
     end
@@ -992,7 +982,7 @@ module Lota
 
       filters.map do |name, pattern|
         [name, pattern].each do |value|
-          raise TypeError, "wrong argument type #{value.class} for a filter (expected String)" unless value.is_a?(String)
+          raise TypeError, "wrong argument type #{value.class} for a filter (expected String)" unless Lua.text?(value)
         end
         [name, pattern]
       end

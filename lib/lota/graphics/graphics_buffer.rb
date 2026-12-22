@@ -140,8 +140,7 @@ module Lota
       # TypeError for anything else, which says it +expected+ a kind.
       # :nodoc:
       private_class_method def self.setting_name(value, expected)
-        return EnumName.of(value) if value.is_a?(Symbol) || value.is_a?(String)
-        return value.to_s if value.is_a?(Numeric)
+        return EnumName.of(value) if value.is_a?(Symbol) || Lua.text?(value)
 
         raise TypeError, "wrong argument type #{value.class} (expected #{expected})"
       end
@@ -176,7 +175,7 @@ module Lota
         end
 
         name = fields[:name]
-        raise TypeError, "wrong argument type #{name.class} (expected String)" unless name.nil? || name.is_a?(String)
+        raise TypeError, "wrong argument type #{name.class} (expected String)" unless name.nil? || Lua.text?(name)
 
         format = fields[:format]
         unless format.is_a?(Symbol) || format.is_a?(String)
@@ -188,23 +187,19 @@ module Lota
           raise ArgumentError, "'location' field expected in array element ##{index} of format table"
         end
 
-        raise TypeError, "wrong argument type #{binding_location.class} (expected Integer)" unless binding_location.nil? || binding_location.is_a?(Numeric)
+        raise TypeError, "wrong argument type #{binding_location.class} (expected Integer)" unless binding_location.nil? || Lua.text?(binding_location)
 
         [
-          name.to_s,
+          EnumName.of(name),
           EnumName.of(format),
           integer(fields[:arraylength]),
-          binding_location.is_a?(Numeric) ? Integer(binding_location) : nil,
+          binding_location && Lua.check_integer(binding_location),
 ]
       end
 
       # luax_intflag: an Integer field, 0 when nil.
       private_class_method def self.integer(value)
-        case value
-        when nil then 0
-        when Numeric then Integer(value)
-        else raise TypeError, "wrong argument type #{value.class} (expected Integer)"
-        end
+        Lua.number(value).to_i
       end
 
       # SPDX-SnippetEnd

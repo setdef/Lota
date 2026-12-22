@@ -14,7 +14,7 @@ module Lota
 
       private def self.from_native: (Native::ParticleSystem native) -> ParticleSystem
 
-      def self.new: (Texture texture, ?(Float | Integer)? size) -> ParticleSystem
+      def self.new: (Texture texture, ?(number_or_text)? size) -> ParticleSystem
 
       def initialize_copy: (ParticleSystem system) -> void
 
@@ -22,7 +22,7 @@ module Lota
 
       def texture: () -> Texture
 
-      def buffer_size=: (Float | Integer size) -> void
+      def buffer_size=: (number_or_text size) -> void
 
       def buffer_size: () -> Integer
 
@@ -30,11 +30,11 @@ module Lota
 
       def insert_mode: () -> Symbol
 
-      def emission_rate=: (Float | Integer rate) -> void
+      def emission_rate=: (number_or_text rate) -> void
 
       def emission_rate: () -> Float
 
-      def emitter_lifetime=: (Float | Integer lifetime) -> void
+      def emitter_lifetime=: (number_or_text lifetime) -> void
 
       def emitter_lifetime: () -> Float
 
@@ -46,17 +46,17 @@ module Lota
 
       def position: () -> Array[Float]
 
-      def move_to: (Float | Integer x, Float | Integer y) -> nil
+      def move_to: (number_or_text x, number_or_text y) -> nil
 
       def emission_area=: (area area) -> void
 
       def emission_area: () -> Array[Symbol | Float | bool]
 
-      def direction=: (Float | Integer direction) -> void
+      def direction=: (number_or_text direction) -> void
 
       def direction: () -> Float
 
-      def spread=: (Float | Integer spread) -> void
+      def spread=: (number_or_text spread) -> void
 
       def spread: () -> Float
 
@@ -84,7 +84,7 @@ module Lota
 
       def sizes: () -> Array[Float]
 
-      def size_variation=: (Float | Integer variation) -> void
+      def size_variation=: (number_or_text variation) -> void
 
       def size_variation: () -> Float
 
@@ -96,7 +96,7 @@ module Lota
 
       def spin: () -> Array[Float]
 
-      def spin_variation=: (Float | Integer variation) -> void
+      def spin_variation=: (number_or_text variation) -> void
 
       def spin_variation: () -> Float
 
@@ -126,7 +126,7 @@ module Lota
 
       def reset: () -> nil
 
-      def emit: (Integer count) -> nil
+      def emit: (number_or_text count) -> nil
 
       def active?: () -> bool
 
@@ -134,7 +134,7 @@ module Lota
 
       def stopped?: () -> bool
 
-      def update: (Float | Integer dt) -> nil
+      def update: (number_or_text dt) -> nil
 
       private def range: (range value) -> [Float | Integer, (Float | Integer)?]
 

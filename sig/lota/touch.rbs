@@ -5,13 +5,13 @@ module Lota
   module Touch
     def self.touches: (?(Symbol | String)? filter) -> Array[Integer]
 
-    def self.position: (Integer id) -> [Float, Float]
+    def self.position: (number_or_text id) -> [Float, Float]
 
-    def self.pressure: (Integer id) -> Float
+    def self.pressure: (number_or_text id) -> Float
 
-    def self.device_type: (Integer id) -> Symbol
+    def self.device_type: (number_or_text id) -> Symbol
 
-    def self.mouse?: (Integer id) -> bool
+    def self.mouse?: (number_or_text id) -> bool
 
     private def self.touch_id: (::Object id) -> Integer
   end

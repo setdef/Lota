@@ -77,9 +77,9 @@ module Lota
 
       # dpiscale, read only when it is a number (wrap_Graphics.cpp:881-887).
       private_class_method def self.read_dpi_scale(settings, dpiscale)
-        return false unless dpiscale.is_a?(Integer) || dpiscale.is_a?(Float)
+        scale = Lua.number(dpiscale) or return false
 
-        settings.dpiscale = dpiscale.to_f
+        settings.dpiscale = scale
         true
       end
 
@@ -92,23 +92,20 @@ module Lota
       # luax_intflag (src/common/runtime.cpp:317-329): the default unless a
       # number.
       private_class_method def self.integer(value, default)
-        (value.is_a?(Integer) || value.is_a?(Float)) ? value.to_i : default
+        Lua.number(value)&.to_i || default
       end
 
       # luax_checkintflag (src/common/runtime.cpp:362-377): a number, or
       # LÖVE's error for a missing one.
       private_class_method def self.check_integer(value, name)
-        raise ArgumentError, "expected integer field '#{name}' in table" unless value.is_a?(Integer) || value.is_a?(Float)
-
-        value.to_i
+        Lua.number(value)&.to_i || raise(ArgumentError, "expected integer field '#{name}' in table")
       end
 
       # luaL_checkstring of a name: a Symbol or a String.
       private_class_method def self.string(value, name)
-        case value
-        when Symbol, String then EnumName.of(value)
-        else raise TypeError, "wrong argument type #{value.class} for #{name} (expected Symbol or String)"
-        end
+        return EnumName.of(value) if value.is_a?(Symbol) || Lua.text?(value)
+
+        raise TypeError, "wrong argument type #{value.class} for #{name} (expected Symbol or String)"
       end
 
       # luax_checkboolean: true or false.
@@ -137,7 +134,7 @@ module Lota
       # raises.
       private_class_method def self.image(source)
         case source
-        when String, Filesystem::File, Lota::Data then Filesystem.__send__(:native_data, source)
+        when String, Integer, Float, Filesystem::File, Lota::Data then Filesystem.__send__(:native_data, source)
         else raise TypeError, "wrong argument type #{source.class} (expected Lota::Image::ImageData)"
         end
       end
@@ -151,12 +148,12 @@ module Lota
       def self.read_size(settings, arguments, count, layered)
         check_count(arguments, count)
         width, height, layers = arguments
-        settings.width = size(width, "width")
-        settings.height = size(height, "height")
+        settings.width = size(width)
+        settings.height = size(height)
         return unless count.cover?(3)
         return if layers.nil? && layered
 
-        settings.layers = size(layers, "layers")
+        settings.layers = size(layers)
         settings.set_type(layered) if layered
       end
 
@@ -170,11 +167,8 @@ module Lota
 
       # A number a texture's size starts with, as luaL_checkinteger reads
       # it, or TypeError.
-      def self.size(value, name)
-        case value
-        when Integer, Float then value.to_i
-        else raise TypeError, "wrong argument type #{value.class} for #{name} (expected Integer)"
-        end
+      def self.size(value)
+        Lua.check_integer(value)
       end
 
       # Whether +value+ is a number, as lua_type(L, i) == LUA_TNUMBER asks.

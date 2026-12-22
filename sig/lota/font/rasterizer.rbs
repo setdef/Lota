@@ -6,9 +6,9 @@ module Lota
     class Rasterizer < Object[Native::Rasterizer]
       private def self.from_native: (Native::Rasterizer native) -> Rasterizer
 
-      def self.new: (*::Object? arguments, ?hinting: (Symbol | String)?, ?dpiscale: (Float | Integer)?, ?sdf: bool) -> Rasterizer
+      def self.new: (*::Object? arguments, ?hinting: (Symbol | String)?, ?dpiscale: (number_or_text)?, ?sdf: bool) -> Rasterizer
 
-      def initialize: (*::Object? arguments, ?hinting: (Symbol | String)?, ?dpiscale: (Float | Integer)?, ?sdf: bool) -> void
+      def initialize: (*::Object? arguments, ?hinting: (Symbol | String)?, ?dpiscale: (number_or_text)?, ?sdf: bool) -> void
 
       def height: () -> Integer
 
@@ -20,11 +20,11 @@ module Lota
 
       def line_height: () -> Integer
 
-      def glyph_data: (String | Integer | Float glyph) -> GlyphData
+      def glyph_data: (text_or_number | number_or_text glyph) -> GlyphData
 
       def glyph_count: () -> Integer
 
-      def glyphs?: (*(String | Integer | Float) glyphs) -> bool
+      def glyphs?: (*(text_or_number | number_or_text) glyphs) -> bool
     end
   end
 end

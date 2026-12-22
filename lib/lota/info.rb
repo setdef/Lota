@@ -65,9 +65,7 @@ module Lota
       version = if major.is_a?(String)
         written(major)
       else
-        raise TypeError, "wrong argument type #{minor.class} (expected Integer)" unless minor.is_a?(Numeric)
-
-        "#{Integer(major)}.#{Integer(minor)}.#{Integer(revision || 0)}"
+        [major, minor, revision || 0].map { |number| Lua.check_integer(number) }.join(".")
       end
       _version_compat.any? { |compatible| written(compatible) == version }
     end

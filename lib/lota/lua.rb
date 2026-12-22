@@ -33,7 +33,8 @@ module Lota
     # writes, so it writes them with an exponent.
     EXPONENT_FROM = 10 ** 14
 
-    # The names Lua's errors give the types of Ruby's values.
+    # The names Lua's errors give the types of Ruby's values. A Symbol takes the
+    # place of a string that's a name (rule 9).
     TYPE_NAMES = {
       NilClass => "nil",
       TrueClass => "boolean",
@@ -41,6 +42,7 @@ module Lota
       Integer => "number",
       Float => "number",
       String => "string",
+      Symbol => "string",
       ::Array => "table",
       ::Hash => "table",
       Proc => "function",
@@ -72,16 +74,31 @@ module Lota
       number(value) || raise(TypeError, bad_argument("number expected, got #{type_name(value)}"))
     end
 
+    # The whole number Lua reads from +value+, cut toward 0, or the TypeError
+    # Lota raises where +luaL_checkinteger+ raises LÖVE's error.
+    def self.check_integer(value)
+      check_number(value).to_i
+    end
+
     # Whether +value+ is text, or a number Lua writes as text, as
     # +lua_isstring+ answers.
     def self.text?(value)
       value.is_a?(String) || value.is_a?(Numeric)
     end
 
-    # +value+ with a number written as Lua writes it, as +lua_tostring+ does:
-    # 10.0 as "10". Anything else is returned as it is.
+    # The text +value+ is, or that Lua writes for the number it is, as
+    # +lua_tostring+ does: 10.0 as "10".
     def self.text(value)
-      value.is_a?(Numeric) ? write(value) : value
+      value.is_a?(String) ? value : write(value)
+    end
+
+    # The text of +value+, or TypeError where +luaL_checkstring+ raises LÖVE's
+    # error.
+    def self.check_text(value)
+      raise TypeError, "wrong argument type #{value.class} (expected String)" unless text?(value)
+
+      text = value #: text_or_number
+      text(text)
     end
 
     # Lua's name for +value+'s type.
@@ -129,12 +146,13 @@ module Lota
 
     # Lota's name for the method the game called: the outermost of the
     # library's frames that lead here, or nil where that's one of this
-    # module's, as when a test calls it.
+    # module's, as when a test calls it. Ruby names a method Lota takes from
+    # Lota::Info for that module, and a game calls it on Lota.
     private_class_method def self.called_method
       frame = caller_locations.take_while { |location| location.absolute_path&.start_with?(LIBRARY) }.last
       return nil if frame.nil? || frame.absolute_path == __FILE__
 
-      frame.label.to_s[/\bLota\b[\w:]*[.#].+\z/]&.sub(/#initialize\z/, ".new")
+      frame.label.to_s[/\bLota\b[\w:]*[.#].+\z/]&.sub(/#initialize\z/, ".new")&.sub("Lota::Info#", "Lota.")
     end
   end
 end

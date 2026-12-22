@@ -92,9 +92,9 @@ module Lota
     #   texture.type_of?(:Font)     # => false
     def type_of?(name)
       name = name.name if name.is_a?(Symbol)
-      raise TypeError, "wrong argument type #{name.class} (expected Symbol or String)" unless name.is_a?(String)
+      raise TypeError, "wrong argument type #{name.class} (expected Symbol or String)" unless Lua.text?(name)
 
-      native.type_of?(name)
+      native.type_of?(Lua.check_text(name))
     end
 
     # Ends this object's use of its engine object, and returns whether it

@@ -6,11 +6,11 @@ module Lota
     class SoundData < Data[Native::SoundData]
       private def self.from_native: (Native::SoundData native) -> SoundData
 
-      def self.new: (Integer samples, ?Integer? sample_rate, ?Integer? bit_depth, ?Integer? channels) -> SoundData
-                  | (String | Filesystem::FileData file, ?Integer? buffer_size, ?(Symbol | String)? type) -> SoundData
+      def self.new: (number_or_text samples, ?number_or_text? sample_rate, ?number_or_text? bit_depth, ?number_or_text? channels) -> SoundData
+                  | (text_or_number | Filesystem::FileData file, ?number_or_text? buffer_size, ?(Symbol | text_or_number)? type) -> SoundData
                   | (Decoder decoder) -> SoundData
 
-      private def self.silence: (Integer samples, Integer? sample_rate, (Integer | Symbol | String)? bit_depth, Integer? channels) -> SoundData
+      private def self.silence: (number_or_text samples, number_or_text? sample_rate, number_or_text? bit_depth, number_or_text? channels) -> SoundData
 
       def initialize_copy: (SoundData source) -> void
 
@@ -28,9 +28,9 @@ module Lota
 
       def sample=: (Array[Float | Integer] arguments) -> void
 
-      def copy_from: (SoundData source, Integer source_start, Integer count, ?Integer destination_start) -> nil
+      def copy_from: (SoundData source, number_or_text source_start, number_or_text count, ?number_or_text destination_start) -> nil
 
-      def slice: (Integer start, ?Integer length) -> SoundData
+      def slice: (number_or_text start, ?number_or_text length) -> SoundData
     end
   end
 end

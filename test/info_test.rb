@@ -55,7 +55,7 @@ class InfoTest < Minitest::Test
   def test_a_version_in_numbers_needs_a_minor
     error = assert_raises(TypeError) { Lota.version_compatible?(12) }
 
-    assert_equal "wrong argument type NilClass (expected Integer)", error.message
+    assert_equal "bad argument to 'Lota.version_compatible?' (number expected, got nil)", error.message
   end
 
   def test_the_os_is_the_systems

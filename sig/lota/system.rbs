@@ -3,7 +3,7 @@
 
 module Lota
   module System
-    def self.clipboard_text=: (String text) -> void
+    def self.clipboard_text=: (text_or_number text) -> void
 
     def self.os: () -> String
 
@@ -15,9 +15,9 @@ module Lota
 
     def self.power_info: () -> [Symbol, Integer?, Integer?]
 
-    def self.open_url: (String url) -> bool
+    def self.open_url: (text_or_number url) -> bool
 
-    def self.vibrate: (?(Float | Integer) seconds) -> nil
+    def self.vibrate: (?(number_or_text) seconds) -> nil
 
     def self.background_music?: () -> bool
 

@@ -40,8 +40,6 @@ module Lota
 
       private def self.define_value: (String | Integer | Float | bool | nil value) -> String
 
-      private def self.lua_number_string: (Float value) -> String
-
       private def self.debugname_of: (String? debugname) -> String
 
       private def self.mark_deprecated_uses: (Native::Shader native, ::Thread::Backtrace::Location? location) -> void
@@ -54,13 +52,13 @@ module Lota
 
       private def self.compute: (source first, source second, ::Thread::Backtrace::Location? location, ?defines: defines, ?debugname: String?, ?write: boolish) -> Shader
 
-      def buffer_format: (String name) -> Array[BufferFormat]
+      def buffer_format: (text_or_number name) -> Array[BufferFormat]
 
-      def send: (String name, *value values) -> nil
+      def send: (text_or_number name, *value values) -> nil
 
-      def send_color: (String name, *value colors) -> bool
+      def send_color: (text_or_number name, *value colors) -> bool
 
-      def uniform?: (String name) -> bool
+      def uniform?: (text_or_number name) -> bool
 
       def stage?: (Symbol | String stage) -> bool
 

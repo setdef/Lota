@@ -63,6 +63,7 @@ A canvas, an image, a cube texture, and a texture view are all LÖVE's Texture, 
 | A function argument becomes a block. | `texture:renderTo(function() ... end)` | `texture.render_to { ... }` |
 | A function LÖVE keeps for later can be anything that answers `call`. | `world:setContactFilter(f)` | `world.contact_filter = f` |
 | A setter that keeps a function stays a writer. | `world:setCallbacks(b, e, pre, post)` | `world.callbacks = b, e, pre, post` |
+| A number works as text, and text that reads as a number works as one, wherever Lua converts them. | `love.graphics.print(score, "10", 10)` | `Lota::Graphics.print(score, "10", 10)` |
 | A loaded Lua chunk becomes a Proc, and its `...` is its `ARGV`. | `chunk = love.filesystem.load("level.lua")` | `chunk = Lota::Filesystem.load("level.rb").first` |
 
 ## Where Ruby and Lua differ
@@ -142,6 +143,18 @@ A raw pointer, which LÖVE gives Lua from `Data:getPointer`, `Data:getFFIPointer
 ### Numbers
 
 Lua has one kind of number, and Ruby has two. Numbers LÖVE's C++ holds as integers arrive as Integers, such as a mouse button, a joystick's button, or a resized window's size while graphics is open, and the rest arrive as Floats, such as positions and `dt`. Where LÖVE reads a whole number, such as a font's size, Lota takes a Float too and cuts it toward 0, as LuaJIT does: `Lota::Graphics::Font.new(12.5)` is a 12-pixel font.
+
+Lua turns a number into text, and text into a number, when a LÖVE function asks for the other, and so does Lota. `Lota::Graphics.print(42, 10, 10)` prints 42, and `Lota::Graphics.print("Score", "10", 10)` prints at 10. A number reads as it does in LÖVE, which for a Float isn't how Ruby writes it:
+
+```ruby
+score = 10.0
+Lota::Graphics.print(score, 10, 10)             # draws 10, as LÖVE does
+Lota::Graphics.print("Score: #{score}", 10, 30) # draws Score: 10.0, since Ruby makes this String
+```
+
+Text works as a number when Lua reads it as one, such as `"10"`, `" 10 "`, and `"0x10"`. Other text raises `TypeError`: `Lota::Graphics.circle(:fill, "left", 10, 5)` says `bad argument to 'Lota::Graphics.circle' (number expected, got string)`.
+
+Two kinds of function don't convert, as in LÖVE. Where text and a number mean different things, each keeps its meaning: `font.width("65")` measures the text 65, and `font.width(65)` the letter with that code, A. And the functions LÖVE writes in Lua, such as `Lota::Math.random` and `image_data.pixel`, take only numbers.
 
 Some of LÖVE's functions are LuaJIT code rather than C++, such as `ImageData:getPixel` and `SoundData:getSample`. Lota translates that code and computes in double precision, as LuaJIT does, so `image_data.pixel(x, y)` and `sound.sample(0)` return what LÖVE returns.
 

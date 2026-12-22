@@ -69,9 +69,8 @@ module Lota
         raise ArgumentError, "a BMFont takes no hinting, dpiscale:, or sdf: settings" if settings
         raise ArgumentError, "wrong number of arguments (given #{arguments.size}, expected 1..3)" if arguments.size > 3
 
-        definition, images, dpiscale = arguments
+        definition, images, dpiscale = arguments #: [file, ::Object?, number_or_text?]
         data = Filesystem.__send__(:native_file_data, definition)
-        dpiscale = Font.__send__(:optional_number, dpiscale, "dpiscale")
         pages = images.is_a?(Array) ? images : [images].compact
         Native::Font.new_bmfont_rasterizer(data, pages.map { |image| Font.__send__(:image_data, image) }, dpiscale)
       end

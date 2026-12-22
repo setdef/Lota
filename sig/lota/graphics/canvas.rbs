@@ -6,7 +6,7 @@ module Lota
     module Canvas
       def self.new: (*::Object? arguments, **TextureSettings::value settings) -> Texture
 
-      private def self.optional_integer: (::Object? value, Integer? default, String name) -> Integer
+      private def self.optional_integer: (::Object? value, Integer? default) -> Integer
 
       def self.===: (top object) -> bool
     end

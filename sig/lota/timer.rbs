@@ -7,7 +7,7 @@ module Lota
 
     def self.delta: () -> Float
 
-    def self.sleep: (Float | Integer seconds) -> nil
+    def self.sleep: (number_or_text seconds) -> nil
 
     def self.fps: () -> Integer
 

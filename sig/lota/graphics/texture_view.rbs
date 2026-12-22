@@ -4,7 +4,7 @@
 module Lota
   module Graphics
     module TextureView
-      def self.new: (Texture texture, ?format: (Symbol | String)?, ?type: (Symbol | String)?, ?mipmapstart: Integer?, ?mipmapcount: Integer?, ?layerstart: Integer?, ?layers: Integer?, ?debugname: String?) -> Texture
+      def self.new: (Texture texture, ?format: (Symbol | String)?, ?type: (Symbol | String)?, ?mipmapstart: number_or_text?, ?mipmapcount: number_or_text?, ?layerstart: number_or_text?, ?layers: number_or_text?, ?debugname: String?) -> Texture
 
       def self.===: (top object) -> bool
     end

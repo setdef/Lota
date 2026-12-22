@@ -15,7 +15,7 @@ module Lota
 
     def self.random_state: () -> String
 
-    def self.random_state=: (String state) -> void
+    def self.random_state=: (text_or_number state) -> void
 
     def self.color_to_bytes: (number | Array[number] r, ?number? g, ?number? b, ?number? a) -> Array[Integer]
 

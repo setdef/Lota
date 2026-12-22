@@ -3,17 +3,17 @@
 
 module Lota
   module Window
-    def self.set_mode: (Integer width, Integer height, ?fullscreen: bool?, ?fullscreentype: (Symbol | String)?, ?vsync: (Integer | bool)?, ?msaa: Integer?, ?stencil: bool?, ?depth: (bool | Integer | Float)?, ?resizable: bool?, ?minwidth: Integer?, ?minheight: Integer?, ?borderless: bool?, ?centered: bool?, ?displayindex: Integer?, ?display: (Integer | Float)?, ?highdpi: bool?, ?usedpiscale: bool?, ?refreshrate: (Integer | Float)?, ?x: Integer?, ?y: Integer?) -> bool
+    def self.set_mode: (number_or_text width, number_or_text height, ?fullscreen: bool?, ?fullscreentype: (Symbol | String)?, ?vsync: (number_or_text | bool)?, ?msaa: number_or_text?, ?stencil: bool?, ?depth: (bool | number_or_text)?, ?resizable: bool?, ?minwidth: number_or_text?, ?minheight: number_or_text?, ?borderless: bool?, ?centered: bool?, ?displayindex: number_or_text?, ?display: (number_or_text)?, ?highdpi: bool?, ?usedpiscale: bool?, ?refreshrate: (number_or_text)?, ?x: number_or_text?, ?y: number_or_text?) -> bool
 
-    def self.update_mode: (?(Integer | Float)? width, ?(Integer | Float)? height, ?fullscreen: bool?, ?fullscreentype: (Symbol | String)?, ?vsync: (Integer | bool)?, ?msaa: Integer?, ?stencil: bool?, ?depth: (bool | Integer | Float)?, ?resizable: bool?, ?minwidth: Integer?, ?minheight: Integer?, ?borderless: bool?, ?centered: bool?, ?displayindex: Integer?, ?display: (Integer | Float)?, ?highdpi: bool?, ?usedpiscale: bool?, ?refreshrate: (Integer | Float)?, ?x: Integer?, ?y: Integer?) -> bool
+    def self.update_mode: (?(number_or_text)? width, ?(number_or_text)? height, ?fullscreen: bool?, ?fullscreentype: (Symbol | String)?, ?vsync: (number_or_text | bool)?, ?msaa: number_or_text?, ?stencil: bool?, ?depth: (bool | number_or_text)?, ?resizable: bool?, ?minwidth: number_or_text?, ?minheight: number_or_text?, ?borderless: bool?, ?centered: bool?, ?displayindex: number_or_text?, ?display: (number_or_text)?, ?highdpi: bool?, ?usedpiscale: bool?, ?refreshrate: (number_or_text)?, ?x: number_or_text?, ?y: number_or_text?) -> bool
 
     def self.mode: () -> [Integer, Integer, Mode]
 
-    def self.desktop_dimensions: (?Integer? displayindex) -> [Integer, Integer]
+    def self.desktop_dimensions: (?number_or_text? displayindex) -> [Integer, Integer]
 
     def self.safe_area: () -> Array[Integer]
 
-    private def self.read_window_settings: (Native::WindowSettings settings, fullscreen: bool?, fullscreentype: (Symbol | String)?, vsync: (Integer | bool)?, msaa: Integer?, stencil: bool?, depth: (bool | Integer | Float)?, resizable: bool?, minwidth: Integer?, minheight: Integer?, borderless: bool?, centered: bool?, displayindex: Integer?, display: (Integer | Float)?, highdpi: bool?, usedpiscale: bool?, x: Integer?, y: Integer?, where: String) -> Native::WindowSettings
+    private def self.read_window_settings: (Native::WindowSettings settings, fullscreen: bool?, fullscreentype: (Symbol | String)?, vsync: (number_or_text | bool)?, msaa: number_or_text?, stencil: bool?, depth: (bool | number_or_text)?, resizable: bool?, minwidth: number_or_text?, minheight: number_or_text?, borderless: bool?, centered: bool?, displayindex: number_or_text?, display: (number_or_text)?, highdpi: bool?, usedpiscale: bool?, x: number_or_text?, y: number_or_text?, where: String) -> Native::WindowSettings
 
     private def self.depth_of: (::Object? value, bool default, String where) -> bool
 
@@ -27,17 +27,17 @@ module Lota
 
     private def self.integer: (::Object? value, Integer default) -> Integer
 
-    private def self.coordinate: (::Object? value, String name) -> Integer
+    private def self.coordinate: (::Object? value) -> Integer
 
     private def self.vsync_of: (::Object? value, Integer default) -> Integer
 
     def self.display_count: () -> Integer
 
-    def self.display_name: (Integer index) -> String
+    def self.display_name: (number_or_text index) -> String
 
-    def self.display_orientation: (?Integer? displayindex) -> Symbol
+    def self.display_orientation: (?number_or_text? displayindex) -> Symbol
 
-    def self.fullscreen_modes: (?Integer? displayindex) -> Array[FullscreenMode]
+    def self.fullscreen_modes: (?number_or_text? displayindex) -> Array[FullscreenMode]
 
     def self.fullscreen: () -> [bool, Symbol]
 
@@ -47,7 +47,7 @@ module Lota
 
     def self.position: () -> [Integer, Integer, Integer]
 
-    def self.position=: ([Integer, Integer] | [Integer, Integer, Integer?] | [Integer, Integer, Integer?, bool?] position) -> void
+    def self.position=: ([Integer, number_or_text] | [Integer, number_or_text, number_or_text?] | [Integer, number_or_text, number_or_text?, bool?] position) -> void
 
     def self.icon: () -> Lota::Image::ImageData?
 
@@ -55,7 +55,7 @@ module Lota
 
     def self.vsync: () -> Integer
 
-    def self.vsync=: (Integer | Float | bool vsync) -> void
+    def self.vsync=: (number_or_text | bool vsync) -> void
 
     def self.display_sleep_enabled?: () -> bool
 
@@ -95,7 +95,7 @@ module Lota
 
     def self.pointer: () -> Fiddle::Pointer
 
-    def self.show_message_box: (String title, String message, ?(Array[String] | Symbol | String)? buttons_or_type, *(Symbol | String | bool)? options, ?enterbutton: Integer?, ?escapebutton: Integer?) -> (bool | Integer)
+    def self.show_message_box: (text_or_number title, text_or_number message, ?(Array[String] | Symbol | String)? buttons_or_type, *(Symbol | String | bool)? options, ?enterbutton: number_or_text?, ?escapebutton: number_or_text?) -> (bool | Integer)
 
     interface _FileDialogCallable
       def call: (*(Array[String] | String | nil)) -> void
@@ -103,7 +103,7 @@ module Lota
 
     type file_dialog_callable = ::Object & _FileDialogCallable
 
-    def self.show_file_dialog: (Symbol | String type, ?file_dialog_callable? callable, ?title: String?, ?acceptlabel: String?, ?cancellabel: String?, ?defaultname: String?, ?filters: Hash[String, String]?, ?multiselect: bool?, ?attachtowindow: bool?) ?{ (Array[String] files, String? filter, String? error) -> void } -> nil
+    def self.show_file_dialog: (Symbol | String type, ?file_dialog_callable? callable, ?title: String?, ?acceptlabel: String?, ?cancellabel: String?, ?defaultname: String?, ?filters: Hash[String, text_or_number]?, ?multiselect: bool?, ?attachtowindow: bool?) ?{ (Array[String] files, String? filter, String? error) -> void } -> nil
 
     private def self.file_dialog_callable: (file_dialog_callable? callable, Proc? block) -> file_dialog_callable
 
@@ -113,7 +113,7 @@ module Lota
 
     private def self.dialog_filters: (::Object? filters) -> Array[[String, String]]
 
-    def self.title=: (String title) -> void
+    def self.title=: (text_or_number title) -> void
 
     def self.title: () -> String
 

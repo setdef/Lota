@@ -62,7 +62,7 @@ module Lota
       def self.new(file, buffer_size = DEFAULT_BUFFER_SIZE, type = nil)
         buffer_size = DEFAULT_BUFFER_SIZE if buffer_size.nil?
         native = case file
-        when String then Native::Sound.new_decoder(file, buffer_size, type && EnumName.of(type))
+        when String, Integer, Float then Native::Sound.new_decoder(file, buffer_size, type && EnumName.of(type))
         when Filesystem::File
           Native::Sound.new_decoder_from_file_object(file.__send__(:native), buffer_size, type && EnumName.of(type))
         when Lota::Data then Native::Sound.new_decoder_from_data(file.__send__(:native), buffer_size)

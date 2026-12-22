@@ -9,22 +9,22 @@ module Lota
 
     def self.identity: () -> String
 
-    def self.identity=: (String | [String, bool?] identity) -> void
+    def self.identity=: (text_or_number | [String, bool?] identity) -> void
 
     def self.save_directory: () -> String
 
-    def self.create_directory: (String name) -> bool
+    def self.create_directory: (text_or_number name) -> bool
 
-    def self.remove: (String name) -> bool
+    def self.remove: (text_or_number name) -> bool
 
-    def self.info: (String path, ?(Symbol | String)? filtertype) -> Info?
+    def self.info: (text_or_number path, ?(Symbol | String)? filtertype) -> Info?
 
-    def self.read: (String filename, ?Integer? size) -> ([String, Integer] | [nil, String])
-                 | (:string | "string" container, String filename, ?Integer? size) -> ([String, Integer] | [nil, String])
-                 | (:data | "data" container, String filename, ?Integer? size) -> ([FileData, Integer] | [nil, String])
-                 | (Symbol | String container, String filename, ?Integer? size) -> ([String | FileData, Integer] | [nil, String])
+    def self.read: (text_or_number filename, ?number_or_text? size) -> ([String, Integer] | [nil, String])
+                 | (:string | "string" container, text_or_number filename, ?number_or_text? size) -> ([String, Integer] | [nil, String])
+                 | (:data | "data" container, text_or_number filename, ?number_or_text? size) -> ([FileData, Integer] | [nil, String])
+                 | (Symbol | String container, text_or_number filename, ?number_or_text? size) -> ([String | FileData, Integer] | [nil, String])
 
-    def self.load: (String name, ?(Symbol | String)? mode) -> ([Proc] | [nil, String])
+    def self.load: (text_or_number name, ?(Symbol | String)? mode) -> ([Proc] | [nil, String])
 
     private def self.compile: (String source, String name) -> RubyVM::InstructionSequence
 
@@ -36,14 +36,14 @@ module Lota
 
     BINARY_MAGIC: String
 
-    def self.open_file: (String filename, Symbol | String mode) -> ([File] | [nil, String])
+    def self.open_file: (text_or_number filename, Symbol | String mode) -> ([File] | [nil, String])
 
-    def self.open_native_file: (String path, Symbol | String mode) -> ([File] | [nil, String])
+    def self.open_native_file: (text_or_number path, Symbol | String mode) -> ([File] | [nil, String])
 
-    def self.new_file: (String filename, ?(Symbol | String)? mode) -> ([File] | [nil, String])
+    def self.new_file: (text_or_number filename, ?(Symbol | String)? mode) -> ([File] | [nil, String])
 
-    def self.new_file_data: (String | File | FileData source) -> ([FileData] | [nil, String])
-                          | (String | Lota::Data contents, String name) -> [FileData]
+    def self.new_file_data: (text_or_number | File | FileData source) -> ([FileData] | [nil, String])
+                          | (text_or_number | Lota::Data contents, text_or_number name) -> [FileData]
 
     private def self.file_data_of: (::Object source) -> ([FileData] | [nil, String])
 
@@ -53,43 +53,43 @@ module Lota
 
     private def self.native_read: (File file) -> Native::FileData
 
-    private def self.read_into: (String? container, String filename, Integer? size) -> ([String | FileData, Integer] | [nil, String])
+    private def self.read_into: (String? container, String filename, number_or_text? size) -> ([String | FileData, Integer] | [nil, String])
 
     private def self.opened: (Array[Native::File | nil | String] results) -> ([File] | [nil, String])
 
-    def self.write: (String filename, String | Lota::Data data, ?Integer? size) -> ([true] | [nil, String])
+    def self.write: (text_or_number filename, text_or_number | Lota::Data data, ?number_or_text? size) -> ([true] | [nil, String])
 
-    def self.lines: (String filename) -> Enumerator[String, void]
-                  | (String filename) { (String line) -> void } -> nil
+    def self.lines: (text_or_number filename) -> Enumerator[String, void]
+                  | (text_or_number filename) { (String line) -> void } -> nil
 
     private def self.enumerate_lines: (Native::Filesystem::Lines reader) -> Enumerator[String, void]
                             | (Native::Filesystem::Lines reader) { (String line) -> void } -> nil
 
-    def self.append: (String filename, String | Lota::Data data, ?Integer? size) -> ([true] | [nil, String])
+    def self.append: (text_or_number filename, text_or_number | Lota::Data data, ?number_or_text? size) -> ([true] | [nil, String])
 
-    def self.directory_items: (String dir) -> Array[String]
+    def self.directory_items: (text_or_number dir) -> Array[String]
 
-    def self.real_directory: (String filename) -> Array[String | nil]
+    def self.real_directory: (text_or_number filename) -> Array[String | nil]
 
-    def self.exists: (String path) -> bool
+    def self.exists: (text_or_number path) -> bool
 
-    def self.mount: (String | Lota::Data | File archive, *(String | bool) rest) -> bool
+    def self.mount: (text_or_number | Lota::Data | File archive, *(text_or_number | bool) rest) -> bool
 
-    private def self.mount_archive: (String | File archive, (String | bool)? mountpoint, (String | bool)? append) -> bool
+    private def self.mount_archive: (text_or_number | File archive, (text_or_number | bool)? mountpoint, (text_or_number | bool)? append) -> bool
 
-    private def self.mount_data: (Lota::Data data, String archivename, (String | bool)? mountpoint, (String | bool)? append) -> bool
+    private def self.mount_data: (Lota::Data data, String archivename, (text_or_number | bool)? mountpoint, (text_or_number | bool)? append) -> bool
 
     private def self.string!: (::Object? value) -> String
 
     private def self.optboolean: (::Object? value) -> bool
 
-    def self.unmount: (String | Lota::Data archive) -> bool
+    def self.unmount: (text_or_number | Lota::Data archive) -> bool
 
-    def self.mount_full_path: (String fullpath, String mountpoint, ?(Symbol | String)? permissions, ?bool append) -> bool
+    def self.mount_full_path: (text_or_number fullpath, text_or_number mountpoint, ?(Symbol | String)? permissions, ?bool append) -> bool
 
-    def self.unmount_full_path: (String fullpath) -> bool
+    def self.unmount_full_path: (text_or_number fullpath) -> bool
 
-    def self.mount_common_path: (Symbol | String commonpath, String mountpoint, ?(Symbol | String)? permissions, ?bool append) -> bool
+    def self.mount_common_path: (Symbol | String commonpath, text_or_number mountpoint, ?(Symbol | String)? permissions, ?bool append) -> bool
 
     def self.unmount_common_path: (Symbol | String commonpath) -> bool
 
@@ -107,7 +107,7 @@ module Lota
 
     def self.executable_path: () -> String
 
-    def self.canonicalize_real_path: (String path) -> String
+    def self.canonicalize_real_path: (text_or_number path) -> String
 
     def self.symlinks_enabled?: () -> bool
 
@@ -115,11 +115,11 @@ module Lota
 
     def self.require_path: () -> String
 
-    def self.require_path=: (String path) -> void
+    def self.require_path=: (text_or_number path) -> void
 
     def self.c_require_path: () -> String
 
-    def self.c_require_path=: (String path) -> void
+    def self.c_require_path=: (text_or_number path) -> void
   end
 end
 

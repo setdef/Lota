@@ -148,6 +148,21 @@ class LuaTest < Minitest::Test
     assert_same text, Lota::Lua.text(text)
   end
 
+  def test_checking_text_returns_it_or_raises
+    assert_equal "10", Lota::Lua.check_text(10.0)
+
+    [nil, true, :fill, ["Score"]].each do |value|
+      error = assert_raises(TypeError) { Lota::Lua.check_text(value) }
+
+      assert_equal "wrong argument type #{value.class} (expected String)", error.message
+    end
+  end
+
+  def test_a_whole_number_is_cut_toward_zero
+    assert_equal [2, -2, 16, 3], ["2.9", -2.9, "0x10", 3].map { |value| Lota::Lua.check_integer(value) }
+    assert_raises(TypeError) { Lota::Lua.check_integer(nil) }
+  end
+
   def test_text_and_numbers_are_text
     ["Score", 42, 0.1].each { |value| assert Lota::Lua.text?(value) }
     [nil, true, :fill, ["Score"]].each { |value| refute Lota::Lua.text?(value) }

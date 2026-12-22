@@ -71,12 +71,12 @@ module Lota
         when Sound::Decoder then return from_native(Native::Audio.new_source_from_decoder(source.__send__(:native)))
         end
 
-        unless type.is_a?(Symbol) || type.is_a?(String)
+        unless type.is_a?(Symbol) || Lua.text?(type)
           raise TypeError, "wrong argument type #{type.class} for type (expected Symbol)"
         end
 
         static = Native::Audio.source_type(EnumName.of(type)) == "static"
-        unless source.is_a?(String) || source.is_a?(Filesystem::File) || source.is_a?(Lota::Data)
+        unless Lua.text?(source) || source.is_a?(Filesystem::File) || source.is_a?(Lota::Data)
           raise TypeError,
             "wrong argument type #{source.class} (expected Lota::Sound::Decoder or Lota::Sound::SoundData)"
         end
@@ -680,10 +680,7 @@ module Lota
       # luaL_optnumber reads it with +default+ when it is nil. :nodoc:
       private_class_method def self.number(value, default = nil)
         value = default if value.nil?
-        case value
-        when Integer, Float then value
-        else raise TypeError, "wrong argument type #{value.class} (expected Float or Integer)"
-        end
+        Lua.check_number(value)
       end
 
       # How the Source holds its sound, as a Symbol, matching

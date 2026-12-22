@@ -6,7 +6,7 @@ module Lota
     class Video < Object[Native::Graphics::Video]
       private def self.from_native: (Native::Graphics::Video native) -> Video
 
-      def self.new: (String | Filesystem::File | Lota::Video::VideoStream file, ?audio: bool?, ?dpiscale: (Float | Integer)?) -> Video
+      def self.new: (text_or_number | Filesystem::File | Lota::Video::VideoStream file, ?audio: bool?, ?dpiscale: (number_or_text)?) -> Video
 
       private def self.audio_source: (Video video, bool? audio) -> Audio::Source?
 
@@ -16,7 +16,7 @@ module Lota
 
       def pause: () -> nil
 
-      def seek: (Float | Integer offset) -> nil
+      def seek: (number_or_text offset) -> nil
 
       def rewind: () -> nil
 
@@ -40,7 +40,7 @@ module Lota
 
       def pixel_dimensions: () -> [Integer, Integer]
 
-      def filter=: (Symbol | String | Array[Symbol | String | Integer | Float | nil] filter) -> void
+      def filter=: (Symbol | String | Array[Symbol | String | number_or_text | nil] filter) -> void
 
       def filter: () -> [Symbol, Symbol, Integer]
     end

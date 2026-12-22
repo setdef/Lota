@@ -6,9 +6,9 @@ module Lota
     class GlyphData < Data[Native::GlyphData]
       private def self.from_native: (Native::GlyphData native) -> GlyphData
 
-      def self.new: (Rasterizer rasterizer, String | Integer | Float glyph) -> GlyphData
+      def self.new: (Rasterizer rasterizer, text_or_number | number_or_text glyph) -> GlyphData
 
-      def initialize: (Rasterizer rasterizer, String | Integer | Float glyph) -> void
+      def initialize: (Rasterizer rasterizer, text_or_number | number_or_text glyph) -> void
 
       def initialize_copy: (GlyphData source) -> void
 

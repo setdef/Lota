@@ -110,7 +110,7 @@ class WindowQueriesTest < Minitest::Test
     assert_vsync(0) { Lota::Window.vsync = 0.0 }
 
     error = assert_raises(TypeError) { Lota::Window.vsync = "on" }
-    assert_equal "wrong argument type String for vsync (expected Integer, true, or false)", error.message
+    assert_equal "bad argument to 'Lota::Window.vsync=' (number expected, got string)", error.message
   end
 
   # w_toPixels and w_fromPixels (wrap_Window.cpp:512-552) convert one

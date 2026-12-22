@@ -187,8 +187,8 @@ module Lota
     #   Lota::Math.color_from_bytes(51, 51, 51, 51) # => [0.2, 0.2, 0.2, 0.2]
     def self.color_from_bytes(r, g = nil, b = nil, a = nil)
       r, g, b, a = r if r.is_a?(Array)
-      fractions = [r, g, b].map { |c| clamp01((number(c) + 0.5).floor / 255.0).to_f }
-      a.nil? ? fractions : [*fractions, clamp01((number(a) + 0.5).floor / 255.0).to_f]
+      fractions = [r, g, b].map { |c| clamp01((Lua.check_number(c) + 0.5).floor / 255.0).to_f }
+      a.nil? ? fractions : [*fractions, clamp01((Lua.check_number(a) + 0.5).floor / 255.0).to_f]
     end
 
     # A color from gamma space to linear space, matching
@@ -342,7 +342,7 @@ module Lota
     # and no higher than 1, as math.min and math.max keep it, a Float
     # where it is one.
     private_class_method def self.clamp01(c)
-      number(c).clamp(0.0, 1.0)
+      Lua.check_number(c).clamp(0.0, 1.0)
     end
 
     # The red, green, and blue of the color, each through the block when
@@ -355,8 +355,8 @@ module Lota
       [*converted, a].reverse.drop_while(&:nil?).reverse
     end
 
-    # A number, which each of these functions needs, as LuaJIT's math
-    # library and FFI check.
+    # A number, and not text, for the noise functions, which are calls through
+    # LuaJIT's FFI: it converts no text.
     private_class_method def self.number(value)
       RandomGenerator.__send__(:number, value)
     end

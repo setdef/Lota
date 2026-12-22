@@ -98,10 +98,10 @@ module Lota
         TextureSettings.check_count(arguments, 0..3)
         width, height, layers = arguments
         size = Native::Graphics.canvas_size if width.nil? || height.nil?
-        native.width = optional_integer(width, size&.first, "width")
-        native.height = optional_integer(height, size&.last, "height")
+        native.width = optional_integer(width, size&.first)
+        native.height = optional_integer(height, size&.last)
         unless layers.nil?
-          native.layers = TextureSettings.size(layers, "layers")
+          native.layers = TextureSettings.size(layers)
           native.set_type("array")
         end
         dpiscaleset = TextureSettings.read(native, settings, opt: true, check_type: true, check_dimensions: false,
@@ -110,10 +110,10 @@ module Lota
       end
 
       # luaL_optinteger: +default+ when nil, the number otherwise.
-      private_class_method def self.optional_integer(value, default, name)
+      private_class_method def self.optional_integer(value, default)
         return default.to_i if value.nil?
 
-        TextureSettings.size(value, name)
+        TextureSettings.size(value)
       end
 
       # Whether +object+ is a Lota::Graphics::Texture you can draw into,

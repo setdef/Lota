@@ -54,6 +54,10 @@ The bindings use [Rice](https://github.com/ruby-rice/rice) 4.12.0 ([ADR 006](../
 
 LÖVE's `wrap_*.cpp` files are the specification for each binding: its arity, overloads, defaults, and error messages. Names and call shapes come from the translation rules ([translation.md](translation.md)). The binding generator in `tasks/bindings/` writes every binding it can. A binding that stays hand-written records why in `ext/lota/bindings.rb`.
 
+Lua converts between numbers and text where LÖVE's C++ asks for the other ([translation.md](translation.md), rule 43), and Rice doesn't. So each number or text parameter of a binding has a type of Lota's that says whether it converts (`ext/lota/native/arguments.hpp`), and a binding is defined through `Methods`, which doesn't compile when a parameter is a bare number or `std::string`. The headers also make Rice's own functions for defining a binding, and for reading a Ruby value, a compile error in every binding after them. The conversion costs a value of the right kind one test of its type. Lua's rules themselves are in Ruby (`lib/lota/lua.rb`), since only a value that needs converting reaches them.
+
+The compiler can't see a method in `lib/lota` that asks a value's type, or does arithmetic on it, before a binding reads it. Steep sees the arithmetic, because the signature of a parameter that converts is `number_or_text` or `text_or_number`. A test of a type is right where LÖVE's is `lua_type`, and wrong where it's `lua_isnumber` or `lua_isstring`, which `Lota::Lua` answers.
+
 ## The memory model
 
 Every engine object (Texture, Source, Body, Font) inherits from `love::Object`, which counts references with a `std::atomic<int>`. A Ruby wrapper retains its object when Ruby creates the wrapper, and releases it when Ruby's garbage collector frees the wrapper. One rule covers every class, so there is one place to get it right.

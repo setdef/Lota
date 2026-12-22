@@ -61,18 +61,11 @@ module Lota
       def self.new(image, glyphs = nil, extraspacing = nil, dpiscale = nil)
         return Font.__send__(:from_native, Native::Graphics.new_font_of_rasterizer(image.__send__(:native))) if image.is_a?(Lota::Font::Rasterizer)
 
+        # luaL_checktype, which takes no number for the text, unlike
+        # Lota::Font::ImageRasterizer.new's luaL_checkstring.
         raise TypeError, "wrong argument type #{glyphs.class} (expected String)" unless glyphs.is_a?(String)
 
         data = Lota::Font.__send__(:image_data, image)
-        extraspacing = case extraspacing
-        when Integer, nil then extraspacing
-        when Float then extraspacing.truncate
-        else raise TypeError, "wrong argument type #{extraspacing.class} (expected Integer)"
-        end
-        dpiscale = case dpiscale
-        when Float, Integer, nil then dpiscale
-        else raise TypeError, "wrong argument type #{dpiscale.class} (expected Float)"
-        end
         Font.__send__(:from_native, Native::Graphics.new_image_font(data, glyphs, extraspacing, dpiscale))
       end
 

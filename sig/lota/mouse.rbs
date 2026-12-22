@@ -17,13 +17,13 @@ module Lota
 
     def self.global_position: () -> [Float, Float, Integer]
 
-    def self.x=: (Float | Integer x) -> void
+    def self.x=: (number_or_text x) -> void
 
-    def self.y=: (Float | Integer y) -> void
+    def self.y=: (number_or_text y) -> void
 
-    def self.position=: ([Float | Integer, Float | Integer] position) -> void
+    def self.position=: ([number_or_text, number_or_text] position) -> void
 
-    def self.down?: (*(Integer | Array[Integer]) buttons) -> bool
+    def self.down?: (*(number_or_text | Array[number_or_text]) buttons) -> bool
 
     def self.visible=: (bool visible) -> void
 

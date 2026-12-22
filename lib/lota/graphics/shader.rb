@@ -147,7 +147,7 @@ module Lota
       # reads; nil for anything else, which LÖVE passes over.
       private_class_method def self.source_of(argument)
         case argument
-        when String then file_source(argument)
+        when String, Integer, Float then file_source(Lua.text(argument))
         when Filesystem::FileData then argument.string
         when Filesystem::File then Filesystem::FileData.__send__(:from_native, Filesystem.__send__(:native_file_data, argument)).string
         end
@@ -204,28 +204,16 @@ module Lota
         case value
         when true then "1"
         when false then "0"
-        when String then value
-        when Integer then value.to_s
-        when Float then lua_number_string(value)
+        when String, Integer, Float then Lua.text(value)
         else raise ArgumentError, "'defines' table values must be strings, numbers, or booleans."
         end
-      end
-
-      # A Float as Lua's tostring writes it (LUAI_NUMFFORMAT, "%.14g"), so
-      # that 1.0 defines 1, as in LÖVE.
-      private_class_method def self.lua_number_string(value)
-        return "inf" if value == Float::INFINITY
-        return "-inf" if value == -Float::INFINITY
-        return "nan" if value.nan?
-
-        format("%.14g", value)
       end
 
       # The debugname option, luax_checkstring'd, or empty when nil.
       private_class_method def self.debugname_of(debugname)
         case debugname
         when nil then ""
-        when String then debugname
+        when String, Integer, Float then Lua.text(debugname)
         else raise TypeError, "wrong argument type #{debugname.class} for debugname (expected String)"
         end
       end

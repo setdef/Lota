@@ -6,10 +6,10 @@ module Lota
     class ImageData < Data[Native::ImageData]
       private def self.from_native: (Native::ImageData native) -> ImageData
 
-      def self.new: (Integer width, Integer height, ?(Symbol | String)? format, ?(String | Data)? rawdata) -> ImageData
+      def self.new: (number_or_text width, number_or_text height, ?(Symbol | String)? format, ?(text_or_number | Data)? rawdata) -> ImageData
                   | (file source) -> ImageData
 
-      def initialize: (Integer width, Integer height, ?(Symbol | String)? format, ?(String | Data)? rawdata) -> void
+      def initialize: (number_or_text width, number_or_text height, ?(Symbol | String)? format, ?(text_or_number | Data)? rawdata) -> void
                     | (file source) -> void
 
       def initialize_copy: (ImageData source) -> void
@@ -26,9 +26,9 @@ module Lota
 
       def linear?: () -> bool
 
-      def paste: (ImageData source, Integer | Float dx, Integer | Float dy, ?(Integer | Float) sx, ?(Integer | Float) sy, ?(Integer | Float)? sw, ?(Integer | Float)? sh) -> nil
+      def paste: (ImageData source, number_or_text dx, number_or_text dy, ?(number_or_text) sx, ?(number_or_text) sy, ?(number_or_text)? sw, ?(number_or_text)? sh) -> nil
 
-      def encode: (Symbol | String format, ?String? filename) -> Filesystem::FileData
+      def encode: (Symbol | String format, ?text_or_number? filename) -> Filesystem::FileData
 
       def pixel: (Float | Integer x, Float | Integer y) -> Array[Float]
 

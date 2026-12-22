@@ -123,7 +123,7 @@ module Lota
     #   Lota::Event.push(:scored, { player: 1, points: [10, 20] })
     #   Lota::Event.poll.next # => [:scored, {"player" => 1.0, "points" => [10.0, 20.0]}]
     def self.push(name, *arguments)
-      unless name.is_a?(Symbol) || name.is_a?(String)
+      unless name.is_a?(Symbol) || Lua.text?(name)
         raise TypeError, "wrong argument type #{name.class} for name (expected Symbol or String)"
       end
 
@@ -195,7 +195,7 @@ module Lota
     #   Lota::Event.quit     # exits with 0
     #   Lota::Event.quit(1)  # exits with 1
     def self.quit(exit_status = nil)
-      Native::Event.quit(exit_status&.to_f)
+      Native::Event.quit(Lua.number(exit_status)&.to_f)
     end
 
     # Asks the game to quit and start again, matching love.event.restart

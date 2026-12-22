@@ -116,7 +116,7 @@ class RandomTest < Minitest::Test
   # makes a generator from the usual seed.
   def test_a_new_generator_given_nil_for_its_seed_raises
     error = assert_raises(TypeError) { Lota::Math::RandomGenerator.new(nil) }
-    assert_equal "wrong argument type NilClass (expected Float or Integer)", error.message
+    assert_equal "bad argument to 'Lota::Math::RandomGenerator.new' (number expected, got nil)", error.message
     assert_raises(TypeError) { Lota::Math::RandomGenerator.new(nil, 5) }
     assert_equal Lota::Math::RandomGenerator.new.seed, Lota::Math::RandomGenerator.new(0xCBBF7A44, 0x0139408D).seed
   end

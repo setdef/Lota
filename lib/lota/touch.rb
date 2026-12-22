@@ -71,7 +71,7 @@ module Lota
     #   Lota::Touch.touches # => [105553116266496, 105553116266752]
     #   Lota::Touch.touches(:touchscreen).size # => 2
     def self.touches(filter = nil)
-      Native::Touch.touches(filter&.to_s)
+      Native::Touch.touches(filter && EnumName.of(filter))
     end
 
     # Where the touch +id+ is, as an Array of x and y, matching

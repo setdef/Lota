@@ -135,9 +135,7 @@ module Lota
       #
       #   channel.read?(id) # => false
       def read?(id)
-        raise TypeError, "wrong argument type #{id.class} (expected Numeric)" unless id.is_a?(Numeric)
-
-        native.read?(id)
+        native.read?(Lua.check_number(id))
       end
 
       # Empties the queue, matching Channel:clear; a thread waiting in
@@ -178,7 +176,7 @@ module Lota
       # The timeout LÖVE reads when it is a number (lua_isnumber), as a
       # Float, or +nil+.
       private def seconds(timeout)
-        Float(timeout) if timeout.is_a?(Numeric)
+        Lua.number(timeout)&.to_f
       end
     end
 

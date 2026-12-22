@@ -1313,10 +1313,7 @@ module Lota
 
       # A number a joint factory reads with luaL_checknumber. :nodoc:
       private_class_method def self.number(value)
-        case value
-        when Float, Integer then value
-        else raise TypeError, "wrong argument type #{value.class} (expected Float or Integer)"
-        end
+        Lua.check_number(value)
       end
     end
   end
