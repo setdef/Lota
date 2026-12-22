@@ -23,13 +23,16 @@ class Gate
     # they happen.
     SETTLE = 0.2
 
+    # How a process starts in a group of its own, by the system.
+    GROUP = Gem.win_platform? ? { new_pgroup: true } : { pgroup: true }
+
     # The process's id, which is also its process group's.
     attr_reader :pid
 
     # Starts +command+ in +chdir+ with +environment+ added, reading nothing.
     def initialize(command, environment: {}, chdir: Dir.pwd)
       reader, writer = IO.pipe
-      @pid = Process.spawn(environment, *command, :in => File::NULL, %i[out err] => writer, :chdir => chdir, :pgroup => true)
+      @pid = Process.spawn(environment, *command, :in => File::NULL, %i[out err] => writer, :chdir => chdir, **GROUP)
       writer.close
       @reader = reader
       @output = String.new(encoding: Encoding::BINARY)
@@ -87,7 +90,11 @@ class Gate
       nil
     end
 
+    # Windows sends no signal to a group, so there each one ends the
+    # process and all it started at once.
     private def signal(name)
+      return system("taskkill", "/T", "/F", "/PID", @pid.to_s, %i[out err] => File::NULL) if Gem.win_platform?
+
       Process.kill(name, -@pid)
     rescue Errno::ESRCH, Errno::EPERM
       nil

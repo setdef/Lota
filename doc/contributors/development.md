@@ -58,16 +58,16 @@ bundle exec rake push_check
 
 `rake push_check` is what the pre-push hook (below) runs, over the commits you have not pushed, or over the commits of a range you name as `git rev-list` takes it, `rake "push_check[OLD..NEW]"`. Unless the commits change C++, it builds nothing, and runs the same checks on Linux, macOS, and Windows, in seconds, or in about a minute when RuboCop reads every file:
 
-- RuboCop over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or `Gemfile.lock`;
+- RuboCop, `rake rubocop:changed`, over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or `Gemfile.lock`;
 - the unit tests;
 - the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml` or `LICENSES/`;
 - Steep, when they change `lib/`, `sig/`, `Steepfile`, `rbs_exceptions.rb`, or `Gemfile.lock`;
 - `rake red_before_green:unit` over the commits (below);
-- last, `rake cpp:changed`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, `cpp_exceptions.rb`, or the tasks that run those checks.
+- `rake cpp:changed`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, `cpp_exceptions.rb`, or the tasks that run those checks.
 
 `rake cpp:changed` runs the gate's checks of Lota's C++ over what the commits change: `rake cpp:no_nolint`, clang-format over every file, and clang-tidy over the sources the commits change, every generated source when they change the generator, and every source when they change a header, clang-tidy's settings, or its task. clang-tidy reads the compilation database the engine's configure writes, so it first fetches the submodule and the sources that configure needs and configures the engine, which on Linux builds LÖVE's libraries once. Under the hook, it gets CMake, Ninja, clang-format, and clang-tidy from mise as it runs, so a push that changes no C++ waits for none of them. clang-tidy reads a Linux or macOS build, as the gate does, so on Windows it says how many sources it leaves to CI's gate, and the sources only one system compiles are checked only there, as with `rake cpp:tidy`.
 
-It prints each check and how long it took, and stops at the first that fails. The unit tests and the licensing check always run, so it never passes having checked nothing. It shows that the commits broke nothing those checks reach, and no more: the build, the integration tests, the parity harness, and how Lota behaves on each system are CI's to check after you push.
+The checks run at once, but for `red_before_green:unit`, which runs last, since it puts each commit's parent's code in your checkout. `rake push_check` prints what each one printed and how long it took as it ends, and when one fails, it ends the rest. The unit tests and the licensing check always run, so it never passes having checked nothing. It shows that the commits broke nothing those checks reach, and no more: the build, the integration tests, the parity harness, and how Lota behaves on each system are CI's to check after you push.
 
 ### CI's first verdict: `rake quick_gate`
 

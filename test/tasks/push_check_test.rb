@@ -10,21 +10,23 @@ require_relative "../../tasks/push_check"
 require "stringio"
 
 # PushCheck decides which checks a push gets from the paths its commits
-# change, and runs them in order, stopping at the first that fails.
+# change, and runs them at once, ending them all when one fails.
 class PushCheckTest < Minitest::Test
   RANGE = "aaa..bbb"
   KNOWN = %w[lib/lota.rb lib/lota/rubocop.rb sig/lota.rbs tasks/gate.rake README.md].freeze
 
   LICENSING = "reuse:changed[#{RANGE}]"
+  RUBOCOP = "rubocop:changed[#{RANGE}]"
+  RED = "red_before_green:unit[#{RANGE}]"
 
   def check(changed) = PushCheck.new(range: RANGE, changed:, known: KNOWN)
 
   def names(changed) = check(changed).steps.map(&:name)
 
   def test_a_change_to_a_task_is_linted_unit_tested_licensed_and_checked_red_before_green
-    assert_equal ["rubocop", "test:unit", LICENSING, "red_before_green:unit[#{RANGE}]"],
+    assert_equal [RUBOCOP, "test:unit", LICENSING, RED],
       names(%w[tasks/gate.rake])
-    assert_equal %w[tasks/gate.rake], check(%w[tasks/gate.rake]).steps[0].files
+    assert_equal %w[tasks/gate.rake], check(%w[tasks/gate.rake]).linted
   end
 
   def test_a_change_to_typed_code_or_its_signatures_is_type_checked_too
@@ -37,10 +39,10 @@ class PushCheckTest < Minitest::Test
   end
 
   def test_a_change_to_rubocops_settings_lotas_cops_or_the_gems_lints_every_file_git_knows
-    assert_equal KNOWN, check(%w[.rubocop.yml]).steps[0].files
-    assert_equal KNOWN, check(%w[lib/lota/rubocop.rb]).steps[0].files
-    assert_equal KNOWN, check(%w[lib/lota/rubocop/cop.rb]).steps[0].files
-    assert_equal KNOWN, check(%w[Gemfile.lock]).steps[0].files
+    assert_equal KNOWN, check(%w[.rubocop.yml]).linted
+    assert_equal KNOWN, check(%w[lib/lota/rubocop.rb]).linted
+    assert_equal KNOWN, check(%w[lib/lota/rubocop/cop.rb]).linted
+    assert_equal KNOWN, check(%w[Gemfile.lock]).linted
   end
 
   def test_a_change_to_the_licenses_or_their_settings_checks_the_licensing_of_every_file
@@ -57,19 +59,69 @@ class PushCheckTest < Minitest::Test
     assert_equal rest, names([])
   end
 
-  def test_the_checks_run_in_order_and_stop_at_the_first_that_fails
-    out = StringIO.new
-    ran = []
+  # Stands in for a check's process: +looks+ says how many times it is
+  # found running before it ends, passing or not.
+  class FakeChild
+    Status = Data.define(:success?)
 
-    passed = check(%w[tasks/gate.rake]).run(out:, clock: [0.0, 1.5].cycle) do |step|
-      ran << step.name
-      step.name != "test:unit"
+    attr_reader :output
+
+    def initialize(looks: 0, passes: true, output: "its output\n")
+      @looks = looks
+      @passes = passes
+      @output = output
+      @ended = false
     end
 
+    def status = ((@looks -= 1) < 0) ? Status.new(success?: @passes) : nil
+
+    def open? = false
+
+    def end_group = @ended = true
+
+    def ended? = @ended
+  end
+
+  Clock = Data.define(:now)
+
+  # Runs the checks a change to a task gets, each as the child +children+
+  # holds for its name; answers whether they passed, what was printed, and
+  # the names of those started, in order.
+  def run_checks(children)
+    out = StringIO.new
+    started = []
+    passed = check(%w[tasks/gate.rake]).run(out:, clock: Clock.new(now: 1.5), pause: -> (_) {}) do |step|
+      started << step.name
+      children.fetch(step.name) { FakeChild.new }
+    end
+    [passed, out.string, started]
+  end
+
+  def test_every_check_runs_and_says_what_it_printed_and_how_long_it_took
+    passed, out, started = run_checks("test:unit" => FakeChild.new(looks: 1, output: "433 runs\n"))
+
+    assert passed
+    assert_equal [RUBOCOP, "test:unit", LICENSING, RED], started
+    assert_includes out, "433 runs\npush_check: test:unit passed in 0.0s\n"
+  end
+
+  # It puts other commits' code in the checkout the others read.
+  def test_red_before_green_starts_once_the_others_have_ended
+    unit = FakeChild.new(looks: 2)
+    _passed, out, started = run_checks("test:unit" => unit)
+
+    assert_equal RED, started.last
+    assert_operator out.index("test:unit passed"), :<, out.index("push_check: running #{RED}")
+  end
+
+  def test_a_check_that_fails_ends_those_still_running_and_starts_no_more
+    unit = FakeChild.new(looks: 1000)
+    passed, out, started = run_checks(LICENSING => FakeChild.new(passes: false), "test:unit" => unit)
+
     refute passed
-    assert_equal ["rubocop", "test:unit"], ran
-    assert_includes out.string, "push_check: rubocop (1 files)\npush_check: rubocop passed in 1.5s\n"
-    assert_includes out.string, "push_check: test:unit failed in 1.5s"
+    assert_predicate unit, :ended?
+    refute_includes started, RED
+    assert_includes out, "push_check: #{LICENSING} failed"
   end
 
   CPP = "cpp:changed[#{RANGE}]"
@@ -109,14 +161,15 @@ class PushCheckTest < Minitest::Test
   end
 
   def test_under_the_hooks_mise_a_step_with_tools_runs_in_a_mise_that_has_them
-    step = check(%w[ext/lota/native/audio.cpp]).steps.last
+    step = check(%w[ext/lota/native/audio.cpp]).steps.find { |candidate| candidate.name == CPP }
     env = { "LOTA_UNDER_MISE" => "1", "MISE_ENABLE_TOOLS" => "ruby,uv" }
+    rake = %w[ruby rake]
 
     assert_equal [
       { "MISE_ENABLE_TOOLS" => "ruby,uv,cmake,ninja,pipx:clang-format,pipx:clang-tidy" },
       ["mise", "x", "--", "bundle", "exec", "rake", CPP],
-], PushCheck.command(step, env)
-    assert_nil PushCheck.command(step, {})
-    assert_nil PushCheck.command(check([]).steps.first, env)
+], PushCheck.command(step, env, rake:)
+    assert_equal [{}, ["ruby", "rake", CPP]], PushCheck.command(step, {}, rake:)
+    assert_equal [{}, ["ruby", "rake", "test:unit"]], PushCheck.command(check([]).steps.first, env, rake:)
   end
 end

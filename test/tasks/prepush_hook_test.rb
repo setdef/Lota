@@ -109,9 +109,10 @@ class PrePushHookTest < Minitest::Test
     output, status = push(tip)
 
     assert status.success?, output
-    assert_includes output, "push_check: rubocop (1 files)\n"
-    assert_includes output, "push_check: rubocop passed"
-    assert_equal ["test:unit", "reuse:changed", "steep", "red_before_green:unit[#{@base}..#{tip}]"], ran
+    assert_includes output, "Inspecting 1 file\n"
+    assert_includes output, "push_check: rubocop:changed[#{@base}..#{tip}] passed"
+    assert_equal ["reuse:changed", "steep", "test:unit"], ran[0..2].sort
+    assert_equal "red_before_green:unit[#{@base}..#{tip}]", ran.last
   end
 
   # Steep reports a call to what a deleted file declared, and the REUSE
@@ -150,7 +151,7 @@ class PrePushHookTest < Minitest::Test
     refute status.success?, output
     assert_includes output, "Style/FrozenStringLiteralComment"
     assert_includes output, "push refused: rake push_check[#{@base}..#{tip}] failed"
-    assert_empty ran
+    refute_includes ran, "red_before_green:unit[#{@base}..#{tip}]"
   end
 
   # A rake task fails by aborting, as a test run that fails does.
@@ -162,7 +163,7 @@ class PrePushHookTest < Minitest::Test
 
     refute status.success?, output
     assert_includes output, "push_check: test:unit failed"
-    assert_equal ["test:unit"], ran
+    refute_includes ran, "red_before_green:unit[#{@base}..#{tip}]"
   end
 
   # A rake task fails by raising, as one whose command cannot start does.
@@ -174,7 +175,7 @@ class PrePushHookTest < Minitest::Test
 
     refute status.success?, output
     assert_includes output, "reuse:changed could not start"
-    assert_equal ["test:unit", "reuse:changed"], ran
+    refute_includes ran, "red_before_green:unit[#{@base}..#{tip}]"
   end
 
   # git names the remote as the hook's first argument, and a push that
