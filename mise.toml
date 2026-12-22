@@ -55,4 +55,4 @@ ccache = { version = "4.14.4", os = ["linux", "macos"] }
 # patchelf points the Linux gem's libraries at each other
 # (tasks/native_format.rb), as LÖVE's AppImage build does; macOS's
 # install_name_tool comes with Xcode.
-"github:NixOS/patchelf" = { version = "0.18.0", os = ["linux"] }
+"github:NixOS/patchelf" = { version = "0.19.3", os = ["linux"] }
