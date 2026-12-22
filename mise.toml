@@ -45,7 +45,7 @@ uv = "0.14.0"
 "pipx:clang-tidy" = { version = "23.1.8", os = ["linux", "macos", "windows/x64"] }
 # The REUSE tool checks licensing (rake reuse:lint). charset-normalizer, pure
 # Python, detects file encodings without libmagic, which python-magic needs.
-"pipx:reuse" = { version = "6.2.0", extras = "charset-normalizer" }
+"pipx:reuse" = { version = "6.3.0", extras = "charset-normalizer" }
 # actionlint checks .github/workflows in the gate (rake lint:workflows), with
 # shellcheck checking each step's script; ccache lets CI reuse compiled
 # objects between runs (.github/workflows/ci.yml).
