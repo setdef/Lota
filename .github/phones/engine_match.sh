@@ -4,18 +4,18 @@
 
 # Shows that a phone build from the prebuilt engines matches one from
 # source. It lays out test/games/phone as a Fledge project, as
-# doc/guide/phones.md does, and runs fledge build PHONE twice: once with
+# doc/guide/phones.md does, and runs fledge PHONE project twice: once with
 # the engine built from this checkout (--with-lota-source), and once with
 # the engines in ENGINES, which rake phone:engine packed, fetched over
 # HTTP from a server on this machine and checked against their
 # SHA256SUMS, pinned in the gem as a release pins them. Then it
 # compares the two generated projects file by file. They carry what Lota's
 # extension links: on iOS the archives, the engine's among them, which
-# Xcode links into the app, and on Android libfledgeext.lota.native.so,
+# Fledge packs as the app's frameworks, and on Android libfledgeext.lota.native.so,
 # already linked, with libSDL3.so and libopenal.so. An archive that Apple's ar
 # wrote without ZERO_AR_DATE carries its members' dates, so two archives
 # that differ are compared member by member (same_members.rb), forgiving
-# only the random name of fledge build's temporary folder, which the debug
+# only the random name of Fledge's temporary folder, which the debug
 # information of what mkmf compiles there records.
 #
 # Run from the checkout, after bundle install, rake ios:sdl3 or rake
@@ -48,10 +48,9 @@ mkdir -p "$work"
 work=$(cd "$work" && pwd)
 project=$work/$app
 
-# The project the guide lays out, with Lota's hosts.
+# The project the guide lays out, with the hosts in Lota's gem.
 mkdir -p "$project/game"
 cp -R test/games/phone "$project/game/$app"
-cp -R tmp/phone/lota/ext/lota/phone/host "$project/host"
 cat > "$project/main.rb" <<RUBY
 # frozen_string_literal: true
 
@@ -66,17 +65,19 @@ source "https://rubygems.org"
 gem "lota", path: "$repo/tmp/phone/lota"
 gem "fledge", git: "https://github.com/setdef/Fledge", ref: "$fledge_ref", group: :development
 RUBY
-cat > "$project/fledge.yml" <<YAML
-name: $app
-identifier: com.example.$app
-version: 1.0.0
-ios:
-  host: host/ios
-android:
-  host: host/android
-YAML
+cat > "$project/fledge.kdl" <<KDL
+name "$app"
+identifier "com.example.$app"
+version "1.0.0"
+ios {
+    host "ext/lota/phone/host/ios" gem="lota"
+}
+android {
+    host "ext/lota/phone/host/android" gem="lota"
+}
+KDL
 
-# fledge build PHONE with the gem built with OPTIONS, keeping the
+# fledge PHONE project with the gem built with OPTIONS, keeping the
 # generated project as dist-LABEL.
 build() {
   local label=$1 options=$2
@@ -88,8 +89,8 @@ build() {
     bundle install --quiet
     rm -rf dist
     start=$(date +%s)
-    bundle exec fledge build "$phone" > "$work/fledge-$label.log" 2>&1 || { tail -60 "$work/fledge-$label.log"; exit 1; }
-    echo "fledge build $phone, engine $label: $(($(date +%s) - start)) seconds"
+    bundle exec fledge "$phone" project > "$work/fledge-$label.log" 2>&1 || { tail -60 "$work/fledge-$label.log"; exit 1; }
+    echo "fledge $phone project, engine $label: $(($(date +%s) - start)) seconds"
   )
   mv "$project/dist" "$work/dist-$label"
 }

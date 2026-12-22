@@ -457,7 +457,8 @@ license: ["LGPL-2.0-or-later", "GPL-2.0-or-later"],
       .to_h { |name| [name, "lib/lota/libraries/#{name}"] })
     windows = platform_notices(works: ["LÖVE", "FreeType (Windows)", "zlib (Windows)"], bundle: "lib/lota/native.so",
       frameworks: %w[SDL3.dll OpenAL32.dll].to_h { |name| [name, "lib/lota/libraries/#{name}"] })
-    ios = platform_notices(works: ["LÖVE", "SDL (iOS)", "FreeType (iOS)", "libogg (iOS)"], bundle: "Lota", frameworks: {})
+    ios = platform_notices(works: ["LÖVE", "FreeType (iOS)", "libogg (iOS)"], bundle: "Lota",
+      frameworks: { "fledgelib.SDL3.framework" => "fledgelib.SDL3.framework" })
     love = File.read(File.join(ROOT, "vendor/love/src/common/version.h"))[/LOVE_VERSION_STRING "(.+)"/, 1]
 
     [macos, linux, windows, ios].each do |components|
@@ -505,13 +506,12 @@ license: ["LGPL-2.0-or-later", "GPL-2.0-or-later"],
     end
     ios = platform_notices(works: [
       "LÖVE",
-      "SDL (iOS)",
       "FreeType (iOS)",
       "HarfBuzz (iOS)",
       "libvorbis (iOS)",
       "libogg (iOS)",
       "libmodplug (iOS)",
-], bundle: "Lota", frameworks: {})
+], bundle: "Lota", frameworks: { "fledgelib.SDL3.framework" => "fledgelib.SDL3.framework" })
 
     assert_empty ios.values.filter_map { |component| component.fetch("source") }
     assert_empty ios.values.select { |component| component.fetch("license").any? { |license| license.include?("LGPL") } }

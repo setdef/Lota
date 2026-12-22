@@ -4,7 +4,7 @@
 
 `lota fuse path/to/game` turns a game folder into an app for the platform you
 run it on, through [Fledge](https://github.com/setdef/Fledge): a folder and
-archive, and where Fledge makes them an installer. See the [sharing guide](https://github.com/setdef/Lota/blob/trunk/doc/guide/sharing.md)
+archive, and on macOS and Windows an installer. See the [sharing guide](https://github.com/setdef/Lota/blob/trunk/doc/guide/sharing.md)
 for what each platform needs installed and the exact options
 (`--out`, `--identifier`, `--icon`, `--app-version`, `--sign`,
 `--sign-command`, `--notarize`, `--exclude`).
@@ -23,11 +23,12 @@ Things a game author should know:
 - Pure-Ruby gems, gems from RubyGems.org, Git, a folder inside the game, and
   the game's `vendor/cache` all ride along. Bundler only locks them; Fledge
   compiles a shipped gem with a C extension and no build for the platform
-  on the building computer, so that computer needs a C compiler: Xcode's
+  on the building computer. `lota fuse` needs a C compiler for any game,
+  since one of Fledge's gems compiles: Xcode's
   command line tools on macOS (`xcode-select --install`), a C compiler and
-  `make` on Linux (`build-essential`), RubyInstaller's MSYS2 tools on
-  Windows (`ridk install`). Without one, `lota fuse` fails after the
-  compiler's output names the gem and says what to install. Gems in the
+  `make` on Linux (`build-essential`), MSYS2's on Windows (the
+  [Windows guide](https://github.com/setdef/Lota/blob/trunk/doc/guide/windows.md)).
+  Without one, `lota fuse` fails and says what to install. Gems in the
   `development` and `test` groups stay out of the app and never compile,
   unless Bundler's `with` names their group for the game's folder
   (`bundle config set --local with development`); a group Bundler's

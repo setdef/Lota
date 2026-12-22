@@ -7,7 +7,7 @@
 # rake ios:sdl3; LÖVE's other dependencies for Android with rake
 # android:deps, SDL3 among them), makes a folder of the
 # files Lota's gem packages, lays out a Fledge project with Lota's phone
-# hosts (ext/lota/phone/host), and runs fledge build ios and fledge build
+# hosts (ext/lota/phone/host), and runs fledge ios project and fledge
 # android, each step the guide's command.
 #
 # iOS, on macos-26 with the newest Xcode there: the Xcode project is built
@@ -93,7 +93,6 @@ jobs:
           project=$RUNNER_TEMP/$APP_NAME
           mkdir -p "$project/game"
           cp -R test/games/phone "$project/game/$APP_NAME"
-          cp -R tmp/phone/lota/ext/lota/phone/host "$project/host"
           # The Fledge lota fuse builds with.
           fledge_ref=$(ruby -Ilib -rlota/fuse -e 'print Lota::Fuse.fledge_ref(ENV)')
           cat > "$project/main.rb" <<'RUBY'
@@ -113,17 +112,19 @@ jobs:
           gem "lota", path: "$GITHUB_WORKSPACE/tmp/phone/lota"
           gem "fledge", git: "https://github.com/setdef/Fledge", ref: "$fledge_ref", group: :development
           RUBY
-          cat > "$project/fledge.yml" <<YAML
-          name: $APP_NAME
-          identifier: $APP_IDENTIFIER
-          version: 1.0.0
-          ios:
-            host: host/ios
-          android:
-            host: host/android
-          YAML
+          cat > "$project/fledge.kdl" <<KDL
+          name "$APP_NAME"
+          identifier "$APP_IDENTIFIER"
+          version "1.0.0"
+          ios {
+              host "ext/lota/phone/host/ios" gem="lota"
+          }
+          android {
+              host "ext/lota/phone/host/android" gem="lota"
+          }
+          KDL
           echo "PROJECT=$project" >> "$GITHUB_ENV"
-          cat "$project/Gemfile" "$project/fledge.yml"
+          cat "$project/Gemfile" "$project/fledge.kdl"
 
       # Sounds in formats LÖVE's iOS build decodes with Core Audio alone
       # (LOVE_SUPPORT_COREAUDIO, src/modules/sound/lullaby/Sound.cpp:76-78),
@@ -142,7 +143,7 @@ jobs:
       - name: Write the app's notices with rake ios:notices
         run: bundle exec rake "ios:notices[$PROJECT]"
 
-      - name: Build the Xcode project with fledge build ios
+      - name: Write the Xcode project with fledge ios project
         run: |
           rice=$(bundle info rice --path)
           cd "$PROJECT"
@@ -152,7 +153,7 @@ jobs:
           bundle lock --add-platform ruby
           bundle install --quiet
           bundle exec fledge --version
-          time bundle exec fledge build ios
+          time bundle exec fledge ios project
           ls -la "dist/$APP_NAME-ios"
 
       - name: Build for the Simulator and, unsigned, for devices, and archive
@@ -181,6 +182,9 @@ jobs:
         run: |
           app=$PROJECT/dist/$APP_NAME-ios/build/$APP_NAME.xcarchive/Products/Applications/$APP_NAME.app
           bash .github/phones/privacy_imports.sh "$app/$APP_NAME" "$app/PrivacyInfo.xcprivacy"
+          for framework in "$app"/Frameworks/fledge{ext.lota,lib.SDL3}*.framework; do
+            bash .github/phones/privacy_imports.sh "$framework/$(basename "$framework" .framework)" "$app/PrivacyInfo.xcprivacy"
+          done
 
       - name: Run the game in iPhone and iPad Simulators
         run: |
@@ -235,7 +239,7 @@ jobs:
       - name: Write the app's notices, with OpenAL Soft's source, with rake android:notices
         run: bundle exec rake "android:notices[$PROJECT]"
 
-      - name: Build the Gradle project with fledge build android
+      - name: Write the Gradle project with fledge android project
         run: |
           rice=$(bundle info rice --path)
           cd "$PROJECT"
@@ -245,7 +249,7 @@ jobs:
           bundle lock --add-platform ruby
           bundle install --quiet
           bundle exec fledge --version
-          time bundle exec fledge build android
+          time bundle exec fledge android project
           ls -la "dist/$APP_NAME-android"
 
       - name: Show that each ABI's engine compiled the patched Vulkan Graphics.cpp

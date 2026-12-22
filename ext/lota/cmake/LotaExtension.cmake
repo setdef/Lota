@@ -16,9 +16,9 @@ endif()
 if(CMAKE_SYSTEM_NAME MATCHES "^(iOS|Android)$")
 	# The phone's Ruby cannot run here, so FindRuby cannot ask it where its
 	# headers are; extconf.rb, which runs under that Ruby's rbconfig.rb,
-	# passes them. The extension is a static archive the app links, with
-	# Ruby itself (Fledge's FledgeRuby.xcframework), or on Android into the
-	# extension's own library, which links Fledge's libfledgeruby.so.
+	# passes them. The extension is a static archive that mkmf links into
+	# the extension's own library, which links the phone's Ruby
+	# (OutfittedRuby.framework on iOS, libruby.so on Android).
 	set(LOTA_RUBY_INCLUDE_DIRS "" CACHE STRING "The phone's Ruby headers (extconf.rb sets them)")
 	if(NOT LOTA_RUBY_INCLUDE_DIRS)
 		message(FATAL_ERROR "LOTA_RUBY_INCLUDE_DIRS is empty; configure through ext/lota/extconf.rb")

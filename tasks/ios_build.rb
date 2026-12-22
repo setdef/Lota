@@ -15,9 +15,9 @@ require_relative "source_archive"
 #
 # love-apple-dependencies has every other library LÖVE's iOS build links,
 # as static archives (iOS/libraries), but its SDL3 is a dynamic framework,
-# which an app embeds. Fledge links a gem's extension and the archives it
-# names into the app's executable (its doc/contributors/design/phone-projects.md, "Linking
-# extensions on iOS"), and embeds no
+# which an app embeds. Fledge makes a framework of a static archive that a
+# gem's extension links, for the app's host to link too (its
+# docs/contributors/design/phone-projects.md), and embeds no other
 # framework of a gem's, so SDL is built static here, once for each of the
 # app's slices, with SDL's own CMake build for iOS (SDL's
 # docs/README-cmake.md, "iOS/tvOS/visionOS") and the deployment target

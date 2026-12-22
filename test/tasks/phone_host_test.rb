@@ -8,9 +8,9 @@
 require_relative "tree_helper"
 
 # The phone hosts in ext/lota/phone/host, which a game's Fledge project
-# names under ios: host: and android: host: in fledge.yml, and which
-# fledge build copies over the project it writes (Fledge's
-# doc/contributors/design/phone-projects.md, "Host files"). The
+# names in fledge.kdl's ios and android nodes, and which Fledge copies
+# over the project it writes (Fledge's
+# docs/contributors/design/phone-projects.md, "Host files"). The
 # app built from them runs only on a phone or its Simulator or emulator
 # (.github/workflows/phones.yml); these tests check what can be read here:
 # that they agree with the engine Lota builds and the Fledge files they
@@ -37,7 +37,8 @@ class PhoneHostTest < Minitest::Test
   # SDL's Java loads each library by name, in order, before SDL's main
   # runs (SDLActivity.getLibraries): SDL3 first, whose JNI_OnLoad
   # registers SDL's Java methods, then the shared libraries the extension
-  # links, then Fledge's Ruby and the app's extensions.
+  # links, then Fledge's Ruby, and nothing else: an app stops when it
+  # starts if one of these isn't in it.
   def test_the_activity_loads_sdl_first_and_every_shared_library_the_engine_links
     libraries = File.read(ACTIVITY)[/getLibraries\(\) \{\s*return new String\[\] \{(.*?)\};/m, 1].scan(/"([^"]+)"/).flatten
     linked = File.read(File.join(ROOT, "ext/lota/engine/dependencies_android.cmake")).scan(/^\s*-l(\w+)$/).flatten -
@@ -45,8 +46,8 @@ class PhoneHostTest < Minitest::Test
 
     assert_equal "SDL3", libraries.first
     assert_equal %w[SDL3 openal].sort, linked.sort
-    assert_equal linked.sort, (libraries - %w[fledgeruby fledgeext]).sort
-    assert_equal %w[fledgeruby fledgeext], libraries.last(2)
+    assert_equal linked.sort, (libraries - %w[fledgeruby]).sort
+    assert_equal "fledgeruby", libraries.last
   end
 
   # LÖVE's engine calls these on the Activity through JNI without checking
@@ -104,14 +105,13 @@ class PhoneHostTest < Minitest::Test
       changes
   end
 
-  # Fledge fills these marks in its project.yml, and in a host's copy of
-  # it (Fledge's lib/fledge/templates/ios/project.yml at v0.5.1).
-  def test_the_ios_project_keeps_fledges_marks_and_sdls_scene_delegate
-    project = File.read(File.join(HOST, "ios/project.yml"))
+  # Fledge writes the Xcode project's part that embeds its Ruby, which
+  # changes with its runtime, and a host's project.yml would take its
+  # place.
+  def test_the_ios_host_leaves_the_project_to_fledge_and_starts_sdl_with_its_scene_delegate
     plist = File.read(File.join(HOST, "ios/Host/Info.plist"))
 
-    %w[NAME IDENTIFIER VERSION APP_ICON EXTENSIONS LDFLAGS].each { |mark| assert_includes project, "@@#{mark}@@" }
-    assert_empty project.scan(/(?<!@)@[A-Z_]+@(?!@)/), "a mark Fledge does not fill"
+    assert_equal ["Host"], Dir.children(File.join(HOST, "ios"))
     assert_match %r{<key>UISceneDelegateClassName</key>\s*<string>SDLUIKitSceneDelegate</string>}, plist
     assert_includes File.read(File.join(HOST, "ios/Host/main.m")), "SDL_RunApp(argc, argv, run_ruby, NULL)"
   end

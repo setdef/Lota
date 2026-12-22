@@ -6,11 +6,11 @@
 #++
 
 # Lota's extension for an Android app, which ext/lota/extconf.rb loads
-# when Fledge's `fledge build android` runs it for one of the app's ABIs:
+# when Fledge's `fledge android project` runs it for one of the app's ABIs:
 # under the phone Ruby's rbconfig.rb, and CMAKE_TOOLCHAIN_FILE in the
 # environment naming the NDK's toolchain for the ABI. mkmf makes the
 # shared object a desktop's does, linked with the archives and libraries
-# it names against Fledge's libfledgeruby.so, which Fledge puts in the
+# it names against the phone's libruby.so, which Fledge puts in the
 # app as libfledgeext.lota.native.so for the ABI, and Ruby loads it at
 # require "lota/native", on the thread that requires it (Fledge's
 # doc/contributors/design/phone-projects.md, "Linking extensions on
@@ -109,7 +109,7 @@ if fetched
   link = Lota::PhoneExtension.link(fetched, prebuilt)
 else
   rice = with_config("rice-dir") or abort "Lota's Android build needs --with-rice-dir=DIR, the rice gem's directory"
-  ENV["CMAKE_TOOLCHAIN_FILE"] or abort "Lota's Android build needs CMAKE_TOOLCHAIN_FILE, which fledge build android sets"
+  ENV["CMAKE_TOOLCHAIN_FILE"] or abort "Lota's Android build needs CMAKE_TOOLCHAIN_FILE, which fledge android project sets"
 
   cmake = find_executable("cmake") or abort "Lota's extension builds with CMake, which is not on PATH."
   # A new folder for each ABI, which is how CMake reads the toolchain from

@@ -30,7 +30,7 @@ class GemspecTest < Minitest::Test
   end
 
   # The phone hosts in ext/lota/phone/host, which a game's Fledge project
-  # names in fledge.yml, reach a game only if the gem carries them.
+  # names in fledge.kdl, reach a game only if the gem carries them.
   def test_the_gem_carries_each_phone_host_file
     host = File.join(ROOT, "ext/lota/phone/host")
     hosts = Dir.glob("**/*", base: host).select { |path| File.file?(File.join(host, path)) }

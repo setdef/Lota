@@ -6,12 +6,12 @@
 #++
 
 # Lota's extension for an iOS or iPadOS app, which ext/lota/extconf.rb
-# loads when Fledge's `fledge build ios` runs it for one of the app's
+# loads when Fledge's `fledge ios project` runs it for one of the app's
 # slices: under the phone Ruby's rbconfig.rb, with mkmf's $static set, and
 # CMAKE_TOOLCHAIN_FILE in the environment naming the slice's SDK and
-# compilers (Fledge's doc/contributors/design/phone-projects.md, "Gems with extensions" and "CMake
-# toolchain files"). An iOS app loads no extension at
-# run time, so everything here is a static archive the app links.
+# compilers (Fledge's docs/contributors/design/phone-projects.md). mkmf
+# links the extension as a dynamic library, which Fledge puts in the app
+# as a framework of its own, and Ruby loads at require "lota/native".
 #
 # LÖVE's engine, with the libraries it links, comes prebuilt for the
 # slice from Lota's release (phone/engine.rb), checked against the SHA-256
@@ -22,10 +22,10 @@
 # (phone/extension.rb), and then neither CMake nor Rice is needed.
 # Otherwise CMake builds Lota::Native (CMakeLists.txt beside extconf.rb)
 # over the engine. Either way mkmf compiles
-# phone/native_ios.c, whose Init_native calls the extension's, and names
-# the archives and the system's libraries for Fledge to link
-# (phone_link.txt, which engine/dependencies_ios.cmake or the prebuilt
-# engine's engine.cmake writes).
+# phone/native_ios.c, whose Init_native calls the extension's, and links
+# it with the archives and the system's libraries (phone_link.txt, which
+# engine/dependencies_ios.cmake or the prebuilt engine's engine.cmake
+# writes).
 #
 # Options, which Bundler passes from `bundle config build.lota`:
 #
@@ -99,7 +99,7 @@ if fetched
   link = Lota::PhoneExtension.link(fetched, prebuilt)
 else
   rice = with_config("rice-dir") or abort "Lota's iOS build needs --with-rice-dir=DIR, the rice gem's directory"
-  ENV["CMAKE_TOOLCHAIN_FILE"] or abort "Lota's iOS build needs CMAKE_TOOLCHAIN_FILE, which fledge build ios sets"
+  ENV["CMAKE_TOOLCHAIN_FILE"] or abort "Lota's iOS build needs CMAKE_TOOLCHAIN_FILE, which fledge ios project sets"
 
   cmake = find_executable("cmake") or abort "Lota's extension builds with CMake, which is not on PATH."
   # A new folder for each slice, which is how CMake reads the toolchain from
@@ -133,7 +133,20 @@ else
   end
 end
 libraries, flags = link.partition { |line| line.end_with?(".a") }
-$LOCAL_LIBS << " #{(archives + libraries).shelljoin}"
+# Of each static library the extension links from outside the folder this
+# gem builds in, Fledge makes a framework that the app links too, since
+# the app's host may call it, and links that framework with no other
+# archive. The host calls SDL3 (Host/main.m), which has to be one copy.
+# LÖVE's engine and its libraries need one another and only the extension
+# calls them, so it links them from this folder, by a link to each.
+shared, own = (archives + libraries).partition { |archive| File.basename(archive) == "libSDL3.a" }
+own = own.map.with_index do |archive, index|
+  File.join(Dir.pwd, "lota-libraries", index.to_s, File.basename(archive)).tap do |link_path|
+    FileUtils.mkdir_p(File.dirname(link_path))
+    FileUtils.ln_sf(archive, link_path)
+  end
+end
+$LOCAL_LIBS << " #{(own + shared).shelljoin}"
 $libs << " #{flags.shelljoin}"
 # Android's entry point sits beside this one (phone/native_android.c).
 $srcs = ["native_ios.c"]

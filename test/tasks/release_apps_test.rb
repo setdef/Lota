@@ -23,12 +23,12 @@ class ReleaseAppsTest < Minitest::Test
   GEMS = %w[lota-0.4.0-arm64-darwin.gem lota-0.4.0-x86_64-linux-gnu.gem].freeze
 
   # What Fledge writes for each platform's app named +name+: its archive
-  # and its installer, as fuse.yml uploads them.
+  # and, but on Linux, its installer, as fuse.yml uploads them.
   def files(name, platform)
     {
       "arm64-darwin" => ["#{name}-arm64-darwin.tar.gz", "#{name}-arm64-darwin.dmg"],
-      "x86_64-linux-gnu" => ["#{name}-x86_64-linux.tar.gz", "#{name}-x86_64-linux.AppImage"],
-      "aarch64-linux-gnu" => ["#{name}-aarch64-linux.tar.gz", "#{name}-aarch64-linux.AppImage"],
+      "x86_64-linux-gnu" => ["#{name}-x86_64-linux.tar.gz"],
+      "aarch64-linux-gnu" => ["#{name}-aarch64-linux.tar.gz"],
       "x64-mingw-ucrt" => ["#{name}-x64-mingw-ucrt.zip", "#{name}-x64-mingw-ucrt-setup.exe"],
       "aarch64-mingw-ucrt" => ["#{name}-aarch64-mingw-ucrt.zip", "#{name}-aarch64-mingw-ucrt-setup.exe"],
     }.fetch(platform)
@@ -71,7 +71,7 @@ class ReleaseAppsTest < Minitest::Test
       added = Release.new(root:).add_apps(release, artifacts(root), PLATFORMS)
 
       assert_equal published.keys.sort, added.sort
-      assert_equal 20, added.size
+      assert_equal 16, added.size
       assert_equal (GEMS + published.keys + ["SHA256SUMS"]).sort, Dir.children(release).sort
       published.each { |asset, file| assert_equal file, File.read(File.join(release, asset)) }
       sums = GEMS.to_h { |gem| [gem, gem] }.merge(published).sort.map { |asset, file| "#{Digest::SHA256.hexdigest(file)}  #{asset}\n" }
@@ -98,10 +98,10 @@ class ReleaseAppsTest < Minitest::Test
       before = File.read(File.join(release, "SHA256SUMS"))
 
       error = assert_raises(Release::Refusal) do
-        Release.new(root:).add_apps(release, artifacts(root, skip: "Lota Fuser-x86_64-linux.AppImage"), PLATFORMS)
+        Release.new(root:).add_apps(release, artifacts(root, skip: "Lota Fuser-arm64-darwin.dmg"), PLATFORMS)
       end
 
-      assert_match(/fuser-x86_64-linux-gnu .*missing Lota Fuser-x86_64-linux\.AppImage/, error.message)
+      assert_match(/fuser-arm64-darwin .*missing Lota Fuser-arm64-darwin\.dmg/, error.message)
       assert_equal (GEMS + ["SHA256SUMS"]).sort, Dir.children(release).sort
       assert_equal before, File.read(File.join(release, "SHA256SUMS"))
     end

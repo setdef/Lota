@@ -66,7 +66,7 @@ endforeach()
 # (vendor/love/CMakeLists.txt:2003-2005, liblove and android: the asset
 # manager, in src/common/android.cpp) and SDL's Android code logs with; and
 # the C++ runtime, which Fledge reads as an extension with C++ and links
-# statically (its ADR 027, section 4).
+# with the NDK's shared one, libc++_shared.so, which the app then carries.
 set(LOTA_ANDROID_FLAGS
 	-L${LOTA_ANDROID_DEPS_DIR}/lib
 	-lopenal

@@ -6,6 +6,7 @@
 #++
 
 require_relative "tree_helper"
+require "shellwords"
 require "open3"
 require "rbconfig"
 
@@ -197,7 +198,7 @@ class ExtconfTest < Minitest::Test
   IOS_SIMULATOR = "clang -target arm64-apple-ios15.0-simulator"
   ANDROID_X86_64 = "/ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android26-clang"
 
-  # fledge build ios runs extconf.rb under an iOS Ruby's rbconfig.rb, and
+  # fledge ios project runs extconf.rb under an iOS Ruby's rbconfig.rb, and
   # the gem it unpacks has no vendor/: the iOS build fetches the engine
   # the gem pins, and a gem that pins none says to build from a clone,
   # before CMake runs.
@@ -214,7 +215,7 @@ class ExtconfTest < Minitest::Test
     end
   end
 
-  # fledge build android does the same under an Android Ruby's
+  # fledge android project does the same under an Android Ruby's
   # rbconfig.rb, whose compiler is the NDK's for an ABI.
   def test_under_an_android_rbconfig_a_gem_that_pins_no_engine_asks_for_a_clone
     in_tree do |root|
@@ -300,7 +301,11 @@ class ExtconfTest < Minitest::Test
       engine = output[/Lota's engine for ios-arm64-simulator: (\S+)/, 1]
       refute_nil fetched, output
       makefile = File.read(File.join(root, "Makefile"))
-      assert_includes makefile, "#{fetched}/lib/liblota_native.a #{engine}/lib/liblota_engine.a #{engine}/lib/libSDL3.a"
+      *own, sdl = makefile[/^LOCAL_LIBS = (.*)$/, 1].shellsplit
+      assert_equal ["#{fetched}/lib/liblota_native.a", "#{engine}/lib/liblota_engine.a"], own.map { |archive| File.readlink(archive) }
+      assert_equal "#{engine}/lib/libSDL3.a", sdl, "Fledge makes the framework the app's host shares of an archive outside the build"
+      assert(own.all? { |archive| archive.start_with?("#{File.realpath(root)}/") },
+        "Fledge links an archive outside the build alone, without the others it needs: #{own}")
       assert_match(/^LIBS = .* -lc\+\+/, makefile)
       refute_path_exists File.join(root, "lota-build")
     end

@@ -8,7 +8,6 @@
 require_relative "test_helper"
 require "lota/fuser"
 require "stringio"
-require "yaml"
 
 # What the fuser writes for a game in one file, where it finds the app it
 # builds from, and what its program says when it cannot start
@@ -19,17 +18,21 @@ require "yaml"
 # without Ruby, is the fuser's run on a real build.
 class FuserTest < Minitest::Test
   def test_the_project_names_the_app_and_gives_it_a_placeholder_identifier
-    config = YAML.safe_load(Lota::Fuser.fledge_yml("Sample Game", "SampleGame", linux: false, squashfs: false))
+    nodes = Lota::Fuser.fledge_kdl("Sample Game", "SampleGame").lines(chomp: true)
 
-    assert_equal({ "name" => "Sample Game", "kind" => "windowed", "identifier" => "com.example.SampleGame" }, config)
+    assert_includes nodes, 'name "Sample Game"'
+    assert_includes nodes, 'kind "windowed"'
+    assert_includes nodes, 'identifier "com.example.SampleGame"'
   end
 
-  def test_a_linux_app_gets_its_installers_only_where_mksquashfs_can_write_its_appimage
-    without = YAML.safe_load(Lota::Fuser.fledge_yml("Sample Game", "SampleGame", linux: true, squashfs: false))
-    with = YAML.safe_load(Lota::Fuser.fledge_yml("Sample Game", "SampleGame", linux: true, squashfs: true))
+  def test_the_app_ships_what_the_games_own_gitignore_ignores
+    assert_includes Lota::Fuser.fledge_kdl("Game", "Sample: Game").lines(chomp: true), 'ship-ignored "game/Sample_ Game" "NOTICES.txt"'
+  end
 
-    assert_empty without.fetch("installers")
-    refute with.key?("installers")
+  # Fledge refuses to build a setup program from an app on its default
+  # runtime, whose tools have no NSIS.
+  def test_the_app_asks_for_no_installer_but_a_disk_image
+    assert_includes Lota::Fuser.fledge_kdl("Sample Game", "SampleGame").lines(chomp: true), 'installers "dmg"'
   end
 
   def test_the_app_built_from_is_the_bundle_on_macos_and_the_folder_elsewhere

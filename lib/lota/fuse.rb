@@ -9,8 +9,8 @@ require "fileutils"
 require "rbconfig"
 require "rubygems/package"
 require "tmpdir"
-require "yaml"
 require_relative "fuse/lockfile"
+require_relative "fuse/node"
 require_relative "notices"
 
 module Lota
@@ -28,7 +28,7 @@ module Lota
   # its identity, so the fused game saves where LÖVE's fused game saves
   # (doc/contributors/design/game.md), writes a Gemfile that pins Lota to this
   # version, puts the installed Lota gem in the project's <tt>vendor/cache</tt>,
-  # since Lota is not on RubyGems.org, writes <tt>fledge.yml</tt> and an
+  # since Lota is not on RubyGems.org, writes <tt>fledge.kdl</tt> and an
   # entry script that turns YJIT on where the runtime has it, boots the
   # game fused, and starts it again when it restarts (Lota::Restart),
   # locks the bundle, writes the app's notices, and runs
@@ -45,9 +45,9 @@ module Lota
   # Bundler's +with+ setting for the game's folder names one, and any
   # other group the game's +without+ names.
   # So Bundler only locks the project and installs none of the game's
-  # gems: a development gem with a C extension never compiles, a game
-  # whose gems are pure Ruby fuses with no C compiler, and Fledge, in no
-  # Gemfile of the project's, is none of the gems the app ships.
+  # gems: a development gem with a C extension never compiles, and
+  # Fledge, in no Gemfile of the project's, is none of the gems the app
+  # ships.
   #
   # The notices (Lota::Notices) are a file, NOTICES.txt, at the top of the
   # project, which Fledge puts in the app's +app+ folder: Lota's own
@@ -161,38 +161,13 @@ module Lota
     # Where Bundler fetches Fledge from, which is not on RubyGems.org.
     FLEDGE_GIT = "https://github.com/setdef/Fledge"
 
-    # The Git tag of Fledge the project builds with. Fledge 0.5.0 was the
-    # first release whose check of a gem's DLLs takes the System32
-    # libraries Lota's Windows engine imports; 0.5.1 changes only phones,
-    # 0.6.0 adds what a store listing asks of an app (a description, a
-    # license file) without changing how the project builds, 0.7.0 has a
-    # Windows app carry notices/MODIFIED.txt and stops a bare environment
-    # entry from hanging the launcher on macOS and Linux, and 0.8.0
-    # relicenses Fledge under the MIT license, so a Windows app no longer
-    # carries that file, and retries a download and Apple's timestamp
-    # server, 0.9.0 adds macOS notarization and a Windows signing
-    # command, 0.10.0 changes only the exit status of
-    # <tt>fledge build --from</tt>, which Fuse does not run, and the
-    # names a Windows setup program gives file associations, which the
-    # project declares none of, 0.11.0 takes a gem's source build when its
-    # precompiled build's required_ruby_version excludes the runtime's
-    # Ruby, as Bundler does, 0.12.0 carries Ruby 4.1 in every runtime
-    # (doc/contributors/design/packaging.md): 4.1.0-preview1, and on
-    # Windows one day's head build of RubyInstaller, which publishes no
-    # preview, 0.13.0, on the same Rubies, ships the +development+ and
-    # +test+ groups unless Bundler's +without+ leaves them out, as the
-    # project's Bundler settings do (LEFT_OUT_GROUPS), 0.14.0, on the
-    # same Rubies again, judges a Gemfile's +ruby+ by each runtime's Ruby
-    # as RubyGems names it, 4.1.0.preview1, or 4.1.0.dev on Windows,
-    # where it saw 4.1.0, and builds a phone app's C extension as a
-    # library of the app's own, 0.15.0, on the same Rubies, links a C++
-    # extension on Android with the NDK's shared C++ runtime, which the
-    # app then carries, ships the libraries a gem's build makes for ffi,
-    # and no longer refuses a desktop build with Fledge from Git in the
-    # app's bundle, and 0.16.0, on the same Rubies, carries the static
-    # libruby without its debug information and refuses an Android
-    # host's build.gradle that sets useLegacyPackaging to false.
-    FLEDGE_REF = "v0.16.0"
+    # The Git tag of Fledge the project builds with. Its runtimes contain
+    # the Ruby Lota's gems are built on, 4.1.0-preview2 from
+    # outfit-rb/builds (doc/contributors/design/packaging.md, "The
+    # runtime"), and a gem loads in no Ruby of another ABI, so move this,
+    # <tt>mise.toml</tt>'s Ruby, and <tt>.github/windows_ruby.env</tt>
+    # together.
+    FLEDGE_REF = "v0.31.0"
 
     # The environment variable that names another FLEDGE_REF, such as a
     # newer tag.
@@ -294,7 +269,7 @@ module Lota
       lock_commands(locked, platform).each do |command|
         run(bundle, *command, folder: project, step: "Locking the project's gems", why: LOCKING)
       end
-      run(bundle, "install", folder: tools, step: "Installing Fledge", why: network)
+      run(bundle, "install", folder: tools, step: "Installing Fledge", why: installing)
       write_notices(File.join(project, "vendor", "cache", File.basename(gem)))
       build(bundle, why: locked ? COMPILER : nil)
     end
@@ -305,13 +280,14 @@ module Lota
     LOCKING = "Bundler says above why. It asks the gem servers the Gemfile names for each gem's checksum, which needs " \
       "the network."
 
+    # Where a C compiler comes from on each system.
+    COMPILERS = "on macOS, Xcode's command line tools (xcode-select --install); on Linux, a C compiler and make (sudo apt " \
+      "install build-essential on Debian and Ubuntu); on Windows, MSYS2's toolchain (doc/guide/windows.md)."
+
     # What Fuse says when Fledge cannot build a game that has gems: Fledge
-    # says why, and the usual reason is a gem with a C extension on a
-    # computer with no compiler, which Fledge needs to compile the gem for
-    # its runtime (its README, Lock your gems).
-    COMPILER = "Fledge says above why. A gem with a C extension compiles on this computer, which needs a C compiler: on " \
-      "macOS, Xcode's command line tools (xcode-select --install); on Linux, a C compiler and make (sudo apt install " \
-      "build-essential on Debian and Ubuntu); on Windows, RubyInstaller's MSYS2 tools (ridk install)."
+    # says why, and the usual reason is a gem with a C extension that does
+    # not compile on this computer for Fledge's runtime.
+    COMPILER = "Fledge says above why. A gem with a C extension compiles on this computer, which needs a C compiler: #{COMPILERS}"
 
     # The folder Fledge writes the app to, as an absolute path.
     def out
@@ -613,7 +589,7 @@ module Lota
       FileUtils.cp(File.join(@directory, "Gemfile.lock"), File.join(project, "Gemfile.lock")) if locked
       File.write(File.join(project, "Gemfile"), gemfile(folder, locked))
       write_bundle_config
-      File.write(File.join(project, "fledge.yml"), fledge_yml(name(settings), identity, folder))
+      File.write(File.join(project, "fledge.kdl"), fledge_kdl(name(settings), identity, folder))
       File.write(File.join(project, "main.rb"), entry_script(folder))
     end
 
@@ -761,8 +737,8 @@ module Lota
       "#{lines.join("\n")}\n"
     end
 
-    # Writes the Gemfile Fledge runs from, which holds Fledge alone, in a
-    # folder of its own. Bundler writes its lockfile there as it installs
+    # Writes the Gemfile Fledge runs from, which holds Fledge alone, with
+    # the source of the gems it depends on, in a folder of its own. Bundler writes its lockfile there as it installs
     # Fledge, on every build, so the build takes FLEDGE_REF as it is named
     # now.
     private def write_tools
@@ -774,28 +750,51 @@ module Lota
         # Written by lota fuse, which writes it again on every build. Fledge
         # runs from this bundle, apart from the project's, so that Bundler
         # installs none of the game's gems and Fledge is none of the app's.
+        source "https://rubygems.org"
+
         gem "fledge", git: "#{FLEDGE_GIT}", ref: "#{Fuse.fledge_ref}"
       RUBY
     end
 
-    private def fledge_yml(name, identity, folder)
-      "# Written by lota fuse, which writes it again on every build.\n#{YAML.dump(fledge_config(name, identity, folder))}"
+    private def fledge_kdl(name, identity, folder)
+      Node.document("Written by lota fuse, which writes it again on every build.", fledge_nodes(name, identity, folder))
     end
 
-    # The settings of the project's <tt>fledge.yml</tt>, for the app named
+    # The nodes of the project's <tt>fledge.kdl</tt>, for the app named
     # +name+ of the game whose identity is +identity+, which is copied into
     # the folder +folder+ of GAME_FOLDER.
-    private def fledge_config(name, identity, folder)
-      config = {
-        "name" => name,
-        "kind" => "windowed",
-        "identifier" => @options.identifier || Fuse.placeholder_identifier(identity),
-      } #: Hash[String, ::Object]
+    private def fledge_nodes(name, identity, folder)
       version = @options.app_version
-      config["version"] = version if version
       icon = @options.icon
-      config["icon"] = File.join(GAME_FOLDER, folder, icon) if icon
-      config
+      [
+        *Fuse.fledge_nodes(name, @options.identifier || Fuse.placeholder_identifier(identity), folder),
+        *(version ? [Node.build("version", version)] : []),
+        *(icon ? [Node.build("icon", File.join(GAME_FOLDER, folder, icon))] : []),
+      ]
+    end
+
+    # The nodes <tt>fledge.kdl</tt> has for every game, for the app named
+    # +name+, known by +identifier+, whose game is in the folder +folder+
+    # of GAME_FOLDER. Fledge leaves out of an app what git ignores in the
+    # project's folder, by the <tt>.gitignore</tt> files in it or those of
+    # a repository around it, and a game's own may ignore what a tool
+    # builds for it, such as its assets. The app holds the game as its
+    # folder is, so <tt>ship-ignored</tt> lists the game, and the notices.
+    #
+    # === Example
+    #
+    #   puts Lota::Fuse.fledge_nodes("Sample Game", "com.example.SampleGame", "SampleGame")
+    #   # name "Sample Game"
+    #   # kind "windowed"
+    #   # identifier "com.example.SampleGame"
+    #   # ship-ignored "game/SampleGame" "NOTICES.txt"
+    def self.fledge_nodes(name, identifier, folder)
+      [
+        Node.build("name", name),
+        Node.build("kind", "windowed"),
+        Node.build("identifier", identifier),
+        Node.build("ship-ignored", "#{GAME_FOLDER}/#{folder}", Notices::FILE),
+      ]
     end
 
     # The project's entry script, for the game in the folder +folder+ of
@@ -836,9 +835,12 @@ module Lota
       raise Error, "#{step} failed (bundle #{arguments.join(' ')} in #{folder}). #{why}"
     end
 
-    # Why the step that fetches Fledge may fail.
-    private def network
-      "lota fuse needs the network, to fetch Fledge from #{FLEDGE_GIT} at #{Fuse.fledge_ref}."
+    # Why the step that installs Fledge may fail: it is fetched from Git,
+    # and bigdecimal, which the gem that reads <tt>fledge.kdl</tt> depends
+    # on, compiles.
+    private def installing
+      "lota fuse needs the network, to fetch Fledge from #{FLEDGE_GIT} at #{Fuse.fledge_ref}, and a C compiler, since one " \
+        "of Fledge's gems compiles: #{COMPILERS}"
     end
 
     # Runs <tt>fledge build</tt> in the project, from Fledge's own

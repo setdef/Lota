@@ -25,7 +25,7 @@
 #
 # With compare_with_source, a second runner for each system builds the
 # bundles again from the same commit and checks that they are the same
-# bytes, then builds test/games/phone with fledge build twice, once with
+# bytes, then builds test/games/phone with Fledge twice, once with
 # the engine built from source and once with the engines fetched from
 # this run over HTTP, and checks that the two projects match
 # (.github/phones/engine_match.sh).
@@ -116,12 +116,12 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Install XcodeGen, which fledge build ios runs
+      - name: Install XcodeGen, which fledge ios project runs
         if: inputs.extensions
         run: brew install xcodegen
 
       - &extensions
-        name: Build Lota's extension for each target against these engines, inside fledge build
+        name: Build Lota's extension for each target against these engines, inside a Fledge project
         if: inputs.extensions
         env:
           PHONE: ${{ github.job }}
@@ -294,7 +294,7 @@ jobs:
 
       - *xcode
 
-      - name: Install XcodeGen, which fledge build ios runs
+      - name: Install XcodeGen, which fledge ios project runs
         run: brew install xcodegen
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

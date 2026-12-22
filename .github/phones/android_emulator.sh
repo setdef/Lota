@@ -131,14 +131,14 @@ side=$((width < height ? width : height))
 adb shell input tap $((side / 2)) $((side / 2))
 sleep 2
 adb exec-out screencap -p > "$dir/tapped.png"
-wait_for "$identifier: .* exited with status" 120 || echo "::warning::Ruby did not exit within 120 s"
+wait_for "$identifier.host: .* exited with status" 120 || echo "::warning::Ruby did not exit within 120 s"
 stop_recording
 expect "$dir/logcat.txt" play "phone check: restarted in its process: true" \
   "phone check: loaded on Android" \
   "phone check: save directory /storage/emulated/[0-9]*/Android/data/$identifier/files/save/" \
   "phone check: saved true" "phone check: another thread: ThreadError" \
   "phone check: audio playing true" "phone check: touchpressed Integer" "phone check: quits after" \
-  "$identifier: .* exited with status 0" || status=1
+  "$identifier.host: .* exited with status 0" || status=1
 
 dir=$out/back
 mkdir -p "$dir"
@@ -147,12 +147,12 @@ record "$dir/logcat.txt"
 adb shell am start -W -n "$activity"
 wait_for "phone check: drew frame 1" 120 || echo "::warning::the game drew no frame within 120 s"
 adb shell input keyevent KEYCODE_BACK
-wait_for "$identifier: .* exited with status" 60 || echo "::warning::Ruby did not exit within 60 s of Back"
+wait_for "$identifier.host: .* exited with status" 60 || echo "::warning::Ruby did not exit within 60 s of Back"
 sleep 3
 adb exec-out screencap -p > "$dir/after-back.png"
 stop_recording
 expect "$dir/logcat.txt" back "phone check: keypressed :escape :acback" "phone check: quits after" \
-  "$identifier: .* exited with status 0" || status=1
+  "$identifier.host: .* exited with status 0" || status=1
 
 # Android recreates an activity for each change its manifest's
 # configChanges leaves out, and SDLActivity then ends the game and exits
@@ -176,12 +176,12 @@ else
 fi
 sleep 3
 adb exec-out screencap -p > "$dir/changed.png"
-wait_for "$identifier: .* exited with status" 120 || echo "::warning::Ruby did not exit within 120 s"
+wait_for "$identifier.host: .* exited with status" 120 || echo "::warning::Ruby did not exit within 120 s"
 adb shell cmd overlay disable "$overlay" || true
 adb shell cmd uimode night no
 stop_recording
 expect "$dir/logcat.txt" changes "phone check: themechanged :dark" "phone check: quits after" \
-  "$identifier: .* exited with status 0" || status=1
+  "$identifier.host: .* exited with status 0" || status=1
 refuse "$dir/logcat.txt" changes "SDL *: activity finished" "SDL *: activity re-created" "\[BUG\]" || status=1
 
 # The display size is the density in dots per inch. Android recreates the
@@ -206,9 +206,9 @@ for density in $((base * 4 / 3)) $((base * 3 / 4)) $((base * 8 / 7)); do
 done
 adb exec-out screencap -p > "$dir/changed.png"
 adb shell wm density reset
-wait_for "$identifier: .* exited with status" 120 || echo "::warning::Ruby did not exit within 120 s"
+wait_for "$identifier.host: .* exited with status" 120 || echo "::warning::Ruby did not exit within 120 s"
 stop_recording
-expect "$dir/logcat.txt" density "phone check: quits after" "$identifier: .* exited with status 0" || status=1
+expect "$dir/logcat.txt" density "phone check: quits after" "$identifier.host: .* exited with status 0" || status=1
 refuse "$dir/logcat.txt" density "SDL *: activity finished" "SDL *: activity re-created" "\[BUG\]" || status=1
 if [ -n "$pid" ] && ! grep -q -- " $pid .*phone check: quits after" "$dir/logcat.txt"; then
   echo "::error::density: the game's process was not $pid when it quit"
@@ -245,10 +245,10 @@ adb shell wm dismiss-keyguard
 adb shell am start -W -n "$activity"
 sleep 2
 adb exec-out screencap -p > "$dir/returned.png"
-wait_for "$identifier: .* exited with status" 120 || echo "::warning::Ruby did not exit within 120 s"
+wait_for "$identifier.host: .* exited with status" 120 || echo "::warning::Ruby did not exit within 120 s"
 stop_recording
 expect "$dir/logcat.txt" background "phone check: visible false" "phone check: visible true after [1-9]" \
-  "phone check: quits after" "$identifier: .* exited with status 0" || status=1
+  "phone check: quits after" "$identifier.host: .* exited with status 0" || status=1
 refuse "$dir/logcat.txt" background "\[BUG\]" "Fatal signal" "SDL *: activity finished" || status=1
 if [ -n "$pid" ] && ! grep -q -- " $pid .*phone check: quits after" "$dir/logcat.txt"; then
   echo "::error::background: the game's process was not $pid when it quit"
@@ -261,5 +261,5 @@ if [ "${quit:-0}" -le "${last:-0}" ]; then
   status=1
 fi
 
-grep -h "phone check:\|$identifier: .* exited with status\|SDL *: activity\|FATAL\|\[BUG\]" "$out"/*/logcat.txt || true
+grep -h "phone check:\|$identifier.host: .* exited with status\|SDL *: activity\|FATAL\|\[BUG\]" "$out"/*/logcat.txt || true
 exit $status

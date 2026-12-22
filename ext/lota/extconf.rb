@@ -21,13 +21,13 @@ require "mkmf"
 require "rbconfig"
 require "shellwords"
 
-# fledge build ios runs this under an iOS Ruby's rbconfig.rb, whose
+# fledge ios project runs this under an iOS Ruby's rbconfig.rb, whose
 # compiler aims at an iOS slice; phone/ios.rb builds the extension there.
 if RbConfig::CONFIG.fetch("CC").match?(/-target arm64-apple-ios/)
   require_relative "phone/ios"
   return
 end
-# fledge build android runs it under an Android Ruby's rbconfig.rb, whose
+# fledge android project runs it under an Android Ruby's rbconfig.rb, whose
 # compiler is the NDK's for an ABI (aarch64-linux-android26-clang);
 # phone/android.rb builds the extension there.
 if RbConfig::CONFIG.fetch("CC").match?(/-linux-android\d*-clang/)

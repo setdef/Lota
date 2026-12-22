@@ -59,7 +59,6 @@ project=$work/$app
 # The project the guide lays out, with Lota's hosts.
 mkdir -p "$project/game"
 cp -R test/games/phone "$project/game/$app"
-cp -R tmp/phone/lota/ext/lota/phone/host "$project/host"
 if [ "$phone" = ios ]; then
   # The sounds only Core Audio decodes, which phones.yml gives the game
   # and ios_simulator.sh expects it to decode.
@@ -84,15 +83,17 @@ source "https://rubygems.org"
 gem "lota", path: "$repo/tmp/phone/lota"
 gem "fledge", git: "https://github.com/setdef/Fledge", ref: "$fledge_ref", group: :development
 RUBY
-cat > "$project/fledge.yml" <<YAML
-name: $app
-identifier: $identifier
-version: 1.0.0
-ios:
-  host: host/ios
-android:
-  host: host/android
-YAML
+cat > "$project/fledge.kdl" <<KDL
+name "$app"
+identifier "$identifier"
+version "1.0.0"
+ios {
+    host "ext/lota/phone/host/ios" gem="lota"
+}
+android {
+    host "ext/lota/phone/host/android" gem="lota"
+}
+KDL
 bundle exec rake "$phone:notices[$project]"
 
 # The checksums in SUMS pinned in the gem, as a release pins them: in its
@@ -112,7 +113,7 @@ pin() {
   ruby -r ./ext/lota/phone/engine -e 'print Lota::PhoneEngine.pin_text("v0.0.0", File.read(ARGV[0]))' "$1" > "$pin"
 }
 
-# fledge build PHONE with the gem built with OPTIONS, keeping the
+# fledge PHONE project with the gem built with OPTIONS, keeping the
 # generated project as dist-LABEL.
 build() {
   local label=$1 options=$2 start
@@ -124,8 +125,8 @@ build() {
     bundle install --quiet
     rm -rf dist
     start=$(date +%s)
-    bundle exec fledge build "$phone" > "$work/fledge-$label.log" 2>&1 || { tail -60 "$work/fledge-$label.log"; exit 1; }
-    echo "fledge build $phone, $label: $(($(date +%s) - start)) seconds"
+    bundle exec fledge "$phone" project > "$work/fledge-$label.log" 2>&1 || { tail -60 "$work/fledge-$label.log"; exit 1; }
+    echo "fledge $phone project, $label: $(($(date +%s) - start)) seconds"
   )
   mv "$project/dist" "$work/dist-$label"
 }

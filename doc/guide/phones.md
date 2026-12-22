@@ -16,7 +16,7 @@ The phone route is experimental. Games have run on real iPads and iPhones and on
 ## Two ways to build
 
 - **The iOS kit.** If your game lives in a GitHub repository, your game's CI can call Lota's iOS kit workflow. It builds everything on GitHub's macOS runners, checks the app in iPhone and iPad Simulators, and hands you a zipped Xcode project. To open it, you need a Mac with Xcode and an Apple ID, and no Ruby, Lota, or Fledge.
-- **By hand.** You build Lota's parts from a clone of Lota, lay out a Fledge project, and run `fledge build`. This is the only route to Android, and the one to take when you change Lota or its hosts.
+- **By hand.** You build Lota's parts from a clone of Lota, lay out a Fledge project, and run Fledge. This is the only route to Android, and the one to take when you change Lota or its hosts.
 
 Both routes use the same host, the startup files that run your game on the phone, so a game behaves the same either way.
 
@@ -108,7 +108,7 @@ For both systems:
 
 - A clone of Lota's repository with its submodules. Lota's gem does not carry LÖVE's sources, so the phone build compiles LÖVE's engine from the clone's `vendor/love`, unless the gem pins a prebuilt engine ([Prebuilt engines](#prebuilt-engines) says when).
 - Ruby 4.1 with Bundler, Git, CMake 3.21 or newer, and Ninja, all on your `PATH`. Until Ruby 4.1.0 is released, that Ruby is a preview, such as 4.1.0-preview2.
-- Fledge v0.16.0, the Fledge `lota fuse` builds with. Your phone project's `Gemfile` names it by its Git tag. Fledge downloads its Ruby for each phone the first time it builds.
+- Fledge v0.31.0, the Fledge `lota fuse` builds with. Your phone project's `Gemfile` names it by its Git tag. Fledge downloads its Ruby for each phone the first time it builds.
 
 For iOS and iPadOS, a Mac with:
 
@@ -132,7 +132,7 @@ sdkmanager "platform-tools" "ndk;30.0.16248370"
 export ANDROID_NDK_ROOT="$ANDROID_HOME/ndk/30.0.16248370"
 ```
 
-On x86-64 Linux with no Android SDK at all, `bundle exec rake android:ndk` in Lota's clone installs the same NDK into `tmp/android/ndk`, checking the download's SHA-256, and prints the `ANDROID_NDK_ROOT` to export; that is enough to build Lota's parts and run `fledge build android`, though not Gradle.
+On x86-64 Linux with no Android SDK at all, `bundle exec rake android:ndk` in Lota's clone installs the same NDK into `tmp/android/ndk`, checking the download's SHA-256, and prints the `ANDROID_NDK_ROOT` to export; that is enough to build Lota's parts and run `fledge android project`, though not Gradle.
 
 Gradle installs Android's platform 36 and its `build-tools` the first time it builds the app, so that first build needs the network. Lota's own checks build Android on Ubuntu 24.04; Fledge also builds Android on a Mac and on Windows, but Lota's Android libraries have not been built there.
 
@@ -166,15 +166,15 @@ bundle exec rake phone:gem
 
 A release's tag holds no version of its own, since a release stamps its version into its gems as it builds them. So with the clone checked out at a release's tag, such as `git checkout v0.5.3`, the task stamps that release's version into the gem, and `Lota::VERSION` in your app is `0.5.3`; it leaves the clone's files as they were. At any other commit the gem is `0.0.1.dev`, as every gem built from a clone is.
 
-Run these again after you pull a new version of Lota. Built from source, Lota's engine compiles each time `fledge build` runs, once for each iOS slice (device and Simulator) or Android ABI (`arm64-v8a` and `x86_64`), so a build takes several minutes.
+Run these again after you pull a new version of Lota. Built from source, Lota's engine compiles each time Fledge writes the project, once for each iOS slice (device and Simulator) or Android ABI (`arm64-v8a` and `x86_64`), so a build takes several minutes.
 
 ### Prebuilt engines
 
 LÖVE's engine and its libraries do not depend on Ruby, so Lota's CI builds them once for each iOS slice and Android ABI. Every release after 0.6.0 publishes them beside its gems, as `lota-engine-ios-arm64.tar.gz`, `lota-engine-ios-arm64-simulator.tar.gz`, `lota-engine-android-arm64-v8a.tar.gz`, and `lota-engine-android-x86_64.tar.gz`, with their checksums in the release's `SHA256SUMS`.
 
-The gem's `ext/lota/phone/engines.txt` pins them: it names the release that published them and each one's checksum. After each release that publishes engines, CI pins that release's on trunk, so a clone of trunk fetches the newest release's engines. A release's own tag pins an earlier release's, since its own exist only once it is released, but the release's source gem, `lota-VERSION.gem` among its assets, pins that release's own. When the gem pins them, its phone build fetches the engine for each slice or ABI from that release, checks its SHA-256, and keeps it in `~/.cache/lota/phone-engine` (or under `XDG_CACHE_HOME`), so `fledge build` compiles only Lota's extension, and needs none of LÖVE's sources, SDL3, or the libraries `rake android:deps` builds. It uses an engine only if it was built from the clone's own engine files; one built from others stops the build and says to build from source. Each prebuilt engine carries the same `NOTICES.txt` that `rake ios:notices` and `rake android:notices` write, and the Android ones carry OpenAL Soft's source.
+The gem's `ext/lota/phone/engines.txt` pins them: it names the release that published them and each one's checksum. After each release that publishes engines, CI pins that release's on trunk, so a clone of trunk fetches the newest release's engines. A release's own tag pins an earlier release's, since its own exist only once it is released, but the release's source gem, `lota-VERSION.gem` among its assets, pins that release's own. When the gem pins them, its phone build fetches the engine for each slice or ABI from that release, checks its SHA-256, and keeps it in `~/.cache/lota/phone-engine` (or under `XDG_CACHE_HOME`), so Fledge compiles only Lota's extension, and needs none of LÖVE's sources, SDL3, or the libraries `rake android:deps` builds. It uses an engine only if it was built from the clone's own engine files; one built from others stops the build and says to build from source. Each prebuilt engine carries the same `NOTICES.txt` that `rake ios:notices` and `rake android:notices` write, and the Android ones carry OpenAL Soft's source.
 
-Lota's extension is built against Ruby's ABI, so CI builds it for each slice and ABI too, against those engines, inside a `fledge build` on the phone Ruby of the Fledge `lota fuse` builds with. A release publishes the extensions beside its engines, as `lota-extension-ios-arm64.tar.gz` and the like, and `engines.txt` pins them with the engines; a release whose `SHA256SUMS` lists no `lota-extension-` file came before them. When the gem pins the extension for a slice or ABI, its phone build fetches it with the engine, checks its SHA-256, and links it, and compiles only the three-line C file that calls it, so `fledge build` needs neither Rice nor CMake. Each extension records the files it was built from, and a gem whose own files differ compiles its extension against the fetched engine instead, and says so. So the gem that links a prebuilt extension is a release's source gem, which pins that release's own; a gem from `rake phone:gem` in a clone pins the last release's, and compiles its extension unless nothing it is built from has changed since that release.
+Lota's extension is built against Ruby's ABI, so CI builds it for each slice and ABI too, against those engines, inside a phone project on the phone Ruby of the Fledge `lota fuse` builds with. A release publishes the extensions beside its engines, as `lota-extension-ios-arm64.tar.gz` and the like, and `engines.txt` pins them with the engines; a release whose `SHA256SUMS` lists no `lota-extension-` file came before them. When the gem pins the extension for a slice or ABI, its phone build fetches it with the engine, checks its SHA-256, and links it, and compiles only the three-line C file that calls it, so the build needs neither Rice nor CMake. Each extension records the files it was built from, and a gem whose own files differ compiles its extension against the fetched engine instead, and says so. So the gem that links a prebuilt extension is a release's source gem, which pins that release's own; a gem from `rake phone:gem` in a clone pins the last release's, and compiles its extension unless nothing it is built from has changed since that release.
 
 An extension loads only into a Ruby of the ABI it was built for, so a phone build whose Ruby is another stops before it links anything, and names the Fledge the extension was built with. Name that Fledge's tag in your `Gemfile`, or pass `--with-rice-dir`, with which the build compiles the extension for your Ruby instead.
 
@@ -182,24 +182,21 @@ An extension loads only into a Ruby of the ABI it was built for, so a phone buil
 
 ### Lay out the phone project
 
-Fledge builds from a project folder that holds a program, a `Gemfile`, and a `fledge.yml`. Everything in it but the hosts goes into the app, so keep it beside your game, not inside it. Put your game in `game/` under its identity, here `MyGame`, as `lota fuse` does:
+Fledge builds from a project folder that holds a program, a `Gemfile`, and a `fledge.kdl`. Everything in it goes into the app, but for what git ignores there, so keep it beside your game, not inside it. Put your game in `game/` under its identity, here `MyGame`, as `lota fuse` does:
 
 ```
 MyGame-phone/
   Gemfile
-  fledge.yml
+  fledge.kdl
   main.rb
   game/MyGame/       a copy of your game folder: conf.rb, main.rb, assets
-  host/ios/          Lota's iOS host
-  host/android/      Lota's Android host
 ```
 
-Copy the game and Lota's hosts in:
+Copy the game in:
 
 ```sh
 mkdir -p MyGame-phone/game
 cp -R path/to/my_game MyGame-phone/game/MyGame
-cp -R ~/Lota/tmp/phone/lota/ext/lota/phone/host MyGame-phone/host
 ```
 
 `main.rb` boots the game as a shipped game, as the program `lota fuse` writes does:
@@ -220,26 +217,28 @@ The `Gemfile` names Lota's folder and Fledge's tag:
 source "https://rubygems.org"
 
 gem "lota", path: "/Users/you/Lota/tmp/phone/lota"
-gem "fledge", git: "https://github.com/setdef/Fledge", tag: "v0.16.0", group: :development
+gem "fledge", git: "https://github.com/setdef/Fledge", tag: "v0.31.0", group: :development
 ```
 
 Fledge ships every group `bundle exec` sets up, `development` among them, so Fledge itself goes into the phone app, about 8 MB of files by Fledge's README. Leaving the group out with Bundler's `without` would leave Fledge out of `bundle exec fledge` too. [Fledge from a Gemfile of its own](#fledge-from-a-gemfile-of-its-own) keeps it out.
 
-`fledge.yml` names the app, its identifier, its version, and the hosts:
+`fledge.kdl` has the app's name, its identifier, its version, and where Lota's gem has its hosts:
 
-```yaml
-name: MyGame
-identifier: com.example.MyGame
-version: 1.0.0
-ios:
-  host: host/ios
-android:
-  host: host/android
+```kdl
+name "MyGame"
+identifier "com.example.MyGame"
+version "1.0.0"
+ios {
+    host "ext/lota/phone/host/ios" gem="lota"
+}
+android {
+    host "ext/lota/phone/host/android" gem="lota"
+}
 ```
 
 `name` is the Xcode target's and the app's name, in letters and digits. The identifier is the reverse-DNS name the App Store and Google Play know the app by, under a domain of yours in place of `example.com`; changing it later makes a new app. The app's version comes from here, since a game's `t.version` names the version of LÖVE it was written for.
 
-Last, tell Bundler where Lota's clone and its builds are, and lock the `ruby` platform, which Fledge builds a phone's gems for. Ask the clone's bundle for Rice's folder first, while you are still in `~/Lota`: in the phone project, `bundle info rice` finds nothing, and `fledge build` then stops with `RICE_DIR () holds no include/rice/rice.hpp`.
+Last, tell Bundler where Lota's clone and its builds are, and lock the `ruby` platform, which Fledge builds a phone's gems for. Ask the clone's bundle for Rice's folder first, while you are still in `~/Lota`: in the phone project, `bundle info rice` finds nothing, and Fledge then stops with `RICE_DIR () holds no include/rice/rice.hpp`.
 
 ```sh
 rice=$(bundle info rice --path)
@@ -255,7 +254,7 @@ For Android, name Android's libraries instead:
 bundle config set --local build.lota "--with-lota-source=$HOME/Lota --with-lota-android-deps=$HOME/Lota/tmp/android/deps --with-rice-dir=$rice"
 ```
 
-If `bundle lock` stops with `Revision v0.16.0 does not exist in the repository`, Bundler is reading a copy of Fledge's repository that it fetched before that tag was published, for this project or another, and `bundle lock` does not fetch it again. `bundle install` does, so run `bundle install`, then the two commands again.
+If `bundle lock` stops with `Revision v0.31.0 does not exist in the repository`, Bundler is reading a copy of Fledge's repository that it fetched before that tag was published, for this project or another, and `bundle lock` does not fetch it again. `bundle install` does, so run `bundle install`, then the two commands again.
 
 ### Fledge from a Gemfile of its own
 
@@ -266,7 +265,7 @@ To build an app that carries none of Fledge's files, as `lota fuse` builds a des
 
 source "https://rubygems.org"
 
-gem "fledge", git: "https://github.com/setdef/Fledge", tag: "v0.16.0"
+gem "fledge", git: "https://github.com/setdef/Fledge", tag: "v0.31.0"
 ```
 
 Set `build.lota` and lock the phone project as above, in the project's folder. Then install Fledge in its own folder, and build the project from there by its path, naming where the built project goes, since Fledge otherwise writes `dist` in the folder you run it from:
@@ -274,17 +273,17 @@ Set `build.lota` and lock the phone project as above, in the project's folder. T
 ```sh
 cd ~/fledge-tools
 bundle install
-bundle exec fledge build android --out ~/MyGame-phone/dist ~/MyGame-phone
+bundle exec fledge android project --out ~/MyGame-phone/dist ~/MyGame-phone
 ```
 
-Fledge still reads the project's own `Gemfile`, lockfile, and `.bundle/config`, `build.lota` among them. Where the sections below run `bundle exec fledge build ios` or `android` in the project's folder, run it this way from `~/fledge-tools` instead; the built project is in `~/MyGame-phone/dist` either way. On 2026-11-21 Lota's phone check, built this way for Android with Fledge v0.16.0, held none of Fledge's files in its app, and ran and quit with status 0 on `x86_64` emulators of Android 16 with 4 KB and with 16 KB pages.
+Fledge still reads the project's own `Gemfile`, lockfile, and `.bundle/config`, `build.lota` among them. Where the sections below run `bundle exec fledge ios project` or `bundle exec fledge android project` in the project's folder, run it this way from `~/fledge-tools` instead; the built project is in `~/MyGame-phone/dist` either way.
 
 ### iPhone and iPad
 
-`fledge build ios` writes the Xcode project, `dist/MyGame-ios`, with Ruby and Lota for both the device and the Simulator:
+`fledge ios project` writes the Xcode project, `dist/MyGame-ios`, with Ruby and Lota for both the device and the Simulator:
 
 ```sh
-bundle exec fledge build ios
+bundle exec fledge ios project
 open dist/MyGame-ios/MyGame.xcodeproj
 ```
 
@@ -341,10 +340,10 @@ xcodebuild -exportArchive -archivePath build/MyGame.xcarchive -exportPath build/
 
 ### Android
 
-`fledge build android` writes the Gradle project, `dist/MyGame-android`, with Ruby and Lota for `arm64-v8a` and `x86_64`:
+`fledge android project` writes the Gradle project, `dist/MyGame-android`, with Ruby and Lota for `arm64-v8a` and `x86_64`:
 
 ```sh
-bundle exec fledge build android
+bundle exec fledge android project
 cd dist/MyGame-android
 ./gradlew assembleDebug
 ```
@@ -369,18 +368,18 @@ apksigner sign --ks release.jks --out MyGame.apk MyGame-aligned.apk
 
 `zipalign` and `apksigner` are in the SDK's `build-tools`. Upload the `.aab` to Google Play, which signs what it delivers with its own key once you enroll in Play App Signing; keep `release.jks` as your upload key. Or name the key in a `signingConfigs` block of `build.gradle`.
 
-To keep such a change across builds, copy `dist/MyGame-android/build.gradle` into `host/android`, since Fledge writes the project afresh each time and copies the host over it. Keep `useLegacyPackaging = true` in its `packaging { jniLibs { } }` block, as Fledge's file sets it: Lota's extension is one of the app's native libraries, which Ruby loads only once the package installer has unpacked it. `fledge build android` refuses a copy that sets it to `false`, as Fledge's own file did before Fledge 0.13.0, and warns of one that sets nothing. When you move to a newer Fledge, compare your copy with the file Fledge writes and take what changed.
+Fledge writes the project afresh each time, so keep such a change in a host of your own ([The hosts](#the-hosts)), as its `build.gradle`. Begin that file as Fledge's does, with its `plugins` block and `apply from: 'fledge.gradle'`, and write your settings after them. Don't set `useLegacyPackaging`, which `fledge.gradle` sets to `true`: Ruby loads its native libraries, Lota's extension among them, only once the package installer has unpacked them, and `fledge android project` refuses a `build.gradle` that sets it to `false`.
 
 ## The hosts
 
-SDL owns a phone's screen and its main loop, so a Lota app starts through SDL's startup files rather than Fledge's own. Lota's gem carries a host for each system in `ext/lota/phone/host`, and Fledge copies it over the project it writes. Once you copy a host into your project it is yours to change, but keep the parts this section marks.
+SDL owns a phone's screen and its main loop, so a Lota app starts through SDL's startup files rather than Fledge's own. Lota's gem carries a host for each system in `ext/lota/phone/host`, and Fledge copies it over the project it writes. To change a host, copy its folder into your project, such as `cp -R ~/Lota/tmp/phone/lota/ext/lota/phone/host host`, and name the copy in `fledge.kdl` without `gem`, as `host "host/android"`. Keep the parts this section marks, and compare your copy with Lota's when you move to a newer Lota.
 
-**iOS** (`host/ios`). `Host/main.m` runs the game's Ruby on the main thread inside SDL, with a 64 MB stack, and sends what the game prints to the unified log under the app's identifier. `Host/Info.plist` hides the status bar, runs at the screen's own size, allows every orientation on an iPad and portrait and both landscapes on an iPhone, reads a mouse or trackpad, and sets the audio session to `ambient` (`LotaAudioSessionCategory`: `ambient`, `soloAmbient`, or `playback`). The name under the icon is the target's; set `CFBundleDisplayName` for another. The host departs from LÖVE's iOS app twice:
+**iOS** (`ios`). `Host/main.m` runs the game's Ruby on the main thread inside SDL, with a 64 MB stack, and sends what the game prints to the unified log under the app's identifier. `Host/Info.plist` hides the status bar, runs at the screen's own size, allows every orientation on an iPad and portrait and both landscapes on an iPhone, reads a mouse or trackpad, and sets the audio session to `ambient` (`LotaAudioSessionCategory`: `ambient`, `soloAmbient`, or `playback`). The name under the icon is the target's; set `CFBundleDisplayName` for another. The host departs from LÖVE's iOS app twice:
 
 - SDL shows the accelerometer as a joystick on iOS, and the host turns that off (`SDL_ACCELEROMETER_AS_JOYSTICK=0`). Read the accelerometer through `Lota::Sensor`. A paired controller is still a joystick.
 - On iOS 27, SDL gives a game launched in landscape a portrait window, cut off and black on one side, in LÖVE's own iOS app as well, because it reads the orientation from a place iOS 27 no longer fills (`doc/contributors/upstream/019.md`). The host's `LotaApplication`, named as `NSPrincipalClass` in `Info.plist`, answers with the window scene's orientation instead. Keep both.
 
-**Android** (`host/android`). `MainActivity.java` is SDL's Activity. It loads SDL, OpenAL Soft, and Fledge's Ruby, runs the game's Ruby on a thread with a 64 MB stack, and has the methods LÖVE's engine calls on it. Lota's engine and extension are a library of their own, `libfledgeext.lota.native.so`, which Ruby loads on its own thread when the game requires Lota; if you change the libraries the activity loads, leave that one out. Being C++, it links the NDK's shared C++ runtime, `libc++_shared.so`, which Fledge puts beside it in each ABI, and which Android loads with it. `AndroidManifest.xml` asks for OpenGL ES 3.0, vibration, and a full screen. The host departs from LÖVE's Android app twice:
+**Android** (`android`). `MainActivity.java` is SDL's Activity. It loads SDL, OpenAL Soft, and Fledge's Ruby, runs the game's Ruby on a thread with a 64 MB stack, logs the game's exit status under the app's identifier and `.host`, and has the methods LÖVE's engine calls on it. Lota's engine and extension are a library of their own, `libfledgeext.lota.native.so`, which Ruby loads on its own thread when the game requires Lota; if you change the libraries the activity loads, leave that one out. Being C++, it links the NDK's shared C++ runtime, `libc++_shared.so`, which Fledge puts beside it in each ABI, and which Android loads with it. `AndroidManifest.xml` asks for OpenGL ES 3.0, vibration, and a full screen. The host departs from LÖVE's Android app twice:
 
 - Android restarts an activity for any change of configuration its manifest does not list, and SDL then closes the app. LÖVE's app lists only a turn of the screen and a keyboard coming or going, so a change to dark mode, the font, the language, or the display size ends a LÖVE game (`doc/contributors/upstream/014.md`). Lota's manifest also lists `uiMode`, `fontScale`, `fontWeightAdjustment`, `locale`, `layoutDirection`, `assetsPaths`, and `density` in `android:configChanges`, so the game keeps running, and hears dark mode as `Lota.themechanged` and the language as `Lota.localechanged`. Keep them when you change the manifest.
 - When the game leaves the screen, SDL lets go of its window at once, and LÖVE's Vulkan renderer, still drawing a frame, then crashes, in LÖVE's own Android app as well (`doc/contributors/upstream/017.md`). The host waits, up to 2 seconds and usually a few milliseconds, until the game has paused. Keep `gamePaused` and `createSDLSurface` when you change the activity.
@@ -393,7 +392,7 @@ With `t.highdpi = true` a game draws at the screen's own pixels; without it, as 
 
 On an iPad, a game whose window is not fullscreen still shows the status bar over its top edge, as a LÖVE game does. Set `t.window.fullscreen = true` to cover it.
 
-Android's Back reaches the game as `Lota.keypressed(:escape, :acback)`, and then SDL closes the app, as in LÖVE: the game gets `Lota.quit`, as on a desktop whose window closes. To decide what Back does yourself, add this inside `<application>` in `host/android/src/main/AndroidManifest.xml`; the host then also keeps Android 13 and newer from closing the app with predictive back:
+Android's Back reaches the game as `Lota.keypressed(:escape, :acback)`, and then SDL closes the app, as in LÖVE: the game gets `Lota.quit`, as on a desktop whose window closes. To decide what Back does yourself, add this inside `<application>` in `src/main/AndroidManifest.xml` of a host of your own; the host then also keeps Android 13 and newer from closing the app with predictive back:
 
 ```xml
 <meta-data android:name="SDL_ENV.SDL_ANDROID_TRAP_BACK_BUTTON" android:value="1" />
@@ -409,7 +408,7 @@ On iOS and iPadOS, Lota decodes sound through Apple's Core Audio as well, as LÖ
 
 An App Store listing wants a privacy manifest, `PrivacyInfo.xcprivacy`, that names each category of "required reason" API your app calls and why. Without the right entries, App Store Connect emails you about the upload.
 
-`fledge build ios` writes `Host/PrivacyInfo.xcprivacy` with two entries: file timestamps (`NSPrivacyAccessedAPICategoryFileTimestamp`, reason `C617.1`) and system boot time (`NSPrivacyAccessedAPICategorySystemBootTime`, reason `35F9.1`). Lota's engine and SDL need no other category: their timers call `mach_absolute_time`, and their filesystems call `stat` on files inside the app's container. Three things change that list:
+`fledge ios project` writes `Host/PrivacyInfo.xcprivacy` with two entries: file timestamps (`NSPrivacyAccessedAPICategoryFileTimestamp`, reason `C617.1`) and system boot time (`NSPrivacyAccessedAPICategorySystemBootTime`, reason `35F9.1`). Lota's engine and SDL need no other category: their timers call `mach_absolute_time`, and their filesystems call `stat` on files inside the app's container. Three things change that list:
 
 - **A `Host/PrivacyInfo.xcprivacy` in your host folder** replaces Fledge's whole, with no merging. Repeat both entries in it.
 - **Showing file dates to the player**, from `Lota::Filesystem::Info#modtime` for example, adds `DDA9.1` to the file timestamp entry's reasons.
@@ -421,7 +420,7 @@ That list comes from reading the source of LÖVE, SDL, and Lota's host, and Lota
 
 An app carries the notices of everything in it. Fledge writes its own runtime's in the app's `notices/`, and in an Android app the licence of the NDK's C++ runtime beside them, as `notices/libc++_shared.txt`. Lota's gem goes into the app whole, with Lota's licence, the AGPL-3.0-or-later, so whoever you give the app to is owed its source and Lota's, as with a desktop app. Fledge is MIT-licensed, so its runtime adds no source for you to offer.
 
-Lota writes the rest, the notices of LÖVE's engine and the libraries a phone build links, into the phone project's `NOTICES.txt`, which goes into the app's `app/` folder, as `lota fuse` writes a desktop app's. Run it in the clone before `fledge build`, and again after you pull a new version of Lota:
+Lota writes the rest, the notices of LÖVE's engine and the libraries a phone build links, into the phone project's `NOTICES.txt`, which goes into the app's `app/` folder, as `lota fuse` writes a desktop app's. Run it in the clone before you write the phone project, and again after you pull a new version of Lota:
 
 ```sh
 bundle exec rake ios:notices[$HOME/MyGame-phone]
@@ -470,4 +469,4 @@ end
 - Android's opt-in to handle Back.
 - On Android, a real speaker, a real accelerometer, and the frame rate on a device.
 
-Ruby runs on an iPhone or iPad without a JIT, since iOS gives an app no memory it may write code into and run. On Android, Fledge v0.16.0's Ruby has YJIT and ZJIT, each off until the app turns it on, and the `main.rb` above turns YJIT on, as on a desktop. How fast a Lota game runs on Android with YJIT has not been measured. A game's Ruby runs slower on a phone than on a desktop with YJIT, and each call into the engine, on a slower CPU, costs several times what it costs on a desktop.
+Ruby runs on an iPhone or iPad without a JIT, since iOS gives an app no memory it may write code into and run. On Android, Fledge's Ruby has YJIT and ZJIT, each off until the app turns it on, and the `main.rb` above turns YJIT on, as on a desktop. How fast a Lota game runs on Android with YJIT has not been measured. A game's Ruby runs slower on a phone than on a desktop with YJIT, and each call into the engine, on a slower CPU, costs several times what it costs on a desktop.

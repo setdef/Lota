@@ -20,10 +20,10 @@ require "lota/fuser"
 # the same Fledge release built (Fledge's lib/fledge/built_app.rb,
 # BuiltApp#check, at Lota::Fuse::FLEDGE_REF).
 #
-# Its fledge.yml adds what lota fuse never writes and Fledge's guide asks of
-# an app that builds apps (doc/building_from_an_app.md): build_tools, so a
-# Windows fuser carries the launchers, rcedit, and NSIS that --from takes,
-# and a Linux one AppImage's runtime; and a file association for .lota, so
+# Its fledge.kdl adds what lota fuse never writes and Fledge's guide asks of
+# an app that builds apps (docs/how-to/build-from-an-app.md): build-tools, so
+# a Windows fuser carries the launchers and rcedit that --from takes; and a
+# file association for .lota, so
 # macOS hands the app a game dropped on its icon, as an event its window
 # receives. Its entry script makes an app when its program is given
 # Lota::Fuser::BUILD, before anything opens a window, and otherwise starts
@@ -112,10 +112,14 @@ class FuserApp < Lota::Fuse
     Lota::Fuse.options(out:, identifier: IDENTIFIER, app_version: Lota::VERSION)
   end
 
-  # The settings of fledge.yml: lota fuse's, with build_tools and the file
+  # The nodes of fledge.kdl: lota fuse's, with build-tools and the file
   # association for a .lota.
-  private def fledge_config(name, identity, folder)
-    super.merge("build_tools" => true, "file_associations" => [{ "name" => FILE_TYPE, "extensions" => ["lota"] }])
+  private def fledge_nodes(name, identity, folder)
+    [
+      *super,
+      Node.build("build-tools", true),
+      Node.build("file-association", FILE_TYPE, children: [Node.build("extensions", "lota")]),
+    ]
   end
 
   # The entry script: Lota::Fuser.main for a program given

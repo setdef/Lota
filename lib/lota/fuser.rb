@@ -8,7 +8,6 @@
 require "fileutils"
 require "rbconfig"
 require "tmpdir"
-require "yaml"
 require_relative "archive"
 require_relative "fuse"
 require_relative "notices"
@@ -42,15 +41,17 @@ module Lota
   # <tt>lota fuse</tt> writes one for a game without a Gemfile: the game
   # in a folder named for its identity (Fuse.folder_name), so it saves
   # where LÖVE's fused game saves (doc/contributors/design/game.md),
-  # <tt>fledge.yml</tt> with the app's name (Fuse.app_name) and a
+  # <tt>fledge.kdl</tt> with the app's name (Fuse.app_name) and a
   # placeholder identifier (Fuse.placeholder_identifier), the entry
   # script (Fuse.entry_script), and the app's notices, which are the
   # fuser's own, since the new app ships the very Lota gem the fuser ships,
   # at the same paths. Then it runs the +fledge+ command of the fuser's own
   # Fledge, as Fledge asks a framework to run it, with
-  # <tt>RUBYOPT=-rbundler/setup</tt> and no +RUBYLIB+. On Linux, where an
-  # AppImage needs +mksquashfs+, which no app may carry, the app gets no
-  # installer when the computer has none, and its archive alone.
+  # <tt>RUBYOPT=-rbundler/setup</tt> and no +RUBYLIB+. The app comes as an
+  # archive, and on macOS as a disk image too. A Windows setup program and
+  # an AppImage need tools that only an app on Fledge's opt-in runtime
+  # holds, whose licenses ask more of a game's developer than notices do,
+  # and only the developer can accept those.
   #
   # The engine's filesystem takes one source in a process, and conf.rb
   # defines <tt>Lota.conf</tt>, so each archive is made into an app in a
@@ -74,10 +75,6 @@ module Lota
 
     # The folder, in the work folder, of the project Fuser writes.
     PROJECT = "project"
-
-    # The program that writes an AppImage, which Fledge runs and no app may
-    # carry, since it is under the GPL.
-    MKSQUASHFS = "mksquashfs"
 
     # Makes the archive +arguments+ name into an app, from inside the fuser
     # whose entry script is in the folder +entry+, as that script runs it
@@ -134,14 +131,12 @@ module Lota
     # [fledge] The command that runs Fledge, as an Array of Strings: by
     #   default this Ruby, with the +fledge+ program of the Fledge in this
     #   bundle.
-    # [env] The environment, from which only +PATH+ is read.
-    def initialize(archive, app:, notices:, out:, fledge: nil, env: ENV)
+    def initialize(archive, app:, notices:, out:, fledge: nil)
       @archive = File.expand_path(archive)
       @app = app
       @notices = notices
       @out = File.expand_path(out)
       @fledge = fledge
-      @env = env
     end
 
     # Makes the app, and returns the paths Fledge reports, the archive
@@ -159,18 +154,23 @@ module Lota
       end
     end
 
-    # The <tt>fledge.yml</tt> of the project for the app named +name+ of
-    # the game whose identity is +identity+, for a computer that is Linux,
-    # if +linux+, and that has +mksquashfs+, if +squashfs+.
+    # The <tt>fledge.kdl</tt> of the project for the app named +name+ of
+    # the game whose identity is +identity+. Of the installers it asks for,
+    # Fledge makes those for its system, so the disk image alone leaves a
+    # Windows or a Linux app its archive.
     #
     # === Example
     #
-    #   Lota::Fuser.fledge_yml("Sample Game", "SampleGame", linux: false, squashfs: false)
-    #   # => "# Written by the Lota fuser.\n---\nname: Sample Game\nkind: windowed\nidentifier: com.example.SampleGame\n"
-    def self.fledge_yml(name, identity, linux:, squashfs:)
-      config = { "name" => name, "kind" => "windowed", "identifier" => Fuse.placeholder_identifier(identity) } #: Hash[String, ::Object]
-      config["installers"] = [] if linux && !squashfs
-      "# Written by the Lota fuser.\n#{YAML.dump(config)}"
+    #   puts Lota::Fuser.fledge_kdl("Sample Game", "SampleGame")
+    #   # // Written by the Lota fuser.
+    #   # name "Sample Game"
+    #   # kind "windowed"
+    #   # identifier "com.example.SampleGame"
+    #   # ship-ignored "game/SampleGame" "NOTICES.txt"
+    #   # installers "dmg"
+    def self.fledge_kdl(name, identity)
+      nodes = Fuse.fledge_nodes(name, Fuse.placeholder_identifier(identity), Fuse.folder_name(identity))
+      Fuse::Node.document("Written by the Lota fuser.", [*nodes, Fuse::Node.build("installers", "dmg")])
     end
 
     # Opens the engine's filesystem with the archive as its source, as
@@ -228,7 +228,7 @@ module Lota
       name = Fuse.app_name(settings, File.basename(@archive, File.extname(@archive)))
       FileUtils.mkdir_p(File.join(project, Fuse::GAME_FOLDER))
       File.rename(game, File.join(project, Fuse::GAME_FOLDER, folder))
-      File.write(File.join(project, "fledge.yml"), Fuser.fledge_yml(name, identity, linux: linux?, squashfs: !executable(MKSQUASHFS).nil?))
+      File.write(File.join(project, "fledge.kdl"), Fuser.fledge_kdl(name, identity))
       File.write(File.join(project, "main.rb"), Fuse.entry_script(folder))
       FileUtils.cp(@notices, File.join(project, Notices::FILE))
     end
@@ -247,18 +247,6 @@ module Lota
     # The command that runs Fledge.
     private def fledge
       @fledge || [RbConfig.ruby, Gem.bin_path("fledge", "fledge")]
-    end
-
-    # Whether this computer runs Linux.
-    private def linux?
-      RbConfig::CONFIG["host_os"].to_s.include?("linux")
-    end
-
-    # The path of the program +name+ on PATH, or +nil+.
-    private def executable(name)
-      @env.fetch("PATH", "").split(File::PATH_SEPARATOR).map { |folder| File.join(folder, name) }.find do |candidate|
-        File.file?(candidate) && File.executable?(candidate)
-      end
     end
   end
 end

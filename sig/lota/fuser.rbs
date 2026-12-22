@@ -6,15 +6,9 @@ module Lota
     class Error < StandardError
     end
 
-    interface _Variables
-      def fetch: (String name, String default) -> String
-    end
-
     BUILD: String
 
     PROJECT: String
-
-    MKSQUASHFS: String
 
     def self.main: (String entry, Array[String] arguments, ?out: IO | StringIO, ?err: IO | StringIO) -> Integer
 
@@ -32,13 +26,11 @@ module Lota
 
     @fledge: Array[String]?
 
-    @env: _Variables
-
-    def initialize: (String archive, app: String, notices: String, out: String, ?fledge: Array[String]?, ?env: _Variables) -> void
+    def initialize: (String archive, app: String, notices: String, out: String, ?fledge: Array[String]?) -> void
 
     def call: () -> Array[String]
 
-    def self.fledge_yml: (String name, String identity, linux: bool, squashfs: bool) -> String
+    def self.fledge_kdl: (String name, String identity) -> String
 
     private def unpack: (String cache) -> String
 
@@ -55,9 +47,5 @@ module Lota
     private def build: (String project) -> Array[String]
 
     private def fledge: () -> Array[String]
-
-    private def linux?: () -> bool
-
-    private def executable: (String name) -> String?
   end
 end

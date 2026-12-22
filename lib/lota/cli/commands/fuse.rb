@@ -118,7 +118,7 @@ module Lota
             app for this computer's platform that runs without Ruby, with
             Fledge (github.com/setdef/Fledge). Build each platform's app on
             that platform. It needs Lota's gem for this platform installed,
-            Git, and the network, which fetch Fledge.
+            and Git, the network, and a C compiler, to install Fledge.
 
             Options:
               --out DIR, -o DIR       Write the app, and the project it is built

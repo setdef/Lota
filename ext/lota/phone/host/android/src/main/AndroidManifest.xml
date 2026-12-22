@@ -3,9 +3,8 @@
   SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
   SPDX-License-Identifier: AGPL-3.0-or-later
 
-  A Lota game's manifest, in place of the one fledge build android writes
-  (Fledge's lib/fledge/templates/android/src/main/AndroidManifest.xml at
-  v0.5.1), whose icon mark Fledge fills here too. It adds what
+  A Lota game's manifest, in place of the one fledge android project
+  writes (Fledge's lib/fledge/templates/android/src/main/AndroidManifest.xml), whose icon mark Fledge fills here too. It adds what
   love-android's manifest asks of the system for LÖVE's engine: OpenGL ES
   3.0, vibration, a full screen with no title bar, and no restart of the
   activity when the screen turns or a keyboard comes and goes.

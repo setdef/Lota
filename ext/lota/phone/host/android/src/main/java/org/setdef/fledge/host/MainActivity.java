@@ -25,14 +25,12 @@ import org.setdef.fledge.FledgeRuby;
 
 /**
  * A Lota game's screen on Android, in place of the MainActivity that
- * fledge build android writes, under the same name, so Fledge's manifest
+ * fledge android project writes, under the same name, so Fledge's manifest
  * and Gradle files find it (Fledge's
- * doc/contributors/design/phone-projects.md, "Host files", and its
+ * docs/contributors/design/phone-projects.md, "Host files", and its
  * examples/sdl_phone/host/android). It is SDL's Activity: it loads
  * libSDL3.so first, whose JNI_OnLoad registers SDL's Java methods, then
- * OpenAL Soft's libopenal.so, Fledge's Ruby, and Fledge's libfledgeext.so,
- * which Fledge's runtime would also load itself and which a host may name
- * (Fledge's doc/phones.md, "Frameworks that start the app themselves"),
+ * OpenAL Soft's libopenal.so, and Fledge's Ruby,
  * and runs the app's Ruby program from SDL's main function, on a thread
  * with FledgeRuby's 64 MB stack that SDL's thread waits for, so the game
  * ends when Ruby does. Lota's engine and extension are in
@@ -68,7 +66,7 @@ public class MainActivity extends SDLActivity {
 
     @Override
     protected String[] getLibraries() {
-        return new String[] {"SDL3", "openal", "fledgeruby", "fledgeext"};
+        return new String[] {"SDL3", "openal", "fledgeruby"};
     }
 
     @Override
@@ -93,7 +91,8 @@ public class MainActivity extends SDLActivity {
 
     @Override
     protected void main() {
-        String tag = getPackageName();
+        // The tag fledge android run reads the status from, apart from the app's identifier, under which the game's output is logged.
+        String tag = getPackageName() + ".host";
         CharSequence name = getApplicationInfo().loadLabel(getPackageManager());
         Thread ruby = FledgeRuby.startApp(this, "fledge.zip", new String[0], status -> Log.i(tag, name + " exited with status " + status));
         try {

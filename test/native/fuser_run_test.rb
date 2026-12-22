@@ -9,7 +9,6 @@ require_relative "native_helper"
 require_relative "../zip_writer"
 require "json"
 require "tmpdir"
-require "yaml"
 require "lota/fuse"
 
 # The fuser makes a game in one file into an app: it unpacks the archive
@@ -99,16 +98,16 @@ class FuserRunTest < Minitest::Test
 
       game = %w[conf.rb lib/helper.rb main.rb].map { |path| "game/SampleGame/#{path}" }
 
-      assert_equal ["NOTICES.txt", "fledge.yml", *game, "main.rb"], files.keys
+      assert_equal ["NOTICES.txt", "fledge.kdl", *game, "main.rb"], files.keys
       assert_equal GAME["conf.rb"], files["game/SampleGame/conf.rb"]
       assert_equal GAME["lib/helper.rb"], files["game/SampleGame/lib/helper.rb"]
       assert_equal Lota::Fuse.entry_script("SampleGame"), files["main.rb"]
       assert_equal "Lota's notices\n", files["NOTICES.txt"]
-      config = YAML.safe_load(files["fledge.yml"])
+      nodes = files["fledge.kdl"].lines(chomp: true)
 
-      assert_equal "Sample Game: Deluxe", config["name"]
-      assert_equal "com.example.SampleGame", config["identifier"]
-      assert_equal "windowed", config["kind"]
+      assert_includes nodes, 'name "Sample Game: Deluxe"'
+      assert_includes nodes, 'identifier "com.example.SampleGame"'
+      assert_includes nodes, 'kind "windowed"'
       assert_includes output, "#{File.join(folder, 'out', 'Sample Game-x86_64-linux.tar.gz')}\n"
     end
   end
@@ -137,11 +136,11 @@ class FuserRunTest < Minitest::Test
       refute_nil record, output
       files = record.fetch("files")
 
-      assert_equal ["NOTICES.txt", "fledge.yml", "game/Sample Game/main.rb", "main.rb"], files.keys, output
-      config = YAML.safe_load(files["fledge.yml"])
+      assert_equal ["NOTICES.txt", "fledge.kdl", "game/Sample Game/main.rb", "main.rb"], files.keys, output
+      nodes = files["fledge.kdl"].lines(chomp: true)
 
-      assert_equal "Sample Game", config["name"]
-      assert_equal "com.example.Sample-Game", config["identifier"]
+      assert_includes nodes, 'name "Sample Game"'
+      assert_includes nodes, 'identifier "com.example.Sample-Game"'
     end
   end
 
@@ -175,10 +174,10 @@ class FuserRunTest < Minitest::Test
       files = record.fetch("files")
 
       assert_equal conf, files["game/Sample Game/conf.rb"]
-      config = YAML.safe_load(files["fledge.yml"])
+      nodes = files["fledge.kdl"].lines(chomp: true)
 
-      assert_equal "Sample Game", config["name"]
-      assert_equal "com.example.Sample-Game", config["identifier"]
+      assert_includes nodes, 'name "Sample Game"'
+      assert_includes nodes, 'identifier "com.example.Sample-Game"'
       assert_includes output, "lota fuser: the game's conf.rb raised LoadError: cannot load such file -- no_such_gem. " \
         "The app shows that error when it starts, as a fused LÖVE game shows an error in its conf.lua.\n"
     end
@@ -190,9 +189,9 @@ class FuserRunTest < Minitest::Test
     conf = "require \"lib/settings\"\ndef Lota.conf(t) = (t.identity = IDENTITY)\n"
     fuse(GAME.merge("conf.rb" => conf, "lib/settings.rb" => "IDENTITY = \"Settled\"\n")) do |output, _status, record, _folder|
       refute_nil record, output
-      config = YAML.safe_load(record.fetch("files")["fledge.yml"])
+      nodes = record.fetch("files")["fledge.kdl"].lines(chomp: true)
 
-      assert_equal "com.example.Settled", config["identifier"]
+      assert_includes nodes, 'identifier "com.example.Settled"'
       refute_includes output, "raised"
     end
   end

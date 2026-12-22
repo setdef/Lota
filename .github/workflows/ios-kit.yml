@@ -10,7 +10,7 @@
 # The project job lays the game out as a Fledge project (ipad/prepare.rb:
 # lota fuse's entry script, or the game's own program), with Lota from
 # this checkout as a path gem and SDL's iOS host from the gem's
-# ext/lota/phone/host/ios, and has fledge build ios (the Fledge that
+# ext/lota/phone/host/ios, and has fledge ios project (the Fledge that
 # lota fuse builds with, Lota::Fuse.fledge_ref) write the Xcode project,
 # which it zips with its symbolic links and uploads as the ios-kit
 # artifact. A
@@ -318,10 +318,10 @@ jobs:
           ruby ipad/prepare.rb layout
           echo "APP_NAME=$(ruby -rjson -e 'print JSON.parse(File.read(ARGV[0]))["app_name"]' "$KIT_JSON")" >> "$GITHUB_ENV"
           cd "$KIT_PROJECT"
-          cat Gemfile fledge.yml
+          cat Gemfile fledge.kdl
           find . -path ./game -prune -o -print | sort | head -60
 
-      - name: Build the app with fledge build ios
+      - name: Write the Xcode project with fledge ios project
         run: |
           rice=$(bundle exec ruby -e 'print Gem.loaded_specs.fetch("rice").full_gem_path')
           cd "$RUNNER_TEMP/project"
@@ -332,7 +332,7 @@ jobs:
           bundle lock --add-platform ruby
           bundle install
           bundle exec fledge --version
-          time bundle exec fledge build ios --out "$RUNNER_TEMP/dist"
+          time bundle exec fledge ios project --out "$RUNNER_TEMP/dist"
           ls -la "$RUNNER_TEMP/dist/$APP_NAME-ios"
 
       - name: Check that the project stands on its own, and finish it
@@ -340,7 +340,7 @@ jobs:
           project=$RUNNER_TEMP/dist/$APP_NAME-ios
           # Nothing in what Xcode reads may point at this runner.
           if grep -rIl -e "$RUNNER_TEMP" -e "$GITHUB_WORKSPACE" -e /Users/runner \
-              "$project/project.yml" "$project/$APP_NAME.xcodeproj" "$project/Host" "$project/fledge/fledge.cfg"; then
+              "$project/project.yml" "$project/fledge-spec.yml" "$project/$APP_NAME.xcodeproj" "$project/Host" "$project/fledge/fledge.cfg"; then
             echo "::error::the project names a path on this runner"; exit 1
           fi
           echo "symbolic links: $(find "$project" -type l | wc -l)"

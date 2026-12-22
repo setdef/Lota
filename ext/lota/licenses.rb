@@ -1480,10 +1480,10 @@ work "FreeType (Windows)",
   version: framework_for("libfreetype.so.6").version,
   credit: framework_for("libfreetype.so.6").credit
 
-# iOS and iPadOS. No gem carries these: an app's extension is linked
-# into the app by Fledge (`fledge build ios`, ext/lota/phone/ios.rb),
+# iOS and iPadOS. No gem carries these: Fledge builds Lota's extension as
+# a framework of the app's (`fledge ios project`, ext/lota/phone/ios.rb),
 # with the static archives engine/dependencies_ios.cmake names, each
-# thinned to arm64, from which the app's link takes the members it needs,
+# thinned to arm64, from which the link takes the members it needs,
 # as LÖVE's own iOS build links them. So they are recorded here for the app's
 # notices, and nothing checks them against a link map yet.
 #
@@ -1520,16 +1520,16 @@ work "FreeType (Windows)",
 end
 
 # SDL 3.4.22, the phones' release, built static for each slice from its
-# release archive by tasks/ios_build.rb, with
-# SDL's own CMake build for iOS. It is recorded as the macOS framework,
-# SDL 3.4.10's, is, since the two releases' LICENSE.txt and the copyright
-# lines of their sources are the same: SDL's license with the code of others an Apple build compiles in.
+# release archive by tasks/ios_build.rb, with SDL's own CMake build for
+# iOS, which Fledge makes a framework of, for the app's host and Lota's
+# extension to share. It is recorded as the macOS framework, SDL 3.4.10's,
+# is, since the two releases' LICENSE.txt and the copyright lines of their
+# sources are the same: SDL's license with the code of others an Apple
+# build compiles in.
 # The iOS build compiles UIKit's video, Core Audio's audio, Metal's GPU
 # and renderer, OpenGL ES, and HIDAPI's iOS backend where macOS's compiles
 # Cocoa's; their files were not read one by one.
-work "SDL (iOS)",
-  platform: "iOS",
-  sources: ["tmp/ios/sdl3/**"],
+library "fledgelib.SDL3.framework",
   copyright: framework_for("SDL3.framework").copyright,
   license: framework_for("SDL3.framework").license,
   title: "SDL",
@@ -1549,8 +1549,8 @@ work "LÖVE's patched Core Audio decoder (iOS)",
   title: "LÖVE #{love_version}'s sound/lullaby/CoreAudioDecoder.cpp, as Lota's Core Audio patch changes it"
 
 # Android. No gem carries these yet: Fledge builds Lota's extension as
-# the app's libfledgeext.lota.native.so for each ABI (`fledge build
-# android`, ext/lota/phone/android.rb), with the static archives
+# the app's libfledgeext.lota.native.so for each ABI (`fledge android
+# project`, ext/lota/phone/android.rb), with the static archives
 # engine/dependencies_android.cmake names, from which the link takes the
 # members it needs, and carries the two shared libraries it links,
 # libSDL3.so and libopenal.so, beside it, as LÖVE's own Android build
@@ -1633,8 +1633,9 @@ library "libSDL3.so",
 # (vendor/love/src/common/config.h:126-132), so iOS, as macOS, carries no
 # Vulkan code, and Android, as Linux, carries all of it.
 phone "iOS",
-  extension: "the app's executable",
-  without: ["Vulkan-Headers", "volk", "Vulkan Memory Allocator"]
+  extension: "fledgeext.lota.native.bundle.framework",
+  without: ["Vulkan-Headers", "volk", "Vulkan Memory Allocator"],
+  libraries: ["fledgelib.SDL3.framework"]
 
 phone "Android",
   extension: "libfledgeext.lota.native.so",

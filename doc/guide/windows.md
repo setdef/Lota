@@ -100,6 +100,6 @@ If your game keeps its gems in `vendor/cache` and installs with `bundle install 
 
 ## Share the game
 
-`lota fuse` builds a Windows app on Windows, into a `.zip` and a `-setup.exe` that a player runs without Ruby. It needs [Git for Windows](https://git-scm.com/download/win), and the compiler [above](#gems-that-compile) for any gem the app ships whose C extension compiles. [Sharing a game](sharing.md) has the rest: what it needs, its options, signing a Windows app, and how it ships your gems.
+`lota fuse` builds a Windows app on Windows, into a `.zip` and a `-setup.exe` that a player runs without Ruby. It needs [Git for Windows](https://git-scm.com/download/win) and the compiler from [Gems that compile](#gems-that-compile), since one of Fledge's gems compiles. [Sharing a game](sharing.md) has the rest: what it needs, its options, signing a Windows app, and how it ships your gems.
 
 The app opens no console. Ruby has no YJIT on Windows, so a Windows app runs without it ([Sharing a game](sharing.md#restarting-and-what-is-missing)).

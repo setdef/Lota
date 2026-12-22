@@ -79,7 +79,7 @@
 # lib/lota/version.rb's, as a developer's would, so each job first stamps
 # the gems' version there (.github/actions/version). What each job built is kept as an artifact, fused-GAME-PLATFORM:
 # the archive a player unpacks, and on Windows the setup program, on
-# macOS the disk image, on Linux the AppImage.
+# macOS the disk image.
 #
 # Run by hand with game_repository, it fuses that public repository's
 # game instead, with identifier for its --identifier, and keeps what it
@@ -223,7 +223,8 @@ jobs:
 
       # The Ruby mise.toml pins, and on Windows the one windows_ruby.env
       # pins (doc/contributors/windows.md), with setup-ruby there for the
-      # MSYS2 toolchain it installs, which compiles a gem's C extension.
+      # MSYS2 toolchain it installs, which compiles bigdecimal, a gem of
+      # Fledge's, and any gem of a game's with a C extension.
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: ${{ runner.os == 'Windows' && 'head' || 'default' }}
@@ -232,8 +233,8 @@ jobs:
       - if: runner.os == 'Windows'
         uses: ./.github/actions/windows-ruby
 
-      - name: Point RubyInstaller at setup-ruby's MSYS2
-        if: runner.os == 'Windows' && matrix.game != 'fuse' && matrix.game != 'fuse_gems' && matrix.game != 'fuse_path_gems'
+      - name: Point Fledge at setup-ruby's MSYS2
+        if: runner.os == 'Windows'
         run: echo "MSYS2_PATH=$RI_DEVKIT" >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/version
@@ -289,7 +290,7 @@ jobs:
           echo "lota fuse took $(( $(date +%s) - start )) s"
           echo "--- the project lota fuse wrote"
           project="$RUNNER_TEMP/dist/fuse-project"
-          for file in Gemfile Gemfile.lock fledge.yml main.rb; do echo "=== $file"; cat "$project/$file"; done
+          for file in Gemfile Gemfile.lock fledge.kdl main.rb; do echo "=== $file"; cat "$project/$file"; done
           echo "=== NOTICES.txt"; head -c 4000 "$project/NOTICES.txt"; echo
           find "$project" -path "$project/vendor" -prune -o -type f -print
           ls -la "$RUNNER_TEMP/dist"
@@ -301,7 +302,7 @@ jobs:
         run: |
           gem=$(ls "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem)
           ruby -I lib -r ./tasks/fuser_app -e 'FuserApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/fuser"
-          cat "$RUNNER_TEMP/fuser/fuse-project/fledge.yml" "$RUNNER_TEMP/fuser/fuse-project/main.rb"
+          cat "$RUNNER_TEMP/fuser/fuse-project/fledge.kdl" "$RUNNER_TEMP/fuser/fuse-project/main.rb"
           apps="$RUNNER_TEMP/run/My Apps"
           dist="$RUNNER_TEMP/dist"
           lota="$dist/Sample Game.lota"
@@ -346,7 +347,6 @@ jobs:
             ${{ runner.temp }}/fuser/*.tar.gz
             ${{ runner.temp }}/fuser/*-setup.exe
             ${{ runner.temp }}/fuser/*.dmg
-            ${{ runner.temp }}/fuser/*.AppImage
             ${{ runner.temp }}/fuser/fuse-project/Gemfile.lock
           if-no-files-found: error
 
@@ -359,7 +359,7 @@ jobs:
         run: |
           gem=$(ls "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem)
           ruby -I lib -r lota -r ./tasks/player_app -e 'PlayerApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/player"
-          cat "$RUNNER_TEMP/player/fuse-project/fledge.yml"
+          cat "$RUNNER_TEMP/player/fuse-project/fledge.kdl"
           apps="$RUNNER_TEMP/run/My Apps"
           lota="$RUNNER_TEMP/games/Sample Game.lota"
           mkdir -p "$apps" "$RUNNER_TEMP/games" "$RUNNER_TEMP/empty"
@@ -429,7 +429,7 @@ jobs:
           esac
           cp "$notices" "$project/NOTICES.txt"
           ruby -I lib -r lota -r lota/fuse -e 'print Lota::Fuse.entry_script("FuserCheck")' > "$project/main.rb"
-          printf 'name: Sample Game\nkind: windowed\nidentifier: com.example.SampleGame\n' > "$project/fledge.yml"
+          ruby -I lib -r lota -r lota/fuser -e 'print Lota::Fuser.fledge_kdl("Sample Game", "FuserCheck")' > "$project/fledge.kdl"
           BUNDLE_GEMFILE="$RUNNER_TEMP/player/fuse-tools/Gemfile" bundle exec fledge build --from "$root" --out "$RUNNER_TEMP/dist" "$project"
           ls -la "$RUNNER_TEMP/dist"
 
@@ -442,7 +442,6 @@ jobs:
             ${{ runner.temp }}/player/*.tar.gz
             ${{ runner.temp }}/player/*-setup.exe
             ${{ runner.temp }}/player/*.dmg
-            ${{ runner.temp }}/player/*.AppImage
             ${{ runner.temp }}/player/fuse-project/Gemfile.lock
           if-no-files-found: error
 
@@ -686,7 +685,6 @@ jobs:
             ${{ runner.temp }}/dist/*.tar.gz
             ${{ runner.temp }}/dist/*-setup.exe
             ${{ runner.temp }}/dist/*.dmg
-            ${{ runner.temp }}/dist/*.AppImage
             ${{ runner.temp }}/dist/fuse-project/Gemfile.lock
             ${{ runner.temp }}/dist/draw
           if-no-files-found: error
@@ -756,6 +754,5 @@ jobs:
           set -e
           echo "exit status: $status"; echo "--- stdout"; cat "$RUNNER_TEMP/fuse.out"; echo "--- stderr"; cat "$RUNNER_TEMP/fuse.err"
           [ "$status" = 1 ] || { echo "::error::lota fuse exited with $status, not 1"; exit 1; }
-          grep -F "fast_blank" "$RUNNER_TEMP/fuse.out" "$RUNNER_TEMP/fuse.err"
-          grep -F "lota fuse: fledge build failed" "$RUNNER_TEMP/fuse.err"
-          grep -F "A gem with a C extension compiles on this computer, which needs a C compiler" "$RUNNER_TEMP/fuse.err"
+          grep -F "lota fuse: Installing Fledge failed" "$RUNNER_TEMP/fuse.err"
+          grep -F "a C compiler, since one of Fledge's gems compiles" "$RUNNER_TEMP/fuse.err"

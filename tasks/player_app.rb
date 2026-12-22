@@ -26,17 +26,16 @@ require "lota/fuse"
 # LÖVE's app is named for the engine and known by the identifier
 # org.love2d.love, so Lota's is named Lota and known by org.setdef.lota,
 # the prefix Lota's phone host shares (ext/lota/phone/host). Its
-# fledge.yml adds what lota fuse never writes: what the app opens, as
+# fledge.kdl adds what lota fuse never writes: what the app opens, as
 # LÖVE's app opens a .love on every system and a folder on macOS
 # (vendor/love/platform/xcode/macosx/love-macosx.plist,
 # CFBundleDocumentTypes, and platform/unix/love.desktop.in, whose MimeType
 # names only the game's), which Fledge offers the app for without making
-# it their default (Fledge's doc/desktop_apps.md, "Open files and
-# folders", at Lota::Fuse::FLEDGE_REF); and build_tools, so that a game
-# can be made into an app from a copy of this one with fledge build
-# --from, which takes the launchers, rcedit, and NSIS on Windows, and
-# AppImage's runtime on Linux, from the app it copies (Fledge's
-# doc/building_from_an_app.md).
+# it their default (Fledge's docs/reference/fledge-kdl.md,
+# "file-association", at Lota::Fuse::FLEDGE_REF); and build-tools, so that a
+# game can be made into an app from a copy of this one with fledge build
+# --from, which takes the launchers and rcedit on Windows from the app it
+# copies (Fledge's docs/how-to/build-from-an-app.md).
 class PlayerApp < Lota::Fuse
   # The app's name.
   NAME = "Lota"
@@ -47,13 +46,14 @@ class PlayerApp < Lota::Fuse
   # The reverse-DNS name the systems know the app by.
   IDENTIFIER = "org.setdef.lota"
 
-  # A game in one file, as fledge.yml's file_associations names it: by
-  # its extension, and by the MIME type a Linux desktop knows it by, of
-  # the form of LÖVE's application/x-love-game.
-  GAME_FILE = { "name" => "Lota game", "extensions" => ["lota"], "mime_types" => ["application/x-lota-game"] }.freeze
+  # A game in one file, as fledge.kdl associates the app with it: by its
+  # extension, and by the MIME type a Linux desktop knows it by, of the
+  # form of LÖVE's application/x-love-game.
+  GAME_FILE = Node.build("file-association", "Lota game",
+    children: [Node.build("extensions", "lota"), Node.build("mime-types", "application/x-lota-game")])
 
   # A game's folder, which LÖVE's app opens on macOS alone.
-  GAME_FOLDER_TYPE = { "name" => "Folder", "folders" => true }.freeze
+  GAME_FOLDER_TYPE = Node.build("file-association", "Folder", properties: { "folders" => true })
 
   # The app's own folder, which holds no game: its conf.rb names the app,
   # and its main.rb, which Fuse asks of every game, never runs.
@@ -95,12 +95,12 @@ class PlayerApp < Lota::Fuse
 
   # What the app opens: a game in one file, and on macOS a folder.
   def file_associations
-    [GAME_FILE, *(@platform.include?("darwin") ? [GAME_FOLDER_TYPE] : [])].map(&:dup)
+    [GAME_FILE, *(@platform.include?("darwin") ? [GAME_FOLDER_TYPE] : [])]
   end
 
-  # lota fuse's settings, with what the app opens and build_tools.
-  private def fledge_config(name, identity, folder)
-    super.merge("file_associations" => file_associations, "build_tools" => true)
+  # lota fuse's nodes, with what the app opens and build-tools.
+  private def fledge_nodes(name, identity, folder)
+    [*super, *file_associations, Node.build("build-tools", true)]
   end
 
   # The entry script: the game at the path the program is given, with the

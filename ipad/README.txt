@@ -8,10 +8,10 @@ This folder is an Xcode project that builds @DISPLAY_NAME@ as an app for iPhone 
 
 - `@APP_NAME@.xcodeproj`, the project, already generated. Open it.
 - `Host/`, the app's own code and settings: `main.m` starts SDL and runs the game's Ruby program, and `Info.plist` holds the app's name, orientations, and status bar settings.
-- `FledgeRuby.xcframework`, the Ruby runtime, for devices and for the Simulator.
-- `FledgeExtensions.xcframework`, Lota's engine and SDL3, compiled for devices and for the Simulator.
+- `OutfittedRuby.xcframework`, the Ruby runtime, and `FledgeRuby.xcframework`, which starts it, for devices and for the Simulator.
+- `Frameworks/`, Lota's engine and SDL3, and Ruby's own extensions, compiled for devices and for the Simulator.
 - `fledge/`, the game itself (`fledge/app`) and the configuration that starts it.
-- `project.yml`, what XcodeGen generated the project from. You never need it; regenerating would undo your signing settings.
+- `project.yml` and `fledge-spec.yml`, what XcodeGen generated the project from. You never need it; regenerating would undo your signing settings.
 - `BUILD-INFO.txt`, which names the commits, tools, and CI run that made this kit.
 - `@RESULTS_FILE@`, the playtest questions.
 

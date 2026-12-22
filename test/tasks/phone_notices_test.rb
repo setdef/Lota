@@ -41,8 +41,9 @@ class PhoneNoticesTest < Minitest::Test
   end
 
   # iOS, as macOS, carries no Vulkan code, plays through Apple's OpenAL, and
-  # links every library into the app's executable.
-  def test_ios_names_its_archives_in_the_executable_and_no_vulkan_or_openal_soft
+  # links every library but SDL, which the app's host shares, into Lota's
+  # extension.
+  def test_ios_names_its_archives_in_the_extension_and_no_vulkan_or_openal_soft
     ios = components("iOS")
     names = ios.map(&:name)
 
@@ -51,8 +52,8 @@ class PhoneNoticesTest < Minitest::Test
     assert_includes names, "Rice"
     refute_includes names, "OpenAL Soft"
     assert_equal names.uniq, names
-    assert_equal ["the app's executable"], ios.map(&:file).uniq
-    refute ios.any?(&:separate)
+    assert_equal [["SDL", "fledgelib.SDL3.framework"]], ios.select(&:separate).map { |component| [component.name, component.file] }
+    assert_equal ["fledgeext.lota.native.bundle.framework"], ios.reject(&:separate).map(&:file).uniq
     assert_equal ["2.11.1"], ios.select { |component| component.name == "FreeType" }.map(&:version)
     assert_equal ["3.4.22"], ios.select { |component| component.name == "SDL" }.map(&:version)
   end

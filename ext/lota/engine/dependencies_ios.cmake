@@ -11,17 +11,18 @@
 # lota_engine exists. Apple's OpenAL follows LÖVE and links no LGPL code
 # statically, which the maintainer settled for iOS.
 #
-# Nothing here is linked into a binary: an iOS app has no loadable
-# extensions, so the engine and the extension are static archives, and
-# the app links them with everything below (Fledge, from the archives and
-# flags extconf.rb names). So the archives and flags are also written to
+# Nothing here is linked into a binary: the engine and the extension are
+# static archives, and mkmf links them with everything below into the
+# extension Fledge puts in the app, from the archives and flags
+# extconf.rb names. So the archives and flags are also written to
 # ${CMAKE_BINARY_DIR}/phone_link.txt, one to a line, for extconf.rb.
 
 set(ENGINE_DEPS_DIR ${LOTA_ROOT}/vendor/love-apple-dependencies CACHE PATH "love-apple-dependencies checkout")
 # love-apple-dependencies' SDL3.xcframework holds SDL as a dynamic
-# framework, which an app embeds; Fledge links an extension's libraries
-# statically into the app's executable, so SDL3 is built static from
-# the phones' release, 3.4.22, for each slice (tasks/ios_build.rb).
+# framework, which an app embeds; Fledge makes a framework of the static
+# library an extension links, for the app's host to link too, so SDL3 is
+# built static from the phones' release, 3.4.22, for each slice
+# (tasks/ios_build.rb).
 set(LOTA_IOS_SDL3_DIR "" CACHE PATH "SDL3 built static for this slice: include/ and lib/libSDL3.a")
 if(NOT EXISTS ${LOTA_IOS_SDL3_DIR}/lib/libSDL3.a)
 	message(FATAL_ERROR "LOTA_IOS_SDL3_DIR (${LOTA_IOS_SDL3_DIR}) holds no lib/libSDL3.a; "

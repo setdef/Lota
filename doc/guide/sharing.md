@@ -24,9 +24,9 @@ Fledge builds for the computer it runs on, so build each platform's app on that 
 
 | Platform | What `lota fuse` writes in `dist` |
 | --- | --- |
-| macOS | `NAME.app`, in a `.tar.gz` and a `.dmg` |
-| Windows | `NAME.exe` and what it needs, in a `.zip`, and a `-setup.exe` that installs it without an administrator |
-| Linux | A folder with `NAME` and a desktop entry, in a `.tar.gz`, and an AppImage (glibc 2.39 or newer: Ubuntu 24.04, Debian 13) |
+| macOS 26 or newer | `NAME.app`, in a `.tar.gz` and a `.dmg` |
+| Windows 11 | `NAME.exe` and what it needs, in a `.zip`, and a `-setup.exe` that installs it without an administrator |
+| Linux | A folder with `NAME` and a desktop entry, in a `.tar.gz`. It needs glibc 2.35 or newer on x86_64 (Ubuntu 22.04, Debian 12), and 2.39 or newer on arm64 (Ubuntu 24.04, Debian 13) |
 
 The app's name is `conf.rb`'s `t.window.title`, or else `t.title`, or else the game folder's name. It saves under `t.identity`, or under the game folder's name, as `lota` does. `lota fuse` writes the project it builds from in `dist/fuse-project`, and the game goes in it under `game/<identity>`. Fledge runs from a Gemfile of its own beside it, in `dist/fuse-tools`, so it is none of the app's gems.
 
@@ -35,7 +35,8 @@ The app's name is `conf.rb`'s `t.window.title`, or else `t.title`, or else the g
 To fuse a game, you need:
 
 - Lota's gem for your platform, installed from the release, as [the README](../../README.md#installation) shows. `lota fuse` puts that very gem file in the app, unless your game's `vendor/cache` holds it.
-- Ruby 4.1, as [the README](../../README.md#compatibility) says, a preview until Ruby 4.1.0 is released. The app carries Fledge's own copy of Ruby 4.1, not yours. On Windows, that is the head build of [RubyInstaller](https://rubyinstaller.org/) that Fledge keeps, for x64 or ARM64, which loads zlib from MSYS2, so until RubyInstaller releases Ruby 4.1 you need its MSYS2 tools (`ridk install`) to fuse any game, set up as [Making a game on Windows](windows.md) shows; with a released RubyInstaller, they are needed only for a gem that compiles ([Your gems](#your-gems)).
+- Ruby 4.1, as [the README](../../README.md#compatibility) says, a preview until Ruby 4.1.0 is released. The app carries Fledge's copy of the same Ruby, not yours.
+- A C compiler. Fledge runs on your computer, and one of the gems it needs, `bigdecimal`, compiles when `lota fuse` installs it. On macOS, `xcode-select --install` installs one; on Debian and Ubuntu, `sudo apt install build-essential`; on Windows, set one up as [Making a game on Windows](windows.md#gems-that-compile) shows.
 - Git, and the network: Fledge is not on RubyGems.org, so Bundler fetches it from GitHub, and Fledge downloads its runtime for your platform the first time. On Windows, install [Git for Windows](https://git-scm.com/download/win); on a Mac, `xcode-select --install` installs Git. Fledge carries what it builds installers with, NSIS among them.
 
 ## Options
@@ -67,7 +68,7 @@ Built the app for x64-mingw-ucrt only. Run lota fuse on each platform you ship f
 
 A pattern is a glob relative to the game's folder, matched as Ruby's `File.fnmatch` does with `FNM_PATHNAME`, `FNM_EXTGLOB`, and `FNM_DOTMATCH`. So `*` stays within a folder, `**/` crosses folders (`**/*.psd`), `{a,b}` picks one of two (`*.{psd,xcf}`), and `*` matches dotfiles too, because someone who writes `assets/*` means the `.DS_Store` in it. Quote a pattern with a star, so your shell hands it to `lota fuse` as written. A path that matches is left out whole: `server` leaves out the folder `server` at the top of the game, with everything in it, but not `lib/server`. A pattern that ends in a slash (`doc/`) matches folders only. `test/**` is everything in `test`, as `fnmatch` reads it, so it leaves an empty `test` folder. `lota fuse` reads no file of patterns, and it prints the paths it left out. A pattern that matches nothing is reported, but does not stop the build. One that would leave out `conf.rb` or `main.rb`, which the game needs to start, stops it before it writes anything, as every error of `lota fuse` does, with exit status 1.
 
-`lota fuse` leaves out nothing else on its own, so the app carries your dotfiles and your tools' files too: `.gitignore`, `.gitattributes`, an editor's settings, mise's `mise.local.toml`. Name each with `--exclude`, and look in `dist/fuse-project/game` after a build to see what went in. Keep one of them: the file your Gemfile's `ruby file:` line names, such as `.ruby-version`, `.tool-versions`, or `mise.toml`. Bundler reads it as `lota fuse` locks the game's gems, so a pattern that would leave it out, or the folder it is in, stops the build before it writes anything, as one that names `main.rb` does.
+`lota fuse` leaves out nothing else on its own. The app carries what your `.gitignore` ignores, such as assets a tool builds, and your dotfiles and your tools' files: `.gitignore`, `.gitattributes`, an editor's settings, mise's `mise.local.toml`. Name each with `--exclude`, and look in `dist/fuse-project/game` after a build to see what went in. Keep one of them: the file your Gemfile's `ruby file:` line names, such as `.ruby-version`, `.tool-versions`, or `mise.toml`. Bundler reads it as `lota fuse` locks the game's gems, so a pattern that would leave it out, or the folder it is in, stops the build before it writes anything, as one that names `main.rb` does.
 
 ## Your gems
 
@@ -77,14 +78,14 @@ If your game has a `Gemfile`, the app ships the gems its `Gemfile.lock` locks, a
 - the lockfile locks the platform you build on. Run `bundle lock --add-platform x64-mingw-ucrt` (or your platform) in the game's folder; a gem that only `vendor/cache` holds, such as Lota, needs that platform's `.gem` file there first.
 - the lockfile locks this version of Lota, if it locks Lota at all.
 
-Fledge then checks that your Gemfile's `ruby` line, if it has one, admits the Ruby of Fledge's runtime for your platform, as RubyGems names it. Fledge v0.16.0, the Fledge `lota fuse` builds with today, names that Ruby 4.1.0.preview1 on macOS and Linux, and 4.1.0.dev on Windows, where its Ruby is RubyInstaller's head build. So a line that asks for the preview exactly, such as `ruby file: ".ruby-version"` with a `.ruby-version` that says `4.1.0-preview1`, fuses on macOS and Linux but not on Windows. There `bundle exec` refuses it ([Making a game on Windows](windows.md#install-lota-and-run-a-game)), and `lota fuse` stops after Fledge says `Bundler is unlocking ruby, but the lockfile can't be updated because frozen mode is set`. For a game you build on every platform, ask for any Ruby 4.1 instead:
+Fledge then checks that your Gemfile's `ruby` line, if it has one, admits the Ruby of Fledge's runtime. Fledge v0.31.0, the Fledge `lota fuse` builds with, has Ruby 4.1.0-preview2 on every platform. A line that asks for another Ruby stops the build. To admit every Ruby 4.1, previews included, write:
 
 ```ruby
 # Gemfile
 ruby "< 4.2", ">= 4.1.0.a"
 ```
 
-`4.1.0.a` sorts before every preview of 4.1.0, so the line admits the preview on macOS and Linux, the head build on Windows, Fledge's runtimes, and every release of Ruby 4.1, and it keeps working when Ruby 4.1.0 is released. An upper bound of `<= 4.1.0` would stop at 4.1.1. On 2026-11-21, with Fledge v0.16.0 and Lota's Ruby on macOS, Linux, and Windows, a game with this line fused, and so did one with its bounds the other way round, `ruby ">= 4.1.0.a", "< 4.2"`, whether its lockfile's `BUNDLED WITH` named Bundler 4.1 or Bundler 4.0. Keep the bound that names a release first, as above, all the same: on a released Ruby, Bundler before 4.1 refuses a line whose first version is a prerelease, and Fledge, from v0.15.0, refuses to build an app whose Bundler would, saying to name a release first. Read this paragraph again when Lota moves to a newer Fledge.
+`4.1.0.a` sorts before every preview of 4.1.0. Keep the bound that names a release first, as here: on a released Ruby, Bundler before 4.1 refuses a line whose first version is a prerelease.
 
 Gems come from where your lockfile says: RubyGems.org, Git, a folder inside the game, or the game's `vendor/cache`, whose gems for other platforms stay out of the app. Bundler only locks them; it installs none. Fledge fetches each gem the app ships and checks it against your lockfile's checksum.
 
@@ -95,9 +96,9 @@ $ gem install bundler -v VERSION
 $ bundle lock --add-checksums
 ```
 
-The lockfile then lists `bundler (VERSION)` in its `CHECKSUMS`, and `bundle exec` and `lota fuse` take it, on macOS, Linux, and Windows, where it was tried. A Bundler you installed as a gem writes that line when it locks. On 2026-11-21, with Lota's Ruby on all three and Fledge v0.16.0, a game whose lockfile a Ruby's own Bundler had written needed no such line: `lota fuse` locked it with the Bundler of Fledge's runtime for that platform, even from a lockfile that a Mac or Linux had written.
+The lockfile then lists `bundler (VERSION)` in its `CHECKSUMS`, and `bundle exec` and `lota fuse` take it. A Bundler you installed as a gem writes that line when it locks.
 
-A shipped gem with a C extension and no build for your platform compiles once, on your computer, for the app's Ruby. A gem in a group the app leaves out never compiles, so a game whose shipped gems are all pure Ruby or precompiled fuses without a C compiler. Any other needs one: on macOS, Xcode's command line tools (`xcode-select --install`); on Linux, a C compiler and `make` (`sudo apt install build-essential` on Debian and Ubuntu); on Windows, RubyInstaller's MSYS2 tools (`ridk install`). Without one, `lota fuse` stops after the compiler's output names the gem that failed, and says what to install. An extension compiles for the computer it compiles on, which is one more reason to build each platform's app on that platform.
+A shipped gem with a C extension and no build for your platform compiles once, on your computer, for the app's Ruby. A gem in a group the app leaves out never compiles. When a gem doesn't compile, `lota fuse` stops after the compiler's output names it. An extension compiles for the computer it compiles on, which is one more reason to build each platform's app on that platform.
 
 Your other gems go into the app whole, with the license files their packages hold, whatever their licenses. What those licenses ask of you when you give the app to people is yours to honor, as with any Ruby program you ship: `bundle licenses` lists the license each gem declares, and a gem whose package leaves out its license text, which a license such as MIT asks you to keep with every copy, needs it added to the notices you ship.
 
@@ -127,10 +128,10 @@ A game's folder opens the same way. Started with nothing, the app shows its "no 
 
 ## Making an app with no terminal
 
-The fuser is an app that makes a `.lota` into an app of its own, with no Ruby, Git, compiler, or network on the computer. Open the `.lota` with the fuser: on macOS choose Lota Fuser in Finder's Open With, or run `open -a "Lota Fuser" "Sample Game.lota"`; on Windows and Linux, open it with the fuser as the desktop opens a file with an app, or on Windows drop it on `Lota Fuser.exe`, either of which hands the file to the fuser's program. Or drop the `.lota` on the fuser's window. The window shows what the fuser made: the app goes beside the `.lota`, as the files `lota fuse` writes in `dist` for that platform (see [What a player gets](#what-a-player-gets)), but on Linux with an AppImage only where `mksquashfs` is installed. Games dropped while one is made wait their turn. The fuser refuses what `lota` refuses in a `.lota`, before it writes anything, and says why.
+The fuser is an app that makes a `.lota` into an app of its own, with no Ruby, Git, compiler, or network on the computer. Open the `.lota` with the fuser: on macOS choose Lota Fuser in Finder's Open With, or run `open -a "Lota Fuser" "Sample Game.lota"`; on Windows and Linux, open it with the fuser as the desktop opens a file with an app, or on Windows drop it on `Lota Fuser.exe`, either of which hands the file to the fuser's program. Or drop the `.lota` on the fuser's window. The window shows what the fuser made: the app goes beside the `.lota`, as the files `lota fuse` writes in `dist` for that platform (see [What a player gets](#what-a-player-gets)), but for the Windows `-setup.exe`, which the fuser can't write. Games dropped while one is made wait their turn. The fuser refuses what `lota` refuses in a `.lota`, before it writes anything, and says why.
 It copies itself through Fledge's `fledge build --from`, so the app it makes:
 
-- holds the game as plain files, and only the gems the fuser ships, Lota and Fledge, so the game requires nothing else but Ruby's standard library;
+- holds the game as plain files, for which the fuser needs Git on the computer if the game has a `.gitignore`, and only the gems the fuser ships, Lota and Fledge, so the game requires nothing else but Ruby's standard library;
 - is as large as the fuser, and runs only on the system it was made on;
 - is named and saves as `lota fuse` would name it and save it, and has the placeholder identifier `com.example.<identity>`, with no version and no icon of its own. For an app you sign, give your own identifier, or give an icon, use `lota fuse`.
 
@@ -140,12 +141,11 @@ Each release of Lota after 0.7.1 carries the fuser for each desktop beside Lota'
 $ bundle exec rake "fuser[path/to/lota-VERSION-PLATFORM.gem]"
 ```
 
-It builds as `lota fuse` builds a game, so it needs Git and the network, and writes the fuser into `dist/fuser`, as `lota fuse` writes an app into `dist`: `Lota Fuser.app` on macOS, `Lota Fuser.exe` on Windows, and `Lota Fuser` on Linux, in their archives and installers. The fuser's program also makes an app with no window, given `--build`, the `.lota`, and, if you like, the folder to write to, and prints each path it wrote. On macOS the program is `Lota Fuser.app/Contents/MacOS/Lota Fuser`:
+It builds as `lota fuse` builds a game, so it needs Git, the network, and a C compiler, and writes the fuser into `dist/fuser`, as `lota fuse` writes an app into `dist`: `Lota Fuser.app` on macOS, `Lota Fuser.exe` on Windows, and `Lota Fuser` on Linux, in their archives and installers. The fuser's program also makes an app with no window, given `--build`, the `.lota`, and, if you like, the folder to write to, and prints each path it wrote. On macOS the program is `Lota Fuser.app/Contents/MacOS/Lota Fuser`:
 
 ```console
 $ "Lota Fuser-x86_64-linux/Lota Fuser" --build "$HOME/Games/Sample Game.lota"
 /home/you/Games/Sample Game-x86_64-linux.tar.gz
-/home/you/Games/Sample Game-x86_64-linux.AppImage
 ```
 
 The window prints what it shows too, each time it changes, so a fuser started from a terminal says there what it made.
@@ -164,4 +164,4 @@ On Windows the app opens no console, so what the game prints goes nowhere.
 
 A fused game restarts as LÖVE's does: `Lota::Event.restart` ends it, and the app runs it again in the same process, with `Lota.restart` holding the value, as `lota` and `bundle exec lota` do. What the game's own files defined is gone in the new run, but what it changed outside them stays, such as a method it added to a built-in class or a gem it loaded.
 
-What a fused game does not do yet: `lota fuse` builds no phone app; [the phone guide](phones.md) builds one with Fledge directly, or with the iOS kit from your game's CI. Ruby's YJIT is not in RubyInstaller's Ruby, so a Windows app runs without it; elsewhere the app turns YJIT on.
+What a fused game does not do yet: `lota fuse` builds no phone app; [the phone guide](phones.md) builds one with Fledge directly, or with the iOS kit from your game's CI. Ruby has no YJIT on Windows, so a Windows app runs without it; elsewhere the app turns YJIT on.

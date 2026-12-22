@@ -7,7 +7,6 @@
 
 require_relative "../test_helper"
 require "tmpdir"
-require "yaml"
 require_relative "../../tasks/player_app"
 
 # PlayerApp (rake player) writes the project of Lota's app, which plays a
@@ -30,8 +29,14 @@ class PlayerAppTest < Minitest::Test
     PlayerApp.new(File.join(@out, "lota.gem"), @out, platform:)
   end
 
-  def config(platform = "x86_64-linux-gnu")
-    YAML.safe_load(app(platform).__send__(:fledge_yml, PlayerApp::NAME, PlayerApp::IDENTITY, PlayerApp::IDENTITY))
+  # The app's nodes in fledge.kdl, each as it is written there.
+  def nodes(platform = "x86_64-linux-gnu")
+    app(platform).__send__(:fledge_nodes, PlayerApp::NAME, PlayerApp::IDENTITY, PlayerApp::IDENTITY).map(&:to_s)
+  end
+
+  # What the app opens on +platform+.
+  def opens(platform)
+    nodes(platform).select { |node| node.start_with?("file-association ") }
   end
 
   # LÖVE's app is named for the engine, and known as org.love2d.love.
@@ -42,37 +47,31 @@ class PlayerAppTest < Minitest::Test
     assert_includes File.read(File.join(folder, "conf.rb")), %(t.title = "Lota")
     assert_equal folder, player.instance_variable_get(:@directory)
     assert_equal File.join(@out, "fuse-project"), player.project
-    assert_equal({ "name" => "Lota", "kind" => "windowed", "identifier" => "org.setdef.lota" },
-      config.slice("name", "kind", "identifier"))
+    assert_equal ['name "Lota"', 'kind "windowed"', 'identifier "org.setdef.lota"'], nodes.first(3)
   end
 
   # LÖVE's app carries LÖVE's version (platform/xcode/love.xcodeproj,
   # MARKETING_VERSION, and extra/windows/love.rc, FILEVERSION), so Lota's
   # carries Lota's, the version of the gem it ships.
   def test_the_app_carries_the_version_of_lota
-    assert_equal Lota::VERSION, config["version"]
+    assert_includes nodes, %(version "#{Lota::VERSION}")
   end
 
   # LÖVE's app opens a .love on every system (platform/unix/love.desktop.in
   # names application/x-love-game) and a folder on macOS
   # (platform/xcode/macosx/love-macosx.plist, CFBundleDocumentTypes).
   def test_the_app_opens_a_lota_everywhere_and_a_folder_on_macos
-    lota, = config.fetch("file_associations")
+    lota = %(file-association "Lota game" {\n    extensions "lota"\n    mime-types "application/x-lota-game"\n})
 
-    assert_equal ["lota"], lota.fetch("extensions")
-    assert_equal ["application/x-lota-game"], lota.fetch("mime_types")
-    assert_equal 1, config.fetch("file_associations").size, "a Linux desktop entry names the game's MIME type alone"
-    assert_equal 1, config("x64-mingw-ucrt").fetch("file_associations").size
-    _, folder = config("arm64-darwin").fetch("file_associations")
-
-    assert folder.fetch("folders")
+    assert_equal [lota], opens("x86_64-linux-gnu"), "a Linux desktop entry names the game's MIME type alone"
+    assert_equal [lota], opens("x64-mingw-ucrt")
+    assert_equal [lota, 'file-association "Folder" folders=#true'], opens("arm64-darwin")
   end
 
-  # fledge build --from takes Windows' launchers, rcedit, and NSIS, and
-  # Linux's AppImage runtime, from the app it copies (Fledge's
-  # doc/building_from_an_app.md).
+  # fledge build --from takes Windows' launchers and rcedit from the app it
+  # copies (Fledge's docs/how-to/build-from-an-app.md).
   def test_the_app_carries_the_tools_a_copy_of_it_is_built_with
-    assert config.fetch("build_tools")
+    assert_includes nodes, "build-tools #true"
   end
 
   # The entry script starts the game it is given, unfused, or the no-game

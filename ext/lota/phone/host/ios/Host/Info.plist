@@ -3,9 +3,9 @@
   SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
   SPDX-License-Identifier: AGPL-3.0-or-later
 
-  A Lota game's Info.plist, which fledge.yml's ios host lays over the one
-  fledge build ios writes. It starts from Fledge's
-  examples/sdl_phone/host/ios/Host/Info.plist at v0.5.1: the scene's
+  A Lota game's Info.plist, which fledge.kdl's ios host lays over the one
+  fledge ios project writes. It starts from Fledge's
+  examples/sdl_phone/host/ios/Host/Info.plist: the scene's
   delegate is SDL's SDLUIKitSceneDelegate, which SDL_RunApp in
   Host/main.m expects. It adds what a game asks of iOS:
 

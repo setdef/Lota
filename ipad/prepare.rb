@@ -5,12 +5,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-# Lays out the project that fledge build ios turns into the iOS kit, and
+# Lays out the project that fledge ios project turns into the iOS kit, and
 # finishes the Xcode project it writes, for any Lota game in a public
 # repository (.github/workflows/ios-kit.yml).
 #
 # A game repository holds a game folder, and Fledge builds a project: a
-# Gemfile, a fledge.yml, and a program. With no program named, the kit's
+# Gemfile, a fledge.kdl, and a program. With no program named, the kit's
 # project is the one lota fuse writes (lib/lota/fuse.rb): the game folder
 # copied into game/NAME and an entry script, main.rb, that boots it
 # fused. With a program named, the project is the game folder itself and
@@ -40,7 +40,7 @@ module KitPrepare
   LEFT_OUT = %w[.git .bundle vendor/bundle vendor/cache].freeze
   # A named program's project is the game folder, so the files that pin a
   # desktop's Ruby and gems give way to the kit's.
-  REPLACED = %w[Gemfile Gemfile.lock gems.rb gems.locked fledge.yml .ruby-version mise.toml .tool-versions].freeze
+  REPLACED = %w[Gemfile Gemfile.lock gems.rb gems.locked fledge.kdl .ruby-version mise.toml .tool-versions].freeze
   KIT_FOLDER = ".lota-ios"
   ORIENTATIONS = {
     "portrait" => %w[UIInterfaceOrientationPortrait],
@@ -238,11 +238,8 @@ module KitPrepare
     end
 
     version = "1.0.0"
-    config = File.join(game, "fledge.yml")
-    if File.file?(config)
-      found = (YAML.safe_load_file(config) || {})["version"]
-      version = found.to_s if found
-    end
+    config = File.join(game, "fledge.kdl")
+    version = File.read(config, encoding: "UTF-8")[/^version[ \t]+"([^"]+)"/, 1] || version if File.file?(config)
 
     kit = File.join(project, KIT_FOLDER)
     host = File.join(kit, "host")
@@ -251,9 +248,17 @@ module KitPrepare
     plist = File.join(host, "Host", "Info.plist")
     File.write(plist, kit_plist(File.read(plist), plist, hide_status_bar:, audio: AUDIO.fetch(audio),
       iphone: chosen.fetch("iphone"), ipad: chosen.fetch("ipad")))
-    spec = File.join(host, "project.yml")
-    File.write(spec, replace_once(File.read(spec), /^([ \t]*)(PRODUCT_BUNDLE_IDENTIFIER: @@IDENTIFIER@@\n)/,
-      -> (m) { "#{m[1]}#{m[2]}#{m[1]}APP_DISPLAY_NAME: #{JSON.generate(display)}\n" }, spec))
+    # XcodeGen merges this over Fledge's part of the project, and Fledge
+    # fills its marks here too (Fledge's docs/reference/fledge-kdl.md, "ios").
+    File.write(File.join(host, "project.yml"), <<~SPEC)
+      include:
+        - fledge-spec.yml
+      targets:
+        @@NAME@@:
+          settings:
+            base:
+              APP_DISPLAY_NAME: #{JSON.generate(display)}
+    SPEC
     fail!("display_name does not survive YAML") unless YAML.safe_load("v: #{JSON.generate(display)}")["v"] == display
     system("plutil", "-lint", plist, exception: true) if system("command -v plutil > /dev/null")
 
@@ -283,13 +288,19 @@ module KitPrepare
       gem "lota", path: #{lota_gem.inspect}
       gem "fledge", git: "https://github.com/setdef/Fledge", ref: #{fledge_ref.inspect}, group: :development
     RUBY
-    fledge = {
-      "name" => app_name,
-      "version" => version,
-      "programs" => [{ "path" => program_path, "kind" => "windowed", "identifier" => identifier, "icon" => "#{KIT_FOLDER}/icon" }],
-      "ios" => { "host" => "#{KIT_FOLDER}/host" },
-    }
-    File.write(File.join(project, "fledge.yml"), "# Written by the iOS kit's workflow for fledge build ios.\n#{YAML.dump(fledge)}")
+    node = Lota::Fuse::Node
+    program_node = { "kind" => "windowed", "identifier" => identifier, "icon" => "#{KIT_FOLDER}/icon" }
+    # The app holds the game as the repository has it, and Fledge would
+    # leave out a file the repository tracks that its .gitignore names,
+    # since the copy here is in no repository.
+    shipped = Dir.children(project).sort - [KIT_FOLDER]
+    File.write(File.join(project, "fledge.kdl"), node.document("Written by the iOS kit's workflow for fledge ios project.", [
+      node.build("name", app_name),
+      node.build("version", version),
+      node.build("program", program_path, properties: program_node),
+      node.build("ship-ignored", *shipped),
+      node.build("ios", children: [node.build("host", "#{KIT_FOLDER}/host")]),
+    ]))
 
     settings = {
       "display_name" => display,

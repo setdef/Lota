@@ -1,0 +1,32 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  class Fuse
+    class Node < ::Data
+      type value = String | bool
+
+      ESCAPED: Regexp
+
+      INDENT: String
+
+      attr_reader name: String
+
+      attr_reader values: Array[value]
+
+      attr_reader properties: Hash[String, value]
+
+      attr_reader children: Array[Node]
+
+      def self.new: (name: String, values: Array[value], properties: Hash[String, value], children: Array[Node]) -> instance
+
+      def self.build: (String name, *value values, ?properties: Hash[String, value], ?children: Array[Node]) -> Node
+
+      def self.document: (String heading, Array[Node] nodes) -> String
+
+      def to_s: () -> String
+
+      private def literal: (value value) -> String
+    end
+  end
+end

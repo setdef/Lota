@@ -170,6 +170,8 @@ class FuseTest < Minitest::Test
       # Written by lota fuse, which writes it again on every build. Fledge
       # runs from this bundle, apart from the project's, so that Bundler
       # installs none of the game's gems and Fledge is none of the app's.
+      source "https://rubygems.org"
+
       gem "fledge", git: "https://github.com/setdef/Fledge", ref: "#{ref}"
     RUBY
   end
@@ -189,13 +191,13 @@ class FuseTest < Minitest::Test
     LOG
     assert_equal tools_gemfile, File.read(tools("Gemfile"))
     assert_equal ["Gemfile"], Dir.children(tools)
-    assert_equal <<~YAML, read("fledge.yml")
-      # Written by lota fuse, which writes it again on every build.
-      ---
-      name: sample.game
-      kind: windowed
-      identifier: com.example.sample
-    YAML
+    assert_equal <<~KDL, read("fledge.kdl")
+      // Written by lota fuse, which writes it again on every build.
+      name "sample.game"
+      kind "windowed"
+      identifier "com.example.sample"
+      ship-ignored "game/sample" "NOTICES.txt"
+    KDL
     assert_equal "def Lota.load(_arguments) = nil\n", read("game", "sample", "main.rb")
     assert_includes read("main.rb"), %(exit Lota::Boot.new(File.join(__dir__, "game", "sample"), ARGV, fused: true).call)
   end
@@ -241,15 +243,15 @@ class FuseTest < Minitest::Test
       require "lota"
       exit Lota::Boot.new(File.join(__dir__, "game", "SampleGame"), ARGV, fused: true).call
     RUBY
-    assert_equal <<~YAML, read("fledge.yml")
-      # Written by lota fuse, which writes it again on every build.
-      ---
-      name: Sample Game
-      kind: windowed
-      identifier: com.example.SampleGame
-      version: 1.2.3
-      icon: game/SampleGame/art/icon
-    YAML
+    assert_equal <<~KDL, read("fledge.kdl")
+      // Written by lota fuse, which writes it again on every build.
+      name "Sample Game"
+      kind "windowed"
+      identifier "com.example.SampleGame"
+      ship-ignored "game/SampleGame" "NOTICES.txt"
+      version "1.2.3"
+      icon "game/SampleGame/art/icon"
+    KDL
     assert_equal "not really Lota", marker(project("vendor", "cache", "lota-#{Lota::VERSION}-arm64-darwin.gem"))
     files = Dir.glob("**/*", File::FNM_DOTMATCH, base: project).reject { |name| File.basename(name) == "." }
     assert_equal %W[
@@ -257,7 +259,7 @@ class FuseTest < Minitest::Test
       .bundle/config
       Gemfile
       NOTICES.txt
-      fledge.yml
+      fledge.kdl
       game
       game/SampleGame
       game/SampleGame/art
@@ -434,8 +436,8 @@ class FuseTest < Minitest::Test
 
     assert_equal "fledge build failed (exit status 1). Fledge says above why. A gem with a C extension compiles on this " \
       "computer, which needs a C compiler: on macOS, Xcode's command line tools (xcode-select --install); on Linux, a C " \
-      "compiler and make (sudo apt install build-essential on Debian and Ubuntu); on Windows, RubyInstaller's MSYS2 tools " \
-      "(ridk install).", error.message
+      "compiler and make (sudo apt install build-essential on Debian and Ubuntu); on Windows, MSYS2's toolchain " \
+      "(doc/guide/windows.md).", error.message
   end
 
   # A gem with a C extension whose extconf.rb only fails, after it writes
@@ -558,14 +560,14 @@ class FuseTest < Minitest::Test
     assert_empty Lota::Fuse::Lockfile.parse("PLATFORMS\n  ruby\n  x64-mingw-ucrt").other_platforms("x64-mingw-ucrt")
   end
 
-  def test_options_reach_fledge_and_fledge_yml
+  def test_options_reach_fledge_and_fledge_kdl
     options = Lota::Fuse.options(out: File.join(@root, "dist"), sign: "Developer ID Application: Me (TEAM)",
       identifier: "com.example.SampleGame")
 
     capture_io { fuse(options).call }
 
     assert_includes File.read(@log), "fledge build --out #{File.join(@root, 'dist')} --sign Developer ID Application: Me (TEAM) in"
-    assert_includes read("fledge.yml"), "identifier: com.example.SampleGame\n"
+    assert_includes read("fledge.kdl"), %(identifier "com.example.SampleGame"\n)
   end
 
   # The arguments the fake fledge was given, one to an element.
@@ -690,7 +692,7 @@ class FuseTest < Minitest::Test
     capture_io { fuse.call }
 
     assert_path_exists project("game", "Sample_Game", "main.rb")
-    assert_includes read("fledge.yml"), "identifier: com.example.Sample-Game\n"
+    assert_includes read("fledge.kdl"), %(identifier "com.example.Sample-Game"\n)
   end
 
   def test_placeholder_identifiers_are_identifiers_fledge_takes
@@ -832,14 +834,15 @@ class FuseTest < Minitest::Test
     refute_path_exists project
   end
 
-  def test_a_failed_install_of_fledge_says_it_needs_the_network
+  def test_a_failed_install_of_fledge_says_it_needs_the_network_and_a_compiler
     write_bundle
     fake("bundle", %(echo "bundle $*" >> "#{@log}"; [ "$1" != install ]\n))
 
     error = assert_raises(Lota::Fuse::Error) { fuse.call }
 
     assert_equal "Installing Fledge failed (bundle install in #{tools}). lota fuse needs the network, to fetch Fledge from " \
-      "https://github.com/setdef/Fledge at #{Lota::Fuse::FLEDGE_REF}.", error.message
+      "https://github.com/setdef/Fledge at #{Lota::Fuse::FLEDGE_REF}, and a C compiler, since one of Fledge's gems compiles: " \
+      "#{Lota::Fuse::COMPILERS}", error.message
   end
 
   # bundle exec names Bundler's setup in RUBYOPT by its full path, and a

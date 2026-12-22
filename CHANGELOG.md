@@ -16,8 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** Lota needs macOS 26 or later on a Mac, for the gem and for the apps made with it, where it needed macOS 15.
 - **Breaking:** The precompiled gems are built on Ruby 4.1.0-preview2, whose ABI is `4.1.0+8`, and don't load in 4.1.0-preview1. Install 4.1.0-preview2, then install your game's gems again.
 - **Breaking:** The Windows gems run on [Outfit's Ruby 4.1.0-preview2](https://github.com/outfit-rb/builds/releases/tag/v0.3.2), and no longer load in the head build of RubyInstaller they were built on. [Making a game on Windows](doc/guide/windows.md) says how to install it. Ruby then needs no MSYS2 to start or to install Lota; only a gem that compiles does. This Ruby isn't RubyInstaller's, so a game that calls `RubyInstaller::Runtime` stops with a `NameError`, and `ridk` is gone.
+- **Breaking:** `lota fuse`, Lota's app, and the fuser build with Fledge 0.31.0, from 0.16.0, and the app has the Ruby Lota's gems are built on, 4.1.0-preview2 from [Outfit](https://github.com/outfit-rb/builds). An app needs macOS 26, Windows 11, or, on arm64 Linux, glibc 2.39 or newer. [Fledge's changelog](https://github.com/setdef/Fledge/blob/v0.31.0/CHANGELOG.md) lists what else changes in an app.
+- **Breaking:** `lota fuse` needs a C compiler for every game, since one of the gems Fledge 0.31.0 depends on compiles. It needed one only for a game with a gem that compiles.
+- **Breaking:** A phone project names its settings in `fledge.kdl`, in place of `fledge.yml`, and takes Lota's hosts from its gem: `host "ext/lota/phone/host/ios" gem="lota"`. `fledge ios project` and `fledge android project` write it, in place of `fledge build ios` and `fledge build android`. [The phone guide](doc/guide/phones.md) has the steps. If your project holds a copy of a host, copy it again: the Android host no longer loads `libfledgeext.so`, which Fledge's runtime no longer has, and the iOS host no longer has a `project.yml`.
+- The iOS kit reads a game's version from its `fledge.kdl`, in place of `fledge.yml`.
 - On Linux, Lota runs on SDL 3.4.22, as LÖVE does, was 3.4.10.
 - On iPhone, iPad, and Android, Lota runs on SDL 3.4.22, was 3.4.10. SDL's fixes since then come with it: among them, on Android, mouse input is better, changing fullscreen style no longer waits half a second, and several rare crashes are gone. SDL's release notes list the rest.
+
+### Removed
+
+- **Breaking:** `lota fuse` no longer writes an AppImage on Linux, where the app comes as a `.tar.gz`. Fledge writes AppImages only for a developer who accepts the license of the LGPL component in them.
 
 ## [0.8.0] - 2026-11-21
 

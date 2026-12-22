@@ -2,13 +2,15 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Checks an iOS app's privacy manifest against what its executable
+# Checks an iOS app's privacy manifest against what one of its binaries
 # imports, for .github/workflows/phones.yml. Apple requires an app to
 # declare, in PrivacyInfo.xcprivacy, a reason for each category of
 # "required reason" API it calls ("Describing use of required reason
-# API", developer.apple.com). The executable is the Release device build,
-# where SDL, the engine, and Lota are linked statically, so the imports
-# of `nm -u` are the APIs the app can call. This prints every import that
+# API", developer.apple.com). The code Lota puts in an app is in three
+# binaries of the Release device build, the app's executable and the
+# frameworks of SDL and of Lota's extension, which links the engine
+# statically, so the imports of `nm -u` over each are the APIs the app can
+# call. Ruby's frameworks have manifests of their own. This prints every import that
 # matches a listed API, by category, and exits 1 when a category is
 # imported but the manifest does not declare it.
 #
@@ -27,7 +29,7 @@
 # If App Store Connect ever flags either, the finding belongs in
 # doc/guide/phones.md, not in a silent exception here.
 #
-#   privacy_imports.sh EXECUTABLE MANIFEST
+#   privacy_imports.sh BINARY MANIFEST
 #
 # NM overrides the command that lists undefined symbols (default
 # "xcrun nm"), as the test does.

@@ -86,6 +86,8 @@ module Lota
 
     LOCKING: String
 
+    COMPILERS: String
+
     COMPILER: String
 
     def out: () -> String
@@ -166,9 +168,11 @@ module Lota
 
     private def write_tools: () -> void
 
-    private def fledge_yml: (String name, String identity, String folder) -> String
+    private def fledge_kdl: (String name, String identity, String folder) -> String
 
-    private def fledge_config: (String name, String identity, String folder) -> Hash[String, ::Object]
+    private def fledge_nodes: (String name, String identity, String folder) -> Array[Node]
+
+    def self.fledge_nodes: (String name, String identifier, String folder) -> Array[Node]
 
     private def entry_script: (String folder) -> String
 
@@ -176,7 +180,7 @@ module Lota
 
     private def run: (Array[String] bundle, *String arguments, folder: String, step: String, why: String) -> void
 
-    private def network: () -> String
+    private def installing: () -> String
 
     private def build: (Array[String] bundle, ?why: String?) -> Array[String]
 

@@ -74,13 +74,13 @@ class Release
   APPS = { "player" => "Lota", "fuser" => "Lota Fuser" }.freeze
 
   # What Fledge writes for an app named NAME, by platform, after NAME: the
-  # archive a person unpacks and the installer beside it (Fledge's
-  # lib/fledge/installers.rb, at Lota::Fuse::FLEDGE_REF). Fledge names a
-  # Linux platform without its -gnu.
+  # archive a person unpacks and, but on Linux, the installer beside it
+  # (Fledge's lib/fledge/installers.rb, at Lota::Fuse::FLEDGE_REF). Fledge
+  # names a Linux platform without its -gnu.
   APP_FILES = {
     "arm64-darwin" => ["-arm64-darwin.tar.gz", "-arm64-darwin.dmg"],
-    "x86_64-linux-gnu" => ["-x86_64-linux.tar.gz", "-x86_64-linux.AppImage"],
-    "aarch64-linux-gnu" => ["-aarch64-linux.tar.gz", "-aarch64-linux.AppImage"],
+    "x86_64-linux-gnu" => ["-x86_64-linux.tar.gz"],
+    "aarch64-linux-gnu" => ["-aarch64-linux.tar.gz"],
     "x64-mingw-ucrt" => ["-x64-mingw-ucrt.zip", "-x64-mingw-ucrt-setup.exe"],
     "aarch64-mingw-ucrt" => ["-aarch64-mingw-ucrt.zip", "-aarch64-mingw-ucrt-setup.exe"],
   }.freeze

@@ -12,7 +12,7 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 
-# What the fuser app's project holds beyond lota fuse's: the fledge.yml keys
+# What the fuser app's project holds beyond lota fuse's: the fledge.kdl nodes
 # Fledge's guide asks of an app that builds apps, and an entry script that
 # makes an app when its program is given --build and starts the window
 # otherwise. Building it with the real Fledge, and making an app with it,
@@ -27,14 +27,14 @@ class FuserAppTest < Minitest::Test
   end
 
   def test_the_fuser_carries_the_tools_fledge_build_from_takes_and_is_offered_for_a_lota
-    config = fuser_app.__send__(:fledge_config, FuserApp::NAME, FuserApp::IDENTITY, FuserApp::IDENTITY)
+    nodes = fuser_app.__send__(:fledge_nodes, FuserApp::NAME, FuserApp::IDENTITY, FuserApp::IDENTITY).map(&:to_s)
 
-    assert_equal "Lota Fuser", config["name"]
+    assert_includes nodes, 'name "Lota Fuser"'
     assert_equal Release::APPS.fetch("fuser"), FuserApp::NAME, "a release publishes the fuser by its name"
-    assert_equal "com.setdef.lota.Fuser", config["identifier"]
-    assert_equal Lota::VERSION, config["version"], "the fuser carries the version of the Lota it ships"
-    assert config["build_tools"]
-    assert_equal [{ "name" => "Lota game", "extensions" => ["lota"] }], config["file_associations"]
+    assert_includes nodes, 'identifier "com.setdef.lota.Fuser"'
+    assert_includes nodes, %(version "#{Lota::VERSION}"), "the fuser carries the version of the Lota it ships"
+    assert_includes nodes, "build-tools #true"
+    assert_includes nodes, %(file-association "Lota game" {\n    extensions "lota"\n})
   end
 
   def test_the_entry_script_given_build_makes_an_app_before_it_starts_the_window
