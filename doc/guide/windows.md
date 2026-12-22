@@ -13,7 +13,7 @@ This page goes from a fresh Windows computer to a game that runs, and then to an
 
 Use the very Ruby Lota's gem was built on. A gem with compiled code loads only in a Ruby of the same ABI, its binary interface, and each preview of Ruby 4.1 can have another. `RbConfig::CONFIG["ruby_version"]` tells them apart, such as `4.1.0+8`.
 
-Lota's repository names that Ruby in `.github/windows_ruby.env`: for each architecture, the archive's URL, its SHA-256, and the `ruby_version` it reports. Read the file at the tag of the Lota release you install, as `https://github.com/setdef/Lota/blob/vVERSION/.github/windows_ruby.env`, with `VERSION` the release's number. Read it again when you move to a newer Lota. Take the `x64_` lines on x64 Windows and the `arm64_` lines on ARM64.
+Lota's repository names that Ruby in two files. `mise.toml` has the release of outfit-rb/builds it comes from, as the `version` of `github:outfit-rb/builds`, and `mise.lock` has the URL and SHA-256 of the archive for each system, under `platforms.windows-x64` for x64 Windows and `platforms.windows-arm64` for ARM64. Read them at the tag of the Lota release you install, as `https://github.com/setdef/Lota/blob/vVERSION/mise.lock`, with `VERSION` the release's number. Read them again when you move to a newer Lota.
 
 ### With mise
 
@@ -27,18 +27,18 @@ matching_regex = 'windows\.tar\.gz$'
 os = ["windows"]
 ```
 
-In place of `RELEASE`, put the release's number from the URL in `windows_ruby.env`, without its `v`, such as `0.3.2`. If `mise.toml` also has a `ruby` line, for macOS and Linux, limit it to those with `os = ["linux", "macos"]`. Then run:
+In place of `RELEASE`, put the release's number from Lota's `mise.toml`, such as `0.3.2`. If your game's `mise.toml` also has a `ruby` line, for macOS and Linux, limit it to those with `os = ["linux", "macos"]`. Then run:
 
 ```powershell
 mise install
-mise exec -- ruby -e 'puts RbConfig::CONFIG[%(ruby_version)]'
+mise exec -- ruby -v
 ```
 
-The last command prints the `ruby_version` that `windows_ruby.env` names. The commands on the rest of this page use this Ruby, so run them with mise activated in your shell, or each after `mise exec --`.
+The last command prints the Ruby's version, such as `ruby 4.1.0preview2`. The commands on the rest of this page use this Ruby, so run them with mise activated in your shell, or each after `mise exec --`.
 
 ### By hand
 
-Download the archive from its URL, and check that its SHA-256 is the one `windows_ruby.env` names:
+Download the archive from its URL in `mise.lock`, and check that its SHA-256 is the `checksum` listed with it:
 
 ```powershell
 Get-FileHash ruby-4.1.0-preview2.x86_64_windows.tar.gz -Algorithm SHA256   # arm64_windows on ARM64

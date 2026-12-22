@@ -37,12 +37,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Install libyaml
-        run: |
-          sudo apt-get update
-          bin/apt-packages list bundle | xargs sudo apt-get install --assume-yes
-
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       - name: Place Bundler outside the checkout
         id: paths

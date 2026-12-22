@@ -200,7 +200,6 @@ defaults:
     shell: bash
 
 env:
-  MISE_DISABLE_TOOLS: ruby,rust
   # Run by a game's own CI (workflow_call), github.repository and
   # github.sha are the game's, so Lota's checkout names its own.
   LOTA_REPOSITORY: setdef/Lota
@@ -247,11 +246,9 @@ jobs:
           persist-credentials: false
           submodules: true
 
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-
       - uses: ./.github/actions/mise
         with:
-          install_args: cmake ninja
+          install_args: github:outfit-rb/builds cmake ninja
 
       - name: Select the newest Xcode
         run: |

@@ -37,7 +37,7 @@ def release_facts(release, sha)
   previous = release.previous(sha)
   entries = release.added(sha)
   breaks = (previous && !entries.empty?) ? api_breaks(release, previous, sha) : []
-  { previous: previous&.delete_prefix("v"), entries:, breaks:, ruby: release.ruby(sha) }
+  { previous: previous&.delete_prefix("v"), entries:, breaks:, rubies: release.rubies(sha) }
 end
 
 # The version +sha+ releases as, and why, when CI picks it on its own.

@@ -164,9 +164,8 @@ module Lota
     # The Git tag of Fledge the project builds with. Its runtimes contain
     # the Ruby Lota's gems are built on, 4.1.0-preview2 from
     # outfit-rb/builds (doc/contributors/design/packaging.md, "The
-    # runtime"), and a gem loads in no Ruby of another ABI, so move this,
-    # <tt>mise.toml</tt>'s Ruby, and <tt>.github/windows_ruby.env</tt>
-    # together.
+    # runtime"), and a gem loads in no Ruby of another ABI, so move this
+    # and the release of outfit-rb/builds in <tt>mise.toml</tt> together.
     FLEDGE_REF = "v0.31.0"
 
     # The environment variable that names another FLEDGE_REF, such as a

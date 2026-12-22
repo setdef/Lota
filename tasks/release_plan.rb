@@ -31,13 +31,13 @@ module ReleasePlan
   # +covering+, the release tags on the commit or after it; +entries+, the
   # CHANGELOG.md entries the commit adds since +previous+ (Release#added);
   # +breaks+, what ApiDiff found sig/ removes or changes since +previous+;
-  # +ruby+, the Ruby the commit pins.
+  # +rubies+, the versions of Ruby the commit pins.
   #
   # The next PATCH, or the next MINOR when an entry says Breaking:.
   # Nothing when a release already holds the commit, when no release tag
   # is fetched, when the commit adds no entry, or from 1.0.0 on, which is
   # released by hand. Refuses an API break that no entry says is one.
-  def self.decide(previous:, covering:, entries:, breaks:, ruby:)
+  def self.decide(previous:, covering:, entries:, breaks:, rubies:)
     return Decision.new(nil, "#{covering.last} already releases this commit") if covering.any?
     return Decision.new(nil, "no release tag comes before this commit; fetch the tags") unless previous
     return Decision.new(nil, "CHANGELOG.md's [Unreleased] adds nothing since v#{previous}") if entries.empty?
@@ -51,7 +51,7 @@ module ReleasePlan
 
       ["#{major}.#{minor}.#{patch + 1}", "[Unreleased] adds entries since v#{previous}, none of them Breaking:"]
     end
-    check_ruby(version, ruby)
+    check_ruby(version, rubies)
     Decision.new(version, reason)
   end
 
@@ -59,9 +59,9 @@ module ReleasePlan
   # its version. The arguments are #decide's. Refuses a tag that is not v
   # and MAJOR.MINOR.PATCH, one not newer than +previous+, a commit that
   # adds nothing, an API break no entry marks, a Breaking: entry released
-  # without the bump SemVer asks of it, and 1.0.0 or later while +ruby+ is
-  # a preview.
-  def self.check_tag(tag:, previous:, entries:, breaks:, ruby:)
+  # without the bump SemVer asks of it, and 1.0.0 or later unless +rubies+ are one
+  # released version.
+  def self.check_tag(tag:, previous:, entries:, breaks:, rubies:)
     number = tag.delete_prefix("v")
     raise Refusal, "#{tag} is not a release tag, which is v and MAJOR.MINOR.PATCH" unless tag.match?(Release::TAG)
     raise Refusal, "#{tag} is not newer than v#{previous}" if previous && Gem::Version.new(number) <= Gem::Version.new(previous)
@@ -72,7 +72,7 @@ module ReleasePlan
     raise Refusal, "[Unreleased] has a Breaking: entry, which #{tag} releases without a #{major?(previous) ? 'MAJOR' : 'MINOR'} bump" if
       breaking && previous && !bumped?(previous, number)
 
-    check_ruby(number, ruby)
+    check_ruby(number, rubies)
     number
   end
 
@@ -87,16 +87,28 @@ module ReleasePlan
     "sig/ breaks Lota's API since v#{previous}, and CHANGELOG.md's [Unreleased] has a Breaking: entry"
   end
 
-  # Refuses +version+ 1.0.0 or later while +ruby+, the Ruby the commit
-  # pins, is a preview or a release candidate: a 1.0 freezes Lota's API,
-  # and ships only on a released Ruby (doc/contributors/releasing.md).
-  def self.check_ruby(version, ruby)
+  # Refuses +version+ 1.0.0 or later unless +rubies+, the versions of Ruby
+  # the commit pins, are one released version: a 1.0 freezes Lota's API, and
+  # ships only on a released Ruby (doc/contributors/releasing.md). A commit
+  # whose pin names none, or more than one, is refused too, since no released
+  # Ruby can be read from it.
+  def self.check_ruby(version, rubies)
     return if Gem::Version.new(version) < BY_HAND
-    return unless Gem::Version.correct?(ruby) && Gem::Version.new(ruby).prerelease?
 
-    raise Refusal, "#{version} would be 1.0.0 or later, while mise.toml pins Ruby #{ruby}, a preview (doc/contributors/releasing.md); " \
-      "pin a released Ruby first"
+    problem = ruby_problem(rubies) or return
+    raise Refusal, "#{version} would be 1.0.0 or later, #{problem} (doc/contributors/releasing.md)"
   end
+
+  # Why +rubies+ are not one released Ruby, or nil when they are.
+  def self.ruby_problem(rubies)
+    case rubies
+    in [] then "but mise.lock names no version of Ruby; run mise lock"
+    in [ruby] if Gem::Version.correct?(ruby) && !Gem::Version.new(ruby).prerelease? then nil
+    in [ruby] then "while mise.lock pins Ruby #{ruby}, which is not a release; pin a released Ruby first"
+    else "but mise.lock names more than one version of Ruby: #{rubies.join(' and ')}"
+    end
+  end
+  private_class_method :ruby_problem
 
   # What the release job does for the gems of +built+, the version this
   # run stamped into them, on commit +sha+, once every job passed: +tagged+

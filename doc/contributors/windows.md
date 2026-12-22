@@ -7,9 +7,9 @@
 
 Lota ships gems for Windows on x64 and ARM64, for [Outfit](https://github.com/outfit-rb/builds)'s Ruby. That Ruby is built with MinGW, and a native extension has to match it, so Lota builds LÖVE's engine and its libraries with MinGW too, where LÖVE's own Windows build uses Microsoft's compiler ([packaging.md](design/packaging.md), "Windows builds with MinGW"). This page says how CI builds and tests those gems, and what its tests cannot reach.
 
-RubyInstaller publishes no Ruby 4.1 preview, so Lota's Windows Ruby is the one Fledge's Windows runtime is made from: Outfit's, from the release of outfit-rb/builds that Fledge's `runtime/sources.yml` names. Two builds of a Ruby that isn't released can differ in ABI (`RbConfig::CONFIG["ruby_version"]`, such as `4.1.0+8`), and a gem built on one need not load in the other. So CI, a push from your own computer, and a fused app all run the same Ruby. `.github/windows_ruby.env` has its URL, SHA-256, and `ruby_version` for each architecture, and `.github/windows_ruby.sh` downloads it, checks both, and unpacks it, for every Windows job (`.github/actions/windows-ruby`) and for the script below and the pre-push hook. Move the pin with `Lota::Fuse::FLEDGE_REF`.
+RubyInstaller publishes no Ruby 4.1 preview, so Lota's Windows Ruby is the one Fledge's Windows runtime is made from: Outfit's, from the release of outfit-rb/builds that Fledge's `runtime/sources.yml` names. Two builds of a Ruby that isn't released can differ in ABI (`RbConfig::CONFIG["ruby_version"]`, such as `4.1.0+8`), and a gem built on one need not load in the other. So CI, a push from your own computer, and a fused app all run the same Ruby, which mise installs from `mise.toml`'s pin on Windows as it does elsewhere ([development.md](development.md), "Moving Ruby's pin").
 
-This Ruby has every DLL its extensions load, so it runs with no MSYS2 on the computer. It isn't RubyInstaller's, so it has no `RubyInstaller::Runtime` and finds no compiler by itself: a gem compiles only where MSYS2's toolchain is on the `PATH`.
+This Ruby has every DLL its extensions load, so it runs with no MSYS2 on the computer. It isn't RubyInstaller's, so it has no `RubyInstaller::Runtime` and finds no compiler by itself: a gem compiles only where MSYS2's toolchain is on the `PATH`. Its command for RubyGems is `gem.cmd` alone, with no script named `gem`, so Lota's tools run RubyGems as `ruby tasks/gem_command.rb`.
 
 ## Windows has checks of its own, outside the gate
 
@@ -44,18 +44,17 @@ Back in `ci.yml`, the **Windows delivery** job installs the gem with a `PATH` of
 
 If you have a Windows computer, you can run Lota's Windows checks there while you work on what Lota does on Windows, rather than find out from CI. Install [mise](https://mise.jdx.dev), then run `bin/setup.ps1` from PowerShell in the checkout. It installs what the checks need from Lota's own pins, and running it again changes nothing:
 
-- RubyInstaller's x64 Ruby with winget, at the version `mise.toml` pins. It asks first, because winget may need administrator rights. While `mise.toml` pins a preview, which RubyInstaller does not publish, it installs none: the checks bring the Ruby `windows_ruby.env` pins, and the script needs a RubyInstaller of any version only for the MSYS2 its devkit carries.
-- Python, the REUSE tool, clang-format, which the pre-push hook runs there for a push that changes C++, and on x64 clang-tidy, through mise, at `mise.toml`'s versions. `mise.toml` limits every other tool, Ruby included, to Linux and macOS with mise's `os` option, so mise installs no second Ruby on Windows.
-- The packages `windows.yml` installs, in the MSYS2 that RubyInstaller's devkit carries: `patch`, `make`, and UCRT64's GCC, CMake, Ninja, and ccache. If it finds no MSYS2 beside Ruby, it names them.
+- Ruby, Python, the REUSE tool, clang-format, which the pre-push hook runs there for a push that changes C++, and on x64 clang-tidy, through mise, at `mise.toml`'s versions. `mise.toml` limits every other tool to Linux and macOS with mise's `os` option.
+- The packages `windows.yml` installs, in the MSYS2 at `C:\msys64` or in a RubyInstaller devkit's: `patch`, `make`, and UCRT64's GCC, CMake, Ninja, and ccache. When there is neither, it asks, then installs MSYS2 with winget, which may need administrator rights.
 - LÖVE's source, the `vendor/love` submodule.
 
-It installs no bundle: the checks below run without Bundler, and the pre-push hook installs the bundle on the Ruby `windows_ruby.env` pins the first time it runs. Some of the bundle's gems compile, so make that first push from a UCRT64 shell, whose `PATH` has the compiler. The script below runs itself again under `mise x`, so it finds the REUSE tool and the other tools without a `PATH` of your own, and `windows_checks.rb package` takes the same from `mise env`. From the checkout's root, in a UCRT64 shell on the computer's desktop, where windows open and the GPU draws, run:
+It installs no bundle: the checks below run without Bundler, and the pre-push hook installs the bundle the first time it runs. Some of the bundle's gems compile, so make that first push from a UCRT64 shell, whose `PATH` has the compiler. The script below runs itself again under `mise x`, so it finds the REUSE tool and the other tools without a `PATH` of your own, and `windows_checks.rb package` takes the same from `mise env`. From the checkout's root, in a UCRT64 shell on the computer's desktop, where windows open and the GPU draws, run:
 
 ```sh
 bash .github/windows_checks.sh
 ```
 
-The script brings its own Ruby, the one `windows_ruby.env` pins, which it unpacks once into `lota` in `XDG_CACHE_HOME`, or in `~/.cache`, and keeps its gems beside. It takes `windows.yml`'s steps for x64, in their order, and installs the gems the tests need where they are missing. It leaves out the gem, which the quick gate leaves to the gate, and Mesa, since the computer has a GPU, and runs the tests with the quick gate's slow tests left out (`windows_checks.rb tests --quick`). It builds through ccache, as CI does. It takes minutes, so the pre-push hook never runs it, and CI runs the same steps after every push ([development.md](development.md)).
+The script runs the Ruby `mise.toml` pins. It takes `windows.yml`'s steps for x64, in their order, and installs the gems the tests need where they are missing. It leaves out the gem, which the quick gate leaves to the gate, and Mesa, since the computer has a GPU, and runs the tests with the quick gate's slow tests left out (`windows_checks.rb tests --quick`). It builds through ccache, as CI does. It takes minutes, so the pre-push hook never runs it, and CI runs the same steps after every push ([development.md](development.md)).
 
 ### The tests that need the desktop to themselves
 

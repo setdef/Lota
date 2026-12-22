@@ -16,7 +16,6 @@ class SetupTest < Minitest::Test
     "mise" => <<~SH,
       echo "mise $*" >> "$SETUP_LOG"
       if [ "$1" = x ]; then shift 2; exec "$@"; fi
-      if [ "$1" = where ]; then echo "$SETUP_TREE/libyaml"; fi
     SH
     "bundle" => %(echo "bundle $*" >> "$SETUP_LOG"\n),
     "ruby" => %(printf %s "$SETUP_RUBY"\n),
@@ -28,13 +27,10 @@ class SetupTest < Minitest::Test
   }.freeze
 
   # The commands each run of bin/setup made, one list for each of +envs+,
-  # run one after another in one checkout, as a warm one is. The stand-in
-  # mise answers where with a folder, as mise does, since on a Mac
-  # bin/with-libyaml reads the libyaml source there; it holds no file.
+  # run one after another in one checkout, as a warm one is.
   def setup_runs(*envs)
     in_tree do |dir|
-      %w[bin/setup bin/with-libyaml].each { |path| write(dir, path, File.read(File.join(ROOT, path))) }
-      FileUtils.mkdir_p(File.join(dir, "libyaml"))
+      write(dir, "bin/setup", File.read(File.join(ROOT, "bin/setup")))
       write(dir, "bin/apt-packages", "#!/bin/sh\n")
       TOOLS.each { |name, body| write(dir, "tools/#{name}", "#!/bin/sh\n#{body}") }
       FileUtils.chmod(0o755, Dir[File.join(dir, "{bin,tools}/*")])
@@ -68,10 +64,9 @@ class SetupTest < Minitest::Test
     assert_equal ["pre-commit install", "bundle exec rake rdoc"], contributor - ci
   end
 
-  # A Ruby mise compiles is not relocatable, so each copy of it that a
-  # checkout gets still installs gems into the one folder its build
-  # named, and two checkouts installing there at once left gems half
-  # written under each other. Every bundle install, the one that installs
+  # Every checkout that uses a Ruby shares its gem folder, and two
+  # checkouts installing there at once left gems half written under each
+  # other. Every bundle install, the one that installs
   # every gem again among them, goes into the checkout's own vendor/bundle.
   def test_every_bundle_install_goes_into_the_checkouts_own_vendor_bundle
     first, same = setup_runs({}, {})
@@ -98,32 +93,5 @@ class SetupTest < Minitest::Test
     refute_includes same, "bundle install --redownload"
     assert_includes moved, "bundle install --redownload"
     assert_includes back, "bundle install --redownload"
-  end
-
-  # mise unpacks libyaml's source with the time it unpacked each file, in
-  # the archive's order, not the times the archive records, so a
-  # Makefile.am came out newer than the Makefile.in automake made from it.
-  # Building psych, make then ran automake, which macOS lacks, and Ruby's
-  # build failed. So bin/with-libyaml leaves no file of the source newer
-  # than another.
-  def test_on_macos_no_file_of_the_libyaml_source_is_newer_than_another
-    in_tree do |dir|
-      write(dir, "bin/with-libyaml", File.read(File.join(ROOT, "bin/with-libyaml")))
-      write(dir, "tools/uname", "#!/bin/sh\necho Darwin\n")
-      write(dir, "tools/mise", %(#!/bin/sh\nif [ "$1" = where ]; then echo "#{dir}/libyaml"; fi\n))
-      FileUtils.chmod(0o755, Dir[File.join(dir, "{bin,tools}/*")])
-      unpacked = %w[configure.ac aclocal.m4 configure Makefile.in include/Makefile.in Makefile.am include/Makefile.am]
-      unpacked.each_with_index do |name, index|
-        File.utime(Time.at(1_800_000_000, index, :nsec), Time.at(1_800_000_000, index, :nsec),
-          write(dir, "libyaml/#{name}"))
-      end
-
-      output, status = Open3.capture2e({ "PATH" => "#{dir}/tools:#{ENV.fetch('PATH')}" },
-        File.join(dir, "bin/with-libyaml"), "true")
-
-      assert_predicate status, :success?, output
-      times = unpacked.to_h { |name| [name, File.mtime(File.join(dir, "libyaml", name))] }
-      assert_equal 1, times.values.uniq.size, times.inspect
-    end
   end
 end

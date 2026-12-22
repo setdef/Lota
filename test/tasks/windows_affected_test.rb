@@ -19,10 +19,11 @@ class WindowsAffectedTest < Minitest::Test
   def test_each_path_clause_fires_and_names_the_path
     {
       "ext/lota/native.cpp" => "ext/",
-      "Gemfile" => "Gemfile, Gemfile.lock, lota.gemspec, mise.toml",
-      "Gemfile.lock" => "Gemfile, Gemfile.lock, lota.gemspec, mise.toml",
-      "lota.gemspec" => "Gemfile, Gemfile.lock, lota.gemspec, mise.toml",
-      "mise.toml" => "Gemfile, Gemfile.lock, lota.gemspec, mise.toml",
+      "Gemfile" => "Gemfile, Gemfile.lock, lota.gemspec, mise.lock, mise.toml",
+      "Gemfile.lock" => "Gemfile, Gemfile.lock, lota.gemspec, mise.lock, mise.toml",
+      "lota.gemspec" => "Gemfile, Gemfile.lock, lota.gemspec, mise.lock, mise.toml",
+      "mise.toml" => "Gemfile, Gemfile.lock, lota.gemspec, mise.lock, mise.toml",
+      "mise.lock" => "Gemfile, Gemfile.lock, lota.gemspec, mise.lock, mise.toml",
       "tasks/windows_build.rb" => "tasks/windows*",
       ".github/windows_checks.sh" => ".github/windows*",
       "test/native/windows_paths_test.rb" => "test/native/windows*",

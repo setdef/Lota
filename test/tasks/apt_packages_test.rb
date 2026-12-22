@@ -52,7 +52,7 @@ class AptPackagesTest < Minitest::Test
       write(dir, "bin/dpkg-query", <<~SH)
         #!/bin/sh
         for last; do :; done
-        [ "$last" = libyaml-dev ] && { printf installed; exit 0; }
+        [ "$last" = libgl1 ] && { printf installed; exit 0; }
         [ "$last" = xvfb ] && { printf config-files; exit 0; }
         exit 1
       SH
@@ -60,7 +60,7 @@ class AptPackagesTest < Minitest::Test
       missing, status = Open3.capture2({ "PATH" => "#{dir}/bin:#{ENV.fetch('PATH')}" }, SCRIPT, "missing", "display")
 
       assert_predicate status, :success?
-      assert_equal %w[libegl1 libgl1 libgl1-mesa-dri openbox xvfb], missing.split
+      assert_equal %w[libegl1 libgl1-mesa-dri openbox xvfb], missing.split
     end
   end
 
@@ -81,7 +81,7 @@ class AptPackagesTest < Minitest::Test
     installs.each { |line| assert_match(%r{bin/apt-packages list [a-z ]+ \| xargs sudo apt-get install}, line) }
     lists = WORKFLOW.scan(%r{bin/apt-packages list ([a-z ]+) \|}).flatten.flat_map(&:split).uniq
 
-    assert_equal %w[build runner display bundle].sort, lists.sort
+    assert_equal %w[build runner display].sort, lists.sort
   end
 
   def test_setup_checks_the_build_list_and_never_runs_sudo

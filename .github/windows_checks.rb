@@ -6,7 +6,7 @@
 #++
 
 # The checks the Windows jobs of .github/workflows/ci.yml run, in
-# the Ruby windows_ruby.env pins, each a command:
+# the Ruby mise.toml pins, each a command:
 #
 # [notices BUILD SOURCE] Every file of SOURCE that ninja compiled in BUILD,
 #   with each notice of copyright and each license its first lines state,

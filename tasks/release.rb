@@ -39,9 +39,9 @@ class Release
   # The lockfile, which records the version of the gem it is the bundle of.
   LOCKFILE = "Gemfile.lock"
 
-  # The file whose first ruby = "..." line pins the Ruby CI and
-  # contributors use.
-  TOOLS = "mise.toml"
+  # The lockfile of mise.toml's tools, whose downloads of Ruby name the
+  # version of Ruby that CI and contributors use.
+  LOCKED_TOOLS = "mise.lock"
 
   # A version a release can have: MAJOR.MINOR.PATCH, nothing more.
   NUMBER = /\A\d+\.\d+\.\d+\z/
@@ -53,8 +53,9 @@ class Release
   # as a Windows checkout with core.autocrlf on has it.
   ASSIGNMENT = /^(\s*VERSION = ")([^"]*)(")(?=\r?$)/
 
-  # The Ruby TOOLS pins, as ruby/setup-ruby reads it.
-  RUBY = /^ruby = "([^"]+)"/
+  # The version of Ruby in the name of an archive outfit-rb/builds
+  # publishes, such as ruby-4.1.0-preview2.macos.tar.gz.
+  RUBY = %r{/outfit-rb/builds/releases/download/[^/"]+/ruby-([^/"]+?)\.[a-z0-9_]+\.tar\.gz"}
 
   # The file of checksums each release carries, in sha256sum's format.
   CHECKSUMS = "SHA256SUMS"
@@ -344,9 +345,10 @@ class Release
     Changelog.body(entries)
   end
 
-  # The Ruby TOOLS pins at +ref+.
-  def ruby(ref)
-    show(ref, TOOLS).to_s[RUBY, 1] or raise Refusal, "#{TOOLS} at #{ref} pins no Ruby"
+  # The versions of Ruby LOCKED_TOOLS names at +ref+, each once: none when
+  # it is missing, and more than one when the platforms' downloads differ.
+  def rubies(ref)
+    show(ref, LOCKED_TOOLS).to_s.scan(RUBY).flatten.uniq.sort
   end
 
   # The day +tag+ was made, in UTC.

@@ -51,7 +51,6 @@ defaults:
     shell: bash
 
 env:
-  MISE_DISABLE_TOOLS: ruby,rust
   NDK_REVISION: 30.0.16248370
 
 jobs:
@@ -65,11 +64,9 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-
       - uses: ./.github/actions/mise
         with:
-          install_args: cmake ninja
+          install_args: github:outfit-rb/builds cmake ninja
 
       - name: Select the newest Xcode
         run: |
@@ -152,11 +149,9 @@ jobs:
           persist-credentials: false
           submodules: recursive
 
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-
       - uses: ./.github/actions/mise
         with:
-          install_args: cmake ninja
+          install_args: github:outfit-rb/builds cmake ninja
 
       - name: Install the NDK
         run: |

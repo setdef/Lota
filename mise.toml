@@ -1,38 +1,33 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# mise compiles Ruby with ruby-build rather than installing jdx/ruby's
-# precompiled build, whose macOS Ruby has no ZJIT, which rake bench
-# measures. Ruby's configure builds ZJIT only with Rust 1.85 or newer
-# (configure.ac, "prerequisites for ZJIT"), and when it is not asked to,
-# quietly leaves it out; --enable-zjit makes an install without that Rust
-# fail instead.
-[settings.ruby]
-compile = true
-ruby_build_opts = "--enable-yjit --enable-zjit"
+# mise.lock is written by `mise lock`, whose format an older mise can't
+# read.
+min_version = "2026.12.2"
 
-# depends installs the Rust in [tools] before Ruby and puts it on the PATH
-# ruby-build compiles with; without it, both install at once and
-# ruby-build sees no Rust from mise. It is set here, under a quoted key,
-# rather than as a table in [tools], because ruby/setup-ruby, which reads
-# CI's Ruby version from this file, takes the first line of the form
-# ruby = "4.1.0-preview2" anywhere in it, and nothing else. For the same
-# reason the alias also carries the option os=unix, which is Linux and
-# macOS and takes a single value: mise serves Ruby there only. On Windows the Ruby
-# is RubyInstaller's (bin/setup.ps1), and CMake and Ninja are MSYS2's, so
-# the tools with an os option here are not installed there, and Windows
-# gets Python, uv, the REUSE tool, and clang-format.
-[tool_alias]
-"ruby" = "core:ruby[depends=rust,os=unix]"
+[settings]
+# The platforms mise.lock has each tool's download and SHA-256 for: the
+# computers Lota is developed and checked on. `mise lock` writes the file
+# for these, and an install fails when a download's SHA-256 is another.
+lockfile_platforms = ["macos-arm64", "linux-x64", "linux-arm64", "windows-x64", "windows-arm64"]
 
 [tools]
-ruby = "4.1.0-preview2"
-rust = { version = "1.100.1", profile = "minimal", os = ["linux", "macos"] }
-# libyaml's source, which Ruby's psych builds and links in on macOS, where
-# no libyaml comes with the system (bin/with-libyaml).
-"http:libyaml" = { version = "0.2.5", url = "https://github.com/yaml/libyaml/releases/download/0.2.5/yaml-0.2.5.tar.gz", checksum = "sha256:c642ae9b75fee120b2d96c712538bd2cf283228d2337df2cf2988e3c02678ef4", os = ["macos"] }
+# Ruby, from outfit-rb/builds: the release Fledge's runtimes take their
+# rubies from (runtime/sources.yml in setdef/Fledge), since a gem loads
+# only in a Ruby of the ABI it was built on. Move it with
+# Lota::Fuse::FLEDGE_REF, then write mise.lock again
+# (doc/contributors/development.md, "Moving Ruby's pin").
+#
+# The regular expression picks each platform's default ruby, but for Linux
+# on ARM64 its opt-in one, whose glibc may be as old as 2.28: the default
+# one needs glibc 2.39, and Lota's gem for that platform is built on
+# Ubuntu 22.04, which has 2.35. The Ruby is a tool here, and none of it
+# goes into the gem or an app.
+"github:outfit-rb/builds" = { version = "0.3.2", matching_regex = '(macos|x86_64_linux|arm64_linux_optin|windows)\.tar\.gz$' }
 python = "3.12"
-pre-commit = { version = "latest", os = ["linux", "macos"] }
+# Named by its backend: by its short name, mise on Windows takes it from
+# PyPI, and writes a record of its dependencies beside mise.lock.
+"aqua:pre-commit/pre-commit" = { version = "latest", os = ["linux", "macos"] }
 cmake = { version = "4.5.2", os = ["linux", "macos"] }
 ninja = { version = "1.13.2", os = ["linux", "macos"] }
 # clang-format and clang-tidy come from LLVM's PyPI wheels, which mise

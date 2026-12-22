@@ -24,11 +24,24 @@ The submodules hold what Lota builds against. `vendor/love` is LÖVE's source at
 `bin/setup` needs [mise](https://mise.jdx.dev). It does the rest:
 
 - It installs the tools `mise.toml` pins: Ruby, CMake, Ninja, ccache, clang-format, clang-tidy, the REUSE tool, actionlint, shellcheck, and on Linux patchelf.
-- It compiles Ruby, once, with the Rust `mise.toml` pins, because the precompiled Ruby mise would install has no ZJIT, which `rake bench` measures and the gate's bench test asks for. On 2026-11-15, jdx/ruby's Ruby 4.1.0-preview1 for macOS on Apple silicon and for x86_64 Linux warned at `--zjit` and ran the interpreter. Compiling needs ruby-build's [suggested build environment](https://github.com/rbenv/ruby-build/wiki#suggested-build-environment), but for libyaml on macOS, which the system does not ship and ruby-build otherwise takes from Homebrew: there `bin/setup` first installs the libyaml source `mise.toml` pins, and Ruby's YAML library, psych, builds it and links it in (`bin/with-libyaml`). If you installed this Ruby before without ZJIT, `mise install --force ruby` replaces it.
+- Among them is Ruby, which mise downloads from the releases of [outfit-rb/builds](https://github.com/outfit-rb/builds), and compiles nothing. It checks each download against the SHA-256 in `mise.lock`. Lota's lockfile needs mise 2026.12.2 or newer.
 - It runs `bundle install`, which puts the gems in the checkout's own `vendor/bundle` rather than in the Ruby's gem folder, which every checkout using that Ruby shares. Then it runs `rake sources:fetch`, which downloads the source archives the precompiled gem carries, such as OpenAL Soft's, into `vendor/sources`, and keeps each only if its SHA-256 matches `ext/lota/licenses.rb`. On Linux it also downloads the release of each library LÖVE's Makefile builds. On Linux and macOS the downloads go into one cache that every checkout on the computer shares, `lota/sources` in `XDG_CACHE_HOME` (or `~/.cache`), one fetch at a time, and each checkout links them in file by file. The gate runs `sources:fetch` first, so it downloads only what no checkout here has fetched yet.
 - It installs pre-commit's hook, which checks that `Gemfile.lock` matches the `Gemfile` when you commit a change to either, and Lota's pre-push hook (below), and writes the API documentation into `tmp/rdoc`. With `CI=true`, as on a CI runner or a build machine that only runs the checks, it skips pre-commit's hooks and the documentation.
 
 On Ubuntu, `bin/setup` first checks for the packages in `tasks/apt/build.txt`, which LÖVE's Linux CI installs too. If any are missing, it prints the `sudo apt-get install` command and stops. It never runs `sudo` itself.
+
+## Moving Ruby's pin
+
+`mise.toml` pins one release of outfit-rb/builds, the one that Fledge's `runtime/sources.yml` names at `Lota::Fuse::FLEDGE_REF`, so move the two together. Then write the lockfile again, rather than edit it by hand, on macOS or Linux, and commit it with `mise.toml` and `.mise/locks/`:
+
+```sh
+mise install uv
+mise lock
+```
+
+`mise lock` records what each Python tool depends on, in `.mise/locks/`, only when uv is installed; without them, the next `mise install` adds them and leaves the checkout changed. On Windows, mise would lock pre-commit, which Windows never installs, from another source.
+
+`mise.lock` gets the URL and SHA-256 of each tool's download for the platforms `lockfile_platforms` lists in `mise.toml`. On ARM64 Linux, Ruby is the release's opt-in ruby, which runs with glibc 2.28, since the default one needs 2.39 and Lota's gem for that platform is built on Ubuntu 22.04.
 
 ## The commands you run
 
@@ -99,7 +112,7 @@ Inside its displays `rake` also sets what the checks need with no desktop, unles
 
 ### The Windows checks, on a Windows computer of your own
 
-The gate has only ever run on macOS and Linux, and Windows has checks of its own outside it ([windows.md](windows.md)), which CI runs after you push; the pre-push hook runs on Windows as it does elsewhere, and none of them. A change to the native code, the build, or anything of Windows' own can break there alone. If you have a Windows computer, you can run Lota's Windows checks there while you work on such a change. They aren't part of what a push waits for. Install [mise](https://mise.jdx.dev) and run `bin/setup.ps1` from PowerShell, which does what `bin/setup` does there: it installs RubyInstaller's Ruby, the MSYS2 packages, and the tools `mise.toml` pins that the checks use ([windows.md](windows.md) lists them). Then, from the checkout's root, in a UCRT64 shell on the computer's desktop, run:
+The gate has only ever run on macOS and Linux, and Windows has checks of its own outside it ([windows.md](windows.md)), which CI runs after you push; the pre-push hook runs on Windows as it does elsewhere, and none of them. A change to the native code, the build, or anything of Windows' own can break there alone. If you have a Windows computer, you can run Lota's Windows checks there while you work on such a change. They aren't part of what a push waits for. Install [mise](https://mise.jdx.dev) and run `bin/setup.ps1` from PowerShell, which does what `bin/setup` does there: it installs the tools `mise.toml` pins that the checks use, Ruby among them, and the MSYS2 packages ([windows.md](windows.md) lists them). Then, from the checkout's root, in a UCRT64 shell on the computer's desktop, run:
 
 ```sh
 bash .github/windows_checks.sh
@@ -139,7 +152,7 @@ The hook runs nothing else, and nothing else has to pass before you push: CI run
 
 Pushing a tag or deleting a ref runs nothing. git hands the hook the refs it pushes on standard input, and a hook that runs Lota's, such as a global one in `core.hooksPath`, can read them first. So when the hook gets no refs while `HEAD` has commits the remote lacks, it refuses the push rather than check nothing. In an emergency, such as pushing a revert to a red trunk, `LOTA_PREPUSH=skip git push` skips the checks.
 
-The hook sets up what its checks need, so it also runs in a checkout `bin/setup` never touched, under a home where nothing is installed, as on a fresh CI runner, with only [mise](https://mise.jdx.dev) on the `PATH`. It runs under `mise x`, and asks mise for only the tools its checks use: Ruby, with the Rust it is compiled with, and the REUSE tool, with the Python and uv mise installs it with, and on macOS the libyaml source Ruby builds psych from. It asks for the C++ tools only for a push that changes C++ (above). `mise x` installs what is missing, so the first push from a new home waits for Ruby to compile, some minutes, and later pushes start at once. It trusts the checkout's `mise.toml` as `mise x` does by itself: on a CI runner (`CI=true`) without recording it, elsewhere as if you had run `mise trust`, and in mise's paranoid mode not at all, so you run `mise trust` there first. On Windows the Ruby is the one `.github/windows_ruby.env` pins, which it downloads once into `lota/windows-ruby` in `XDG_CACHE_HOME` (or `~/.cache`). It fetches `vendor/love` when it is empty, since two unit tests read LÖVE's source, and installs the bundle in the checkout's own `vendor/bundle` when it is missing.
+The hook sets up what its checks need, so it also runs in a checkout `bin/setup` never touched, under a home where nothing is installed, as on a fresh CI runner, with only [mise](https://mise.jdx.dev) on the `PATH`. It runs under `mise x`, and asks mise for only the tools its checks use: Ruby, and the REUSE tool, with the Python and uv mise installs it with. It asks for the C++ tools only for a push that changes C++ (above). `mise x` installs what is missing, so the first push from a new home waits for those downloads. It trusts the checkout's `mise.toml` as `mise x` does by itself: on a CI runner (`CI=true`) without recording it, elsewhere as if you had run `mise trust`, and in mise's paranoid mode not at all, so you run `mise trust` there first. It fetches `vendor/love` when it is empty, since two unit tests read LÖVE's source, and installs the bundle in the checkout's own `vendor/bundle` when it is missing.
 
 The hook lives in the clone's shared hooks folder as a stub that runs `.githooks/pre-push` from whichever worktree pushes, so every worktree has it. `bin/setup` leaves alone a `pre-push` it did not write, and says so.
 

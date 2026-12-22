@@ -32,7 +32,7 @@
 # whose Gemfile asks for Lota, from the game's vendor/cache, and for
 # fast_blank, whose C extension compiles on the runner with the compiler
 # it has: Xcode's command line tools on macOS, GCC on Ubuntu, and the
-# MSYS2 toolchain setup-ruby installs on Windows (UCRT64 on x64,
+# MSYS2 toolchain the job sets up on Windows (UCRT64 on x64,
 # CLANGARM64 on ARM64). Its lockfile is written here, as the game's
 # developer writes one, once Lota's gem is in its vendor/cache. On macOS,
 # test/games/fuse's job also fuses test/games/fuse_sandbox, which opens
@@ -221,21 +221,48 @@ jobs:
           DISPLAY=:99 openbox &
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
 
-      # The Ruby mise.toml pins, and on Windows the one windows_ruby.env
-      # pins (doc/contributors/windows.md), with setup-ruby there for the
-      # MSYS2 toolchain it installs, which compiles bigdecimal, a gem of
-      # Fledge's, and any gem of a game's with a C extension.
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-        with:
-          ruby-version: ${{ runner.os == 'Windows' && 'head' || 'default' }}
-          windows-toolchain: default
-          bundler: ${{ runner.os == 'Windows' && 'none' || 'Gemfile.lock' }}
-      - if: runner.os == 'Windows'
-        uses: ./.github/actions/windows-ruby
-
-      - name: Point Fledge at setup-ruby's MSYS2
+      # The compiler and make that compile bigdecimal, a gem of Fledge's,
+      # and any gem of a game's with a C extension, on Windows: MSYS2's, of
+      # the kind Ruby is built with (UCRT64's GCC on x64, CLANGARM64's clang
+      # on ARM64). setup-msys2 downloads MSYS2's base from GitHub's releases
+      # each time, so a failed attempt is tried again two minutes later, as
+      # windows.yml tries it.
+      - id: toolchain
         if: runner.os == 'Windows'
-        run: echo "MSYS2_PATH=$RI_DEVKIT" >> "$GITHUB_ENV"
+        continue-on-error: true
+        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
+        with: &toolchain
+          msystem: ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'UCRT64' || 'CLANGARM64' }}
+          location: ${{ runner.temp }}/toolchain
+          install: make
+          pacboy: ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'gcc:p' || 'clang:p lld:p' }}
+      - name: Wait before setting MSYS2 up again
+        if: runner.os == 'Windows' && steps.toolchain.outcome == 'failure'
+        shell: pwsh
+        run: |
+          Start-Sleep -Seconds 120
+          Remove-Item -Recurse -Force "$env:RUNNER_TEMP\toolchain" -ErrorAction SilentlyContinue
+      - id: toolchain_again
+        if: runner.os == 'Windows' && steps.toolchain.outcome == 'failure'
+        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
+        with: *toolchain
+
+      # MSYS2's compiler and make go on the PATH, for RubyGems, and its
+      # folder is named for Fledge. Ruby's bin folder goes on after them,
+      # so it stays first.
+      - name: Put MSYS2's compiler on the PATH
+        if: runner.os == 'Windows'
+        env:
+          MSYS2: ${{ steps.toolchain.outputs.msys2-location || steps.toolchain_again.outputs.msys2-location }}
+          MSYSTEM_FOLDER: ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'ucrt64' || 'clangarm64' }}
+        run: |
+          msys=$(cygpath -w "$MSYS2")
+          printf '%s\n' "$msys\\usr\\bin" "$msys\\$MSYSTEM_FOLDER\\bin" >> "$GITHUB_PATH"
+          echo "MSYS2_PATH=$msys" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       - uses: ./.github/actions/version
         with:
@@ -690,15 +717,15 @@ jobs:
           if-no-files-found: error
 
   # A developer with Ruby and no compiler fuses a game with a gem to
-  # compile: Ruby's own Debian image, which has no C compiler or make,
-  # with only Git and the OpenGL libraries Lota loads added. lota fuse must
-  # fail as Fledge compiles the gem for the app's Ruby, after the
-  # compiler's output names it, and say what to install.
+  # compile: a Debian image, which has no C compiler or make, with only
+  # Git, the OpenGL libraries Lota loads, and the Ruby mise.toml pins
+  # added. lota fuse must fail as Fledge compiles the gem for the app's
+  # Ruby, after the compiler's output names it, and say what to install.
   no-compiler:
     name: Fuse fuse_native with no compiler (x86_64-linux-gnu)
     if: ${{ !inputs.game_repository }}
     runs-on: ubuntu-24.04
-    container: ruby:4.1.0-preview2-slim@sha256:0a5dbd5c886d7ed0bc09bfe55786928c4e4a927107539b1751a5d835bdcc23c7
+    container: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
     timeout-minutes: 15
     env:
       GAME: test/games/fuse_native
@@ -714,6 +741,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       - uses: ./.github/actions/version
         with:

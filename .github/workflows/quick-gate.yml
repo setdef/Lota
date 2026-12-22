@@ -43,8 +43,6 @@ defaults:
     shell: bash
 
 env:
-  # As in ci.yml, which says why.
-  MISE_DISABLE_TOOLS: ruby,rust
   BUNDLE_FROZEN: "true"
   LOTA_PARITY_CACHE: "0"
   # Minitest prints each test's name and time, so a stuck test shows
@@ -96,8 +94,6 @@ jobs:
           for display in "${displays[@]}"; do
             DISPLAY="$display" openbox &
           done
-
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
 
       - uses: ./.github/actions/mise
 

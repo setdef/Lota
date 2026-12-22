@@ -139,15 +139,17 @@ jobs:
         uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
         with: *msys2
 
-      # The Ruby windows_ruby.env pins, Outfit's, built with MinGW against
-      # the UCRT (doc/contributors/windows.md).
-      - uses: ./.github/actions/windows-ruby
+      # The Ruby mise.toml pins, Outfit's, built with MinGW against the
+      # UCRT (doc/contributors/windows.md).
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       # The REUSE tool, which checks the gem's licensing as it is built
       # (tasks/native_gem.rb), into the runner's Python, at the version
       # mise.toml pins. bin/setup.ps1 installs it through mise on a
       # computer of your own; the runner keeps this faster path, since
-      # setup-ruby and setup-msys2 have already given it Ruby and MSYS2.
+      # mise and setup-msys2 have already given it Ruby and MSYS2.
       - name: Install the REUSE tool
         shell: pwsh
         run: |

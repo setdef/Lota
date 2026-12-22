@@ -16,8 +16,8 @@ class ReleasePlanTest < Minitest::Test
   BREAKING = [Changelog::Entry.new("### Changed", "- **Breaking:** an old function is gone.")].freeze
   RUBY = "4.1.0"
 
-  def decide(entries: ADDED, previous: "0.3.1", covering: [], breaks: [], ruby: RUBY)
-    ReleasePlan.decide(previous:, covering:, entries:, breaks:, ruby:)
+  def decide(entries: ADDED, previous: "0.3.1", covering: [], breaks: [], rubies: [RUBY])
+    ReleasePlan.decide(previous:, covering:, entries:, breaks:, rubies:)
   end
 
   def test_entries_with_no_breaking_one_bump_the_patch_version
@@ -72,8 +72,8 @@ class ReleasePlanTest < Minitest::Test
     assert_equal "0.4.0", decide(entries: BREAKING, breaks: ["removed Lota::Sensor.get_name"]).version
   end
 
-  def check_tag(tag, entries: ADDED, previous: "0.3.1", breaks: [], ruby: RUBY)
-    ReleasePlan.check_tag(tag:, previous:, entries:, breaks:, ruby:)
+  def check_tag(tag, entries: ADDED, previous: "0.3.1", breaks: [], rubies: [RUBY])
+    ReleasePlan.check_tag(tag:, previous:, entries:, breaks:, rubies:)
   end
 
   def test_a_tag_pushed_by_hand_releases_its_version
@@ -136,15 +136,30 @@ class ReleasePlanTest < Minitest::Test
 
   # 1.0.0 freezes Lota's API and ships only on a released Ruby
   # (doc/contributors/releasing.md), so no 1.0 or later goes out while the
-  # Ruby Lota pins is a preview or a release candidate; a version below
+  # Ruby the commit pins is a preview or a release candidate; a version below
   # 1.0 still does.
   def test_one_point_oh_is_refused_while_the_pinned_ruby_is_a_preview
-    error = assert_raises(ReleasePlan::Refusal) { check_tag("v1.0.0", entries: BREAKING, ruby: "4.1.0-preview1") }
+    error = assert_raises(ReleasePlan::Refusal) { check_tag("v1.0.0", entries: BREAKING, rubies: ["4.1.0-preview1"]) }
 
-    assert_match(%r{pins Ruby 4\.1\.0-preview1, a preview \(doc/contributors/releasing\.md\)}, error.message)
-    assert_raises(ReleasePlan::Refusal) { check_tag("v1.0.0", entries: BREAKING, ruby: "4.1.0-rc1") }
-    assert_raises(ReleasePlan::Refusal) { check_tag("v2.0.0", previous: "1.0.0", entries: BREAKING, ruby: "4.1.0-rc1") }
-    assert_equal "0.4.0", check_tag("v0.4.0", entries: BREAKING, ruby: "4.1.0-preview1")
+    assert_match(%r{pins Ruby 4\.1\.0-preview1, which is not a release.*\(doc/contributors/releasing\.md\)}, error.message)
+    assert_raises(ReleasePlan::Refusal) { check_tag("v1.0.0", entries: BREAKING, rubies: ["4.1.0-rc1"]) }
+    assert_raises(ReleasePlan::Refusal) { check_tag("v2.0.0", previous: "1.0.0", entries: BREAKING, rubies: ["4.1.0-rc1"]) }
+    assert_equal "0.4.0", check_tag("v0.4.0", entries: BREAKING, rubies: ["4.1.0-preview1"])
+  end
+
+  # The guard fails closed: what it cannot read is no released Ruby.
+  def test_one_point_oh_is_refused_when_the_commit_pins_no_ruby
+    error = assert_raises(ReleasePlan::Refusal) { check_tag("v1.0.0", entries: BREAKING, rubies: []) }
+
+    assert_match(/mise\.lock names no version of Ruby/, error.message)
+    assert_equal "0.4.0", check_tag("v0.4.0", entries: BREAKING, rubies: [])
+  end
+
+  def test_one_point_oh_is_refused_when_the_commit_pins_more_than_one_ruby
+    error = assert_raises(ReleasePlan::Refusal) { check_tag("v1.0.0", entries: BREAKING, rubies: ["4.1.0", "4.1.1"]) }
+
+    assert_match(/mise\.lock names more than one version of Ruby: 4\.1\.0 and 4\.1\.1/, error.message)
+    assert_equal "0.4.0", check_tag("v0.4.0", entries: BREAKING, rubies: ["4.1.0", "4.1.1"])
   end
 
   SHA = "a" * 40

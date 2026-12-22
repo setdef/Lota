@@ -92,8 +92,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The Ruby mise.toml pins; bin/auto-revert needs no bundle.
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      # Ruby alone; bin/auto-revert needs no bundle.
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       - name: Act on the red run
         run: |

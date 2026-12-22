@@ -7,12 +7,16 @@
 # seconds apart, and an outage of those downloads lasts longer, so a
 # failed attempt is tried again a minute later, and then three minutes
 # after that; only the third attempt's failure fails the job.
+#
+# Ruby is one of those tools, and its bin folder goes first on the PATH,
+# ahead of mise's shims: a shim finds no version outside the checkout,
+# where the delivery jobs run Ruby.
 name: Set up mise
-description: jdx/mise-action at the version mise.toml's tools are installed with, tried three times
+description: jdx/mise-action at the version mise.toml's tools are installed with, tried three times, with Ruby's bin folder on the PATH
 
 inputs:
   install_args:
-    description: The tools to install, as mise-action's install_args (empty for every one mise.toml pins)
+    description: The tools to install, as mise-action's install_args (empty for every one mise.toml pins). Name github:outfit-rb/builds, which is Ruby, among them.
     required: false
     default: ""
 
@@ -23,7 +27,7 @@ runs:
       continue-on-error: true
       uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       with:
-        version: 2026.10.11
+        version: 2026.12.14
         install_args: ${{ inputs.install_args }}
         cache_restore_retry_budget: 60s
 
@@ -37,7 +41,7 @@ runs:
       continue-on-error: true
       uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       with:
-        version: 2026.10.11
+        version: 2026.12.14
         install_args: ${{ inputs.install_args }}
         cache_restore_retry_budget: 60s
 
@@ -49,6 +53,14 @@ runs:
     - if: steps.second.outcome == 'failure'
       uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       with:
-        version: 2026.10.11
+        version: 2026.12.14
         install_args: ${{ inputs.install_args }}
         cache_restore_retry_budget: 60s
+
+    - name: Put Ruby first on the PATH
+      shell: bash
+      run: |
+        ruby=$(mise where github:outfit-rb/builds)/bin
+        "$ruby/ruby" -e 'puts RUBY_DESCRIPTION'
+        [ "$RUNNER_OS" != Windows ] || ruby=$(cygpath -w "$ruby")
+        echo "$ruby" >> "$GITHUB_PATH"

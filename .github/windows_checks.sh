@@ -39,11 +39,9 @@ if [ -z "${LOTA_UNDER_MISE:-}" ] && command -v mise > /dev/null 2>&1; then
   LOTA_UNDER_MISE=1 exec mise x -- bash "$0" "$@"
 fi
 export PATH="/ucrt64/bin:$PATH" CC=gcc CXX=g++
-# The Ruby CI's Windows jobs run, which windows_ruby.env pins, rather
-# than the computer's own: unpacked once into lota in XDG_CACHE_HOME, or
-# in ~/.cache, with its gems kept beside it.
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/lota
-ruby_bin=$(bash .github/windows_ruby.sh x64 "$(cygpath -u "$cache")/windows-ruby")
+# The Ruby mise.toml pins, which CI's Windows jobs run, ahead of any that
+# /ucrt64/bin holds.
+ruby_bin=$(cygpath -u "$(mise where github:outfit-rb/builds)")/bin
 export PATH="$ruby_bin:$PATH"
 echo "ruby: $(command -v ruby); objdump: $(command -v objdump || echo none); mise: ${LOTA_UNDER_MISE:-no}"
 echo "PATH starts: $(echo "$PATH" | tr ':' '\n' | head -6 | tr '\n' ' ')"

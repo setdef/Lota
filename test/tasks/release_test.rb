@@ -63,8 +63,6 @@ class ReleaseTest < Minitest::Test
       lotab (0.0.1.dev)
   LOCK
 
-  TOOLS = %(# A comment naming ruby = "0.0.1"\n[tools]\nruby = "4.0.7"\nrust = "1.99.1"\n)
-
   GIT = %w[git -c user.name=Test -c user.email=test@example.com].freeze
 
   # A repository on trunk with the files committed and the old release
@@ -75,7 +73,6 @@ class ReleaseTest < Minitest::Test
     write(root, "lib/lota/version.rb", VERSION_RB)
     write(root, "CHANGELOG.md", CHANGELOG)
     write(root, "Gemfile.lock", LOCKFILE)
-    write(root, "mise.toml", TOOLS)
     run!(root, "git", "init", "--quiet", "--initial-branch=trunk")
     run!(root, "git", "config", "maintenance.auto", "false")
     run!(root, "git", "config", "gc.auto", "0")
@@ -235,11 +232,31 @@ class ReleaseTest < Minitest::Test
     end
   end
 
-  def test_ruby_is_the_first_ruby_line_of_mise_toml_at_a_commit
+  # mise.lock as `mise lock` writes it, with a download of each of +rubies+,
+  # a platform and a version of Ruby.
+  def locked(rubies)
+    rubies.map do |platform, version|
+      <<~TOML
+        [tools."github:outfit-rb/builds"."platforms.#{platform}"]
+        url = "https://github.com/outfit-rb/builds/releases/download/v0.3.2/ruby-#{version}.#{platform}.tar.gz"
+        url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/1"
+
+      TOML
+    end.join
+  end
+
+  def test_rubies_are_the_versions_mise_lock_names_at_a_commit_each_once
     in_tree do |root|
       repository(root)
+      write(root, "mise.lock", locked("macos" => "4.1.0-preview2", "x86_64_linux" => "4.1.0-preview2"))
+      one = commit(root, "build: lock Ruby")
+      write(root, "mise.lock", locked("macos" => "4.1.0", "arm64_linux_optin" => "4.1.1"))
+      two = commit(root, "build: lock two Rubies")
+      release = Release.new(root:)
 
-      assert_equal "4.0.7", Release.new(root:).ruby("HEAD")
+      assert_equal ["4.1.0-preview2"], release.rubies(one)
+      assert_equal ["4.1.0", "4.1.1"], release.rubies(two)
+      assert_empty release.rubies("v0.1.0")
     end
   end
 

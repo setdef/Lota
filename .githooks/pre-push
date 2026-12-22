@@ -13,35 +13,23 @@
 # those missing and trusts the checkout's mise.toml by its own rules
 # (with CI=true without recording it; never in mise's paranoid mode);
 # LÖVE's source, which two unit tests read; and the bundle, in the
-# checkout's own vendor/bundle, where bin/setup puts it. On Windows the
-# Ruby is the one every Windows job runs, which .github/windows_ruby.env
-# pins.
+# checkout's own vendor/bundle, where bin/setup puts it.
 #
-# Of mise.toml's tools it asks only for those the checks run: Ruby, with
-# the Rust mise compiles it with and, on macOS, the libyaml source its
-# psych builds from (bin/with-libyaml), and the REUSE tool, with the
-# Python and uv mise installs it with. A push that changes C++ asks for
-# clang-format too, under a mise x of its own (PushCheck.command in
-# tasks/push_check.rb), so a push that changes none doesn't wait for it.
+# Of mise.toml's tools it asks only for those the checks run: Ruby, and
+# the REUSE tool, with the Python and uv mise installs it with. A push
+# that changes C++ asks for clang-format too, under a mise x of its own
+# (PushCheck.command in tasks/push_check.rb), so a push that changes none
+# doesn't wait for it.
+#
+# Bundler runs as ruby -S bundle: on Windows the Ruby's command for it is
+# bundle.bat, which a shell doesn't find by the name bundle.
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
 if [ -z "${LOTA_UNDER_MISE:-}" ] && command -v mise > /dev/null 2>&1; then
-  MISE_ENABLE_TOOLS=ruby,rust,http:libyaml,python,uv,pipx:reuse LOTA_UNDER_MISE=1 \
-    exec bin/with-libyaml mise x -- sh "$0" "$@"
+  MISE_ENABLE_TOOLS=github:outfit-rb/builds,python,uv,pipx:reuse LOTA_UNDER_MISE=1 \
+    exec mise x -- sh "$0" "$@"
 fi
-case "$(uname -s)" in
-  MINGW* | MSYS* | CYGWIN*)
-    case "$(uname -m)" in
-      aarch64 | arm64) arch=arm64 ;;
-      *) arch=x64 ;;
-    esac
-    cache=$(cygpath -u "${XDG_CACHE_HOME:-$HOME/.cache}")/lota/windows-ruby
-    ruby_bin=$(bash .github/windows_ruby.sh "$arch" "$cache") || exit 1
-    PATH="$ruby_bin:$PATH"
-    export PATH
-    ;;
-esac
 [ -f vendor/love/src/common/version.h ] || git submodule update --init vendor/love || exit 1
-bundle config set --local path vendor/bundle || exit 1
-bundle check > /dev/null 2>&1 || bundle install --quiet || exit 1
-exec bundle exec ruby tasks/prepush.rb "$@"
+ruby -S bundle config set --local path vendor/bundle || exit 1
+ruby -S bundle check > /dev/null 2>&1 || ruby -S bundle install --quiet || exit 1
+exec ruby -S bundle exec ruby tasks/prepush.rb "$@"

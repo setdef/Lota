@@ -113,19 +113,6 @@ defaults:
     shell: bash
 
 env:
-  # Ruby comes from ruby/setup-ruby, not mise, so mise ignores the Ruby in
-  # mise.toml, and the Rust it pins only for compiling that Ruby.
-  # mise.toml has mise compile Ruby with ruby-build, since jdx/ruby's
-  # precompiled build passes --enable-yjit alone and installs Rust 1.58
-  # (libexec/package.rb), too old for Ruby's ZJIT check (configure.ac's
-  # "prerequisites for ZJIT", which needs Rust 1.85 or newer, for the 2024
-  # edition), so on macOS and on Linux it has no ZJIT, and ruby --zjit
-  # only warns and runs the interpreter. setup-ruby's Ruby is built by
-  # ruby-build (ruby/ruby-builder, .github/workflows/build.yml), as a Ruby
-  # mise compiles is, and has both JITs, which rake bench measures and
-  # test/parity/bench_games_test.rb checks, without compiling Ruby on
-  # every run.
-  MISE_DISABLE_TOOLS: ruby,rust
   # Install exactly what Gemfile.lock locks, or fail.
   BUNDLE_FROZEN: "true"
   # Every parity test runs the reference love here, and keeps nothing
@@ -163,12 +150,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Install libyaml
-        run: |
-          sudo apt-get update
-          bin/apt-packages list bundle | xargs sudo apt-get install --assume-yes
-
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       - name: Place Bundler outside the checkout
         id: paths
@@ -226,12 +210,8 @@ jobs:
       - name: Report the GUI session
         run: echo "launchctl managername is $(launchctl managername)"
 
-      # The Ruby version mise.toml pins, which setup-ruby reads from it.
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
-
-      # mise.toml pins the other tools contributors use (bin/setup), the
-      # REUSE tool among them; CI installs the same pins the same way. Its
-      # cache is keyed by mise.toml's hash.
+      # The tools mise.toml pins, Ruby among them, as contributors get them
+      # (bin/setup).
       - uses: ./.github/actions/mise
 
       # Bundler and ccache keep their files outside the checkout, where
@@ -419,7 +399,9 @@ jobs:
         run: echo "launchctl managername is $(launchctl managername)"
 
       # The same Ruby the gate built the gem with.
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       - name: Place Bundler outside the checkout
         id: paths
@@ -505,8 +487,7 @@ jobs:
 
       # main.yml's Linux job, "Install Dependencies", word for word but for
       # its Vulkan driver, which only its Vulkan tests use, with Xvfb, which
-      # it finds on the runner already, libyaml's development files, which
-      # Bundler compiles psych against, and GCC 12's libstdc++ headers for
+      # it finds on the runner already, and GCC 12's libstdc++ headers for
       # clang-tidy (rake cpp:tidy), which reads the newest it finds: its
       # analyzer follows GCC 12's std::shared_ptr, and reports a leak in
       # every Rice::Object it reads through GCC 11's, the compiler's own.
@@ -529,8 +510,6 @@ jobs:
           for display in "${displays[@]}"; do
             DISPLAY="$display" openbox &
           done
-
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
 
       - uses: ./.github/actions/mise
 
@@ -692,9 +671,7 @@ jobs:
       - name: Fetch LÖVE's expected images
         run: git submodule update --init --depth 1 vendor/love
 
-      # A desktop's display server and OpenGL, not their development files,
-      # and libyaml's, which Bundler compiles psych against for the bundle
-      # that runs the check.
+      # A desktop's display server and OpenGL, not their development files.
       - name: Install a display and OpenGL
         run: |
           sudo apt-get update
@@ -706,7 +683,9 @@ jobs:
           sleep 3
           openbox &
 
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       - name: Place Bundler outside the checkout
         id: paths
@@ -792,8 +771,8 @@ jobs:
       ignore_failures: ${{ github.event_name == 'workflow_dispatch' && inputs.ignore_gate_failures && github.ref_type == 'branch' }}
 
   # The Windows gem the build job built, on a runner that never built it,
-  # as the macOS and Linux delivery jobs do: the Ruby windows_ruby.env
-  # pins and the repository's tasks, without the dependencies, the engine,
+  # as the macOS and Linux delivery jobs do: the Ruby mise.toml pins
+  # and the repository's tasks, without the dependencies, the engine,
   # or an MSYS2 set up, and with a PATH of only Ruby, Windows,
   # Windows PowerShell, which the guard asks for the modules a run
   # loaded, and Git, with which the check lists the repository's files.
@@ -821,7 +800,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: ./.github/actions/windows-ruby
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -966,12 +947,9 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install libyaml
-        run: |
-          sudo apt-get update
-          bin/apt-packages list bundle | xargs sudo apt-get install --assume-yes
-
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       - name: Place Bundler outside the checkout
         id: paths
@@ -1131,12 +1109,9 @@ jobs:
             echo "::warning::$GITHUB_SHA is not on $DEFAULT_BRANCH, so it would release nothing"
           fi
 
-      - name: Install libyaml
-        run: |
-          sudo apt-get update
-          bin/apt-packages list bundle | xargs sudo apt-get install --assume-yes
-
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       - name: Place Bundler outside the checkout
         id: paths
@@ -1299,7 +1274,9 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
 
       # Plain Ruby: Release#record needs no bundle.
-      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+      - uses: ./.github/actions/mise
+        with:
+          install_args: github:outfit-rb/builds
 
       # Then the phone engines: when the newest release published them and
       # ext/lota/phone/engines.txt names another release, it pins that

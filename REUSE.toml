@@ -6,7 +6,7 @@ SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
 SPDX-License-Identifier = "CC-BY-SA-4.0"
 
 [[annotations]]
-path = ['Gemfile.lock', 'test/games/*/Gemfile.lock']
+path = ['Gemfile.lock', 'test/games/*/Gemfile.lock', 'mise.lock', '.mise/locks/**']
 SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
 SPDX-License-Identifier = "CC0-1.0"
 

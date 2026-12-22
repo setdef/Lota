@@ -29,7 +29,7 @@ module WindowsAffected
   PROSE = %r{\A(?:doc/|LICENSES/|LICENSE\z|CHANGELOG)|\.(?:md|rdoc)\z}
 
   # The files that pin Lota's dependencies.
-  DEPENDENCIES = %w[Gemfile Gemfile.lock lota.gemspec mise.toml].freeze
+  DEPENDENCIES = %w[Gemfile Gemfile.lock lota.gemspec mise.lock mise.toml].freeze
 
   # Each clause a changed path can meet, by the name the answer gives it.
   CLAUSES = {
