@@ -24,7 +24,7 @@ class WindowsAffectedTest < Minitest::Test
       "lota.gemspec" => "Gemfile, Gemfile.lock, lota.gemspec, mise.toml",
       "mise.toml" => "Gemfile, Gemfile.lock, lota.gemspec, mise.toml",
       "tasks/windows_build.rb" => "tasks/windows*",
-      ".github/windows_prepush.sh" => ".github/windows*",
+      ".github/windows_checks.sh" => ".github/windows*",
       "test/native/windows_paths_test.rb" => "test/native/windows*",
       "bin/windows-shell" => "a path matching windows|mingw|win32|\\.dll",
       "lib/lota/MinGW_notes.rb" => "a path matching windows|mingw|win32|\\.dll",

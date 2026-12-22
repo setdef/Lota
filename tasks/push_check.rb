@@ -12,7 +12,7 @@ require "open3"
 # on Linux, macOS, and Windows, so a push is checked alike wherever its
 # hook runs, and, for a push that changes C++, the gate's C++ checks over
 # what it changes. They show the commits broke nothing they reach; CI's
-# pre-push tier (rake prepush) and the gate check the rest after the push.
+# quick gate (rake quick_gate) and the gate check the rest after the push.
 #
 # In order: RuboCop over the files the commits change (or over every file
 # git knows, when they change RuboCop's settings or its gems), the unit

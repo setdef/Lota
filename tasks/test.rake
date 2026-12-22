@@ -115,10 +115,10 @@ PARITY_UNITS = %w[
   test/parity/run_test.rb
 ].freeze
 
-# The pre-push tier (rake prepush, tasks/gate.rake) runs every test of
-# test:ruby and test:parity but those PREPUSH_LEAVES_OUT names, as
+# The quick gate (rake quick_gate, tasks/gate.rake) runs every test of
+# test:ruby and test:parity but those QUICK_LEAVES_OUT names, as
 # "Class" for all of a class's tests or "Class#test" for one, less those
-# PREPUSH_KEEPS names, which stay as a smoke test of a class left out. What
+# QUICK_KEEPS names, which stay as a smoke test of a class left out. What
 # it leaves out is what took more than about a second and a half in the
 # gate (doc/contributors/development.md, "Before every push"):
 # processes that run a whole game, the parity games, the generator's
@@ -126,7 +126,7 @@ PARITY_UNITS = %w[
 # generator test shares, it keeps, in a lane of its own), and the
 # sanitized suite, which it runs a part of. The committed bindings are
 # checked before anything builds anyway (bindings:check).
-PREPUSH_LEAVES_OUT = %w[
+QUICK_LEAVES_OUT = %w[
   RakeTasksTest#test_the_native_suite_passes_under_the_sanitizers
   LotaRunTest
   CloseModulesTest
@@ -156,7 +156,7 @@ PREPUSH_LEAVES_OUT = %w[
   # defines only the check for the platform it runs on.
   "NativeGemTest#test_the_bundle_loads_its_#{RUBY_PLATFORM.include?('linux') ? 'libraries' : 'frameworks'}_from_inside_the_gem",
 ].freeze
-PREPUSH_KEEPS = %w[
+QUICK_KEEPS = %w[
   LotaRunTest#test_callbacks_run_in_loves_order_and_the_game_exits_with_its_status
   LotaRunTest#test_an_error_in_a_callback_shows_the_error_screen_and_prints_a_backtrace
   LotaRunTest#test_a_game_plays_from_a_lota_as_love_plays_a_love
@@ -166,17 +166,17 @@ PREPUSH_KEEPS = %w[
   ArkanoidTest#test_1_01_theballthebricktheplatform_matches_love_frame_by_frame
 ].freeze
 
-# Minitest's --exclude pattern for the tests the pre-push tier leaves out.
-PREPUSH_EXCLUDE = begin
+# Minitest's --exclude pattern for the tests the quick gate leaves out.
+QUICK_EXCLUDE = begin
   names = -> (list) { list.map { |name| Regexp.escape(name) + (name.include?("#") ? "" : "#.*") }.join("|") }
-  "/\\A(?!(?:#{names.call(PREPUSH_KEEPS)})\\z)(?:#{names.call(PREPUSH_LEAVES_OUT)})\\z/"
+  "/\\A(?!(?:#{names.call(QUICK_KEEPS)})\\z)(?:#{names.call(QUICK_LEAVES_OUT)})\\z/"
 end
 
-# The part of the sanitized suite the pre-push tier runs: the deliberate
+# The part of the sanitized suite the quick gate runs: the deliberate
 # memory bugs, which show the sanitizers are on, the tests of how wrappers
 # hold and release the engine's objects, and Lövetest's graphics tests,
 # which reach most of the renderer.
-PREPUSH_SANITIZED = %w[
+QUICK_SANITIZED = %w[
   test/sanitizers/sanitizer_test.rb
   test/native/memory_test.rb
   test/native/release_queue_test.rb
@@ -230,10 +230,10 @@ namespace :test do
     sh(*command) { |passed, status| TestFiles.check(passed, status, command) }
   end
 
-  # The pre-push tier's tests, in the gate's shards: the native tests and
+  # The quick gate's tests, in the gate's shards: the native tests and
   # Lövetest, the tasks' tests, the generator's, the parity harness, and a
   # part of the sanitized suite.
-  namespace :prepush do
+  namespace :quick do
     {
       native: [RUBY_SHARDS.fetch(:native), %w[compile]],
       tasks: [RUBY_SHARDS.values_at(:tasks, :rake_tasks).flatten, %w[compile]],
@@ -242,14 +242,14 @@ namespace :test do
     }.each do |name, (globs, prerequisites)|
       TestFiles::Task.create(name) do |t|
         t.test_globs = globs
-        t.extra_args = ["--exclude", PREPUSH_EXCLUDE]
+        t.extra_args = ["--exclude", QUICK_EXCLUDE]
       end
       task name => prerequisites
     end
 
     desc "Run a part of the native tests against Lota::Native built with ASan and UBSan"
     task sanitized: %w[compile compile:sanitized] do
-      command = SANITIZED.command(TestFiles.of(PREPUSH_SANITIZED), load_path: %w[lib test])
+      command = SANITIZED.command(TestFiles.of(QUICK_SANITIZED), load_path: %w[lib test])
       sh(*command) { |passed, status| TestFiles.check(passed, status, command) }
     end
   end

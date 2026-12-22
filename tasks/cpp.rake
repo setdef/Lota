@@ -60,7 +60,7 @@ namespace :cpp do
   end
 
   namespace :tidy do
-    # The pre-push tier runs this rather than cpp:tidy, which takes
+    # The quick gate runs this rather than cpp:tidy, which takes
     # minutes: the sources only this platform compiles are the ones a
     # gate on another platform cannot read, such as Objective-C++, which
     # Linux's gate leaves to macOS's.

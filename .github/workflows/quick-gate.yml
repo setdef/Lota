@@ -1,24 +1,24 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# The pre-push tier on every push to trunk, a first verdict on each
+# The quick gate on every push to trunk, a first verdict on each
 # commit within about fifteen minutes while ci.yml's full jobs run on:
-# bundle exec rake prepush (doc/contributors/development.md, The
-# pre-push tier) on macOS and on x86_64 Linux, set up as ci.yml's gate
+# bundle exec rake quick_gate (doc/contributors/development.md, The
+# quick gate) on macOS and on x86_64 Linux, set up as ci.yml's gate
 # jobs are, and Windows' own build and tests on x64 (windows.yml), which
-# take about as long as the tier. On Linux it also checks that each test
+# take about as long as the quick gate. On Linux it also checks that each test
 # the push adds or changes failed before its commit
 # (tasks/red_before_green.rb), since every push to trunk runs here.
 #
 # It is a workflow of its own, not jobs of ci.yml, because a run is done,
 # and the automatic revert judges it, only once its last job is: ci.yml's
 # phone and iOS kit jobs take an hour and more, and wait for GitHub's
-# few macOS runners, so a red tier there was not seen for hours. Each
+# few macOS runners, so a red quick gate there was not seen for hours. Each
 # trunk commit has a run of its own, never cancelled, so the revert can
 # judge each commit against its parent's run here and name the one that
-# broke the tier.
+# broke the quick gate.
 
-name: Pre-push tier
+name: Quick gate
 
 on:
   push:
@@ -46,9 +46,9 @@ env:
   # which it is.
   A: --verbose
   # A lane may run 20 minutes before the gate prints what it is doing
-  # and ends it (tasks/gate.rb). The step that runs the tier must outlast
-  # that by enough for the gate to do so: the tier first builds what the
-  # lanes load, the engine and the sanitized tree (PREPUSH_PREPARE in
+  # and ends it (tasks/gate.rb). The step that runs the quick gate must outlast
+  # that by enough for the gate to do so: the quick gate first builds what the
+  # lanes load, the engine and the sanitized tree (QUICK_PREPARE in
   # tasks/gate.rake), and the diagnosis and the report take up to about 4
   # minutes. When a header every binding includes changed, the engine took
   # up to 9 minutes on macOS and 6 on Linux, and the sanitized tree, built
@@ -60,7 +60,7 @@ env:
 
 jobs:
   # As ci.yml's macOS gate job, which says why each step is there, but
-  # for the tier in place of the gate, and a ccache it only reads, which
+  # for the quick gate in place of the gate, and a ccache it only reads, which
   # that job saves.
   macos:
     name: macOS
@@ -118,24 +118,24 @@ jobs:
       - name: Zero ccache's statistics
         run: ccache --zero-stats
 
-      - name: Run the pre-push tier
+      - name: Run the quick gate
         timeout-minutes: 55
-        run: bundle exec rake prepush
+        run: bundle exec rake quick_gate
 
-      - name: Fail if the tier changed a file
+      - name: Fail if the quick gate changed a file
         run: |
           changes=$(git status --porcelain)
           if [ -n "$changes" ]; then
             echo "$changes"
             git diff
-            echo "::error::bundle exec rake prepush changed files; run it locally and commit what it changes"
+            echo "::error::bundle exec rake quick_gate changed files; run it locally and commit what it changes"
             exit 1
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: prepush-parity-mismatches-arm64-darwin
+          name: quick-gate-parity-mismatches-arm64-darwin
           path: tmp/parity-mismatches
           if-no-files-found: ignore
           retention-days: 14
@@ -145,8 +145,8 @@ jobs:
         run: ccache --show-stats
 
   # As ci.yml's x86_64 Linux gate job, which says why each step is there,
-  # but for the tier in place of the gate, a display for each of the
-  # tier's four lanes that open windows (PREPUSH_LANES in tasks/gate.rake),
+  # but for the quick gate in place of the gate, a display for each of the
+  # quick gate's four lanes that open windows (QUICK_LANES in tasks/gate.rake),
   # and a ccache it only reads.
   linux:
     name: Linux (x86_64-linux-gnu)
@@ -200,7 +200,7 @@ jobs:
       - name: Install the bundle
         run: bundle install
 
-      # The keys are ci.yml's, so the tier starts from what its Linux gate
+      # The keys are ci.yml's, so the quick gate starts from what its Linux gate
       # cached.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -231,23 +231,23 @@ jobs:
       - name: Zero ccache's statistics
         run: ccache --zero-stats
 
-      - name: Run the pre-push tier
+      - name: Run the quick gate
         timeout-minutes: 50
-        run: bundle exec rake prepush
+        run: bundle exec rake quick_gate
 
-      - name: Fail if the tier changed a file
+      - name: Fail if the quick gate changed a file
         run: |
           changes=$(git status --porcelain)
           if [ -n "$changes" ]; then
             echo "$changes"
             git diff
-            echo "::error::bundle exec rake prepush changed files; run it locally and commit what it changes"
+            echo "::error::bundle exec rake quick_gate changed files; run it locally and commit what it changes"
             exit 1
           fi
 
       # Each test the push's commits add or change, run against the code
       # its commit started from, must fail there (rake red_before_green):
-      # a test that passes was never seen failing. It runs after the tier,
+      # a test that passes was never seen failing. It runs after the quick gate,
       # whose build and ccache it starts from; the checkout is shallow, so
       # it fetches the history the push spans first.
       - name: Check that each new test failed before its commit
@@ -263,7 +263,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: prepush-parity-mismatches-x86_64-linux-gnu
+          name: quick-gate-parity-mismatches-x86_64-linux-gnu
           path: tmp/parity-mismatches
           if-no-files-found: ignore
           retention-days: 14
@@ -271,7 +271,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: prepush-linux-build-log-x86_64-linux-gnu
+          name: quick-gate-linux-build-log-x86_64-linux-gnu
           path: tmp/dependencies/build.log
           if-no-files-found: ignore
           retention-days: 14
@@ -280,8 +280,8 @@ jobs:
         if: always()
         run: ccache --show-stats
 
-  # Windows has no pre-push tier of its own: its whole build and tests,
-  # as ci.yml runs them, take about as long as the tier does elsewhere.
+  # Windows has no quick gate of its own: its whole build and tests,
+  # as ci.yml runs them, take about as long as the quick gate does elsewhere.
   # The gem it builds is checked, not kept.
   windows:
     name: Windows (x64-mingw-ucrt)

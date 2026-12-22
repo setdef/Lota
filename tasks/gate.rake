@@ -50,28 +50,28 @@ GATE_LANES = [
   [Gate::Check.of("cpp"), Gate::Check.of("lint"), Gate::Check.of("steep")],
 ].freeze
 
-# The pre-push tier, bundle exec rake prepush: the gate's checks that take
+# The quick gate, bundle exec rake quick_gate: the gate's checks that take
 # seconds, and of its slow ones a part, in lanes whose checks that open
 # windows come first, as the gate's do, so each opens them on a display
 # of its own (tasks/test.rake says which tests it leaves out).
 # package:install and the parity games are the gate's alone, and of
 # clang-tidy it runs only cpp:tidy:platform, over the sources no other
 # platform's gate reads.
-PREPUSH_LANES = [
-  [Gate::Check.of("test:prepush:sanitized"), Gate::Check.of("package:check")],
-  [Gate::Check.of("test:prepush:native")],
-  [Gate::Check.of("test:prepush:parity")],
-  [Gate::Check.of("test:shard:unit"), Gate::Check.of("test:prepush:tasks")],
-  [Gate::Check.of("test:prepush:generator")],
+QUICK_LANES = [
+  [Gate::Check.of("test:quick:sanitized"), Gate::Check.of("package:check")],
+  [Gate::Check.of("test:quick:native")],
+  [Gate::Check.of("test:quick:parity")],
+  [Gate::Check.of("test:shard:unit"), Gate::Check.of("test:quick:tasks")],
+  [Gate::Check.of("test:quick:generator")],
   [Gate::Check.of("cpp:format", "cpp:no_nolint", "cpp:tidy:platform"), Gate::Check.of("lint"), Gate::Check.of("steep")],
 ].freeze
 
-# The pre-push tier also builds the sanitized tree its first lane loads
+# The quick gate also builds the sanitized tree its first lane loads
 # before the lanes start, as it builds the engine, so that a lane's budget
 # times its checks and not how much ccache missed. Built in that lane, it
 # took 13 to 19 minutes of the lane's 20 on CI's macOS runner, and 15 on
 # Linux, once a header every binding includes had changed.
-PREPUSH_PREPARE = [*GATE_PREPARE, "compile:sanitized"].freeze
+QUICK_PREPARE = [*GATE_PREPARE, "compile:sanitized"].freeze
 
 # Runs +lanes+ after +prepared+, as the gate does.
 def run_gate(lanes, prepared: GATE_PREPARE)
@@ -88,5 +88,5 @@ end
 desc "Run the gate's checks in lanes, after fixing, engine, and compile"
 task(:gate) { run_gate(GATE_LANES) }
 
-desc "Run the pre-push tier: the gate's fast checks, and a part of its slow ones, in lanes, after fixing and building"
-task(:prepush) { run_gate(PREPUSH_LANES, prepared: PREPUSH_PREPARE) }
+desc "Run the quick gate: the gate's fast checks, and a part of its slow ones, in lanes, after fixing and building"
+task(:quick_gate) { run_gate(QUICK_LANES, prepared: QUICK_PREPARE) }

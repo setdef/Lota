@@ -20,8 +20,8 @@
 # (windows_checks.rb tests).
 #
 # ci.yml calls it for x64 and ARM64, and keeps each gem it builds for the
-# delivery, fuse, and release jobs; prepush.yml calls it for x64 alone,
-# as the pre-push tier's Windows job, which keeps no gem.
+# delivery, fuse, and release jobs; quick-gate.yml calls it for x64 alone,
+# as the quick gate's Windows job, which keeps no gem.
 
 name: Windows
 

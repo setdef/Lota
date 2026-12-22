@@ -19,7 +19,7 @@
 # every push took two thirds of a run's macOS minutes. So every platform
 # Lota supports that GitHub's free runners can run is checked on
 # trunk, and a red job there stops the line. Each trunk commit's own
-# verdict comes first from the pre-push tier (prepush.yml), and this run
+# verdict comes first from the quick gate (quick-gate.yml), and this run
 # follows as often as macOS runners allow (concurrency, below).
 #
 # macOS: LÖVE's own CI runs its tests on macOS runners with the normal
@@ -83,8 +83,8 @@ on:
 permissions:
   contents: read
 
-# What proves each commit: every trunk commit gets a run of the pre-push
-# tier of its own (prepush.yml: rake prepush on macOS and x86_64 Linux,
+# What proves each commit: every trunk commit gets a run of the quick
+# gate of its own (quick-gate.yml: rake quick_gate on macOS and x86_64 Linux,
 # the Windows checks on x64, and red_before_green), never cancelled.
 # This full run coalesces: one that has started on trunk is never
 # cancelled, but while it runs only the newest push to trunk waits, as
@@ -95,7 +95,7 @@ permissions:
 # and the release job reads nothing but that run. A branch run gives way to a
 # newer push. A full run asks for about eight macOS jobs, some 175
 # runner-minutes, and the free plan runs five macOS jobs at once, so a
-# full run for every commit queued hours deep, with the tier's macOS
+# full run for every commit queued hours deep, with the quick gate's macOS
 # job behind it. Coalescing costs a release nothing: the release job
 # releases whichever commit the run that finishes proved.
 concurrency:

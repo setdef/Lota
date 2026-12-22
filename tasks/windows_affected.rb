@@ -8,7 +8,7 @@
 require "open3"
 
 # Whether a range of commits can change Lota on Windows, for a contributor
-# deciding whether to run the Windows checks (.github/windows_prepush.sh)
+# deciding whether to run the Windows checks (.github/windows_checks.sh)
 # before pushing, since CI runs them after.
 #
 # A range can when it changes the native code, the files that pin Lota's

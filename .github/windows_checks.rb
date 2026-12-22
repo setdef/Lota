@@ -48,12 +48,12 @@
 #   loads by name, ahead of System32's, whose OpenGL 1.1 LÖVE refuses:
 #   opengl32.dll, its driver libgallium_wgl.dll, and every DLL of BIN
 #   either needs, but none the folder has already.
-# [tests LOGS [--prepush] [--shared | --desktop]] Runs each file of the
+# [tests LOGS [--quick] [--shared | --desktop]] Runs each file of the
 #   tests rake test runs (TEST_SUITES in tasks/test.rake), but those
 #   WINDOWS_EXCLUDED leaves out, in a Ruby of its own, as Minitest's task
 #   does, each within TEST_BUDGET seconds, keeps what each printed in
-#   LOGS, and passes only if every file passed. With --prepush each file
-#   leaves out the tests the pre-push tier leaves out (PREPUSH_EXCLUDE in
+#   LOGS, and passes only if every file passed. With --quick each file
+#   leaves out the tests the quick gate leaves out (QUICK_EXCLUDE in
 #   tasks/test.rake). The tests that need the desktop to themselves
 #   (tasks/windows_desktop.rb) run with the rest, unless --shared leaves
 #   them out, for a desktop that other programs share, or --desktop runs
@@ -408,9 +408,9 @@ module WindowsChecks
   TEST_BUDGET = 900
 
   def tests(logs, *flags)
-    known = (flags - %w[--prepush --shared --desktop]).empty? && flags.uniq == flags
+    known = (flags - %w[--quick --shared --desktop]).empty? && flags.uniq == flags
     unless known && (flags & %w[--shared --desktop]).size < 2
-      abort "tests takes LOGS and, optionally, --prepush, and --shared or --desktop"
+      abort "tests takes LOGS and, optionally, --quick, and --shared or --desktop"
     end
     FileUtils.mkdir_p(logs)
     files = test_files
@@ -426,13 +426,13 @@ module WindowsChecks
 
   # Minitest's options for the tests +flags+ choose (#tests).
   def test_options(flags)
-    prepush = PREPUSH_EXCLUDE if flags.include?("--prepush")
+    quick = QUICK_EXCLUDE if flags.include?("--quick")
     if flags.include?("--desktop")
-      ["--include", WindowsDesktop.only, *(prepush && ["--exclude", prepush])]
+      ["--include", WindowsDesktop.only, *(quick && ["--exclude", quick])]
     elsif flags.include?("--shared")
-      ["--exclude", WindowsDesktop.leave_out(prepush)]
+      ["--exclude", WindowsDesktop.leave_out(quick)]
     else
-      prepush ? ["--exclude", prepush] : []
+      quick ? ["--exclude", quick] : []
     end
   end
 

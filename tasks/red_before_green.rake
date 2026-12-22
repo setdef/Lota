@@ -41,12 +41,12 @@ end
 namespace :red_before_green do
   # The pre-push hook's part (rake push_check): the unit tests load no
   # native code, so it builds nothing and runs alike on every system,
-  # and the trailers of every commit are checked too. CI's pre-push tier
+  # and the trailers of every commit are checked too. CI's quick gate
   # runs red_before_green over every commit pushed to trunk.
   desc "Check, as red_before_green does but building nothing, the unit tests the commits of RANGE add or change"
   task :unit, [:range] do |_task, args|
     red_before_green(RedBeforeGreen.new(root: Dir.pwd, suites: UNIT_TESTS, compile: nil, prelude: UNIT_PRELUDE,
-      outside: "not a unit test, so CI's pre-push tier checks it (rake red_before_green)"),
+      outside: "not a unit test, so CI's quick gate checks it (rake red_before_green)"),
       args[:range] || red_before_green_range)
   end
 end

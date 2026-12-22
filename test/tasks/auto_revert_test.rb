@@ -113,7 +113,7 @@ class AutoRevertTest < Minitest::Test
     assert_equal :report, AutoRevert.triage(run_of(attempt: 1), outage: false, jobs: ["Release"], newer: 43).action
   end
 
-  # The pre-push tier's check that each new test failed before its commit
+  # The quick gate's check that each new test failed before its commit
   # says how a commit was tested, not what it does, and the next push's
   # run passes it again, so its red alone is reported, not rerun or
   # reverted; beside any other failure the commits still decide.
@@ -127,7 +127,7 @@ class AutoRevertTest < Minitest::Test
   def jobs_json(*jobs)
     JSON.generate(jobs: jobs.each_with_index.map do |(conclusion, failed), index|
       steps = [
-        { name: "Run the pre-push tier", conclusion: failed.include?(:tier) ? "failure" : "success" },
+        { name: "Run the quick gate", conclusion: failed.include?(:tier) ? "failure" : "success" },
         { name: "Check that each new test failed before its commit", conclusion: failed.include?(:tests) ? "failure" : "success" },
         { name: "Report ccache's statistics", conclusion: "success" },
 ]
@@ -358,12 +358,12 @@ class AutoRevertTest < Minitest::Test
   # workflow, every time (revert run 43682948361), so such a revert goes
   # to a person instead of being refused three times.
   def test_a_revert_that_would_change_a_workflow_goes_to_a_person
-    changed = ["tasks/prepush.rb", ".github/workflows/prepush.yml", ".github/workflows/ci.yml"]
+    changed = ["tasks/prepush.rb", ".github/workflows/quick-gate.yml", ".github/workflows/ci.yml"]
     held = AutoRevert.pushable(plan(SECOND, FIRST), changed)
 
     assert_equal :report, held.action
     assert_equal [SECOND, FIRST], held.commits
-    assert_includes held.reason, ".github/workflows/prepush.yml, .github/workflows/ci.yml"
+    assert_includes held.reason, ".github/workflows/quick-gate.yml, .github/workflows/ci.yml"
     assert_includes held.reason, "GitHub refuses a push of a workflow from the workflow's own token"
     assert_equal plan(SECOND), AutoRevert.pushable(plan(SECOND), ["tasks/prepush.rb", ".github/actions/mise/action.yml"])
   end
@@ -584,7 +584,7 @@ class AutoRevertTest < Minitest::Test
     refute git.called?(/--force|\s-f\b/)
     refute gh.called?(%r{\Aissue|comments|\Arelease|git/tags|git/refs})
     assert gh.called?(%r{\Aworkflow run ci\.yml --repo setdef/Lota --ref trunk\z})
-    assert gh.called?(%r{\Aworkflow run prepush\.yml --repo setdef/Lota --ref trunk\z})
+    assert gh.called?(%r{\Aworkflow run quick-gate\.yml --repo setdef/Lota --ref trunk\z})
     assert_match(/REVERTED #{SECOND[0, 7]} #{FIRST[0, 7]} as #{REVERT[0, 7]} on trunk/, out)
   end
 
@@ -597,7 +597,7 @@ class AutoRevertTest < Minitest::Test
     assert_equal 0, status, out
     assert git.called?(%r{\Apush --quiet origin HEAD:refs/heads/experiment/revert\z})
     refute gh.called?(/\Aissue|comments|\Aworkflow run/)
-    assert_match(%r{Dry run: would start ci\.yml and prepush\.yml on experiment/revert}, out)
+    assert_match(%r{Dry run: would start ci\.yml and quick-gate\.yml on experiment/revert}, out)
   end
 
   def test_without_a_dry_run_a_branch_other_than_trunk_is_refused
@@ -622,13 +622,13 @@ class AutoRevertTest < Minitest::Test
 
   def test_the_bot_reports_a_revert_that_would_change_a_workflow_and_pushes_nothing
     gh = Fake.new(gh_answers)
-    git = Fake.new(git_answers(changed: "lib/lota.rb\n.github/workflows/prepush.yml\n"))
+    git = Fake.new(git_answers(changed: "lib/lota.rb\n.github/workflows/quick-gate.yml\n"))
     status, out = bot(gh, git)
 
     assert_equal 1, status
     assert git.called?(/\Ashow --format= --name-only #{SECOND} #{FIRST}\z/)
     refute git.called?(/\A(?:checkout|revert|push)/)
-    assert_match(%r{reverted nothing: the revert would change \.github/workflows/prepush\.yml}, out)
+    assert_match(%r{reverted nothing: the revert would change \.github/workflows/quick-gate\.yml}, out)
     assert_match(/#{FIRST[0, 7]} feat: a change, by Someone <someone@example.com>/, out)
   end
 
@@ -656,7 +656,7 @@ class AutoRevertTest < Minitest::Test
       .merge(git_answers, /\Apush/ => -> (_) { ((pushes += 1) > 1) ? "" : nil })
   end
 
-  # Two reverts can be wanted at once: a full run's and a pre-push tier
+  # Two reverts can be wanted at once: a full run's and a quick gate
   # run's verdicts on one commit. The one whose push loses finds the
   # other's revert of its commits, and stops.
   def test_a_revert_that_loses_its_push_to_a_revert_of_its_commits_stops
@@ -692,7 +692,7 @@ class AutoRevertTest < Minitest::Test
     end
   end
 
-  # The pre-push tier: GREEN and FIRST passed, run 42 is SECOND's, and run
+  # The quick gate: GREEN and FIRST passed, run 42 is SECOND's, and run
   # 43 LATER's, the commit pushed after it.
   TIER_LOG = "Failure: GameTest#test_draw [test/game_test.rb:12]\n"
 
@@ -701,7 +701,7 @@ class AutoRevertTest < Minitest::Test
   # GitHub's annotation on a job no runner took.
   NOT_ACQUIRED = { annotation_level: "failure", message: "The job was not acquired by Runner of type hosted even after multiple attempts" }.freeze
 
-  def tier_job(id, steps = ["Run the pre-push tier"], unstarted: false)
+  def tier_job(id, steps = ["Run the quick gate"], unstarted: false)
     failed = steps.map { |name| { name:, conclusion: "failure" } }
     linux = { databaseId: id, name: "Linux (x86_64-linux-gnu)", conclusion: "failure", steps: failed }
     macos = { databaseId: id + 100, name: "macOS", conclusion: "cancelled", steps: [] }
@@ -710,10 +710,10 @@ class AutoRevertTest < Minitest::Test
 
   # gh for the tier: run 42 on SECOND, run 43 on LATER, the commits'
   # verdicts, and, as on a busy trunk, a newer run of the workflow going.
-  def tier_gh(verdicts, attempt: 2, conclusion: "failure", steps: ["Run the pre-push tier"])
+  def tier_gh(verdicts, attempt: 2, conclusion: "failure", steps: ["Run the quick gate"])
     {
-      %r{\Aapi repos/setdef/Lota/actions/runs/42\z} => run_json(attempt:, conclusion:, workflow: "prepush.yml"),
-      %r{\Aapi repos/setdef/Lota/actions/runs/43\z} => run_json(id: 43, sha: LATER, workflow: "prepush.yml"),
+      %r{\Aapi repos/setdef/Lota/actions/runs/42\z} => run_json(attempt:, conclusion:, workflow: "quick-gate.yml"),
+      %r{\Aapi repos/setdef/Lota/actions/runs/43\z} => run_json(id: 43, sha: LATER, workflow: "quick-gate.yml"),
       /\Arun view 42/ => tier_job(7, steps),
       /\Arun view 43/ => tier_job(8),
       %r{actions/jobs/\d+/logs} => TIER_LOG,
@@ -845,7 +845,7 @@ LATER => [[43, "completed", "failure"]],
     end
 
     gh = Fake.new(tier_gh({ SECOND => [[42, "completed", "success"]], LATER => [[43, "completed", "failure"]] }, conclusion: "success")
-      .merge(%r{\Aapi repos/setdef/Lota/actions/runs/43\z} => run_json(id: 43, sha: LATER, workflow: "prepush.yml", attempt: 1)))
+      .merge(%r{\Aapi repos/setdef/Lota/actions/runs/43\z} => run_json(id: 43, sha: LATER, workflow: "quick-gate.yml", attempt: 1)))
     git = Fake.new(tier_git)
     status, out = bot_for(42, gh, git)
 

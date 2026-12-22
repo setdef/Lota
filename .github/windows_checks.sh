@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Lota's Windows checks before a push, on a Windows computer of your own
+# Lota's Windows checks, for work on Windows, on a Windows computer of your own
 # with MSYS2's UCRT64 environment. Run it with bash from the checkout's
 # root, in a session on the computer's desktop, where its tests' windows
 # open. It takes windows.yml's steps for
@@ -10,9 +10,9 @@
 # list, the engine and both extensions through ccache, the checks of
 # warnings, of the C++ only Windows compiles with clang-tidy, of DLLs,
 # loading, a restart, and an OpenGL window, and then the
-# tests file by file with the pre-push tier's slow tests left out
-# (windows_checks.rb tests --prepush). It leaves out the gem, which the
-# tier leaves to the gate, and Mesa: a desktop has a GPU and an OpenGL
+# tests file by file with the quick gate's slow tests left out
+# (windows_checks.rb tests --quick). It leaves out the gem, which the
+# quick gate leaves to the gate, and Mesa: a desktop has a GPU and an OpenGL
 # that LÖVE's renderer takes, and a Mesa opengl32.dll beside Ruby would
 # take every Ruby program's OpenGL there.
 #
@@ -130,6 +130,6 @@ step "an OpenGL window"
 PATH="$clean" /usr/bin/timeout -k 5 180 ruby .github/windows_checks.rb opengl
 
 step "the tests"
-PATH="$tests_path" ruby .github/windows_checks.rb tests tmp/windows-tests --prepush --shared
+PATH="$tests_path" ruby .github/windows_checks.rb tests tmp/windows-tests --quick --shared
 
 step "done"

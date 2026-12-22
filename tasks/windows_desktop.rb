@@ -119,7 +119,7 @@ module WindowsDesktop
   def only = "/#{alternatives}/"
 
   # Minitest's --exclude pattern for the desktop set and, when given,
-  # +also+, another --exclude pattern, such as PREPUSH_EXCLUDE.
+  # +also+, another --exclude pattern, such as QUICK_EXCLUDE.
   def leave_out(also = nil)
     inner = [alternatives, *(also && also[%r{\A/(.*)/\z}, 1])]
     "/#{inner.map { |pattern| "(?:#{pattern})" }.join('|')}/"

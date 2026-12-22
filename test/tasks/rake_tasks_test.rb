@@ -197,9 +197,9 @@ class RakeTasksTest < Minitest::Test
     test:shard:native
     test:shard:gravity_wars
     test:shard:parity
-    test:prepush:sanitized
-    test:prepush:native
-    test:prepush:parity
+    test:quick:sanitized
+    test:quick:native
+    test:quick:parity
   ].freeze
 
   # The displays CI's Linux gate starts, one for each lane that opens
@@ -208,11 +208,11 @@ class RakeTasksTest < Minitest::Test
     File.read(File.join(ROOT, ".github/workflows/ci.yml"))[/^\s*LOTA_GATE_DISPLAYS: "([^"]*)"/, 1].split
   end
 
-  # Every lane whose checks open windows, in the gate and the pre-push
-  # tier, comes before the lanes CI starts no display for, and no check of
+  # Every lane whose checks open windows, in the gate and the quick
+  # gate, comes before the lanes CI starts no display for, and no check of
   # the lanes after them opens any.
   def test_only_the_lanes_with_a_display_open_windows
-    [GATE_LANES, PREPUSH_LANES].each do |lanes|
+    [GATE_LANES, QUICK_LANES].each do |lanes|
       windowed = lanes.map { |lane| lane.flat_map(&:tasks).intersect?(WINDOWED) }
 
       assert_operator windowed.count(true), :<=, ci_displays.size, lanes.inspect
@@ -220,37 +220,37 @@ class RakeTasksTest < Minitest::Test
     end
   end
 
-  # The pre-push tier runs a part of every kind of check the gate runs, its
+  # The quick gate runs a part of every kind of check the gate runs, its
   # lanes that open windows first.
-  def test_prepush_runs_the_fast_checks_and_a_part_of_the_slow_ones
+  def test_the_quick_gate_runs_the_fast_checks_and_a_part_of_the_slow_ones
     lanes = [
-      %w[test:prepush:sanitized package:check],
-      %w[test:prepush:native],
-      %w[test:prepush:parity],
-      %w[test:shard:unit test:prepush:tasks],
-      %w[test:prepush:generator],
+      %w[test:quick:sanitized package:check],
+      %w[test:quick:native],
+      %w[test:quick:parity],
+      %w[test:shard:unit test:quick:tasks],
+      %w[test:quick:generator],
       %w[cpp:format cpp:no_nolint cpp:tidy:platform lint steep],
     ]
 
-    assert_equal lanes, PREPUSH_LANES.map { |lane| lane.flat_map(&:tasks) }
+    assert_equal lanes, QUICK_LANES.map { |lane| lane.flat_map(&:tasks) }
     lanes.flatten.each { |name| assert Rake::Task.task_defined?(name), name }
-    assert_equal %w[compile reference:love], prerequisites("test:prepush:parity")
-    assert_equal %w[compile compile:sanitized], prerequisites("test:prepush:sanitized")
-    assert_empty PREPUSH_SANITIZED - Dir.chdir(ROOT) { Dir[*TEST_SUITES.fetch(:native)] }
+    assert_equal %w[compile reference:love], prerequisites("test:quick:parity")
+    assert_equal %w[compile compile:sanitized], prerequisites("test:quick:sanitized")
+    assert_empty QUICK_SANITIZED - Dir.chdir(ROOT) { Dir[*TEST_SUITES.fetch(:native)] }
   end
 
-  # The pre-push tier builds the sanitized tree before its lanes, as it
+  # The quick gate builds the sanitized tree before its lanes, as it
   # builds the engine, so no lane's budget pays for what ccache missed;
   # the gate's lanes build it in the test that runs the sanitized suite.
-  def test_prepush_builds_the_sanitized_tree_before_its_lanes_and_the_gate_does_not
-    assert_equal [*GATE_PREPARE, "compile:sanitized"], PREPUSH_PREPARE
+  def test_the_quick_gate_builds_the_sanitized_tree_before_its_lanes_and_the_gate_does_not
+    assert_equal [*GATE_PREPARE, "compile:sanitized"], QUICK_PREPARE
     refute_includes GATE_PREPARE, "compile:sanitized"
   end
 
-  # The tests pre-push leaves out are named, so a test renamed or removed
+  # The tests the quick gate leaves out are named, so a test renamed or removed
   # must leave its name behind here, or the slow test it was would come
   # back into the tier unnoticed: every name is a test Minitest would run.
-  def test_every_test_prepush_leaves_out_or_keeps_is_one_minitest_runs
+  def test_every_test_the_quick_gate_leaves_out_or_keeps_is_one_minitest_runs
     files = Dir.chdir(ROOT) { Dir[*TEST_SUITES.values_at(:ruby, :parity).flatten].map { |path| File.expand_path(path) } }
     lister = <<~RUBY
       require "minitest"
@@ -264,7 +264,7 @@ class RakeTasksTest < Minitest::Test
     assert status.success?, output
     tests = output.lines(chomp: true)
 
-    (PREPUSH_LEAVES_OUT + PREPUSH_KEEPS).each do |name|
+    (QUICK_LEAVES_OUT + QUICK_KEEPS).each do |name|
       if name.include?("#")
         assert_includes tests, name
       else
@@ -303,8 +303,8 @@ class RakeTasksTest < Minitest::Test
 
   # The pattern leaves out a test it names, every test of a class it
   # names but those it keeps, and nothing else.
-  def test_prepush_excludes_the_slow_tests_and_keeps_the_rest
-    pattern = Regexp.new(PREPUSH_EXCLUDE[%r{\A/(.*)/\z}, 1])
+  def test_the_quick_gate_excludes_the_slow_tests_and_keeps_the_rest
+    pattern = Regexp.new(QUICK_EXCLUDE[%r{\A/(.*)/\z}, 1])
 
     assert_match pattern, "RakeTasksTest#test_the_native_suite_passes_under_the_sanitizers"
     assert_match pattern, "GravityWarsTest#test_the_translation_matches_love_frame_by_frame"
@@ -568,7 +568,7 @@ class RakeTasksTest < Minitest::Test
     assert_equal File.join(ROOT, "ext"), tidy.headers
   end
 
-  # The pre-push tier's clang-tidy reads the sources only this platform
+  # The quick gate's clang-tidy reads the sources only this platform
   # compiles, which no gate on another platform reads, with the gate's
   # settings: on macOS its Objective-C++, on Linux the sources named for
   # Linux.

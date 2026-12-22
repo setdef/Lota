@@ -14,8 +14,8 @@
 # Git for Windows cannot write a clone's pack files under a path of more
 # than 260 characters (MAX_PATH): with the whole SHA-256 in the path, a
 # clone of Fledge failed with "Filename too long" on Windows. The Windows
-# jobs (.github/actions/windows-ruby), the Windows pre-push checks
-# (.github/windows_prepush.sh), and the pre-push hook on Windows
+# jobs (.github/actions/windows-ruby), the Windows checks
+# (.github/windows_checks.sh), and the pre-push hook on Windows
 # (.githooks/pre-push) all take their Ruby from here.
 #
 # The caller puts the bin folder first on PATH. A shell script runs

@@ -69,13 +69,13 @@ bundle exec rake push_check
 
 It prints each check and how long it took, and stops at the first that fails. The unit tests and the licensing check always run, so it never passes having checked nothing. It shows that the commits broke nothing those checks reach, and no more: the build, the integration tests, the parity harness, and how Lota behaves on each system are CI's to check after you push.
 
-### CI's first verdict: `rake prepush`
+### CI's first verdict: `rake quick_gate`
 
 ```sh
-bundle exec rake prepush
+bundle exec rake quick_gate
 ```
 
-`rake prepush` is the pre-push tier, which CI runs on every push to trunk (below). It builds what changed, then runs every check that takes seconds and a slice of each slow one, in parallel lanes. It leaves out the tests that run a whole game in a process of their own, most of the parity games, the generator's later runs over all of LÖVE, and most of the sanitized suite. Of clang-tidy, which takes minutes over all of Lota's C++, it runs only `rake cpp:tidy:platform`, over the sources only your system compiles, such as the Objective-C++ that only macOS's clang-tidy can read; the gate's `cpp:tidy` reads the rest. `PREPUSH_LEAVES_OUT` and `PREPUSH_KEEPS` in `tasks/test.rake` name them, test by test. When you add or rename a slow test, update those lists; `test/tasks/rake_tasks_test.rb` fails when a name in them stops naming a test.
+`rake quick_gate` runs the quick gate, which CI runs on every push to trunk (below). It builds what changed, then runs every check that takes seconds and a slice of each slow one, in parallel lanes. It leaves out the tests that run a whole game in a process of their own, most of the parity games, the generator's later runs over all of LÖVE, and most of the sanitized suite. Of clang-tidy, which takes minutes over all of Lota's C++, it runs only `rake cpp:tidy:platform`, over the sources only your system compiles, such as the Objective-C++ that only macOS's clang-tidy can read; the gate's `cpp:tidy` reads the rest. `QUICK_LEAVES_OUT` and `QUICK_KEEPS` in `tasks/test.rake` name them, test by test. When you add or rename a slow test, update those lists; `test/tasks/rake_tasks_test.rb` fails when a name in them stops naming a test.
 
 ### The gate: `rake`
 
@@ -87,13 +87,13 @@ bundle exec rake
 
 The checks run at once, in lanes (`tasks/gate.rake`). Each check's output prints whole when it ends, and the gate closes with a table of how long each check took. `LOTA_GATE_JOBS=1` runs them one after another.
 
-Within a check, each build and clang-tidy runs `LOTA_JOBS` processes at once, a whole number you set. Without it, they run one for each core this process may use, fewer where a Linux cgroup, as in a container or on a CI runner, gives it less CPU time or less than 1 GB of memory for each, and fewer where the computer has less memory available than 2 GB for each, since a compiler at the engine's largest source takes a gigabyte or more. It reads that from `MemAvailable` in `/proc/meminfo` on Linux, from `MemFree` there on Windows under MSYS2, which has no `MemAvailable`, from `vm_stat`'s free, inactive, and speculative pages on macOS, and from PowerShell's `FreePhysicalMemory` on Windows without MSYS2's Ruby; where it can read none of these, only the cores and the cgroup limit it. `rake` hands the count to CMake's builds as `CMAKE_BUILD_PARALLEL_LEVEL`, unless you set that yourself, and to the Makefile LÖVE's Linux libraries build with. The lanes run side by side, so while one lane builds the sanitized extension another runs clang-tidy, each with that many processes, and each clang-tidy takes some 600 MB. On a computer that runs several checkouts' checks at once, set `LOTA_JOBS` to each one's share of the cores and memory. `bash .github/windows_prepush.sh` takes the same count for its builds.
+Within a check, each build and clang-tidy runs `LOTA_JOBS` processes at once, a whole number you set. Without it, they run one for each core this process may use, fewer where a Linux cgroup, as in a container or on a CI runner, gives it less CPU time or less than 1 GB of memory for each, and fewer where the computer has less memory available than 2 GB for each, since a compiler at the engine's largest source takes a gigabyte or more. It reads that from `MemAvailable` in `/proc/meminfo` on Linux, from `MemFree` there on Windows under MSYS2, which has no `MemAvailable`, from `vm_stat`'s free, inactive, and speculative pages on macOS, and from PowerShell's `FreePhysicalMemory` on Windows without MSYS2's Ruby; where it can read none of these, only the cores and the cgroup limit it. `rake` hands the count to CMake's builds as `CMAKE_BUILD_PARALLEL_LEVEL`, unless you set that yourself, and to the Makefile LÖVE's Linux libraries build with. The lanes run side by side, so while one lane builds the sanitized extension another runs clang-tidy, each with that many processes, and each clang-tidy takes some 600 MB. On a computer that runs several checkouts' checks at once, set `LOTA_JOBS` to each one's share of the cores and memory. `bash .github/windows_checks.sh` takes the same count for its builds.
 
-CI runs the gate on trunk after every push, so don't run it before one, and don't wait on it before you start the next change. Before a push, run the one check that proves your change, once, on one system; run the gate yourself only as a one-off, for a change risky enough to need it ([AGENTS.md](../../AGENTS.md), Commands).
+CI runs the gate on trunk after every push, so don't run it before one, and don't wait on it before you start the next change.
 
 ### On a computer with no desktop
 
-On Linux, the tests open their windows on X displays, one for each of the gate's lanes (`LOTA_GATE_DISPLAYS`). When `rake` runs a task that opens windows, such as the gate, `prepush`, `red_before_green`, or `test`, and nothing gives it displays, it starts four of its own and runs again inside them: Xvfb with Openbox, the first free displays from `:300` up, so checks running at once on one computer never share one. It ends them when it ends, however it ends. So `bundle exec rake` and `rake prepush` need nothing set up for them on a headless machine, a CI runner, or a container, beyond the packages `bin/setup` asks for. CI's Linux jobs start their own displays and set `LOTA_GATE_DISPLAYS`, and `rake` uses those.
+On Linux, the tests open their windows on X displays, one for each of the gate's lanes (`LOTA_GATE_DISPLAYS`). When `rake` runs a task that opens windows, such as the gate, `quick_gate`, `red_before_green`, or `test`, and nothing gives it displays, it starts four of its own and runs again inside them: Xvfb with Openbox, the first free displays from `:300` up, so checks running at once on one computer never share one. It ends them when it ends, however it ends. So `bundle exec rake` and `rake quick_gate` need nothing set up for them on a headless machine, a CI runner, or a container, beyond the packages `bin/setup` asks for. CI's Linux jobs start their own displays and set `LOTA_GATE_DISPLAYS`, and `rake` uses those.
 
 Inside its displays `rake` also sets what the checks need with no desktop, unless you set it first: `LP_PERF=no_rast_linear`, because Mesa's llvmpipe after 24.0.5 reads the wrong uniform elements in its linear rasterizer; `LOTA_PARITY_CACHE=0`, as on CI; a desktop input lock of the run's own, kept quiet; a session bus where there is none; and, when ccache is on the `PATH`, CMake's builds compile through it. Unless the displays draw with Vulkan, it runs under `bwrap`, where installed, with Vulkan's drivers hidden, since Vulkan cannot present on Xvfb.
 
@@ -101,21 +101,21 @@ Inside its displays `rake` also sets what the checks need with no desktop, unles
 
 ### The Windows checks, on a Windows computer of your own
 
-The gate has only ever run on macOS and Linux, and Windows has checks of its own outside it ([windows.md](windows.md)), which CI runs after you push; the pre-push hook runs on Windows as it does elsewhere, and none of them. A change to the native code, the build, or anything of Windows' own can break there alone. If you have a Windows computer, you can run Lota's Windows checks on it first. Install [mise](https://mise.jdx.dev) and run `bin/setup.ps1` from PowerShell, which does what `bin/setup` does there: it installs RubyInstaller's Ruby, the MSYS2 packages, and the tools `mise.toml` pins that the checks use ([windows.md](windows.md) lists them). Then, from the checkout's root, in a UCRT64 shell on the computer's desktop, run:
+The gate has only ever run on macOS and Linux, and Windows has checks of its own outside it ([windows.md](windows.md)), which CI runs after you push; the pre-push hook runs on Windows as it does elsewhere, and none of them. A change to the native code, the build, or anything of Windows' own can break there alone. If you have a Windows computer, you can run Lota's Windows checks there while you work on such a change. They aren't part of what a push waits for. Install [mise](https://mise.jdx.dev) and run `bin/setup.ps1` from PowerShell, which does what `bin/setup` does there: it installs RubyInstaller's Ruby, the MSYS2 packages, and the tools `mise.toml` pins that the checks use ([windows.md](windows.md) lists them). Then, from the checkout's root, in a UCRT64 shell on the computer's desktop, run:
 
 ```sh
-bash .github/windows_prepush.sh
+bash .github/windows_checks.sh
 ```
 
-It takes CI's Windows steps for x64: it builds LÖVE's libraries, the engine, and the extensions, checks their warnings, the C++ only Windows compiles with clang-tidy, and their DLLs, opens a window, and runs the tests with the pre-push tier's slow tests left out. It prints each step and how long the run has taken, and exits with the first failure's status. [windows.md](windows.md) says what it leaves out and why.
+It takes CI's Windows steps for x64: it builds LÖVE's libraries, the engine, and the extensions, checks their warnings, the C++ only Windows compiles with clang-tidy, and their DLLs, opens a window, and runs the tests with the quick gate's slow tests left out. It prints each step and how long the run has taken, and exits with the first failure's status. [windows.md](windows.md) says what it leaves out and why.
 
 It also leaves out the few tests that need the visible desktop, its keyboard, mouse, and focus to themselves, such as those that move the pointer or take the focus, so it can run beside other work or on a desktop of its own. After you change Lota's input, window, or focus code, run those tests too, in a session on the visible desktop, with nobody at the keyboard or mouse:
 
 ```sh
-bash .github/windows_prepush.sh --desktop
+bash .github/windows_checks.sh --desktop
 ```
 
-To ask whether your commits need these checks, run `bundle exec rake windows:affected`, or `bundle exec rake "windows:affected[OLD..NEW]"` for other commits than the unpushed ones. It exits 0 and says why when they change the native code under `ext/`, a file that pins the dependencies (`Gemfile`, `Gemfile.lock`, `lota.gemspec`, `mise.toml`), or anything of Windows' own (`tasks/windows*`, `.github/windows*`, `test/native/windows*`), or when a path they change or a line they add or remove names Windows, MinGW, Win32, or a DLL outside prose: names in `doc/`, Markdown and RDoc files, the changelog, and the license texts count for nothing. It exits 1 when they do none of these. That is a guess from the diff, not a proof: plain Ruby that touches paths, processes, or the filesystem can still behave differently on Windows, and CI's Windows jobs are what check it.
+To ask whether your commits can change what Lota does on Windows, run `bundle exec rake windows:affected`, or `bundle exec rake "windows:affected[OLD..NEW]"` for other commits than the unpushed ones. It exits 0 and says why when they change the native code under `ext/`, a file that pins the dependencies (`Gemfile`, `Gemfile.lock`, `lota.gemspec`, `mise.toml`), or anything of Windows' own (`tasks/windows*`, `.github/windows*`, `test/native/windows*`), or when a path they change or a line they add or remove names Windows, MinGW, Win32, or a DLL outside prose: names in `doc/`, Markdown and RDoc files, the changelog, and the license texts count for nothing. It exits 1 when they do none of these. That is a guess from the diff, not a proof: plain Ruby that touches paths, processes, or the filesystem can still behave differently on Windows, and CI's Windows jobs are what check it.
 
 ### Each new test must fail first: `rake red_before_green`
 
@@ -123,7 +123,7 @@ A test you never saw fail proves nothing. `bundle exec rake red_before_green` ru
 
 It works in your checkout, which must be clean in those folders and in `test/`, and it puts them back afterward. It skips a commit whose parent's engine differs from `HEAD`'s, since rebuilding LÖVE's engine is slow. It checks the tests `rake test` runs and the parity harness's own unit tests, which `PARITY_UNITS` in `tasks/test.rake` names. It skips the parity games and `test/sanitizers`, which need the reference `love` or the sanitized build, and marks `unchecked` any test that stops because the reference `love` is not built.
 
-`rake red_before_green:unit` does the same for the unit tests alone, and builds nothing, since they load no native code: it checks a commit whatever its parent's engine, and marks `unchecked` every other test, which CI's pre-push tier checks with `rake red_before_green` after the push. The pre-push hook runs it. Both check every commit's trailers.
+`rake red_before_green:unit` does the same for the unit tests alone, and builds nothing, since they load no native code: it checks a commit whatever its parent's engine, and marks `unchecked` every other test, which CI's quick gate checks with `rake red_before_green` after the push. The pre-push hook runs it. Both check every commit's trailers.
 
 A commit that changes no behavior, such as a refactor or tests of behavior already there, waives the check with a trailer that says why:
 
@@ -137,7 +137,7 @@ Red-before-green: none (refactor)
 
 The checks read your working tree, so the hook refuses the push unless the tree holds exactly the commit you push, before the checks run and after: that commit checked out, with no edit and no file git neither tracks nor ignores. Over HTTPS, git reads the branch again once the hook ends, so a commit you make while the checks run would otherwise go out unchecked. When the hook refuses such a push, push again, and it checks the newer commit.
 
-It runs neither `rake prepush` nor the Windows checks: CI does, after the push, unless you ran them yourself first (above). A new branch is checked from `origin/trunk`, or from `origin/HEAD` in a clone that has no `origin/trunk`.
+The hook runs nothing else, and nothing else has to pass before you push: CI runs the quick gate and the Windows checks after it. A new branch is checked from `origin/trunk`, or from `origin/HEAD` in a clone that has no `origin/trunk`.
 
 Pushing a tag or deleting a ref runs nothing. git hands the hook the refs it pushes on standard input, and a hook that runs Lota's, such as a global one in `core.hooksPath`, can read them first. So when the hook gets no refs while `HEAD` has commits the remote lacks, it refuses the push rather than check nothing. In an emergency, such as pushing a revert to a red trunk, `LOTA_PREPUSH=skip git push` skips the checks.
 
@@ -162,7 +162,7 @@ The hook lives in the clone's shared hooks folder as a stub that runs `.githooks
 
 ## What CI does after you push
 
-GitHub Actions runs the gate on every push, on macOS and on Linux for x86_64 and arm64. It then installs each platform's gem on a fresh runner and runs Lövetest from it, builds and tests the Windows gems, builds phone apps in the iOS Simulator and an Android emulator, builds the iOS kit, and fuses four games into apps on all five platforms. Each push to trunk first gets the pre-push checks on macOS, Linux, and Windows, and `red_before_green` over the commits it brings; with a warm compiler cache that took seven minutes on 2026-11-15. A red job on trunk stops all other work until it is fixed or reverted. A full run still red after its failed jobs ran again has every commit it brought in reverted by CI. [ci.md](ci.md) has the details.
+GitHub Actions runs the gate on every push, on macOS and on Linux for x86_64 and arm64. It then installs each platform's gem on a fresh runner and runs Lövetest from it, builds and tests the Windows gems, builds phone apps in the iOS Simulator and an Android emulator, builds the iOS kit, and fuses four games into apps on all five platforms. Each push to trunk first gets the quick gate on macOS, Linux, and Windows, and `red_before_green` over the commits it brings; with a warm compiler cache that took seven minutes on 2026-11-15. A red job on trunk stops all other work until it is fixed or reverted. A full run still red after its failed jobs ran again has every commit it brought in reverted by CI. [ci.md](ci.md) has the details.
 
 ## Try a checkout in a game
 

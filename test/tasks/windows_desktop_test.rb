@@ -40,14 +40,14 @@ class WindowsDesktopTest < Minitest::Test
 
   def test_the_shared_set_leaves_out_the_desktop_set_and_what_else_it_is_told
     alone = pattern(WindowsDesktop.leave_out)
-    with_prepush = pattern(WindowsDesktop.leave_out("/\\A(?:LotaRunTest#.*)\\z/"))
+    with_quick = pattern(WindowsDesktop.leave_out("/\\A(?:LotaRunTest#.*)\\z/"))
 
     assert_match alone, "MouseTest#test_set_position"
     refute_match alone, "MouseTest#test_is_down"
     refute_match alone, "LotaRunTest#test_a_game_runs_from_the_current_directory"
-    assert_match with_prepush, "MouseTest#test_set_position"
-    assert_match with_prepush, "LotaRunTest#test_a_game_runs_from_the_current_directory"
-    refute_match with_prepush, "MouseTest#test_is_down"
+    assert_match with_quick, "MouseTest#test_set_position"
+    assert_match with_quick, "LotaRunTest#test_a_game_runs_from_the_current_directory"
+    refute_match with_quick, "MouseTest#test_is_down"
   end
 
   def test_the_desktop_set_runs_only_the_files_that_hold_its_tests

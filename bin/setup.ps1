@@ -12,7 +12,7 @@
 # Linux and macOS alone; the
 # tools the Windows checks use through mise (Python, the REUSE tool,
 # and on x64 clang-tidy; CMake and Ninja come from MSYS2); and the MSYS2 packages of
-# RubyInstaller's devkit that .github/windows_prepush.sh builds with.
+# RubyInstaller's devkit that .github/windows_checks.sh builds with.
 # It installs no bundle: those checks run without Bundler, and the
 # pre-push hook (.githooks/pre-push) installs the bundle on the Ruby
 # .github/windows_ruby.env pins when it is missing.
@@ -40,7 +40,7 @@ $rubyMajorMinor = ($rubyVersion -split '\.')[0..1] -join '.'
 # carries.
 $preview = $rubyVersion -match '-'
 if ($preview) {
-  Write-Host "mise.toml pins Ruby $rubyVersion, which RubyInstaller does not publish; .github/windows_prepush.sh brings the Ruby .github/windows_ruby.env pins."
+  Write-Host "mise.toml pins Ruby $rubyVersion, which RubyInstaller does not publish; .github/windows_checks.sh brings the Ruby .github/windows_ruby.env pins."
 } elseif (-not (Get-Command ruby -ErrorAction SilentlyContinue) -or -not ((ruby --version) -match [regex]::Escape($rubyMajorMinor))) {
   Write-Host "Ruby $rubyMajorMinor is required but not installed."
   # Under CI=true nothing may prompt or ask for administrator rights.
@@ -75,4 +75,4 @@ if ($msys -and (Test-Path "$msys\usr\bin\pacman.exe")) {
   Write-Warning "No MSYS2 found beside Ruby. Install these packages in MSYS2 (pacman -S --needed): $($packages -join ' ')"
 }
 
-Write-Host "Done. Run the Windows checks from a UCRT64 shell with: bash .github/windows_prepush.sh"
+Write-Host "Done. Run the Windows checks from a UCRT64 shell with: bash .github/windows_checks.sh"

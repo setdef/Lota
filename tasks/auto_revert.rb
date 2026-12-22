@@ -148,14 +148,14 @@ module AutoRevert
   private_class_method :rerun_only
 
   # The workflows that run once for each commit pushed to trunk, never
-  # cancelled (doc/contributors/ci.md): the pre-push tier. A rerun of
+  # cancelled (doc/contributors/ci.md): the quick gate. A rerun of
   # theirs waits behind no newer run, so a newer run changes nothing in
   # triage; and a commit's own run judges it, so a red run waits for the
   # verdict of the commit before it (AutoRevert.ahead).
-  PER_COMMIT = %w[prepush.yml].freeze
+  PER_COMMIT = %w[quick-gate.yml].freeze
 
   # The steps whose failure judges how a commit was tested, not what it
-  # does: the pre-push tier's check that each test a push adds or changes
+  # does: the quick gate's check that each test a push adds or changes
   # failed before its commit (rake red_before_green). It reads the push's
   # own commits, so the next push's run passes it again, and a revert
   # would take back a commit that works.
@@ -315,7 +315,7 @@ module AutoRevert
   # commits that reached the branch while this revert was made, and
   # their +messages+: a revert that names one of them, by its full or its
   # short sha, as git's and this one's do. Two verdicts can want one
-  # commit reverted at once, a full run's and a pre-push tier run's, and
+  # commit reverted at once, a full run's and a quick gate run's, and
   # the second revert would put back nothing but the first's undoing.
   # Returns the Plan to do nothing, or nil.
   def self.overtaken(landed, messages, commits)
@@ -395,7 +395,7 @@ module AutoRevert
 
     # The workflows started on the revert, since a push GitHub's token
     # makes starts none.
-    FOLLOW_UPS = %w[ci.yml prepush.yml].freeze
+    FOLLOW_UPS = %w[ci.yml quick-gate.yml].freeze
 
     # Times the revert is rebased and pushed when the branch moves first.
     PUSH_ATTEMPTS = 3
