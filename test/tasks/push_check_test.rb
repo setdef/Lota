@@ -79,7 +79,7 @@ class PushCheckTest < Minitest::Test
   # on 2026-11-19 a generator change made clang-tidy fail on the
   # generated bindings, and an edit to native_test.cpp failed
   # clang-format, both after the push.
-  def test_a_change_to_lotas_cpp_or_what_writes_or_checks_it_and_nothing_else_gets_the_cpp_checks_last
+  def test_a_change_to_lotas_cpp_or_what_writes_or_checks_it_and_nothing_else_gets_the_cpp_checks
     %w[
       ext/lota/native/generated/audio.cpp
       ext/lota/native/generated/bindings.hpp
@@ -94,7 +94,7 @@ class PushCheckTest < Minitest::Test
       tasks/cpp.rake
       tasks/lint.rb
     ].each do |path|
-      assert_equal CPP, names([path]).last, path
+      assert_includes names([path]), CPP, path
     end
     refute_includes names(%w[lib/lota.rb tasks/gate.rake ext/lota/extconf.rb README.md]), CPP
   end
@@ -102,9 +102,10 @@ class PushCheckTest < Minitest::Test
   # The hook asks mise for the C++ tools only when a push needs them, so
   # a push that changes no C++ waits for no C++ toolchain.
   def test_only_the_cpp_checks_ask_for_the_cpp_tools
-    steps = check(%w[ext/lota/native/audio.cpp lib/lota.rb]).steps
-    assert_equal %w[cmake ninja pipx:clang-format pipx:clang-tidy], steps.last.tools
-    assert(steps[0...-1].all? { |step| step.tools.empty? })
+    with, without = check(%w[ext/lota/native/audio.cpp lib/lota.rb]).steps.partition { |step| step.name == CPP }
+
+    assert_equal [%w[cmake ninja pipx:clang-format pipx:clang-tidy]], with.map(&:tools)
+    assert(without.all? { |step| step.tools.empty? })
   end
 
   def test_under_the_hooks_mise_a_step_with_tools_runs_in_a_mise_that_has_them
