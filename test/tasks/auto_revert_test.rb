@@ -657,8 +657,8 @@ class AutoRevertTest < Minitest::Test
   end
 
   # Two reverts can be wanted at once: a full run's and a pre-push tier
-  # run's verdicts on one commit, or bin/trunk-watch's. The one whose
-  # push loses finds the other's revert of its commits, and stops.
+  # run's verdicts on one commit. The one whose push loses finds the
+  # other's revert of its commits, and stops.
   def test_a_revert_that_loses_its_push_to_a_revert_of_its_commits_stops
     [
       "revert: feat: a change\n\nReverts: #{SECOND}\n",

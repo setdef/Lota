@@ -11,10 +11,10 @@
 # (tasks/red_before_green.rb), since every push to trunk runs here.
 #
 # It is a workflow of its own, not jobs of ci.yml, because a run is done,
-# and bin/trunk-watch reads it, only once its last job is: ci.yml's
+# and the automatic revert judges it, only once its last job is: ci.yml's
 # phone and iOS kit jobs take an hour and more, and wait for GitHub's
 # few macOS runners, so a red tier there was not seen for hours. Each
-# trunk commit has a run of its own, never cancelled, so trunk-watch can
+# trunk commit has a run of its own, never cancelled, so the revert can
 # judge each commit against its parent's run here and name the one that
 # broke the tier.
 

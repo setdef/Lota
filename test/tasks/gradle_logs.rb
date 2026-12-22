@@ -6,7 +6,7 @@
 #++
 
 # A failed Gradle build's log, as GitHub's logs API returns it, for the
-# tests of what TrunkWatch and AutoRevert make of a Maven repository that
+# tests of what JobLogs and AutoRevert make of a Maven repository that
 # did not answer. It is recorded from the "Phones / Android, built" job of
 # full run 44470744879 on 2026-11-19 and trimmed to four of its 49 missing
 # modules: Maven Central answered that it held none of the modules the

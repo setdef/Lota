@@ -6,7 +6,7 @@
 #++
 
 require "json"
-require_relative "trunk_watch"
+require_relative "job_logs"
 
 # Trunk's automatic revert, the backstop for a commit the pre-push checks
 # let through (doc/contributors/ci.md, .github/workflows/revert.yml).
@@ -55,7 +55,7 @@ module AutoRevert
 
   # A run that failed only on outages runs again while its attempt is
   # below this.
-  ATTEMPTS = TrunkWatch::ATTEMPTS
+  ATTEMPTS = 3
 
   # Commits of history read to find the last green one.
   HISTORY = 500
@@ -84,8 +84,7 @@ module AutoRevert
   # reach trunk, and that says nothing about the commits the run proved.
   RELEASE_JOBS = ["Release", "Refuse the release", "Record the releases in CHANGELOG.md"].freeze
 
-  # A revert, by its subject or its body: git's, bin/trunk-watch's, or
-  # this one's.
+  # A revert, by its subject or its body: git's or this one's.
   REVERT = /\A(?:Revert "|revert(?:\([^)]*\))?:)|^This reverts commit \h+|^Reverts: \h/
 
   # What a red run asks for before any commit is looked at: nothing for a
@@ -96,7 +95,7 @@ module AutoRevert
   # report when +jobs+, the names of its failed jobs, are all
   # RELEASE_JOBS; a rerun of its failed jobs on its first attempt, to
   # rule out a flaky test, and after that while every error was an
-  # +outage+ (TrunkWatch's classification) and attempts remain; a report
+  # +outage+ (JobLogs.outage?) and attempts remain; a report
   # when outages outlast them. Otherwise nil: the commits decide.
   #
   # +newer+ is the id of a newer run of the workflow on the branch that
@@ -231,7 +230,7 @@ module AutoRevert
   # The first line that shows a HANG in +logs+, the failed jobs' logs,
   # when every one of them shows one; otherwise nil.
   def self.hang(logs)
-    lines = logs.map { |log| TrunkWatch.strip_ansi(log).lines.find { |line| line.match?(HANG) } }
+    lines = logs.map { |log| JobLogs.strip_ansi(log).lines.find { |line| line.match?(HANG) } }
     lines.first&.strip unless lines.empty? || lines.any?(&:nil?)
   end
 
@@ -315,11 +314,10 @@ module AutoRevert
   # Whether a revert of +commits+ landed first, among +landed+, the
   # commits that reached the branch while this revert was made, and
   # their +messages+: a revert that names one of them, by its full or its
-  # short sha, as git's, bin/trunk-watch's, and this one's do. Two verdicts
-  # can want one commit reverted at once, a full run's and a pre-push tier
-  # run's, or bin/trunk-watch's, and the second revert would put back
-  # nothing but the first's undoing. Returns the Plan to do nothing, or
-  # nil.
+  # short sha, as git's and this one's do. Two verdicts can want one
+  # commit reverted at once, a full run's and a pre-push tier run's, and
+  # the second revert would put back nothing but the first's undoing.
+  # Returns the Plan to do nothing, or nil.
   def self.overtaken(landed, messages, commits)
     landed.each do |sha|
       next unless revert?(messages.fetch(sha))
@@ -436,12 +434,12 @@ module AutoRevert
     # anything triage asks for, its own verdict has asked for already.
     private def judge(run, handed: false)
       json = @gh.call("run", "view", run.id.to_s, "--repo", @repository, "--json", "jobs")
-      jobs = TrunkWatch.failed_job_ids(json)
+      jobs = JobLogs.failed_job_ids(json)
       red = run.status == "completed" && run.conclusion == "failure"
-      logs = red ? logs(jobs) + unstarted_logs(TrunkWatch.unstarted_job_ids(json)) : []
-      plan = AutoRevert.triage(run, outage: !logs.empty? && TrunkWatch.classify_jobs(logs, 1).outage,
+      logs = red ? logs(jobs) + unstarted_logs(JobLogs.unstarted_job_ids(json)) : []
+      plan = AutoRevert.triage(run, outage: !logs.empty? && logs.all? { |log| JobLogs.outage?(log) },
         jobs: jobs.map(&:last), newer: per_commit?(run) ? nil : newer_run(run), hang: AutoRevert.hang(logs),
-        tests_only: AutoRevert.tests_only?(json) && TrunkWatch.unstarted_job_ids(json).empty?)
+        tests_only: AutoRevert.tests_only?(json) && JobLogs.unstarted_job_ids(json).empty?)
       return act(run, jobs.map(&:last), Plan.of(:nothing, "run #{run.id}'s own verdict saw to it: #{plan.reason}")) if handed && plan
 
       plan ||= plan_for(run)
@@ -492,7 +490,7 @@ module AutoRevert
         "--limit", "20", "--json", "databaseId,status"), run.id)
     end
 
-    # Each failed job's log, which TrunkWatch tells outages from the
+    # Each failed job's log, which JobLogs tells outages from the
     # code's failures in, and AutoRevert.hang hangs. A log that cannot be
     # read counts as the code's failure, and as no hang.
     private def logs(jobs)
@@ -503,9 +501,9 @@ module AutoRevert
     end
 
     # What stands for the log of each job of +jobs+ ([id, name]), which
-    # never started, as TrunkWatch.annotation_log reads it.
+    # never started, as JobLogs.annotation_log reads it.
     private def unstarted_logs(jobs)
-      jobs.map { |id, name| TrunkWatch.annotation_log(@gh.call("api", "repos/#{@repository}/check-runs/#{id}/annotations"), name) }
+      jobs.map { |id, name| JobLogs.annotation_log(@gh.call("api", "repos/#{@repository}/check-runs/#{id}/annotations"), name) }
     end
 
     private def plan_for(run)

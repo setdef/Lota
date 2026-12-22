@@ -6,7 +6,7 @@
 #++
 
 # A failed gate job's log, as GitHub's logs API returns it, for the tests
-# of what TrunkWatch and AutoRevert make of a hung GPU. It is recorded
+# of what JobLogs and AutoRevert make of a hung GPU. It is recorded
 # from the macOS Gate job of full run 43676695527 on 2026-11-15 and
 # trimmed: the runner's GPU hung under the reference love, which drew
 # black frames to the end, so the parity test found Lota's frame

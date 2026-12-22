@@ -50,6 +50,7 @@ UNIT_TESTS = %w[
   test/tasks/changelog_test.rb
   test/tasks/executable_test.rb
   test/tasks/ios_build_test.rb
+  test/tasks/job_logs_test.rb
   test/tasks/jobs_test.rb
   test/tasks/licensing_test.rb
   test/tasks/lovetest_delivery_test.rb
@@ -68,7 +69,6 @@ UNIT_TESTS = %w[
   test/tasks/release_plan_test.rb
   test/tasks/test_files_test.rb
   test/tasks/tool_stamp_test.rb
-  test/tasks/trunk_watch_test.rb
   test/tasks/windows_desktop_test.rb
   test/tasks/wrap_messages_test.rb
 ].freeze
