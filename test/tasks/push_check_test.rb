@@ -38,11 +38,19 @@ class PushCheckTest < Minitest::Test
     refute_includes names(%w[tasks/gate.rake]), "steep"
   end
 
-  def test_a_change_to_rubocops_settings_lotas_cops_or_the_gems_lints_every_file_git_knows
+  def test_a_change_to_rubocops_settings_or_lotas_cops_lints_every_file_git_knows
     assert_equal KNOWN, check(%w[.rubocop.yml]).linted
     assert_equal KNOWN, check(%w[lib/lota/rubocop.rb]).linted
     assert_equal KNOWN, check(%w[lib/lota/rubocop/cop.rb]).linted
-    assert_equal KNOWN, check(%w[Gemfile.lock]).linted
+    assert_equal KNOWN, check(%w[vendor/goodcop/base.yml]).linted
+  end
+
+  # Gemfile.lock pins some ninety gems, few of which RuboCop runs.
+  def test_a_change_to_the_gems_lints_every_file_only_when_rubocops_own_change
+    changed = %w[Gemfile.lock lib/lota.rb]
+
+    assert_equal %w[lib/lota.rb], check(changed).linted
+    assert_equal KNOWN, PushCheck.new(range: RANGE, changed:, known: KNOWN, linter_changed: true).linted
   end
 
   def test_a_change_to_the_licenses_or_their_settings_checks_the_licensing_of_every_file
@@ -124,13 +132,11 @@ class PushCheckTest < Minitest::Test
     assert_includes out, "push_check: #{LICENSING} failed"
   end
 
-  CPP = "cpp:changed[#{RANGE}]"
+  CPP = %w[cpp:format cpp:no_nolint].freeze
 
-  # The gate's clang-format, NOLINT, and clang-tidy checks refuse what
-  # the push brings to Lota's C++, written or generated, before it lands:
-  # on 2026-11-19 a generator change made clang-tidy fail on the
-  # generated bindings, and an edit to native_test.cpp failed
-  # clang-format, both after the push.
+  # clang-format and the NOLINT check refuse what the push brings to
+  # Lota's C++, written or generated, before it lands: on 2026-11-19 an
+  # edit to native_test.cpp failed clang-format after the push.
   def test_a_change_to_lotas_cpp_or_what_writes_or_checks_it_and_nothing_else_gets_the_cpp_checks
     %w[
       ext/lota/native/generated/audio.cpp
@@ -146,30 +152,28 @@ class PushCheckTest < Minitest::Test
       tasks/cpp.rake
       tasks/lint.rb
     ].each do |path|
-      assert_includes names([path]), CPP, path
+      assert_equal CPP, names([path]) & CPP, path
     end
-    refute_includes names(%w[lib/lota.rb tasks/gate.rake ext/lota/extconf.rb README.md]), CPP
+    assert_empty names(%w[lib/lota.rb tasks/gate.rake ext/lota/extconf.rb README.md]) & CPP
   end
 
-  # The hook asks mise for the C++ tools only when a push needs them, so
-  # a push that changes no C++ waits for no C++ toolchain.
-  def test_only_the_cpp_checks_ask_for_the_cpp_tools
-    with, without = check(%w[ext/lota/native/audio.cpp lib/lota.rb]).steps.partition { |step| step.name == CPP }
+  # The hook asks mise for clang-format only when a push needs it, so a
+  # push that changes no C++ doesn't wait for it to install.
+  def test_only_clang_format_asks_for_a_tool
+    with, without = check(%w[ext/lota/native/audio.cpp lib/lota.rb]).steps.partition { |step| step.name == "cpp:format" }
 
-    assert_equal [%w[cmake ninja pipx:clang-format pipx:clang-tidy]], with.map(&:tools)
+    assert_equal [%w[pipx:clang-format]], with.map(&:tools)
     assert(without.all? { |step| step.tools.empty? })
   end
 
   def test_under_the_hooks_mise_a_step_with_tools_runs_in_a_mise_that_has_them
-    step = check(%w[ext/lota/native/audio.cpp]).steps.find { |candidate| candidate.name == CPP }
+    step = check(%w[ext/lota/native/audio.cpp]).steps.find { |candidate| candidate.name == "cpp:format" }
     env = { "LOTA_UNDER_MISE" => "1", "MISE_ENABLE_TOOLS" => "ruby,uv" }
     rake = %w[ruby rake]
 
-    assert_equal [
-      { "MISE_ENABLE_TOOLS" => "ruby,uv,cmake,ninja,pipx:clang-format,pipx:clang-tidy" },
-      ["mise", "x", "--", "bundle", "exec", "rake", CPP],
-], PushCheck.command(step, env, rake:)
-    assert_equal [{}, ["ruby", "rake", CPP]], PushCheck.command(step, {}, rake:)
-    assert_equal [{}, ["ruby", "rake", "test:unit"]], PushCheck.command(check([]).steps.first, env, rake:)
+    assert_equal [{ "MISE_ENABLE_TOOLS" => "ruby,uv,pipx:clang-format" }, %w[mise x -- bundle exec rake cpp:format]],
+      PushCheck.command(step, env, rake:)
+    assert_equal [{}, %w[ruby rake cpp:format]], PushCheck.command(step, {}, rake:)
+    assert_equal [{}, %w[ruby rake test:unit]], PushCheck.command(check([]).steps.first, env, rake:)
   end
 end

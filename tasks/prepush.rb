@@ -16,10 +16,8 @@ require "open3"
 # anything but the commit pushed, before they run or after.
 #
 # The checks run here, in the clone that pushes, and are the same on
-# Linux, macOS, and Windows: they build nothing and take seconds, but for
-# a push that changes C++, whose clang-tidy configures the build first
-# where it can (rake cpp:changed), and CI's quick gate (rake quick_gate)
-# and the gate check the rest after the push.
+# Linux, macOS, and Windows: they build nothing and take seconds. CI's
+# quick gate (rake quick_gate) and the gate check the rest after the push.
 # Pushing a tag, deleting a ref, and LOTA_PREPUSH=skip run nothing; the
 # last is for emergencies. git push --no-verify skips the hook itself, as
 # git always allows.

@@ -6,12 +6,12 @@
 #++
 
 require "open3"
+require_relative "locked_gems"
 
 # The checks the pre-push hook runs over the commits it pushes (rake
 # push_check[RANGE]): those that take seconds and build nothing, the same
 # on Linux, macOS, and Windows, so a push is checked alike wherever its
-# hook runs, and, for a push that changes C++, the gate's C++ checks over
-# what it changes. They show the commits broke nothing they reach; CI's
+# hook runs. They show the commits broke nothing they reach; CI's
 # quick gate (rake quick_gate) and the gate check the rest after the push.
 #
 # They run at once, each in a process of its own: RuboCop over the files
@@ -19,9 +19,9 @@ require "open3"
 # RuboCop's settings or its gems), the unit tests, the licensing of the
 # files they change (or of every file git knows, when they change the
 # licenses or their settings), Steep when they change typed code or its
-# signatures, and, when they change Lota's C++ or what writes or checks
-# it, rake cpp:changed, which configures the build clang-tidy reads where
-# clang-tidy can run (tasks/cpp.rake). Then red_before_green runs alone
+# signatures, and the gate's C++ checks that need no build, when they
+# change Lota's C++ or what writes or checks it. clang-tidy takes minutes
+# and is the gate's alone (rake cpp). Then red_before_green runs alone
 # over the unit tests they add or change, since it puts each commit's
 # parent's code in the checkout that the others read. The unit tests and
 # the licensing always run, so a push is never let through having checked
@@ -41,8 +41,9 @@ class PushCheck
   TYPED = %r{\A(?:lib/|sig/|Steepfile\z|rbs_exceptions\.rb\z|Gemfile\.lock\z)}
 
   # A change that can change what RuboCop finds in a file that did not
-  # change: its settings, Lota's own cops, or its gems.
-  LINT_SETTINGS = %r{\A(?:\.rubocop\.yml\z|lib/lota/rubocop(?:/|\.rb\z)|Gemfile\.lock\z)}
+  # change: its settings and those they inherit, or Lota's own cops. Its
+  # gems can too (linter).
+  LINT_SETTINGS = %r{\A(?:\.rubocop\.yml\z|vendor/goodcop/|lib/lota/rubocop(?:/|\.rb\z))}
 
   # A change that can change what the gate finds in Lota's C++: the C++
   # itself under ext/, written or generated, the generator that writes the
@@ -55,10 +56,10 @@ class PushCheck
   # not change: its settings, or the texts of the licenses.
   LICENSING = %r{\A(?:REUSE\.toml\z|LICENSES/)}
 
-  # The tools mise.toml pins that the C++ checks run: clang-format,
-  # clang-tidy, and CMake and Ninja, which configure the build whose
-  # compilation database clang-tidy reads.
-  CPP_TOOLS = %w[cmake ninja pipx:clang-format pipx:clang-tidy].freeze
+  # The checks of a change to Lota's C++, whatever it changes, since each
+  # reads every file in about a second, and the tool mise.toml pins that
+  # the first runs.
+  CPP_STEPS = [Step.new(name: "cpp:format", tools: %w[pipx:clang-format]), Step.new(name: "cpp:no_nolint")].freeze
 
   # The environment and the command that run +step+, given +rake+, the
   # command that runs this process's rake. The hook runs under mise x with
@@ -75,7 +76,17 @@ class PushCheck
   end
 
   # The check of +range+ in the checkout at +root+.
-  def self.of(root, range) = new(range:, changed: changes(root, range), known: known(root))
+  def self.of(root, range)
+    before, after = range.split("..", 2).map { |revision| linter(root, revision) }
+    new(range:, changed: changes(root, range), known: known(root), linter_changed: before != after)
+  end
+
+  # RuboCop's gems and those they depend on, as Gemfile.lock at +revision+
+  # pins them, or nil where there is no Gemfile.lock.
+  private_class_method def self.linter(root, revision)
+    lock, _error, status = Open3.capture3("git", "show", "#{revision}:Gemfile.lock", chdir: root)
+    LockedGems.closure(lock, /\Arubocop(?:-|\z)/) if status.success?
+  end
 
   # The paths the commits of +range+ change in the checkout at +root+,
   # those they delete among them, since a file that is gone can break one
@@ -98,7 +109,9 @@ class PushCheck
   # [range] The commits, as git rev-list takes them.
   # [changed] The paths they change or delete.
   # [known] The paths git knows.
-  def initialize(range:, changed:, known:)
+  # [linter_changed] Whether they change RuboCop's gems.
+  def initialize(range:, changed:, known:, linter_changed: false)
+    @linter_changed = linter_changed
     @range = range
     @changed = changed
     @known = known
@@ -112,16 +125,16 @@ class PushCheck
       Step.new(name: "test:unit"),
       Step.new(name: licensing),
       *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
-      *(Step.new(name: "cpp:changed[#{@range}]", tools: CPP_TOOLS) if @changed.any? { |path| path.match?(CPP) }),
+      *(CPP_STEPS if @changed.any? { |path| path.match?(CPP) }),
       Step.new(name: "red_before_green:unit[#{@range}]", alone: true),
     ]
   end
 
   # What RuboCop inspects: every file git knows when the commits change
-  # its settings, else the files they change that git knows. RuboCop
+  # its settings or its gems, else the files they change that git knows. RuboCop
   # itself, with --force-exclusion, keeps only its own targets among them.
   def linted
-    (@changed.any? { |path| path.match?(LINT_SETTINGS) }) ? @known : @changed & @known
+    (@linter_changed || @changed.any? { |path| path.match?(LINT_SETTINGS) }) ? @known : @changed & @known
   end
 
   # Starts each check with +start+, which answers a Gate::Child: those

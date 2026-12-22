@@ -21,15 +21,27 @@ task :push_check, [:range] do |_task, args|
   abort "❌ push_check failed; the check that failed says why"
 end
 
+# The most files each RuboCop takes where several run at once.
+RUBOCOP_FILES = 150
+
 namespace :rubocop do
-  # RuboCop's command line takes any number of files here, where a program
-  # started on Windows takes 32,767 characters.
   desc "Run RuboCop over the files the commits of RANGE (default: the unpushed ones) change, or all if they change its settings"
   task :changed, [:range] do |_task, args|
     files = PushCheck.of(Dir.pwd, args[:range] || red_before_green_range).linted
     next puts("rubocop: no file for it") if files.empty?
 
-    require "rubocop"
-    abort "❌ rubocop failed" unless RuboCop::CLI.new.run(["--force-exclusion", *files]).zero?
+    # RuboCop inspects files at once by forking, so where Ruby can't fork,
+    # as on Windows, several of them share a long list.
+    slices = Process.respond_to?(:fork) ? [files] : files.each_slice(RUBOCOP_FILES).to_a
+    if slices.one?
+      require "rubocop"
+      next if RuboCop::CLI.new.run(["--force-exclusion", *files]).zero?
+    else
+      children = slices.map { |slice| Gate::Child.new([RbConfig.ruby, Gem.bin_path("rubocop", "rubocop"), "--force-exclusion", *slice]) }
+      children.each { |child| child.finish_by(Float::INFINITY) }
+      children.each { |child| puts child.output }
+      next if children.all? { |child| child.status.success? }
+    end
+    abort "❌ rubocop failed"
   end
 end
