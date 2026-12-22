@@ -252,7 +252,11 @@ It builds for the computer it runs on, so build each platform's app on that plat
 
 ## Reporting problems
 
-Lota's GitHub repository does not take issues yet.
+Ask questions and report problems on the [Lota forum](https://forum.setdef.com/c/lota). Include the smallest `main.rb` that shows the problem, what it printed, what `lota --version` and `ruby --version` print, and your operating system and its version. GitHub Issues are open to the project's collaborators only.
+
+Report a vulnerability privately, as [SECURITY.md](SECURITY.md) says, never on the forum.
+
+To send a patch, post it on the forum, or email it with `git send-email` to `replies+lota@forum.setdef.com`. [git-send-email.io](https://git-send-email.io) shows how to set that up.
 
 ## Contributing
 
