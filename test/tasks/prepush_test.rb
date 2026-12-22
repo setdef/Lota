@@ -169,48 +169,67 @@ class PrePushTest < Minitest::Test
     assert_empty names & git.keys
   end
 
-  # Stands in for a check that rewrites a file, as RuboCop's autocorrection: rewrites +path+ in the
-  # repository, then passes.
-  class Fixer < FakeLocal
-    def initialize(repo, path, statuses = {})
-      super(statuses)
-      @repo = repo
-      @path = path
+  # Stands in for whatever happens in the clone while the checks run:
+  # does +work+, then passes.
+  class Meanwhile < FakeLocal
+    def initialize(&work)
+      super()
+      @work = work
     end
 
     def run(args)
-      File.write(File.join(@repo, @path), "fixed\n") if args.first.start_with?("push_check[")
+      @work.call
       super
     end
   end
 
-  def test_a_check_that_changes_a_tracked_file_puts_it_back_and_fails_the_push
+  # Over HTTPS git reads the pushed ref again after the hook, so a commit
+  # made while the checks ran would go out with nothing having checked it.
+  def test_a_commit_made_while_the_checks_run_refuses_the_push
     tip = commit("lib/a.rb", "a\n", "second")
-    local = Fixer.new(@repo, "lib/a.rb")
+    later = nil
+    local = Meanwhile.new { later = commit("lib/b.rb", "b\n", "third") }
 
-    assert_equal 1, hook(line(local: tip), local:).run
-    assert_equal "a\n", File.read(File.join(@repo, "lib/a.rb"))
-    assert_includes @out.string, "push refused: rake push_check[#{@trunk}..#{tip}] changed lib/a.rb, now put back"
+    assert_equal 1, hook(line(local: tip, ref: "HEAD"), local:).run
+    assert_includes @out.string, "push refused: HEAD is #{later[0, 12]}, not #{tip[0, 12]}"
+    assert_includes @out.string, "it changed while the checks ran"
   end
 
-  def test_a_failing_check_that_changes_a_tracked_file_puts_it_back_too
+  # The checks read the working tree, so a file that differs from the
+  # commit would be checked in its place.
+  def test_a_working_tree_with_an_edit_or_a_file_the_commit_lacks_is_not_checked
     tip = commit("lib/a.rb", "a\n", "second")
-    local = Fixer.new(@repo, "lib/a.rb", { "push_check" => 1 })
+    write(@repo, "README.md", "an edit\n")
+    write(@repo, "lib/b.rb", "b\n")
 
-    assert_equal 1, hook(line(local: tip), local:).run
-    assert_equal "a\n", File.read(File.join(@repo, "lib/a.rb"))
-    assert_includes @out.string, "push refused: rake push_check[#{@trunk}..#{tip}] failed"
+    assert_equal 1, hook(line(local: tip)).run
+    assert_includes @out.string, "push refused: README.md, lib/b.rb not as #{tip[0, 12]} has it"
+    assert_empty @local.calls
   end
 
-  def test_putting_back_what_a_check_changed_keeps_edits_made_before_it
+  def test_a_commit_that_is_not_checked_out_is_not_checked
     tip = commit("lib/a.rb", "a\n", "second")
-    write(@repo, "README.md", "an edit of the contributor's own\n")
-    write(@repo, "lib/a.rb", "an edit the check rewrites\n")
-    local = Fixer.new(@repo, "lib/a.rb")
+    head = commit("lib/a.rb", "b\n", "third")
+
+    assert_equal 1, hook(line(local: tip, ref: "refs/heads/topic")).run
+    assert_includes @out.string, "push refused: HEAD is #{head[0, 12]}, not #{tip[0, 12]}"
+    assert_empty @local.calls
+  end
+
+  def test_a_file_git_ignores_is_not_a_difference
+    tip = commit(".gitignore", "/tmp/\n", "second")
+    write(@repo, "tmp/build.log", "built\n")
+
+    assert_nil PrePush::Git.new(@repo).difference_from(tip)
+  end
+
+  def test_an_edit_made_while_the_checks_run_refuses_the_push_and_stays
+    tip = commit("lib/a.rb", "a\n", "second")
+    local = Meanwhile.new { write(@repo, "lib/a.rb", "an edit\n") }
 
     assert_equal 1, hook(line(local: tip), local:).run
-    assert_equal "an edit of the contributor's own\n", File.read(File.join(@repo, "README.md"))
-    assert_equal "an edit the check rewrites\n", File.read(File.join(@repo, "lib/a.rb"))
+    assert_equal "an edit\n", File.read(File.join(@repo, "lib/a.rb"))
+    assert_includes @out.string, "push refused: lib/a.rb not as #{tip[0, 12]} has it"
   end
 
   def test_an_unknown_mode_refuses_the_push
@@ -235,21 +254,21 @@ class PrePushTest < Minitest::Test
 
   # A refusal says what git said, since a check that cannot start is
   # otherwise a mystery on a machine no one is watching.
-  def test_a_snapshot_git_cannot_make_says_why
-    empty = File.join(@tree, "empty")
-    run!(@tree, "git", "init", "--quiet", empty)
-    error = assert_raises(ArgumentError) { PrePush::Git.new(empty).snapshot }
+  def test_a_status_git_cannot_read_says_why
+    tip = commit("lib/a.rb", "a\n", "second")
+    File.write(File.join(@repo, ".git", "index"), "not an index")
 
-    assert_match(/\Agit stash failed: .*initial commit/, error.message)
+    assert_equal 1, hook(line(local: tip)).run
+    assert_match(/push refused: git status failed: .*index/, @out.string)
   end
 
   # A checkout that rewrites a file unchanged, as a copy into a build
   # machine's workspace may, leaves the index's stat data stale.
-  def test_a_file_rewritten_unchanged_is_not_a_change
+  def test_a_file_rewritten_unchanged_is_not_a_difference
     tip = commit("lib/a.rb", "a\n", "second")
     later = Time.now + 5
     File.utime(later, later, File.join(@repo, "lib/a.rb"))
 
-    assert_equal tip, PrePush::Git.new(@repo).snapshot
+    assert_nil PrePush::Git.new(@repo).difference_from(tip)
   end
 end

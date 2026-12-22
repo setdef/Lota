@@ -12,7 +12,8 @@ require "open3"
 # hook's standard input, one "local_ref local_sha remote_ref remote_sha"
 # line each) it runs rake push_check over the commits the push adds
 # (tasks/push_check.rb), and fails the push, with the reason, when a
-# check fails or changes a tracked file, which it then puts back.
+# check fails, or when the working tree, which the checks read, holds
+# anything but the commit pushed, before they run or after.
 #
 # The checks run here, in the clone that pushes, and are the same on
 # Linux, macOS, and Windows: they build nothing and take seconds, but for
@@ -91,28 +92,16 @@ class PrePush
       !status.success? || !output.strip.empty?
     end
 
-    # A commit of the working tree as it is, or HEAD when it is clean,
-    # made without touching the working tree or the stash. The index's
-    # stat data is refreshed first: git stash create exits 1, saying
-    # nothing, when a file's stat data is stale though its contents are
-    # not, as in a checkout whose files were rewritten unchanged.
-    def snapshot
-      capture!("update-index", "-q", "--refresh")
-      output = capture!("stash", "create")
-      output.strip.empty? ? resolve("HEAD") : output.strip
-    end
+    # What in the working tree differs from the commit +sha+, as a phrase
+    # for a refusal, or nil when nothing does: another commit checked out,
+    # or a file changed, removed, or added that git does not ignore. What
+    # a build leaves untracked inside a submodule doesn't count.
+    def difference_from(sha)
+      head = resolve("HEAD")
+      return "HEAD is #{head[0, 12]}, not #{sha[0, 12]}" unless head == sha
 
-    # The tracked files whose contents differ from the commit +snapshot+'s.
-    def changed_since(snapshot)
-      capture!("diff", "--name-only", "-z", snapshot, "--").split("\0")
-    end
-
-    # Puts +paths+ back as the commit +snapshot+ has them, in the working
-    # tree alone.
-    def restore(snapshot, paths)
-      return if paths.empty?
-
-      capture!("restore", "--source=#{snapshot}", "--worktree", "--", *paths)
+      paths = capture!("status", "--porcelain", "-z", "--no-renames", "--ignore-submodules=untracked").split("\0")
+      "#{paths.map { |line| line[3..] }.join(', ')} not as #{sha[0, 12]} has it" unless paths.empty?
     end
 
     # The commit +ref+ names, or nil.
@@ -209,32 +198,31 @@ class PrePush
     0
   end
 
-  # Runs rake push_check over the commits +push+ adds.
+  # Runs rake push_check over the commits +push+ adds, in a working tree
+  # that holds exactly the commit it pushes, before and after. The checks
+  # read the working tree, so anything else there would be checked in the
+  # commit's place. And over HTTPS git reads the pushed ref again once the
+  # hook ends, so a commit made meanwhile would go out unchecked.
   private def here(push)
     args = ["push_check[#{base(push)}..#{push.local_sha}]"]
     name = "rake #{args.first}"
+    return false unless holds?(push, "commit it or set it aside")
+
     say "#{name} (here)"
     started = @clock.next
-    snapshot = @git.snapshot
     status = @local.run(args)
     say "#{name} #{status.zero? ? 'passed' : 'failed'} in #{format('%.1f', @clock.next - started)}s"
-    unchanged = unchanged?(name, snapshot)
     return refuse("#{name} failed") && false unless status.zero?
 
-    unchanged
+    holds?(push, "it changed while the checks ran")
   end
 
-  # Whether the check +name+ left every tracked file as it found it. A
-  # file it changed, as RuboCop's autocorrection changes one, is put back,
-  # since the next check needs the commits as they are, and the push is
-  # refused, as CI's gate fails when a check changes a file.
-  private def unchanged?(name, snapshot)
-    changed = @git.changed_since(snapshot)
-    return true if changed.empty?
+  # Whether the working tree holds the commit +push+ pushes; refuses the
+  # push, with +hint+, when it doesn't.
+  private def holds?(push, hint)
+    difference = @git.difference_from(push.local_sha) or return true
 
-    @git.restore(snapshot, changed)
-    refuse("#{name} changed #{changed.join(', ')}, now put back; " \
-      "run bundle exec rake rubocop:autocorrect_all and commit what it changes") && false
+    refuse("#{difference}, so the checks don't cover what git would send; #{hint}") && false
   end
 
   private def refuse(why)

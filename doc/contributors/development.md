@@ -133,7 +133,11 @@ Red-before-green: none (refactor)
 
 ### The pre-push hook
 
-`bin/setup` installs a hook that runs `rake push_check` (above) over exactly the commits you push, before git sends anything. It runs it here, in the clone you push from, and the same on every system, so a push is checked alike wherever it is made. It prints each check and how long it took, and refuses the push if one fails (`.githooks/pre-push` and `tasks/prepush.rb`). It also refuses the push when a check changed a tracked file, since CI's gate fails then too; it puts back what the check changed and keeps any edit you made before. It runs neither `rake prepush` nor the Windows checks: CI does, after the push, unless you ran them yourself first (above). A new branch is checked from `origin/trunk`, or from `origin/HEAD` in a clone that has no `origin/trunk`.
+`bin/setup` installs a hook that runs `rake push_check` (above) over exactly the commits you push, before git sends anything. It runs it here, in the clone you push from, and the same on every system, so a push is checked alike wherever it is made. It prints each check and how long it took, and refuses the push if one fails (`.githooks/pre-push` and `tasks/prepush.rb`).
+
+The checks read your working tree, so the hook refuses the push unless the tree holds exactly the commit you push, before the checks run and after: that commit checked out, with no edit and no file git neither tracks nor ignores. Over HTTPS, git reads the branch again once the hook ends, so a commit you make while the checks run would otherwise go out unchecked. When the hook refuses such a push, push again, and it checks the newer commit.
+
+It runs neither `rake prepush` nor the Windows checks: CI does, after the push, unless you ran them yourself first (above). A new branch is checked from `origin/trunk`, or from `origin/HEAD` in a clone that has no `origin/trunk`.
 
 Pushing a tag or deleting a ref runs nothing. git hands the hook the refs it pushes on standard input, and a hook that runs Lota's, such as a global one in `core.hooksPath`, can read them first. So when the hook gets no refs while `HEAD` has commits the remote lacks, it refuses the push rather than check nothing. In an emergency, such as pushing a revert to a red trunk, `LOTA_PREPUSH=skip git push` skips the checks.
 
