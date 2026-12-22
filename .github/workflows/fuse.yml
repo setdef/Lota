@@ -232,7 +232,7 @@ jobs:
       # Windows every game gets the toolchain until RubyInstaller releases
       # Ruby 4.1, and setup-ruby installs no Bundler, whose gem install
       # would need zlib before the pinned Ruby is set up.
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: ${{ runner.os == 'Windows' && 'head' || 'default' }}
           windows-toolchain: default

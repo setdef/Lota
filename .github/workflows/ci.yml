@@ -164,7 +164,7 @@ jobs:
           sudo apt-get update
           bin/apt-packages list bundle | xargs sudo apt-get install --assume-yes
 
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
 
       - name: Place Bundler outside the checkout
         id: paths
@@ -242,7 +242,7 @@ jobs:
         run: echo "launchctl managername is $(launchctl managername)"
 
       # The Ruby version mise.toml pins, which setup-ruby reads from it.
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
 
       # mise.toml pins the other tools contributors use (bin/setup), the
       # REUSE tool among them; CI installs the same pins the same way. Its
@@ -434,7 +434,7 @@ jobs:
         run: echo "launchctl managername is $(launchctl managername)"
 
       # The same Ruby the gate built the gem with.
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
 
       - name: Place Bundler outside the checkout
         id: paths
@@ -545,7 +545,7 @@ jobs:
             DISPLAY="$display" openbox &
           done
 
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
 
       - uses: ./.github/actions/mise
 
@@ -721,7 +721,7 @@ jobs:
           sleep 3
           openbox &
 
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
 
       - name: Place Bundler outside the checkout
         id: paths
@@ -840,7 +840,7 @@ jobs:
       # setup-ruby's MSYS2 toolchain, whose MINGW bin folder holds the
       # libz-1.dll RubyInstaller's head build does not carry, and then the
       # Ruby windows_ruby.env pins, first on the PATH (doc/contributors/windows.md).
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: head
           windows-toolchain: default
@@ -1058,7 +1058,7 @@ jobs:
           sudo apt-get update
           bin/apt-packages list bundle | xargs sudo apt-get install --assume-yes
 
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
 
       - name: Place Bundler outside the checkout
         id: paths
@@ -1292,7 +1292,7 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
 
       # Plain Ruby: Release#record needs no bundle.
-      - uses: ruby/setup-ruby@7f797815d8adceb1c412e7abefdd1ab4abc47a5f # v1.335.0
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
 
       # Then the phone engines: when the newest release published them and
       # ext/lota/phone/engines.txt names another release, it pins that
