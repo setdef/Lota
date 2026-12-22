@@ -314,10 +314,10 @@ Rice::Object wait() {
 
 // w_quit (wrap_Event.cpp:123-136): queues a quit message with one
 // argument, the exit status, or nil when there is none.
-bool quit(std::optional<double> exit_status) {
+bool quit(std::optional<NumberOrText<double>> exit_status) {
   std::vector<Variant> args;
   if (exit_status.has_value()) {
-    args.emplace_back(exit_status.value());
+    args.emplace_back(exit_status.value().value);
   } else {
     args.emplace_back();
   }
@@ -337,12 +337,12 @@ Variant token_variant(const Rice::Object &token) {
     return {ruby::is_true(token)};
   }
   if (ruby::is_string(token)) {
-    return {Rice::detail::From_Ruby<std::string>().convert(token.value())};
+    return {ruby::read<TextOrNumber>(token)};
   }
   if (ruby::is_symbol(token) && ruby::symbol_name(token) == "unknown") {
     return Variant::unknown();
   }
-  return {Rice::detail::From_Ruby<double>().convert(token.value())};
+  return {ruby::read<NumberOrText<double>>(token)};
 }
 
 // A table being read from tokens: its pairs so far, how many are to come,
@@ -393,8 +393,7 @@ Variant tokens_variant(const Rice::Array &tokens) {
       if (index == ruby::length(tokens)) {
         break;
       }
-      const auto count =
-          Rice::detail::From_Ruby<std::size_t>().convert(ruby::entry(tokens, index++).value());
+      const auto count = ruby::read<NumberOrText<std::size_t>>(ruby::entry(tokens, index++));
       love::StrongRef<Variant::SharedTable> table(new Variant::SharedTable(),
                                                   love::Acquire::NORETAIN);
       if (count > 0) {
@@ -430,7 +429,7 @@ std::vector<Variant> variants(const Rice::Array &list) {
 // w_push (wrap_Event.cpp:90-115): queues a message named +name+ with
 // +arguments+, which Lota::Event.push has read as w_push reads them, up to
 // the first nil and raising its error for a value of unknown type.
-bool push(const std::string &name, Rice::Array list) {
+bool push(const TextOrNumber &name, Rice::Array list) {
   const Rice::Array arguments = std::move(list);
   const love::StrongRef<Message> message(new Message(name, variants(arguments)),
                                          love::Acquire::NORETAIN);
@@ -518,18 +517,17 @@ void set_default_modal_draw_callback(Rice::Object given) {
 } // namespace
 
 void define_event(const Rice::Module &native) {
-  Rice::define_module_under(native, "Event")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("poll", &poll)
-      .define_singleton_function("wait", &wait)
-      .define_singleton_function("push", &push, Rice::Arg("name"), Rice::Arg("arguments"))
-      .define_singleton_function("restart", &restart, Rice::Arg("arguments"))
-      .define_singleton_function("set_modal_draw_callback", &set_modal_draw_callback,
-                                 Rice::Arg("callable"))
-      .define_singleton_function("set_default_modal_draw_callback",
-                                 &set_default_modal_draw_callback, Rice::Arg("callable"))
-      .define_singleton_function("quit", &quit, Rice::Arg("exit_status") = std::optional<double>());
+  Methods(Rice::define_module_under(native, "Event"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("poll", &poll)
+      .function("wait", &wait)
+      .function("push", &push, Rice::Arg("name"), Rice::Arg("arguments"))
+      .function("restart", &restart, Rice::Arg("arguments"))
+      .function("set_modal_draw_callback", &set_modal_draw_callback, Rice::Arg("callable"))
+      .function("set_default_modal_draw_callback", &set_default_modal_draw_callback,
+                Rice::Arg("callable"))
+      .function("quit", &quit, Rice::Arg("exit_status") = std::optional<NumberOrText<double>>());
 }
 
 } // namespace lota::native

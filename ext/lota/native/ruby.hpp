@@ -51,6 +51,18 @@ inline bool is_numeric(const Rice::Object &value) {
   return rb_obj_is_kind_of(value.value(), rb_cNumeric) == Qtrue;
 }
 
+// Whether +value+ is a number, or text that reads as one, as Lua's
+// lua_isnumber asks. is_numeric asks what lua_type does.
+inline bool reads_as_number(const Rice::Object &value) {
+  return is_numeric(value) || (is_string(value) && ask_lua("number?", value.value()) == Qtrue);
+}
+
+// Whether +value+ is text, or a number, which Lua writes as text, as Lua's
+// lua_isstring asks. is_string asks what lua_type does.
+inline bool reads_as_text(const Rice::Object &value) {
+  return is_string(value) || is_numeric(value);
+}
+
 // Whether +value+ is true or false itself, as Lua's lua_isboolean asks.
 inline bool is_boolean(const Rice::Object &value) {
   return value.value() == Qtrue || value.value() == Qfalse;
@@ -60,9 +72,18 @@ inline bool is_true(const Rice::Object &value) { return value.value() == Qtrue; 
 
 inline bool is_symbol(const Rice::Object &value) { return RB_SYMBOL_P(value.value()); }
 
+// +value+ as a T, as a binding's parameter of that type takes it: of a
+// number or text, the type says which values it takes (native/arguments.hpp).
+template <typename T> auto read(const Rice::Object &value) {
+  static_assert(says_what_it_takes<T>,
+                "a number or text is read as a type from native/arguments.hpp "
+                "that says which values it takes");
+  return held(Rice::detail::From_Ruby<T>().convert(value.value()));
+}
+
 // The name of the Symbol +value+.
 inline std::string symbol_name(const Rice::Object &value) {
-  return Rice::detail::From_Ruby<std::string>().convert(rb_sym2str(value.value()));
+  return read<TextOnly>(rb_sym2str(value.value()));
 }
 
 // Whether +value+ is a +klass+, or of a class under it, as Ruby's is_a?

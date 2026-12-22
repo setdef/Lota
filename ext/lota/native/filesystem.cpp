@@ -75,7 +75,7 @@ love::filesystem::Filesystem *filesystem() {
 // function reads nothing of the filesystem module, so it is ported here
 // rather than opening the module and its PhysicsFS state to reach it. The
 // FileData's one reference goes to the Ruby wrapper.
-FileData *new_file_data(const std::string &contents, const std::string &filename) {
+FileData *new_file_data(const TextOrNumber &contents, const TextOrNumber &filename) {
   auto data = std::make_unique<FileData>(contents.size(), filename);
   std::memcpy(data->getData(), contents.data(), contents.size());
   return data.release();
@@ -89,7 +89,7 @@ FileData *new_file_data(const std::string &contents, const std::string &filename
 // does when luax_getfiledata is not asked for an I/O error; the File is
 // released either way. The FileData's one reference goes to the Ruby
 // wrapper.
-FileData *file_data(const std::string &filename) {
+FileData *file_data(const TextOrNumber &filename) {
   const auto *instance =
       love::Module::getInstance<love::filesystem::Filesystem>(love::Module::M_FILESYSTEM);
   if (instance == nullptr) {
@@ -107,7 +107,7 @@ FileData *file_data(const std::string &filename) {
 // place of the FileData, as one Array either way (rule 4 of
 // doc/contributors/design/translation.md). The FileData's one reference
 // goes to the Ruby wrapper.
-Rice::Array new_file_data_of_file(const std::string &filename) {
+Rice::Array new_file_data_of_file(const TextOrNumber &filename) {
   const love::filesystem::Filesystem *const instance = filesystem();
   FileData *data = nullptr;
   try {
@@ -135,7 +135,7 @@ constexpr love::int64 LARGEST_EXACT_DOUBLE = 0x20000000000000LL;
 // file, or none of the type +filtertype+ names. The table LÖVE fills in
 // when given one is not bound: Lota::Filesystem.info makes a frozen Data
 // of the fields (rule 28 of doc/contributors/design/translation.md).
-Rice::Object info(const std::string &filepath, const std::optional<std::string> &filtertype) {
+Rice::Object info(const TextOrNumber &filepath, const std::optional<TextOrNumber> &filtertype) {
   using love::filesystem::Filesystem;
   Filesystem::Info info = {};
 
@@ -183,8 +183,8 @@ Rice::Object info(const std::string &filepath, const std::optional<std::string> 
 // container is checked first, before the file is touched, as
 // luax_checkcontainertype is (the FileData's wrapper keeps its own
 // reference).
-Rice::Array read(const std::string &filename, long long size,
-                 const std::optional<std::string> &container) {
+Rice::Array read(const TextOrNumber &filename, NumberOrText<long long> size,
+                 const std::optional<TextOrNumber> &container) {
   love::data::ContainerType ctype = love::data::CONTAINER_STRING;
   if (container.has_value() && !love::data::getConstant(container->c_str(), ctype)) {
     raise_enum_error("container type", love::data::getConstants(ctype), *container);
@@ -192,8 +192,8 @@ Rice::Array read(const std::string &filename, long long size,
 
   FileData *data = nullptr;
   try {
-    if (size >= 0) {
-      data = filesystem()->read(filename.c_str(), size);
+    if (size.value >= 0) {
+      data = filesystem()->read(filename.c_str(), size.value);
     } else {
       data = filesystem()->read(filename.c_str());
     }
@@ -224,7 +224,7 @@ Rice::Array read(const std::string &filename, long long size,
 // one Array, or luax_ioError's nil and message when it cannot read the file
 // (rule 4 of doc/contributors/design/translation.md). Lua compiles the chunk;
 // Ruby compiles Lota's (Lota::Filesystem.load).
-Rice::Array load(const std::string &filename, const std::optional<std::string> &mode) {
+Rice::Array load(const TextOrNumber &filename, const std::optional<TextOrNumber> &mode) {
   using love::filesystem::Filesystem;
   Filesystem::LoadMode load_mode = Filesystem::LOADMODE_ANY;
   if (mode.has_value() && !Filesystem::getConstant(mode->c_str(), load_mode)) {
@@ -253,9 +253,9 @@ Rice::Array load(const std::string &filename, const std::optional<std::string> &
 // writes at most +length+, since Ruby reads no memory past a String. A
 // negative size stays negative, so File::write refuses it with "Invalid
 // write size." (physfs/File.cpp:205-206), as it does in LÖVE.
-love::int64 write_length(std::size_t length, std::optional<long long> size) {
+love::int64 write_length(std::size_t length, std::optional<NumberOrText<long long>> size) {
   const auto most = static_cast<long long>(length);
-  return static_cast<love::int64>(std::min(size.value_or(most), most));
+  return static_cast<love::int64>(std::min(value_or(size, most), most));
 }
 
 // w_write_or_append (wrap_Filesystem.cpp:661-701): writes, or with
@@ -264,7 +264,7 @@ love::int64 write_length(std::size_t length, std::optional<long long> size) {
 // luax_ioError's nil and message, as one Array either way (rule 4 of
 // doc/contributors/design/translation.md).
 Rice::Array write_or_append(const std::string &filename, const void *input, std::size_t length,
-                            std::optional<long long> size, File::Mode mode) {
+                            std::optional<NumberOrText<long long>> size, File::Mode mode) {
   const love::int64 len = write_length(length, size);
   try {
     if (mode == File::MODE_APPEND) {
@@ -282,33 +282,33 @@ Rice::Array write_or_append(const std::string &filename, const void *input, std:
 }
 
 // love.filesystem.write with a string (w_write).
-Rice::Array write_string(const std::string &filename, const std::string &contents,
-                         std::optional<long long> size) {
+Rice::Array write_string(const TextOrNumber &filename, const TextOrNumber &contents,
+                         std::optional<NumberOrText<long long>> size) {
   return write_or_append(filename, contents.data(), contents.size(), size, File::MODE_WRITE);
 }
 
 // love.filesystem.write with a Data, whose bytes it writes.
-Rice::Array write_data(const std::string &filename, const love::Data *data,
-                       std::optional<long long> size) {
+Rice::Array write_data(const TextOrNumber &filename, const love::Data *data,
+                       std::optional<NumberOrText<long long>> size) {
   return write_or_append(filename, data->getData(), data->getSize(), size, File::MODE_WRITE);
 }
 
 // love.filesystem.append with a string (w_append).
-Rice::Array append_string(const std::string &filename, const std::string &contents,
-                          std::optional<long long> size) {
+Rice::Array append_string(const TextOrNumber &filename, const TextOrNumber &contents,
+                          std::optional<NumberOrText<long long>> size) {
   return write_or_append(filename, contents.data(), contents.size(), size, File::MODE_APPEND);
 }
 
 // love.filesystem.append with a Data, whose bytes it appends.
-Rice::Array append_data(const std::string &filename, const love::Data *data,
-                        std::optional<long long> size) {
+Rice::Array append_data(const TextOrNumber &filename, const love::Data *data,
+                        std::optional<NumberOrText<long long>> size) {
   return write_or_append(filename, data->getData(), data->getSize(), size, File::MODE_APPEND);
 }
 
 // w_getDirectoryItems (wrap_Filesystem.cpp:708-725): the names in +dir+,
 // in the order the filesystem gives them, as an Array where LÖVE fills a
 // table.
-Rice::Array directory_items(const std::string &dir) {
+Rice::Array directory_items(const TextOrNumber &dir) {
   std::vector<std::string> items;
   filesystem()->getDirectoryItems(dir.c_str(), items);
 
@@ -349,11 +349,13 @@ void split_into(const std::string &path, std::vector<std::string> &elements) {
 
 std::string require_path() { return joined(filesystem()->getRequirePath()); }
 
-void set_require_path(const std::string &path) { split_into(path, filesystem()->getRequirePath()); }
+void set_require_path(const TextOrNumber &path) {
+  split_into(path, filesystem()->getRequirePath());
+}
 
 std::string c_require_path() { return joined(filesystem()->getCRequirePath()); }
 
-void set_c_require_path(const std::string &path) {
+void set_c_require_path(const TextOrNumber &path) {
   split_into(path, filesystem()->getCRequirePath());
 }
 
@@ -369,7 +371,7 @@ void set_android_save_external(bool use_external) {
 // w_mount with an archive's path (wrap_Filesystem.cpp:139-150): the
 // archive, in the save directory or the game's source, mounted at
 // +mountpoint+.
-bool mount_archive(const std::string &archive, const std::string &mountpoint, bool append) {
+bool mount_archive(const TextOrNumber &archive, const TextOrNumber &mountpoint, bool append) {
   return filesystem()->mount(archive.c_str(), mountpoint.c_str(), append);
 }
 
@@ -388,13 +390,13 @@ Rice::Object native_file_name(File &file) {
 // w_mount with a Data (wrap_Filesystem.cpp:115-137): its bytes, an
 // archive named +archive+, mounted at +mountpoint+. The filesystem keeps
 // its own reference to the Data while it is mounted.
-bool mount_data(love::Data *data, const std::string &archive, const std::string &mountpoint,
+bool mount_data(love::Data *data, const TextOrNumber &archive, const TextOrNumber &mountpoint,
                 bool append) {
   return filesystem()->mount(data, archive.c_str(), mountpoint.c_str(), append);
 }
 
 // w_unmount with an archive's path (wrap_Filesystem.cpp:206-209).
-bool unmount_archive(const std::string &archive) { return filesystem()->unmount(archive.c_str()); }
+bool unmount_archive(const TextOrNumber &archive) { return filesystem()->unmount(archive.c_str()); }
 
 // w_unmount with a Data (wrap_Filesystem.cpp:200-204).
 bool unmount_data(love::Data *data) { return filesystem()->unmount(data); }
@@ -405,13 +407,14 @@ bool unmount_data(love::Data *data) { return filesystem()->unmount(data); }
 // is "data", and how many bytes they are, as one Array, or luax_ioError's
 // nil and message (rule 4 of doc/contributors/design/translation.md). Ruby's
 // wrapper keeps its own reference to a FileData.
-Rice::Array file_read(File &file, const std::optional<std::string> &container, double size) {
+Rice::Array file_read(File &file, const std::optional<TextOrNumber> &container,
+                      NumberOrText<double> size) {
   love::data::ContainerType ctype = love::data::CONTAINER_STRING;
   if (container.has_value() && !love::data::getConstant(container->c_str(), ctype)) {
     raise_enum_error("container type", love::data::getConstants(ctype), *container);
   }
 
-  auto length = static_cast<love::int64>(size);
+  auto length = static_cast<love::int64>(size.value);
   FileData *data = nullptr;
   try {
     if (length < 0) {
@@ -475,13 +478,13 @@ Rice::Array file_tell(File &file) {
 
 // w_File_seek (wrap_File.cpp:227-239): moves +file+ to +pos+, and
 // whether it could.
-bool file_seek(File &file, double pos) {
+bool file_seek(File &file, NumberOrText<double> pos) {
   // Push false on negative and precision-problematic numbers.
   // Better fail than seek to an unknown position.
-  if (pos < 0.0 || pos >= static_cast<double>(LARGEST_EXACT_DOUBLE)) {
+  if (pos.value < 0.0 || pos.value >= static_cast<double>(LARGEST_EXACT_DOUBLE)) {
     return false;
   }
-  return file.seek(static_cast<love::int64>(pos));
+  return file.seek(static_cast<love::int64>(pos.value));
 }
 
 // w_File_write (wrap_File.cpp:147-188): +size+ bytes of +input+, which
@@ -490,7 +493,7 @@ bool file_seek(File &file, double pos) {
 // doc/contributors/design/translation.md). Lota writes at most +length+, as
 // love.filesystem.write does.
 Rice::Array file_write(File &file, const void *input, std::size_t length,
-                       std::optional<long long> size) {
+                       std::optional<NumberOrText<long long>> size) {
   bool result = false;
   try {
     result = file.write(input, write_length(length, size));
@@ -503,13 +506,14 @@ Rice::Array file_write(File &file, const void *input, std::size_t length,
 }
 
 // File:write with a string.
-Rice::Array file_write_string(File &file, const std::string &contents,
-                              std::optional<long long> size) {
+Rice::Array file_write_string(File &file, const TextOrNumber &contents,
+                              std::optional<NumberOrText<long long>> size) {
   return file_write(file, contents.data(), contents.size(), size);
 }
 
 // File:write with a Data, whose bytes it writes.
-Rice::Array file_write_data(File &file, const love::Data *data, std::optional<long long> size) {
+Rice::Array file_write_data(File &file, const love::Data *data,
+                            std::optional<NumberOrText<long long>> size) {
   return file_write(file, data->getData(), data->getSize(), size);
 }
 
@@ -635,63 +639,60 @@ private:
 
 void define_filesystem(const Rice::Module &native) {
   define_engine_class<FileData, love::Data>(native, "FileData");
-  auto file_class = define_engine_class<File>(native, "File");
+  const auto file_class = define_engine_class<File>(native, "File");
 
-  Rice::define_module_under(native, "Filesystem")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("new_file_data", &new_file_data, Rice::Arg("contents"),
-                                 Rice::Arg("filename"), Rice::Return().takeOwnership())
-      .define_singleton_function("file_data", &file_data, Rice::Arg("filename"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_file_data_of_file", &new_file_data_of_file,
-                                 Rice::Arg("filename"))
-      .define_singleton_function("info", &info, Rice::Arg("filepath"),
-                                 Rice::Arg("filtertype") = std::optional<std::string>())
-      .define_singleton_function("read", &read, Rice::Arg("filename"), Rice::Arg("size") = -1LL,
-                                 Rice::Arg("container") = std::optional<std::string>())
-      .define_singleton_function("load", &load, Rice::Arg("filename"),
-                                 Rice::Arg("mode") = std::optional<std::string>())
-      .define_singleton_function("write_string", &write_string, Rice::Arg("filename"),
-                                 Rice::Arg("contents"),
-                                 Rice::Arg("size") = std::optional<long long>())
-      .define_singleton_function("write_data", &write_data, Rice::Arg("filename"),
-                                 Rice::Arg("data"), Rice::Arg("size") = std::optional<long long>())
-      .define_singleton_function("append_string", &append_string, Rice::Arg("filename"),
-                                 Rice::Arg("contents"),
-                                 Rice::Arg("size") = std::optional<long long>())
-      .define_singleton_function("append_data", &append_data, Rice::Arg("filename"),
-                                 Rice::Arg("data"), Rice::Arg("size") = std::optional<long long>())
-      .define_singleton_function("directory_items", &directory_items, Rice::Arg("dir"))
-      .define_singleton_function("require_path", &require_path)
-      .define_singleton_function("set_require_path", &set_require_path, Rice::Arg("path"))
-      .define_singleton_function("c_require_path", &c_require_path)
-      .define_singleton_function("set_c_require_path", &set_c_require_path, Rice::Arg("path"))
-      .define_singleton_function("set_android_save_external", &set_android_save_external,
-                                 Rice::Arg("use_external") = false)
-      .define_singleton_function("mount_archive", &mount_archive, Rice::Arg("archive"),
-                                 Rice::Arg("mountpoint"), Rice::Arg("append") = false)
-      .define_singleton_function("native_file_name", &native_file_name, Rice::Arg("file"))
-      .define_singleton_function("mount_data", &mount_data, Rice::Arg("data"), Rice::Arg("archive"),
-                                 Rice::Arg("mountpoint"), Rice::Arg("append") = false)
-      .define_singleton_function("unmount_archive", &unmount_archive, Rice::Arg("archive"))
-      .define_singleton_function("unmount_data", &unmount_data, Rice::Arg("data"));
+  Methods(Rice::define_module_under(native, "Filesystem"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("new_file_data", &new_file_data, Rice::Arg("contents"), Rice::Arg("filename"),
+                Rice::Return().takeOwnership())
+      .function("file_data", &file_data, Rice::Arg("filename"), Rice::Return().takeOwnership())
+      .function("new_file_data_of_file", &new_file_data_of_file, Rice::Arg("filename"))
+      .function("info", &info, Rice::Arg("filepath"),
+                Rice::Arg("filtertype") = std::optional<TextOrNumber>())
+      .function("read", &read, Rice::Arg("filename"),
+                Rice::Arg("size") = NumberOrText<long long>{-1},
+                Rice::Arg("container") = std::optional<TextOrNumber>())
+      .function("load", &load, Rice::Arg("filename"),
+                Rice::Arg("mode") = std::optional<TextOrNumber>())
+      .function("write_string", &write_string, Rice::Arg("filename"), Rice::Arg("contents"),
+                Rice::Arg("size") = std::optional<NumberOrText<long long>>())
+      .function("write_data", &write_data, Rice::Arg("filename"), Rice::Arg("data"),
+                Rice::Arg("size") = std::optional<NumberOrText<long long>>())
+      .function("append_string", &append_string, Rice::Arg("filename"), Rice::Arg("contents"),
+                Rice::Arg("size") = std::optional<NumberOrText<long long>>())
+      .function("append_data", &append_data, Rice::Arg("filename"), Rice::Arg("data"),
+                Rice::Arg("size") = std::optional<NumberOrText<long long>>())
+      .function("directory_items", &directory_items, Rice::Arg("dir"))
+      .function("require_path", &require_path)
+      .function("set_require_path", &set_require_path, Rice::Arg("path"))
+      .function("c_require_path", &c_require_path)
+      .function("set_c_require_path", &set_c_require_path, Rice::Arg("path"))
+      .function("set_android_save_external", &set_android_save_external,
+                Rice::Arg("use_external") = false)
+      .function("mount_archive", &mount_archive, Rice::Arg("archive"), Rice::Arg("mountpoint"),
+                Rice::Arg("append") = false)
+      .function("native_file_name", &native_file_name, Rice::Arg("file"))
+      .function("mount_data", &mount_data, Rice::Arg("data"), Rice::Arg("archive"),
+                Rice::Arg("mountpoint"), Rice::Arg("append") = false)
+      .function("unmount_archive", &unmount_archive, Rice::Arg("archive"))
+      .function("unmount_data", &unmount_data, Rice::Arg("data"));
 
-  file_class.define_method("size", &file_size)
-      .define_method("tell", &file_tell)
-      .define_method("seek", &file_seek, Rice::Arg("pos"))
-      .define_method("read", &file_read, Rice::Arg("container") = std::optional<std::string>(),
-                     Rice::Arg("size") = -1.0)
-      .define_method("write_string", &file_write_string, Rice::Arg("contents"),
-                     Rice::Arg("size") = std::optional<long long>())
-      .define_method("write_data", &file_write_data, Rice::Arg("data"),
-                     Rice::Arg("size") = std::optional<long long>());
+  Methods(file_class)
+      .method("size", &file_size)
+      .method("tell", &file_tell)
+      .method("seek", &file_seek, Rice::Arg("pos"))
+      .method("read", &file_read, Rice::Arg("container") = std::optional<TextOrNumber>(),
+              Rice::Arg("size") = NumberOrText<double>{-1.0})
+      .method("write_string", &file_write_string, Rice::Arg("contents"),
+              Rice::Arg("size") = std::optional<NumberOrText<long long>>())
+      .method("write_data", &file_write_data, Rice::Arg("data"),
+              Rice::Arg("size") = std::optional<NumberOrText<long long>>());
 
-  Rice::define_class_under<Lines>(Rice::define_module_under(native, "Filesystem"), "Lines")
-      .define_constructor(Rice::Constructor<Lines, const std::string &>(), Rice::Arg("filename"))
-      .define_singleton_function("of_file", &Lines::of_file, Rice::Arg("file"),
-                                 Rice::Return().takeOwnership())
-      .define_method("next_line", &Lines::next_line);
+  Methods(Rice::define_class_under<Lines>(Rice::define_module_under(native, "Filesystem"), "Lines"))
+      .constructor(Rice::Constructor<Lines, const TextOrNumber &>(), Rice::Arg("filename"))
+      .function("of_file", &Lines::of_file, Rice::Arg("file"), Rice::Return().takeOwnership())
+      .method("next_line", &Lines::next_line);
 }
 
 } // namespace lota::native

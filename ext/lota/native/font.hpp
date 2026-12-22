@@ -19,8 +19,8 @@ namespace lota::native {
 // enum error. love.graphics.newFont reads its settings through it too
 // (native/graphics.cpp).
 love::font::TrueTypeRasterizer::Settings
-truetype_settings(const std::optional<std::string> &hinting, std::optional<double> dpiscale,
-                  bool sdf);
+truetype_settings(const std::optional<std::string> &hinting,
+                  std::optional<NumberOrText<double>> dpiscale, bool sdf);
 
 // Binds love.font's functions as module functions of <native>::Font, with
 // the functions that open the module, and its Rasterizer and GlyphData

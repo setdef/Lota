@@ -138,7 +138,7 @@ bool is_open() { return love::Module::getInstance<Audio>(love::Module::M_AUDIO) 
 // w_newSource's source type (wrap_Audio.cpp:53-60), which it reads for
 // anything but a SoundData or a Decoder: a type's name, as LÖVE names it,
 // or LÖVE's error for one it does not know or for a queueable source.
-std::string source_type(const std::string &type) {
+std::string source_type(const TextOrNumber &type) {
   Source::Type stype = Source::TYPE_STREAM;
   if (!Source::getConstant(type.c_str(), stype)) {
     raise_enum_error("source type", Source::getConstants(stype), type);
@@ -166,15 +166,15 @@ Source *new_source_from_decoder(Decoder *decoder) {
 
 // Source:seek (wrap_Source.cpp:106-119): to +offset+ in seconds, or in the
 // unit named, which may not be negative.
-void source_seek(Source &t, double offset, const std::optional<std::string> &unit) {
-  if (offset < 0) {
+void source_seek(Source &t, NumberOrText<double> offset, const std::optional<TextOrNumber> &unit) {
+  if (offset.value < 0) {
     raise_argument_error("can't seek to a negative position");
   }
   Source::Unit u = Source::UNIT_SECONDS;
   if (unit.has_value() && !Source::getConstant(unit->c_str(), u)) {
     raise_enum_error("time unit", Source::getConstants(u), *unit);
   }
-  t.seek(offset, u);
+  t.seek(offset.value, u);
 }
 
 // Source:tell and Source:getDuration (wrap_Source.cpp:121-145): where
@@ -188,11 +188,11 @@ Source::Unit unit_of(const std::optional<std::string> &unit) {
   return u;
 }
 
-double source_tell(Source &t, const std::optional<std::string> &unit) {
+double source_tell(Source &t, const std::optional<TextOrNumber> &unit) {
   return t.tell(unit_of(unit));
 }
 
-double source_duration(Source &t, const std::optional<std::string> &unit) {
+double source_duration(Source &t, const std::optional<TextOrNumber> &unit) {
   return t.getDuration(unit_of(unit));
 }
 
@@ -210,7 +210,7 @@ void set_orientation(Rice::Array orientation) {
   std::array<float, orientation_size> v{};
   std::size_t index = 0;
   for (const auto item : given) {
-    v.at(index++) = static_cast<float>(Rice::detail::From_Ruby<double>().convert(item.value()));
+    v.at(index++) = static_cast<float>(ruby::read<NumberOrText<double>>(item));
   }
   module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->setOrientation(v.data());
 }
@@ -278,7 +278,7 @@ std::vector<Source *> source_list(Rice::Array given) {
   const Rice::Array moved = std::move(given);
   std::vector<Source *> sources;
   for (const Rice::Object &item : ruby::elements(moved)) {
-    sources.push_back(Rice::detail::From_Ruby<Source *>().convert(item.value()));
+    sources.push_back(ruby::read<Source *>(item));
   }
   return sources;
 }
@@ -397,14 +397,14 @@ const char *lua_type_name(const Rice::Object &value) {
   return "userdata";
 }
 
-// The text of +value+, a String or a Symbol's name, or nullptr for any
-// other value, as lua_tostring gives only for a string.
+// The text of +value+, a String, a number, or a Symbol's name, or none for
+// any other value, as lua_tostring gives it only for a string or a number.
 std::optional<std::string> text_of(const Rice::Object &value) {
   if (ruby::is_symbol(value)) {
     return ruby::symbol_name(value);
   }
-  if (ruby::is_string(value)) {
-    return Rice::detail::From_Ruby<std::string>().convert(value.value());
+  if (ruby::reads_as_text(value)) {
+    return ruby::read<TextOrNumber>(value);
   }
   return std::nullopt;
 }
@@ -474,10 +474,10 @@ std::map<Effect::Parameter, float> effect_settings(const Rice::Array &settings) 
     }
     switch (Effect::getParameterType(param)) {
     case Effect::PARAM_FLOAT:
-      if (!ruby::is_numeric(value)) {
+      if (!ruby::reads_as_number(value)) {
         raise_effect_error(typestr, keystr, "number", value);
       }
-      params[param] = static_cast<float>(Rice::detail::From_Ruby<double>().convert(value.value()));
+      params[param] = static_cast<float>(ruby::read<NumberOrText<double>>(value));
       break;
     case Effect::PARAM_BOOL:
       if (!ruby::is_boolean(value)) {
@@ -513,7 +513,7 @@ constexpr float BOOLEAN_THRESHOLD = 0.5F;
 // +settings+, an Array of [name, value] pairs that Lota::Audio.set_effect
 // makes of its keywords (rule 10 of doc/contributors/design/translation.md), or
 // unsets it when +settings+ is nil, and returns whether it could.
-bool set_effect(const std::string &namestr, Rice::Object given) {
+bool set_effect(const TextOrNumber &namestr, Rice::Object given) {
   const Rice::Object settings = std::move(given);
   auto *audio = module<Audio>(love::Module::M_AUDIO, "Lota::Audio");
   if (ruby::is_nil(settings)) {
@@ -527,7 +527,7 @@ bool set_effect(const std::string &namestr, Rice::Object given) {
 // +namestr+ as an Array of [name, value] pairs, which
 // Lota::Audio.effect makes a frozen record (rule 28 of
 // doc/contributors/design/translation.md), or nil when there is no such effect.
-Rice::Object effect(const std::string &namestr) {
+Rice::Object effect(const TextOrNumber &namestr) {
   std::map<Effect::Parameter, float> params;
   if (!module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->getEffect(namestr.c_str(), params)) {
     return ruby::nil();
@@ -593,10 +593,10 @@ std::map<Filter::Parameter, float> filter_settings(const Rice::Array &settings) 
     }
     switch (Filter::getParameterType(param)) {
     case Filter::PARAM_FLOAT:
-      if (!ruby::is_numeric(value)) {
+      if (!ruby::reads_as_number(value)) {
         raise_effect_error(typestr, keystr, "number", value);
       }
-      params[param] = static_cast<float>(Rice::detail::From_Ruby<double>().convert(value.value()));
+      params[param] = static_cast<float>(ruby::read<NumberOrText<double>>(value));
       break;
     case Filter::PARAM_TYPE:
     case Filter::PARAM_MAX_ENUM:
@@ -660,7 +660,7 @@ Rice::Object source_filter(Source &source) {
 // w_Source_setEffect (wrap_Source.cpp:470-492): with +enabled+ false,
 // unsets the effect +namestr+ on +source+; otherwise sets it, through the
 // filter +settings+ when they are given, and returns whether it could.
-bool source_set_effect(Source &source, const std::string &namestr, bool enabled,
+bool source_set_effect(Source &source, const TextOrNumber &namestr, bool enabled,
                        Rice::Object given) {
   const Rice::Object settings = std::move(given);
   if (!enabled) {
@@ -675,7 +675,7 @@ bool source_set_effect(Source &source, const std::string &namestr, bool enabled,
 // w_Source_getEffect (wrap_Source.cpp:494-516): whether +source+ has the
 // effect +namestr+, and its filter's settings as pairs when it has one,
 // as one Array (rule 4 of doc/contributors/design/translation.md).
-Rice::Array source_effect(Source &source, const std::string &namestr) {
+Rice::Array source_effect(Source &source, const TextOrNumber &namestr) {
   std::map<Filter::Parameter, float> params;
   Rice::Array results;
   if (!source.getEffect(namestr.c_str(), params)) {
@@ -703,9 +703,10 @@ Rice::Array source_active_effects(Source &source) {
 // +length+ bytes of +data+ from +offset+, or all of them, on +source+,
 // and returns whether it could. Lota::Audio::Source#queue reads the
 // offset and length from its arguments as w_Source_queue counts them.
-bool source_queue(Source &source, SoundData &data, double offset, std::optional<double> length) {
-  const auto start = static_cast<int>(offset);
-  const auto size = static_cast<std::size_t>(length.value_or(static_cast<double>(data.getSize())));
+bool source_queue(Source &source, SoundData &data, NumberOrText<double> offset,
+                  std::optional<NumberOrText<double>> length) {
+  const auto start = static_cast<int>(offset.value);
+  const auto size = static_cast<std::size_t>(value_or(length, static_cast<double>(data.getSize())));
   if (start < 0 || size > data.getSize() - static_cast<std::size_t>(start)) {
     throw love::Exception("Data region out of bounds.");
   }
@@ -717,8 +718,10 @@ bool source_queue(Source &source, SoundData &data, double offset, std::optional<
 // recording, with the device's own settings when +samples+ is not given,
 // and LÖVE's defaults for each setting after it left out, and returns
 // whether it started.
-bool recording_start(RecordingDevice &d, std::optional<int> samples, std::optional<int> samplerate,
-                     std::optional<int> bitdepth, std::optional<int> channels) {
+bool recording_start(RecordingDevice &d, std::optional<NumberOrText<int>> samples,
+                     std::optional<NumberOrText<int>> samplerate,
+                     std::optional<NumberOrText<int>> bitdepth,
+                     std::optional<NumberOrText<int>> channels) {
   if (!samples.has_value()) {
     return d.start(d.getMaxSamples(), d.getSampleRate(), d.getBitDepth(), d.getChannelCount());
   }
@@ -729,8 +732,8 @@ bool recording_start(RecordingDevice &d, std::optional<int> samples, std::option
   constexpr int default_rate = RecordingDevice::DEFAULT_SAMPLE_RATE;
   constexpr int default_depth = RecordingDevice::DEFAULT_BIT_DEPTH;
   constexpr int default_channels = RecordingDevice::DEFAULT_CHANNELS;
-  return d.start(*samples, samplerate.value_or(default_rate), bitdepth.value_or(default_depth),
-                 channels.value_or(default_channels));
+  return d.start(samples->value, value_or(samplerate, default_rate),
+                 value_or(bitdepth, default_depth), value_or(channels, default_channels));
 }
 
 // SPDX-SnippetEnd
@@ -738,54 +741,53 @@ bool recording_start(RecordingDevice &d, std::optional<int> samples, std::option
 } // namespace
 
 void define_audio(const Rice::Module &native) {
-  define_engine_class<Source>(native, "Source")
-      .define_method("seek", &source_seek, Rice::Arg("offset"),
-                     Rice::Arg("unit") = std::optional<std::string>())
-      .define_method("tell", &source_tell, Rice::Arg("unit") = std::optional<std::string>())
-      .define_method("duration", &source_duration, Rice::Arg("unit") = std::optional<std::string>())
-      .define_method("set_filter", &source_set_filter, Rice::Arg("settings"))
-      .define_method("filter", &source_filter)
-      .define_method("set_effect", &source_set_effect, Rice::Arg("name"), Rice::Arg("enabled"),
-                     Rice::Arg("settings"))
-      .define_method("effect", &source_effect, Rice::Arg("name"))
-      .define_method("active_effects", &source_active_effects)
-      .define_method("queue", &source_queue, Rice::Arg("data"), Rice::Arg("offset"),
-                     Rice::Arg("length") = std::optional<double>());
+  Methods(define_engine_class<Source>(native, "Source"))
+      .method("seek", &source_seek, Rice::Arg("offset"),
+              Rice::Arg("unit") = std::optional<TextOrNumber>())
+      .method("tell", &source_tell, Rice::Arg("unit") = std::optional<TextOrNumber>())
+      .method("duration", &source_duration, Rice::Arg("unit") = std::optional<TextOrNumber>())
+      .method("set_filter", &source_set_filter, Rice::Arg("settings"))
+      .method("filter", &source_filter)
+      .method("set_effect", &source_set_effect, Rice::Arg("name"), Rice::Arg("enabled"),
+              Rice::Arg("settings"))
+      .method("effect", &source_effect, Rice::Arg("name"))
+      .method("active_effects", &source_active_effects)
+      .method("queue", &source_queue, Rice::Arg("data"), Rice::Arg("offset"),
+              Rice::Arg("length") = std::optional<NumberOrText<double>>());
 
-  define_engine_class<RecordingDevice>(native, "RecordingDevice")
-      .define_method("start", &recording_start, Rice::Arg("samples") = std::optional<int>(),
-                     Rice::Arg("samplerate") = std::optional<int>(),
-                     Rice::Arg("bitdepth") = std::optional<int>(),
-                     Rice::Arg("channels") = std::optional<int>());
+  Methods(define_engine_class<RecordingDevice>(native, "RecordingDevice"))
+      .method("start", &recording_start, Rice::Arg("samples") = std::optional<NumberOrText<int>>(),
+              Rice::Arg("samplerate") = std::optional<NumberOrText<int>>(),
+              Rice::Arg("bitdepth") = std::optional<NumberOrText<int>>(),
+              Rice::Arg("channels") = std::optional<NumberOrText<int>>());
 
-  Rice::define_module_under(native, "Audio")
-      .define_singleton_function("set_request_recording_permission",
-                                 &set_request_recording_permission, Rice::Arg("request"))
-      .define_singleton_function("pause", &pause)
-      .define_singleton_function("pause_source", &pause_source, Rice::Arg("source"))
-      .define_singleton_function("play_sources", &play_sources, Rice::Arg("sources"))
-      .define_singleton_function("stop_sources", &stop_sources, Rice::Arg("sources"))
-      .define_singleton_function("pause_sources", &pause_sources, Rice::Arg("sources"))
-      .define_singleton_function("recording_devices", &recording_devices)
-      .define_singleton_function("active_effects", &active_effects)
-      .define_singleton_function("playback_devices", &playback_devices)
-      .define_singleton_function("output_spatialization_filters", &output_spatialization_filters)
-      .define_singleton_function("set_effect", &set_effect, Rice::Arg("name"),
-                                 Rice::Arg("settings"))
-      .define_singleton_function("effect", &effect, Rice::Arg("name"))
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("source_type", &source_type, Rice::Arg("type"))
-      .define_singleton_function("new_source_from_sound_data", &new_source_from_sound_data,
-                                 Rice::Arg("data"), Rice::Return().takeOwnership())
-      .define_singleton_function("new_source_from_decoder", &new_source_from_decoder,
-                                 Rice::Arg("decoder"), Rice::Return().takeOwnership())
-      .define_singleton_function("distance_model", &distance_model)
-      .define_singleton_function("set_orientation", &set_orientation, Rice::Arg("orientation"))
-      .define_singleton_function("orientation", &orientation)
-      .define_singleton_function("play", &play, Rice::Arg("source"))
-      .define_singleton_function("stop", &stop)
-      .define_singleton_function("stop_source", &stop_source, Rice::Arg("source"));
+  Methods(Rice::define_module_under(native, "Audio"))
+      .function("set_request_recording_permission", &set_request_recording_permission,
+                Rice::Arg("request"))
+      .function("pause", &pause)
+      .function("pause_source", &pause_source, Rice::Arg("source"))
+      .function("play_sources", &play_sources, Rice::Arg("sources"))
+      .function("stop_sources", &stop_sources, Rice::Arg("sources"))
+      .function("pause_sources", &pause_sources, Rice::Arg("sources"))
+      .function("recording_devices", &recording_devices)
+      .function("active_effects", &active_effects)
+      .function("playback_devices", &playback_devices)
+      .function("output_spatialization_filters", &output_spatialization_filters)
+      .function("set_effect", &set_effect, Rice::Arg("name"), Rice::Arg("settings"))
+      .function("effect", &effect, Rice::Arg("name"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("source_type", &source_type, Rice::Arg("type"))
+      .function("new_source_from_sound_data", &new_source_from_sound_data, Rice::Arg("data"),
+                Rice::Return().takeOwnership())
+      .function("new_source_from_decoder", &new_source_from_decoder, Rice::Arg("decoder"),
+                Rice::Return().takeOwnership())
+      .function("distance_model", &distance_model)
+      .function("set_orientation", &set_orientation, Rice::Arg("orientation"))
+      .function("orientation", &orientation)
+      .function("play", &play, Rice::Arg("source"))
+      .function("stop", &stop)
+      .function("stop_source", &stop_source, Rice::Arg("source"));
 }
 
 } // namespace lota::native

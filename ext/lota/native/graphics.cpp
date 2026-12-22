@@ -235,7 +235,7 @@ void capture_screenshot(Rice::Object callable) {
 // w_captureScreenshot with a filename (wrap_Graphics.cpp:540-561): the
 // next present saves the frame it shows in the format the extension
 // names, which LÖVE checks first, ignoring its case.
-void capture_screenshot_to_file(const std::string &filename) {
+void capture_screenshot_to_file(const TextOrNumber &filename) {
   std::string ext;
   const std::size_t dotpos = filename.rfind('.');
   if (dotpos != std::string::npos) {
@@ -417,9 +417,10 @@ void present() {
 // w_clear with a color (wrap_Graphics.cpp:117-125 and 144-145): LÖVE reads
 // each component as a float, and clears the stencil to 0 and the depth to
 // 1.
-void clear(double red, double green, double blue, double alpha) {
-  const love::ColorD color(static_cast<float>(red), static_cast<float>(green),
-                           static_cast<float>(blue), static_cast<float>(alpha));
+void clear(NumberOrText<double> red, NumberOrText<double> green, NumberOrText<double> blue,
+           NumberOrText<double> alpha) {
+  const love::ColorD color(static_cast<float>(red.value), static_cast<float>(green.value),
+                           static_cast<float>(blue.value), static_cast<float>(alpha.value));
   graphics().clear(love::graphics::OptionalColorD(color), love::OptionalInt(0),
                    love::OptionalDouble(1.0));
 }
@@ -432,7 +433,7 @@ love::OptionalInt clear_stencil(const Rice::Object &stencil) {
   if (ruby::is_boolean(stencil)) {
     clearstencil.hasValue = ruby::is_true(stencil);
   } else if (ruby::is_numeric(stencil)) {
-    clearstencil.value = Rice::detail::From_Ruby<int>().convert(stencil.value());
+    clearstencil.value = ruby::read<NumberOrText<int>>(stencil);
   }
   return clearstencil;
 }
@@ -442,7 +443,7 @@ love::OptionalDouble clear_depth(const Rice::Object &depth) {
   if (ruby::is_boolean(depth)) {
     cleardepth.hasValue = ruby::is_true(depth);
   } else if (ruby::is_numeric(depth)) {
-    cleardepth.value = Rice::detail::From_Ruby<double>().convert(depth.value());
+    cleardepth.value = ruby::read<NumberOrText<double>>(depth);
   }
   return cleardepth;
 }
@@ -459,8 +460,7 @@ void clear_buffers(Rice::Array arguments) {
   if (!ruby::is_nil(color)) {
     const Rice::Array components(color.value());
     const auto component = [&components](long index) -> double {
-      return static_cast<float>(
-          Rice::detail::From_Ruby<double>().convert(ruby::entry(components, index).value()));
+      return static_cast<float>(ruby::read<NumberOrText<double>>(ruby::entry(components, index)));
     };
     clearcolor = love::graphics::OptionalColorD(
         love::ColorD(component(0), component(1), component(2), component(3)));
@@ -490,7 +490,7 @@ void clear_canvases(Rice::Array arguments) {
     }
     const Rice::Array components(color.value());
     const auto component = [&components](long position) -> double {
-      return Rice::detail::From_Ruby<double>().convert(ruby::entry(components, position).value());
+      return ruby::read<NumberOrText<double>>(ruby::entry(components, position));
     };
     clearcolors.emplace_back(love::ColorD(component(0), component(1), component(2), component(3)));
   }
@@ -618,16 +618,20 @@ Rice::Array blend_state() {
 // w_setColor with three or four numbers (wrap_Graphics.cpp:2512-2536):
 // LÖVE reads each as a float; the renderer clamps them to 0 through 1
 // (metal/Graphics.mm:1838-1846).
-void set_color(double red, double green, double blue, double alpha) {
-  graphics().setColor(love::Colorf(static_cast<float>(red), static_cast<float>(green),
-                                   static_cast<float>(blue), static_cast<float>(alpha)));
+void set_color(NumberOrText<double> red, NumberOrText<double> green, NumberOrText<double> blue,
+               NumberOrText<double> alpha) {
+  graphics().setColor(love::Colorf(static_cast<float>(red.value), static_cast<float>(green.value),
+                                   static_cast<float>(blue.value),
+                                   static_cast<float>(alpha.value)));
 }
 
 // w_setBackgroundColor with three or four numbers
 // (wrap_Graphics.cpp:2548-2572), as set_color binds love.graphics.setColor.
-void set_background_color(double red, double green, double blue, double alpha) {
-  graphics().setBackgroundColor(love::Colorf(static_cast<float>(red), static_cast<float>(green),
-                                             static_cast<float>(blue), static_cast<float>(alpha)));
+void set_background_color(NumberOrText<double> red, NumberOrText<double> green,
+                          NumberOrText<double> blue, NumberOrText<double> alpha) {
+  graphics().setBackgroundColor(
+      love::Colorf(static_cast<float>(red.value), static_cast<float>(green.value),
+                   static_cast<float>(blue.value), static_cast<float>(alpha.value)));
 }
 
 // The rectangle w_setScissor and w_intersectScissor read
@@ -647,14 +651,16 @@ love::FRect scissor_rect(double x, double y, double width, double height) {
 }
 
 // w_setScissor with a rectangle (wrap_Graphics.cpp:581-603).
-void set_scissor(double x, double y, double width, double height) {
-  graphics().setScissor(scissor_rect(x, y, width, height));
+void set_scissor(NumberOrText<double> x, NumberOrText<double> y, NumberOrText<double> width,
+                 NumberOrText<double> height) {
+  graphics().setScissor(scissor_rect(x.value, y.value, width.value, height.value));
 }
 
 // w_intersectScissor (wrap_Graphics.cpp:605-618): clip to where the
 // scissor and the rectangle overlap.
-void intersect_scissor(double x, double y, double width, double height) {
-  graphics().intersectScissor(scissor_rect(x, y, width, height));
+void intersect_scissor(NumberOrText<double> x, NumberOrText<double> y, NumberOrText<double> width,
+                       NumberOrText<double> height) {
+  graphics().intersectScissor(scissor_rect(x.value, y.value, width.value, height.value));
 }
 
 // w_setScissor with no rectangle (wrap_Graphics.cpp:583-589): stop
@@ -699,24 +705,26 @@ Font *new_font_of_rasterizer(love::font::Rasterizer *rasterizer) {
 // w_newFont with a size or nothing, through w_newTrueTypeRasterizer
 // (wrap_Font.cpp:106-121): LÖVE's default font, 13 pixels tall unless
 // told otherwise.
-Font *new_default_font(std::optional<int> size, const std::optional<std::string> &hinting,
-                       std::optional<double> dpiscale, bool sdf) {
+Font *new_default_font(std::optional<NumberOrText<int>> size,
+                       const std::optional<TextOrNumber> &hinting,
+                       std::optional<NumberOrText<double>> dpiscale, bool sdf) {
   Graphics &instance = created_graphics();
   const love::font::TrueTypeRasterizer::Settings settings =
       truetype_settings(hinting, dpiscale, sdf);
   constexpr int default_size = 13;
   return new_font(instance,
-                  font_module().newTrueTypeRasterizer(size.value_or(default_size), settings));
+                  font_module().newTrueTypeRasterizer(value_or(size, default_size), settings));
 }
 
 // w_newFont with data and a size, through w_newTrueTypeRasterizer
 // (wrap_Font.cpp:122-145): the TrueType font in +data+.
-Font *new_truetype_font(love::Data *data, int size, const std::optional<std::string> &hinting,
-                        std::optional<double> dpiscale, bool sdf) {
+Font *new_truetype_font(love::Data *data, NumberOrText<int> size,
+                        const std::optional<TextOrNumber> &hinting,
+                        std::optional<NumberOrText<double>> dpiscale, bool sdf) {
   Graphics &instance = created_graphics();
   const love::font::TrueTypeRasterizer::Settings settings =
       truetype_settings(hinting, dpiscale, sdf);
-  return new_font(instance, font_module().newTrueTypeRasterizer(data, size, settings));
+  return new_font(instance, font_module().newTrueTypeRasterizer(data, size.value, settings));
 }
 
 // w_newFont with a file's data alone, through w_newRasterizer
@@ -731,12 +739,13 @@ Font *new_font_from_file(love::filesystem::FileData *data) {
 // w_newImageRasterizer (wrap_Font.cpp:198-215): the glyphs in +glyphs+ in
 // the order they are drawn in the image, spaced +extraspacing+ pixels
 // further apart than the image draws them, at +dpiscale+.
-Font *new_image_font(love::image::ImageData *data, const std::string &glyphs,
-                     std::optional<int> extraspacing, std::optional<double> dpiscale) {
+Font *new_image_font(love::image::ImageData *data, const TextOrNumber &glyphs,
+                     std::optional<NumberOrText<int>> extraspacing,
+                     std::optional<NumberOrText<double>> dpiscale) {
   Graphics &instance = created_graphics();
   return new_font(instance,
-                  font_module().newImageRasterizer(data, glyphs, extraspacing.value_or(0),
-                                                   static_cast<float>(dpiscale.value_or(1.0))));
+                  font_module().newImageRasterizer(data, glyphs, value_or(extraspacing, 0),
+                                                   static_cast<float>(value_or(dpiscale, 1.0))));
 }
 
 // w_newFont with a BMFont definition and its images, through
@@ -744,21 +753,21 @@ Font *new_image_font(love::image::ImageData *data, const std::string &glyphs,
 // +definition+ and the pages it names, in order, from +images+. A page
 // left out is loaded from the definition's folder.
 Font *new_bmfont(love::filesystem::FileData *definition, Rice::Array images,
-                 std::optional<double> dpiscale) {
+                 std::optional<NumberOrText<double>> dpiscale) {
   Graphics &instance = created_graphics();
   const Rice::Array pages = std::move(images);
   std::vector<love::image::ImageData *> list;
   for (const auto page : pages) {
-    list.push_back(Rice::detail::From_Ruby<love::image::ImageData *>().convert(page.value()));
+    list.push_back(ruby::read<love::image::ImageData *>(page));
   }
   return new_font(instance, font_module().newBMFontRasterizer(
-                                definition, list, static_cast<float>(dpiscale.value_or(1.0))));
+                                definition, list, static_cast<float>(value_or(dpiscale, 1.0))));
 }
 
 // A Ruby number, read as a float, as luaL_checknumber and LÖVE's casts
 // read each number of a color or a placement.
 float to_float(const Rice::Object &number) {
-  return static_cast<float>(Rice::detail::From_Ruby<double>().convert(number.value()));
+  return static_cast<float>(ruby::read<NumberOrText<double>>(number));
 }
 
 // The elements of +array+.
@@ -788,28 +797,28 @@ std::vector<love::font::ColoredString> colored_strings(const Rice::Array &text) 
 
 // w_Font_getWidth with a string (wrap_Font.cpp:90-104): the width of
 // +text+'s widest line.
-double font_text_width(Font &font, const std::string &text) {
+double font_text_width(Font &font, const TextOrNumber &text) {
   require_main_thread(MODULE);
   return font.getWidth(text);
 }
 
 // w_Font_getWidth with a number: the width of one glyph, by its code
 // point, read as LÖVE reads it (uint32 of a number).
-double font_glyph_width(Font &font, double glyph) {
+double font_glyph_width(Font &font, NumberOrText<double> glyph) {
   require_main_thread(MODULE);
-  return font.getWidth(static_cast<love::uint32>(glyph));
+  return font.getWidth(static_cast<love::uint32>(glyph.value));
 }
 
 // w_Font_getWrap (wrap_Font.cpp:106-133): +text+, as colored_strings
 // reads it, wrapped at +wraplimit+, as the width of its widest line and
 // its lines.
-Rice::Array font_wrap(Font &font, Rice::Array text, double wraplimit) {
+Rice::Array font_wrap(Font &font, Rice::Array text, NumberOrText<double> wraplimit) {
   require_main_thread(MODULE);
   const Rice::Array parts = std::move(text);
   const std::vector<love::font::ColoredString> strings = colored_strings(parts);
   std::vector<std::string> lines;
   std::vector<float> widths;
-  font.getWrap(strings, static_cast<float>(wraplimit), lines, &widths);
+  font.getWrap(strings, static_cast<float>(wraplimit.value), lines, &widths);
   float max_width = 0;
   for (const float width : widths) {
     max_width = std::max(max_width, width);
@@ -826,30 +835,31 @@ Rice::Array font_wrap(Font &font, Rice::Array text, double wraplimit) {
 
 // w_Font_hasGlyphs with a string (wrap_Font.cpp:204-226): whether the
 // font has every glyph of +text+.
-bool font_has_text_glyphs(const Font &font, const std::string &text) {
+bool font_has_text_glyphs(const Font &font, const TextOrNumber &text) {
   require_main_thread(MODULE);
   return font.hasGlyphs(text);
 }
 
 // w_Font_hasGlyphs with a number: whether the font has the glyph of one
 // code point.
-bool font_has_glyph(const Font &font, double glyph) {
+bool font_has_glyph(const Font &font, NumberOrText<double> glyph) {
   require_main_thread(MODULE);
-  return font.hasGlyph(static_cast<love::uint32>(glyph));
+  return font.hasGlyph(static_cast<love::uint32>(glyph.value));
 }
 
 // w_Font_getKerning with strings (wrap_Font.cpp:228-251): the kerning
 // between the first characters of +left+ and +right+.
-double font_text_kerning(Font &font, const std::string &left, const std::string &right) {
+double font_text_kerning(Font &font, const TextOrNumber &left, const TextOrNumber &right) {
   require_main_thread(MODULE);
   return font.getKerning(left, right);
 }
 
 // w_Font_getKerning with numbers: the kerning between two glyphs, by
 // their code points.
-double font_glyph_kerning(Font &font, double left, double right) {
+double font_glyph_kerning(Font &font, NumberOrText<double> left, NumberOrText<double> right) {
   require_main_thread(MODULE);
-  return font.getKerning(static_cast<love::uint32>(left), static_cast<love::uint32>(right));
+  return font.getKerning(static_cast<love::uint32>(left.value),
+                         static_cast<love::uint32>(right.value));
 }
 
 // w_Font_setFallbacks (wrap_Font.cpp:253-262): the fonts whose glyphs
@@ -859,7 +869,7 @@ void font_set_fallbacks(Font &font, Rice::Array fallbacks) {
   const Rice::Array given = std::move(fallbacks);
   std::vector<Font *> fonts;
   for (const auto item : given) {
-    fonts.push_back(Rice::detail::From_Ruby<Font *>().convert(item.value()));
+    fonts.push_back(ruby::read<Font *>(item));
   }
   font.setFallbacks(fonts);
 }
@@ -883,9 +893,7 @@ love::Matrix4 placement_of(const Rice::Array &numbers) {
 // Lota::Graphics passes in its place.
 love::Matrix4 standard_transform(const Rice::Object &placement) {
   if (ruby::is_kind_of(placement, Rice::Data_Type<love::math::Transform>::klass())) {
-    return Rice::detail::From_Ruby<love::math::Transform *>()
-        .convert(placement.value())
-        ->getMatrix();
+    return ruby::read<love::math::Transform *>(placement)->getMatrix();
   }
   return placement_of(Rice::Array(placement));
 }
@@ -907,8 +915,8 @@ void print(Rice::Array text, Font *font, Rice::Array placement) {
 // w_printf with numbers (wrap_Graphics.cpp:3456-3513): +text+ in +font+,
 // or in the current font when +font+ is nil, wrapped at +limit+ and aligned within it. The
 // alignment is checked after the numbers, and before the module.
-void printf(Rice::Array text, Font *font, Rice::Array placement, double limit,
-            const std::optional<std::string> &align) {
+void printf(Rice::Array text, Font *font, Rice::Array placement, NumberOrText<double> limit,
+            const std::optional<TextOrNumber> &align) {
   const Rice::Array parts = std::move(text);
   const Rice::Array numbers = std::move(placement);
   const std::vector<love::font::ColoredString> strings = colored_strings(parts);
@@ -918,9 +926,9 @@ void printf(Rice::Array text, Font *font, Rice::Array placement, double limit,
     raise_enum_error("alignment", Font::getConstants(mode), *align);
   }
   if (font != nullptr) {
-    graphics().printf(strings, font, static_cast<float>(limit), mode, matrix);
+    graphics().printf(strings, font, static_cast<float>(limit.value), mode, matrix);
   } else {
-    graphics().printf(strings, static_cast<float>(limit), mode, matrix);
+    graphics().printf(strings, static_cast<float>(limit.value), mode, matrix);
   }
 }
 
@@ -940,7 +948,7 @@ void print_with_transform(Rice::Array text, Font *font, const love::math::Transf
 // w_printf placed by a Transform (wrap_Graphics.cpp:3456-3513), as
 // print_with_transform.
 void printf_with_transform(Rice::Array text, Font *font, const love::math::Transform *transform,
-                           double limit, const std::optional<std::string> &align) {
+                           NumberOrText<double> limit, const std::optional<TextOrNumber> &align) {
   const Rice::Array parts = std::move(text);
   const std::vector<love::font::ColoredString> strings = colored_strings(parts);
   Font::AlignMode mode = Font::ALIGN_LEFT;
@@ -948,9 +956,9 @@ void printf_with_transform(Rice::Array text, Font *font, const love::math::Trans
     raise_enum_error("alignment", Font::getConstants(mode), *align);
   }
   if (font != nullptr) {
-    graphics().printf(strings, font, static_cast<float>(limit), mode, transform->getMatrix());
+    graphics().printf(strings, font, static_cast<float>(limit.value), mode, transform->getMatrix());
   } else {
-    graphics().printf(strings, static_cast<float>(limit), mode, transform->getMatrix());
+    graphics().printf(strings, static_cast<float>(limit.value), mode, transform->getMatrix());
   }
 }
 
@@ -987,13 +995,13 @@ void text_batch_set(love::graphics::TextBatch &batch, Rice::Array text) {
 // with text wrapped at +wraplimit+ and aligned within it. The text is what
 // +text+ returns when called, after the alignment is read, since LÖVE
 // reads the wrap limit and the alignment before the text.
-void text_batch_setf(love::graphics::TextBatch &batch, double wraplimit, const std::string &align,
-                     Rice::Object text_given) {
+void text_batch_setf(love::graphics::TextBatch &batch, NumberOrText<double> wraplimit,
+                     const TextOrNumber &align, Rice::Object text_given) {
   require_main_thread(MODULE);
   const Rice::Object text = std::move(text_given);
   const Font::AlignMode mode = text_alignment(align);
   const Rice::Array parts(text.call("call"));
-  batch.set(colored_strings(parts), static_cast<float>(wraplimit), mode);
+  batch.set(colored_strings(parts), static_cast<float>(wraplimit.value), mode);
 }
 
 // w_TextBatch_add (wrap_TextBatch.cpp:69-107): adds +text+ placed by the
@@ -1015,25 +1023,26 @@ int text_batch_add_with_transform(love::graphics::TextBatch &batch, Rice::Array 
 
 // w_TextBatch_addf (wrap_TextBatch.cpp:109-150): adds +text+ wrapped at
 // +wraplimit+ and aligned within it, placed by the nine numbers.
-int text_batch_addf(love::graphics::TextBatch &batch, Rice::Array text, double wraplimit,
-                    const std::string &align, Rice::Array placement) {
+int text_batch_addf(love::graphics::TextBatch &batch, Rice::Array text,
+                    NumberOrText<double> wraplimit, const TextOrNumber &align,
+                    Rice::Array placement) {
   require_main_thread(MODULE);
   const Rice::Array parts = std::move(text);
   const Rice::Array numbers = std::move(placement);
   const Font::AlignMode mode = text_alignment(align);
-  return batch.addf(colored_strings(parts), static_cast<float>(wraplimit), mode,
+  return batch.addf(colored_strings(parts), static_cast<float>(wraplimit.value), mode,
                     placement_of(numbers)) +
          1;
 }
 
 // w_TextBatch_addf placed by a Transform.
 int text_batch_addf_with_transform(love::graphics::TextBatch &batch, Rice::Array text,
-                                   double wraplimit, const std::string &align,
+                                   NumberOrText<double> wraplimit, const TextOrNumber &align,
                                    const love::math::Transform *transform) {
   require_main_thread(MODULE);
   const Rice::Array parts = std::move(text);
   const Font::AlignMode mode = text_alignment(align);
-  return batch.addf(colored_strings(parts), static_cast<float>(wraplimit), mode,
+  return batch.addf(colored_strings(parts), static_cast<float>(wraplimit.value), mode,
                     transform->getMatrix()) +
          1;
 }
@@ -1099,27 +1108,29 @@ void draw_video_with_transform(love::graphics::Video *video,
 
 // w_drawInstanced (wrap_Graphics.cpp:3334-3345): +instancecount+ copies
 // of a Mesh, placed by the nine numbers or a Transform.
-void draw_instanced(love::graphics::Mesh *mesh, int instancecount, Rice::Array placement) {
+void draw_instanced(love::graphics::Mesh *mesh, NumberOrText<int> instancecount,
+                    Rice::Array placement) {
   const Rice::Array numbers = std::move(placement);
-  graphics().drawInstanced(mesh, placement_of(numbers), instancecount);
+  graphics().drawInstanced(mesh, placement_of(numbers), instancecount.value);
 }
 
-void draw_instanced_with_transform(love::graphics::Mesh *mesh, int instancecount,
+void draw_instanced_with_transform(love::graphics::Mesh *mesh, NumberOrText<int> instancecount,
                                    const love::math::Transform *transform) {
-  graphics().drawInstanced(mesh, transform->getMatrix(), instancecount);
+  graphics().drawInstanced(mesh, transform->getMatrix(), instancecount.value);
 }
 
 // w_drawIndirect (wrap_Graphics.cpp:3347-3357): a Mesh drawn as the
 // element +argsindex+, counting from 1, of +argsbuffer+ says.
-void draw_indirect(love::graphics::Mesh *mesh, love::graphics::Buffer *argsbuffer, int argsindex,
-                   Rice::Array placement) {
+void draw_indirect(love::graphics::Mesh *mesh, love::graphics::Buffer *argsbuffer,
+                   NumberOrText<int> argsindex, Rice::Array placement) {
   const Rice::Array numbers = std::move(placement);
-  graphics().drawIndirect(mesh, placement_of(numbers), argsbuffer, argsindex - 1);
+  graphics().drawIndirect(mesh, placement_of(numbers), argsbuffer, argsindex.value - 1);
 }
 
 void draw_indirect_with_transform(love::graphics::Mesh *mesh, love::graphics::Buffer *argsbuffer,
-                                  int argsindex, const love::math::Transform *transform) {
-  graphics().drawIndirect(mesh, transform->getMatrix(), argsbuffer, argsindex - 1);
+                                  NumberOrText<int> argsindex,
+                                  const love::math::Transform *transform) {
+  graphics().drawIndirect(mesh, transform->getMatrix(), argsbuffer, argsindex.value - 1);
 }
 
 // w_draw of a Texture through a Quad (wrap_Graphics.cpp:3266-3300): the
@@ -1150,24 +1161,25 @@ void draw_quad_with_transform(Texture *texture, love::graphics::Quad *quad,
 // texture +layer+ names, counting from 1 as Lua does, or the part of it
 // +quad+ shows unless it is nil, placed by the nine numbers or by a
 // Transform.
-void draw_layer(Texture *texture, int layer, love::graphics::Quad *quad, Rice::Array placement) {
+void draw_layer(Texture *texture, NumberOrText<int> layer, love::graphics::Quad *quad,
+                Rice::Array placement) {
   const Rice::Array numbers = std::move(placement);
   Graphics &instance = graphics();
   const love::Matrix4 m = placement_of(numbers);
   if (quad != nullptr) {
-    instance.drawLayer(texture, layer - 1, quad, m);
+    instance.drawLayer(texture, layer.value - 1, quad, m);
   } else {
-    instance.drawLayer(texture, layer - 1, m);
+    instance.drawLayer(texture, layer.value - 1, m);
   }
 }
 
-void draw_layer_with_transform(Texture *texture, int layer, love::graphics::Quad *quad,
-                               const love::math::Transform *transform) {
+void draw_layer_with_transform(Texture *texture, NumberOrText<int> layer,
+                               love::graphics::Quad *quad, const love::math::Transform *transform) {
   Graphics &instance = graphics();
   if (quad != nullptr) {
-    instance.drawLayer(texture, layer - 1, quad, transform->getMatrix());
+    instance.drawLayer(texture, layer.value - 1, quad, transform->getMatrix());
   } else {
-    instance.drawLayer(texture, layer - 1, transform->getMatrix());
+    instance.drawLayer(texture, layer.value - 1, transform->getMatrix());
   }
 }
 
@@ -1177,7 +1189,7 @@ void draw_layer_with_transform(Texture *texture, int layer, love::graphics::Quad
 love::graphics::Quad::Viewport viewport_of(const Rice::Array &sides) {
   const std::vector<Rice::Object> given = elements(sides);
   const auto number = [&given](std::size_t index) {
-    return Rice::detail::From_Ruby<double>().convert(given.at(index).value());
+    return ruby::read<NumberOrText<double>>(given.at(index));
   };
   love::graphics::Quad::Viewport v{};
   v.x = number(0);
@@ -1193,49 +1205,54 @@ love::graphics::Quad::Viewport viewport_of(const Rice::Array &sides) {
 // Lota::Graphics::Quad.new reads the size from a texture, or as numbers,
 // as w_newQuad chooses between them. Its one reference goes to the Ruby
 // wrapper.
-love::graphics::Quad *new_quad(int layer, Rice::Array viewport, double sw, double sh) {
+love::graphics::Quad *new_quad(NumberOrText<int> layer, Rice::Array viewport,
+                               NumberOrText<double> sw, NumberOrText<double> sh) {
   const Rice::Array sides = std::move(viewport);
   Graphics &instance = created_graphics();
-  love::graphics::Quad *quad = instance.newQuad(viewport_of(sides), sw, sh);
-  quad->setLayer(layer - 1);
+  love::graphics::Quad *quad = instance.newQuad(viewport_of(sides), sw.value, sh.value);
+  quad->setLayer(layer.value - 1);
   return quad;
 }
 
 // w_newQuad's forms that take the size from a texture
 // (wrap_Graphics.cpp:1370-1382): its width and height, as w_newQuad reads
 // them.
-love::graphics::Quad *new_quad_of_texture(int layer, Rice::Array viewport, Texture *texture) {
+love::graphics::Quad *new_quad_of_texture(NumberOrText<int> layer, Rice::Array viewport,
+                                          Texture *texture) {
   created_graphics();
-  return new_quad(layer, std::move(viewport), texture->getWidth(), texture->getHeight());
+  return new_quad(layer, std::move(viewport), {static_cast<double>(texture->getWidth())},
+                  {static_cast<double>(texture->getHeight())});
 }
 
 // Quad:setViewport (wrap_Quad.cpp:34-54): a viewport, as viewport_of reads
 // it, within the same texture, or within a texture of +sw+ by +sh+ when
 // they are given.
-void quad_set_viewport(love::graphics::Quad &quad, Rice::Array viewport, std::optional<double> sw,
-                       std::optional<double> sh) {
+void quad_set_viewport(love::graphics::Quad &quad, Rice::Array viewport,
+                       std::optional<NumberOrText<double>> sw,
+                       std::optional<NumberOrText<double>> sh) {
   require_main_thread(MODULE);
   const Rice::Array sides = std::move(viewport);
   const love::graphics::Quad::Viewport v = viewport_of(sides);
   if (!sw.has_value()) {
     quad.setViewport(v);
   } else {
-    quad.refresh(v, sw.value(), required(sh, "sh"));
+    quad.refresh(v, sw.value().value, required(sh, "sh").value);
   }
 }
 
 // w_newSpriteBatch (wrap_Graphics.cpp:1459-1481): a batch of +size+
 // sprites, 1000 unless given, drawn from +texture+, with a usage hint,
 // dynamic unless given. Its one reference goes to the Ruby wrapper.
-love::graphics::SpriteBatch *new_sprite_batch(Texture *texture, std::optional<int> size,
-                                              const std::optional<std::string> &usagestr) {
+love::graphics::SpriteBatch *new_sprite_batch(Texture *texture,
+                                              std::optional<NumberOrText<int>> size,
+                                              const std::optional<TextOrNumber> &usagestr) {
   Graphics &instance = created_graphics();
   love::graphics::BufferDataUsage usage = love::graphics::BUFFERDATAUSAGE_DYNAMIC;
   if (usagestr.has_value() && !love::graphics::getConstant(usagestr->c_str(), usage)) {
     raise_enum_error("usage hint", love::graphics::getConstants(usage), *usagestr);
   }
   constexpr int default_size = 1000;
-  return instance.newSpriteBatch(texture, size.value_or(default_size), usage);
+  return instance.newSpriteBatch(texture, value_or(size, default_size), usage);
 }
 
 // w_SpriteBatch_add (wrap_SpriteBatch.cpp:36-56 and 85-93): adds a sprite
@@ -1254,15 +1271,15 @@ int sprite_batch_add(love::graphics::SpriteBatch &batch, love::graphics::Quad *q
 // w_SpriteBatch_set (wrap_SpriteBatch.cpp:36-56 and 95-103): replaces the
 // sprite at +index+, counting from 1 as Lua does, as sprite_batch_add adds
 // one.
-void sprite_batch_set(love::graphics::SpriteBatch &batch, int index, love::graphics::Quad *quad,
-                      Rice::Object placement_given) {
+void sprite_batch_set(love::graphics::SpriteBatch &batch, NumberOrText<int> index,
+                      love::graphics::Quad *quad, Rice::Object placement_given) {
   require_main_thread(MODULE);
   const Rice::Object placement = std::move(placement_given);
   const love::Matrix4 m = standard_transform(placement);
   if (quad != nullptr) {
-    batch.add(quad, m, index - 1);
+    batch.add(quad, m, index.value - 1);
   } else {
-    batch.add(m, index - 1);
+    batch.add(m, index.value - 1);
   }
 }
 
@@ -1270,38 +1287,40 @@ void sprite_batch_set(love::graphics::SpriteBatch &batch, int index, love::graph
 // sprite on +layer+ of the batch's array texture, counting from 1, of the
 // whole texture or of +quad+ unless it is nil, placed by a Transform or
 // the nine numbers, and returns its index, counting from 1 as Lua does.
-int sprite_batch_add_layer(love::graphics::SpriteBatch &batch, int layer,
+int sprite_batch_add_layer(love::graphics::SpriteBatch &batch, NumberOrText<int> layer,
                            love::graphics::Quad *quad, Rice::Object placement_given) {
   require_main_thread(MODULE);
   const Rice::Object placement = std::move(placement_given);
   const love::Matrix4 m = standard_transform(placement);
-  const int index =
-      (quad != nullptr) ? batch.addLayer(layer - 1, quad, m, -1) : batch.addLayer(layer - 1, m, -1);
+  const int index = (quad != nullptr) ? batch.addLayer(layer.value - 1, quad, m, -1)
+                                      : batch.addLayer(layer.value - 1, m, -1);
   return index + 1;
 }
 
 // w_SpriteBatch_setLayer (wrap_SpriteBatch.cpp:59-83 and 115-123):
 // replaces the sprite at +index+, counting from 1 as Lua does, as
 // sprite_batch_add_layer adds one.
-void sprite_batch_set_layer(love::graphics::SpriteBatch &batch, int index, int layer,
-                            love::graphics::Quad *quad, Rice::Object placement_given) {
+void sprite_batch_set_layer(love::graphics::SpriteBatch &batch, NumberOrText<int> index,
+                            NumberOrText<int> layer, love::graphics::Quad *quad,
+                            Rice::Object placement_given) {
   require_main_thread(MODULE);
   const Rice::Object placement = std::move(placement_given);
   const love::Matrix4 m = standard_transform(placement);
   if (quad != nullptr) {
-    batch.addLayer(layer - 1, quad, m, index - 1);
+    batch.addLayer(layer.value - 1, quad, m, index.value - 1);
   } else {
-    batch.addLayer(layer - 1, m, index - 1);
+    batch.addLayer(layer.value - 1, m, index.value - 1);
   }
 }
 
 // SpriteBatch:setColor with numbers (wrap_SpriteBatch.cpp:154-182), as
 // set_color binds love.graphics.setColor.
-void sprite_batch_set_color(love::graphics::SpriteBatch &batch, double red, double green,
-                            double blue, double alpha) {
+void sprite_batch_set_color(love::graphics::SpriteBatch &batch, NumberOrText<double> red,
+                            NumberOrText<double> green, NumberOrText<double> blue,
+                            NumberOrText<double> alpha) {
   require_main_thread(MODULE);
-  batch.setColor(love::Colorf(static_cast<float>(red), static_cast<float>(green),
-                              static_cast<float>(blue), static_cast<float>(alpha)));
+  batch.setColor(love::Colorf(static_cast<float>(red.value), static_cast<float>(green.value),
+                              static_cast<float>(blue.value), static_cast<float>(alpha.value)));
 }
 
 // Texture:renderTo (wrap_Texture.cpp:459-514): draws to the texture, or
@@ -1312,13 +1331,14 @@ void sprite_batch_set_color(love::graphics::SpriteBatch &batch, double red, doub
 // them back. The old targets are held while the block runs, as LÖVE holds
 // them. Without the graphics module open, LÖVE neither draws nor calls the
 // function, and neither does Lota.
-void texture_render_to(Texture &texture, std::optional<int> slice, Rice::Object block) {
+void texture_render_to(Texture &texture, std::optional<NumberOrText<int>> slice,
+                       Rice::Object block) {
   require_main_thread(MODULE);
   const Rice::Object function = std::move(block);
   Graphics::RenderTarget target(&texture);
 
   if (target.texture->getTextureType() != love::graphics::TEXTURE_2D) {
-    target.slice = required(slice, "slice") - 1;
+    target.slice = required(slice, "slice").value - 1;
   }
 
   auto *instance = love::Module::getInstance<Graphics>(love::Module::M_GRAPHICS);
@@ -1369,7 +1389,7 @@ void texture_render_to(Texture &texture, std::optional<int> slice, Rice::Object 
 // w_push (wrap_Graphics.cpp:3931-3947): the transformation, or all the
 // state when +stack+ names "all", which LÖVE checks before it pushes, and
 // then +transform+ applied, when it is not nil.
-void push(const std::optional<std::string> &stack, const love::math::Transform *transform) {
+void push(const std::optional<TextOrNumber> &stack, const love::math::Transform *transform) {
   Graphics::StackType stype = Graphics::STACK_TRANSFORM;
   if (stack.has_value() && !Graphics::getConstant(stack->c_str(), stype)) {
     raise_enum_error("graphics stack type", Graphics::getConstants(stype), *stack);
@@ -1408,9 +1428,9 @@ void replace_placement(Rice::Array placement) {
 // w_transformPoint (wrap_Graphics.cpp:4010-4019): the point through the
 // current transformation, each coordinate read as a float and pushed as a
 // lua_Number, a double.
-Rice::Array transform_point(double x, double y) {
-  const love::Vector2 p =
-      graphics().transformPoint(love::Vector2(static_cast<float>(x), static_cast<float>(y)));
+Rice::Array transform_point(NumberOrText<double> x, NumberOrText<double> y) {
+  const love::Vector2 p = graphics().transformPoint(
+      love::Vector2(static_cast<float>(x.value), static_cast<float>(y.value)));
   Rice::Array results;
   results.push(static_cast<double>(p.x), false);
   results.push(static_cast<double>(p.y), false);
@@ -1419,9 +1439,9 @@ Rice::Array transform_point(double x, double y) {
 
 // w_inverseTransformPoint (wrap_Graphics.cpp:4021-4030), as
 // transform_point, through the inverse.
-Rice::Array inverse_transform_point(double x, double y) {
-  const love::Vector2 p =
-      graphics().inverseTransformPoint(love::Vector2(static_cast<float>(x), static_cast<float>(y)));
+Rice::Array inverse_transform_point(NumberOrText<double> x, NumberOrText<double> y) {
+  const love::Vector2 p = graphics().inverseTransformPoint(
+      love::Vector2(static_cast<float>(x.value), static_cast<float>(y.value)));
   Rice::Array results;
   results.push(static_cast<double>(p.x), false);
   results.push(static_cast<double>(p.y), false);
@@ -1435,7 +1455,7 @@ void set_projection(const love::math::Transform *transform) {
 
 // w_setProjection with a matrix layout's name or nil and the sixteen
 // elements in one Array, read as luax_checkmatrix reads them.
-void set_projection_matrix(const std::optional<std::string> &layout, Rice::Array elements) {
+void set_projection_matrix(const std::optional<TextOrNumber> &layout, Rice::Array elements) {
   const Rice::Array given = std::move(elements);
   const love::Matrix4 matrix = matrix_of(layout, given);
   graphics().setProjection(matrix);
@@ -1471,7 +1491,7 @@ void line(Rice::Array coordinates) {
 // and the draw mode is checked before it. Its position, radius, angles,
 // and optional count of points arrive in one Array, as Lota::Graphics.arc
 // passes what follows the arc mode, and each is read as LÖVE reads it.
-void arc(const std::string &drawstr, const std::optional<std::string> &arcstr,
+void arc(const TextOrNumber &drawstr, const std::optional<TextOrNumber> &arcstr,
          Rice::Array arguments) {
   const Rice::Array list = std::move(arguments);
   const std::vector<Rice::Object> given = elements(list);
@@ -1493,7 +1513,7 @@ void arc(const std::string &drawstr, const std::optional<std::string> &arcstr,
   if (given.size() <= points_index || given.at(points_index).is_nil()) {
     instance.arc(drawmode, arcmode, x, y, radius, angle1, angle2);
   } else {
-    const int points = Rice::detail::From_Ruby<int>().convert(given.at(points_index).value());
+    const int points = ruby::read<NumberOrText<int>>(given.at(points_index));
     instance.arc(drawmode, arcmode, x, y, radius, angle1, angle2, points);
   }
 }
@@ -1565,7 +1585,7 @@ void points_with_colors(Rice::Array rows) {
 // as Lota::Graphics.polygon passes them however they were given: LÖVE
 // checks the draw mode, then the count, reads each coordinate as a float,
 // and closes the loop by repeating the first vertex.
-void polygon(const std::string &str, Rice::Array coordinates) {
+void polygon(const TextOrNumber &str, Rice::Array coordinates) {
   const Rice::Array list = std::move(coordinates);
   const std::vector<Rice::Object> given = elements(list);
   Graphics::DrawMode mode = Graphics::DRAW_LINE;
@@ -1599,185 +1619,161 @@ void polygon(const std::string &str, Rice::Array coordinates) {
 
 void define_graphics(const Rice::Module &native) {
   // Its methods are generated (ext/lota/native/generated/graphics.cpp).
-  define_engine_class<Texture>(native, "Texture")
-      .define_method("render_to", &texture_render_to, Rice::Arg("slice"), Rice::Arg("block"));
+  Methods(define_engine_class<Texture>(native, "Texture"))
+      .method("render_to", &texture_render_to, Rice::Arg("slice"), Rice::Arg("block"));
   // Their other methods are generated too.
-  define_engine_class<love::graphics::Quad>(native, "Quad")
-      .define_method("set_viewport", &quad_set_viewport, Rice::Arg("viewport"),
-                     Rice::Arg("sw") = std::optional<double>(),
-                     Rice::Arg("sh") = std::optional<double>());
-  define_engine_class<love::graphics::SpriteBatch>(native, "SpriteBatch")
-      .define_method("add", &sprite_batch_add, Rice::Arg("quad"), Rice::Arg("placement"))
-      .define_method("set", &sprite_batch_set, Rice::Arg("index"), Rice::Arg("quad"),
-                     Rice::Arg("placement"))
-      .define_method("add_layer", &sprite_batch_add_layer, Rice::Arg("layer"), Rice::Arg("quad"),
-                     Rice::Arg("placement"))
-      .define_method("set_layer", &sprite_batch_set_layer, Rice::Arg("index"), Rice::Arg("layer"),
-                     Rice::Arg("quad"), Rice::Arg("placement"))
-      .define_method("set_color", &sprite_batch_set_color, Rice::Arg("red"), Rice::Arg("green"),
-                     Rice::Arg("blue"), Rice::Arg("alpha"));
-  define_engine_class<love::graphics::TextBatch>(native, "TextBatch")
-      .define_method("set", &text_batch_set, Rice::Arg("text"))
-      .define_method("setf", &text_batch_setf, Rice::Arg("wraplimit"), Rice::Arg("align"),
-                     Rice::Arg("text"))
-      .define_method("add", &text_batch_add, Rice::Arg("text"), Rice::Arg("placement"))
-      .define_method("add_with_transform", &text_batch_add_with_transform, Rice::Arg("text"),
-                     Rice::Arg("transform"))
-      .define_method("addf", &text_batch_addf, Rice::Arg("text"), Rice::Arg("wraplimit"),
-                     Rice::Arg("align"), Rice::Arg("placement"))
-      .define_method("addf_with_transform", &text_batch_addf_with_transform, Rice::Arg("text"),
-                     Rice::Arg("wraplimit"), Rice::Arg("align"), Rice::Arg("transform"));
+  Methods(define_engine_class<love::graphics::Quad>(native, "Quad"))
+      .method("set_viewport", &quad_set_viewport, Rice::Arg("viewport"),
+              Rice::Arg("sw") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("sh") = std::optional<NumberOrText<double>>());
+  Methods(define_engine_class<love::graphics::SpriteBatch>(native, "SpriteBatch"))
+      .method("add", &sprite_batch_add, Rice::Arg("quad"), Rice::Arg("placement"))
+      .method("set", &sprite_batch_set, Rice::Arg("index"), Rice::Arg("quad"),
+              Rice::Arg("placement"))
+      .method("add_layer", &sprite_batch_add_layer, Rice::Arg("layer"), Rice::Arg("quad"),
+              Rice::Arg("placement"))
+      .method("set_layer", &sprite_batch_set_layer, Rice::Arg("index"), Rice::Arg("layer"),
+              Rice::Arg("quad"), Rice::Arg("placement"))
+      .method("set_color", &sprite_batch_set_color, Rice::Arg("red"), Rice::Arg("green"),
+              Rice::Arg("blue"), Rice::Arg("alpha"));
+  Methods(define_engine_class<love::graphics::TextBatch>(native, "TextBatch"))
+      .method("set", &text_batch_set, Rice::Arg("text"))
+      .method("setf", &text_batch_setf, Rice::Arg("wraplimit"), Rice::Arg("align"),
+              Rice::Arg("text"))
+      .method("add", &text_batch_add, Rice::Arg("text"), Rice::Arg("placement"))
+      .method("add_with_transform", &text_batch_add_with_transform, Rice::Arg("text"),
+              Rice::Arg("transform"))
+      .method("addf", &text_batch_addf, Rice::Arg("text"), Rice::Arg("wraplimit"),
+              Rice::Arg("align"), Rice::Arg("placement"))
+      .method("addf_with_transform", &text_batch_addf_with_transform, Rice::Arg("text"),
+              Rice::Arg("wraplimit"), Rice::Arg("align"), Rice::Arg("transform"));
   // LÖVE's graphics Font is Native::Graphics::Font, since Native::Font is
   // love.font, the module that rasterizes its glyphs (native/font.cpp).
-  Rice::Module graphics_module = Rice::define_module_under(native, "Graphics");
+  const Rice::Module graphics_module = Rice::define_module_under(native, "Graphics");
   // Font's other methods are generated.
-  define_engine_class<Font>(graphics_module, "Font")
-      .define_method("text_width", &font_text_width, Rice::Arg("text"))
-      .define_method("glyph_width", &font_glyph_width, Rice::Arg("glyph"))
-      .define_method("wrap", &font_wrap, Rice::Arg("text"), Rice::Arg("wraplimit"))
-      .define_method("text_glyphs?", &font_has_text_glyphs, Rice::Arg("text"))
-      .define_method("glyph?", &font_has_glyph, Rice::Arg("glyph"))
-      .define_method("text_kerning", &font_text_kerning, Rice::Arg("left"), Rice::Arg("right"))
-      .define_method("glyph_kerning", &font_glyph_kerning, Rice::Arg("left"), Rice::Arg("right"))
-      .define_method("set_fallbacks", &font_set_fallbacks, Rice::Arg("fallbacks"));
+  Methods(define_engine_class<Font>(graphics_module, "Font"))
+      .method("text_width", &font_text_width, Rice::Arg("text"))
+      .method("glyph_width", &font_glyph_width, Rice::Arg("glyph"))
+      .method("wrap", &font_wrap, Rice::Arg("text"), Rice::Arg("wraplimit"))
+      .method("text_glyphs?", &font_has_text_glyphs, Rice::Arg("text"))
+      .method("glyph?", &font_has_glyph, Rice::Arg("glyph"))
+      .method("text_kerning", &font_text_kerning, Rice::Arg("left"), Rice::Arg("right"))
+      .method("glyph_kerning", &font_glyph_kerning, Rice::Arg("left"), Rice::Arg("right"))
+      .method("set_fallbacks", &font_set_fallbacks, Rice::Arg("fallbacks"));
 
-  graphics_module.define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("set_gamma_correct", &set_gamma_correct,
-                                 Rice::Arg("gamma_correct"))
-      .define_singleton_function("set_low_power_preferred", &set_low_power_preferred,
-                                 Rice::Arg("preferred"))
-      .define_singleton_function("default_renderers", &default_renderers)
-      .define_singleton_function("set_renderers", &set_renderers, Rice::Arg("names"))
-      .define_singleton_function("present", &present)
-      .define_singleton_function("push", &push, Rice::Arg("stack") = std::optional<std::string>(),
-                                 Rice::Arg("transform") =
-                                     static_cast<const love::math::Transform *>(nullptr))
-      .define_singleton_function("apply_transform", &apply_transform, Rice::Arg("transform"))
-      .define_singleton_function("apply_placement", &apply_placement, Rice::Arg("placement"))
-      .define_singleton_function("replace_transform", &replace_transform, Rice::Arg("transform"))
-      .define_singleton_function("replace_placement", &replace_placement, Rice::Arg("placement"))
-      .define_singleton_function("transform_point", &transform_point, Rice::Arg("x"),
-                                 Rice::Arg("y"))
-      .define_singleton_function("inverse_transform_point", &inverse_transform_point,
-                                 Rice::Arg("x"), Rice::Arg("y"))
-      .define_singleton_function("set_projection", &set_projection, Rice::Arg("transform"))
-      .define_singleton_function("set_projection_matrix", &set_projection_matrix,
-                                 Rice::Arg("layout"), Rice::Arg("elements"))
-      .define_singleton_function("clear", &clear, Rice::Arg("red"), Rice::Arg("green"),
-                                 Rice::Arg("blue"), Rice::Arg("alpha"))
-      .define_singleton_function("clear_buffers", &clear_buffers, Rice::Arg("arguments"))
-      .define_singleton_function("clear_canvases", &clear_canvases, Rice::Arg("arguments"))
-      .define_singleton_function("discard", &discard, Rice::Arg("arguments"))
-      .define_singleton_function("set_blend_state", &set_blend_state, Rice::Arg("names"))
-      .define_singleton_function("blend_state", &blend_state)
-      .define_singleton_function("set_color", &set_color, Rice::Arg("red"), Rice::Arg("green"),
-                                 Rice::Arg("blue"), Rice::Arg("alpha"))
-      .define_singleton_function("capture_screenshot", &capture_screenshot, Rice::Arg("callable"))
-      .define_singleton_function("capture_screenshot_to_file", &capture_screenshot_to_file,
-                                 Rice::Arg("filename"))
-      .define_singleton_function("stats", &stats)
-      .define_singleton_function("supported", &supported)
-      .define_singleton_function("system_limits", &system_limits)
-      .define_singleton_function("texture_formats", &texture_formats, Rice::Arg("rt"),
-                                 Rice::Arg("computewrite"), Rice::Arg("shaderatomics"),
-                                 Rice::Arg("readable"))
-      .define_singleton_function("texture_types", &texture_types)
-      .define_singleton_function("canvas_formats", &canvas_formats,
-                                 Rice::Arg("readable") = std::optional<bool>())
-      .define_singleton_function("image_formats", &image_formats)
-      .define_singleton_function("new_default_font", &new_default_font, Rice::Arg("size"),
-                                 Rice::Arg("hinting"), Rice::Arg("dpiscale"), Rice::Arg("sdf"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_truetype_font", &new_truetype_font, Rice::Arg("data"),
-                                 Rice::Arg("size"), Rice::Arg("hinting"), Rice::Arg("dpiscale"),
-                                 Rice::Arg("sdf"), Rice::Return().takeOwnership())
-      .define_singleton_function("new_font_from_file", &new_font_from_file, Rice::Arg("data"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_font_of_rasterizer", &new_font_of_rasterizer,
-                                 Rice::Arg("rasterizer"), Rice::Return().takeOwnership())
-      .define_singleton_function("new_image_font", &new_image_font, Rice::Arg("data"),
-                                 Rice::Arg("glyphs"), Rice::Arg("extraspacing"),
-                                 Rice::Arg("dpiscale"), Rice::Return().takeOwnership())
-      .define_singleton_function("new_bmfont", &new_bmfont, Rice::Arg("definition"),
-                                 Rice::Arg("images"), Rice::Arg("dpiscale"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("print_with_transform", &print_with_transform, Rice::Arg("text"),
-                                 Rice::Arg("font"), Rice::Arg("transform"))
-      .define_singleton_function("printf_with_transform", &printf_with_transform, Rice::Arg("text"),
-                                 Rice::Arg("font"), Rice::Arg("transform"), Rice::Arg("limit"),
-                                 Rice::Arg("align"))
-      .define_singleton_function("new_text_batch", &new_text_batch, Rice::Arg("font"),
-                                 Rice::Arg("text"), Rice::Return().takeOwnership())
-      .define_singleton_function("draw_text_batch", &draw_text_batch, Rice::Arg("batch"),
-                                 Rice::Arg("placement"))
-      .define_singleton_function("draw_text_batch_with_transform", &draw_text_batch_with_transform,
-                                 Rice::Arg("batch"), Rice::Arg("transform"))
-      .define_singleton_function("print", &print, Rice::Arg("text"), Rice::Arg("font"),
-                                 Rice::Arg("placement"))
-      .define_singleton_function("printf", &printf, Rice::Arg("text"), Rice::Arg("font"),
-                                 Rice::Arg("placement"), Rice::Arg("limit"), Rice::Arg("align"))
-      .define_singleton_function("draw", &draw, Rice::Arg("texture"), Rice::Arg("placement"))
-      .define_singleton_function("draw_sprite_batch", &draw_sprite_batch, Rice::Arg("batch"),
-                                 Rice::Arg("placement"))
-      .define_singleton_function("draw_mesh", &draw_mesh, Rice::Arg("mesh"), Rice::Arg("placement"))
-      .define_singleton_function("draw_mesh_with_transform", &draw_mesh_with_transform,
-                                 Rice::Arg("mesh"), Rice::Arg("transform"))
-      .define_singleton_function("draw_particle_system", &draw_particle_system, Rice::Arg("system"),
-                                 Rice::Arg("placement"))
-      .define_singleton_function("draw_particle_system_with_transform",
-                                 &draw_particle_system_with_transform, Rice::Arg("system"),
-                                 Rice::Arg("transform"))
-      .define_singleton_function("draw_video", &draw_video, Rice::Arg("video"),
-                                 Rice::Arg("placement"))
-      .define_singleton_function("draw_video_with_transform", &draw_video_with_transform,
-                                 Rice::Arg("video"), Rice::Arg("transform"))
-      .define_singleton_function("draw_instanced", &draw_instanced, Rice::Arg("mesh"),
-                                 Rice::Arg("instancecount"), Rice::Arg("placement"))
-      .define_singleton_function("draw_instanced_with_transform", &draw_instanced_with_transform,
-                                 Rice::Arg("mesh"), Rice::Arg("instancecount"),
-                                 Rice::Arg("transform"))
-      .define_singleton_function("draw_indirect", &draw_indirect, Rice::Arg("mesh"),
-                                 Rice::Arg("argsbuffer"), Rice::Arg("argsindex"),
-                                 Rice::Arg("placement"))
-      .define_singleton_function("draw_indirect_with_transform", &draw_indirect_with_transform,
-                                 Rice::Arg("mesh"), Rice::Arg("argsbuffer"), Rice::Arg("argsindex"),
-                                 Rice::Arg("transform"))
-      .define_singleton_function("draw_quad", &draw_quad, Rice::Arg("texture"), Rice::Arg("quad"),
-                                 Rice::Arg("placement"))
-      .define_singleton_function("draw_with_transform", &draw_with_transform, Rice::Arg("texture"),
-                                 Rice::Arg("transform"))
-      .define_singleton_function("draw_sprite_batch_with_transform",
-                                 &draw_sprite_batch_with_transform, Rice::Arg("batch"),
-                                 Rice::Arg("transform"))
-      .define_singleton_function("draw_quad_with_transform", &draw_quad_with_transform,
-                                 Rice::Arg("texture"), Rice::Arg("quad"), Rice::Arg("transform"))
-      .define_singleton_function("draw_layer", &draw_layer, Rice::Arg("texture"),
-                                 Rice::Arg("layer"), Rice::Arg("quad"), Rice::Arg("placement"))
-      .define_singleton_function("draw_layer_with_transform", &draw_layer_with_transform,
-                                 Rice::Arg("texture"), Rice::Arg("layer"), Rice::Arg("quad"),
-                                 Rice::Arg("transform"))
-      .define_singleton_function("new_quad", &new_quad, Rice::Arg("layer"), Rice::Arg("viewport"),
-                                 Rice::Arg("sw"), Rice::Arg("sh"), Rice::Return().takeOwnership())
-      .define_singleton_function("new_quad_of_texture", &new_quad_of_texture, Rice::Arg("layer"),
-                                 Rice::Arg("viewport"), Rice::Arg("texture"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_sprite_batch", &new_sprite_batch, Rice::Arg("texture"),
-                                 Rice::Arg("size"), Rice::Arg("usage"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("line", &line, Rice::Arg("coordinates"))
-      .define_singleton_function("points", &points, Rice::Arg("coordinates"))
-      .define_singleton_function("points_with_colors", &points_with_colors, Rice::Arg("rows"))
-      .define_singleton_function("polygon", &polygon, Rice::Arg("mode"), Rice::Arg("coordinates"))
-      .define_singleton_function("set_background_color", &set_background_color, Rice::Arg("red"),
-                                 Rice::Arg("green"), Rice::Arg("blue"), Rice::Arg("alpha"))
-      .define_singleton_function("set_scissor", &set_scissor, Rice::Arg("x"), Rice::Arg("y"),
-                                 Rice::Arg("width"), Rice::Arg("height"))
-      .define_singleton_function("reset_scissor", &reset_scissor)
-      .define_singleton_function("intersect_scissor", &intersect_scissor, Rice::Arg("x"),
-                                 Rice::Arg("y"), Rice::Arg("width"), Rice::Arg("height"))
-      .define_singleton_function("arc", &arc, Rice::Arg("drawstr"), Rice::Arg("arcstr"),
-                                 Rice::Arg("arguments"));
+  Methods(graphics_module)
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("set_gamma_correct", &set_gamma_correct, Rice::Arg("gamma_correct"))
+      .function("set_low_power_preferred", &set_low_power_preferred, Rice::Arg("preferred"))
+      .function("default_renderers", &default_renderers)
+      .function("set_renderers", &set_renderers, Rice::Arg("names"))
+      .function("present", &present)
+      .function("push", &push, Rice::Arg("stack") = std::optional<TextOrNumber>(),
+                Rice::Arg("transform") = static_cast<const love::math::Transform *>(nullptr))
+      .function("apply_transform", &apply_transform, Rice::Arg("transform"))
+      .function("apply_placement", &apply_placement, Rice::Arg("placement"))
+      .function("replace_transform", &replace_transform, Rice::Arg("transform"))
+      .function("replace_placement", &replace_placement, Rice::Arg("placement"))
+      .function("transform_point", &transform_point, Rice::Arg("x"), Rice::Arg("y"))
+      .function("inverse_transform_point", &inverse_transform_point, Rice::Arg("x"), Rice::Arg("y"))
+      .function("set_projection", &set_projection, Rice::Arg("transform"))
+      .function("set_projection_matrix", &set_projection_matrix, Rice::Arg("layout"),
+                Rice::Arg("elements"))
+      .function("clear", &clear, Rice::Arg("red"), Rice::Arg("green"), Rice::Arg("blue"),
+                Rice::Arg("alpha"))
+      .function("clear_buffers", &clear_buffers, Rice::Arg("arguments"))
+      .function("clear_canvases", &clear_canvases, Rice::Arg("arguments"))
+      .function("discard", &discard, Rice::Arg("arguments"))
+      .function("set_blend_state", &set_blend_state, Rice::Arg("names"))
+      .function("blend_state", &blend_state)
+      .function("set_color", &set_color, Rice::Arg("red"), Rice::Arg("green"), Rice::Arg("blue"),
+                Rice::Arg("alpha"))
+      .function("capture_screenshot", &capture_screenshot, Rice::Arg("callable"))
+      .function("capture_screenshot_to_file", &capture_screenshot_to_file, Rice::Arg("filename"))
+      .function("stats", &stats)
+      .function("supported", &supported)
+      .function("system_limits", &system_limits)
+      .function("texture_formats", &texture_formats, Rice::Arg("rt"), Rice::Arg("computewrite"),
+                Rice::Arg("shaderatomics"), Rice::Arg("readable"))
+      .function("texture_types", &texture_types)
+      .function("canvas_formats", &canvas_formats, Rice::Arg("readable") = std::optional<bool>())
+      .function("image_formats", &image_formats)
+      .function("new_default_font", &new_default_font, Rice::Arg("size"), Rice::Arg("hinting"),
+                Rice::Arg("dpiscale"), Rice::Arg("sdf"), Rice::Return().takeOwnership())
+      .function("new_truetype_font", &new_truetype_font, Rice::Arg("data"), Rice::Arg("size"),
+                Rice::Arg("hinting"), Rice::Arg("dpiscale"), Rice::Arg("sdf"),
+                Rice::Return().takeOwnership())
+      .function("new_font_from_file", &new_font_from_file, Rice::Arg("data"),
+                Rice::Return().takeOwnership())
+      .function("new_font_of_rasterizer", &new_font_of_rasterizer, Rice::Arg("rasterizer"),
+                Rice::Return().takeOwnership())
+      .function("new_image_font", &new_image_font, Rice::Arg("data"), Rice::Arg("glyphs"),
+                Rice::Arg("extraspacing"), Rice::Arg("dpiscale"), Rice::Return().takeOwnership())
+      .function("new_bmfont", &new_bmfont, Rice::Arg("definition"), Rice::Arg("images"),
+                Rice::Arg("dpiscale"), Rice::Return().takeOwnership())
+      .function("print_with_transform", &print_with_transform, Rice::Arg("text"), Rice::Arg("font"),
+                Rice::Arg("transform"))
+      .function("printf_with_transform", &printf_with_transform, Rice::Arg("text"),
+                Rice::Arg("font"), Rice::Arg("transform"), Rice::Arg("limit"), Rice::Arg("align"))
+      .function("new_text_batch", &new_text_batch, Rice::Arg("font"), Rice::Arg("text"),
+                Rice::Return().takeOwnership())
+      .function("draw_text_batch", &draw_text_batch, Rice::Arg("batch"), Rice::Arg("placement"))
+      .function("draw_text_batch_with_transform", &draw_text_batch_with_transform,
+                Rice::Arg("batch"), Rice::Arg("transform"))
+      .function("print", &print, Rice::Arg("text"), Rice::Arg("font"), Rice::Arg("placement"))
+      .function("printf", &printf, Rice::Arg("text"), Rice::Arg("font"), Rice::Arg("placement"),
+                Rice::Arg("limit"), Rice::Arg("align"))
+      .function("draw", &draw, Rice::Arg("texture"), Rice::Arg("placement"))
+      .function("draw_sprite_batch", &draw_sprite_batch, Rice::Arg("batch"), Rice::Arg("placement"))
+      .function("draw_mesh", &draw_mesh, Rice::Arg("mesh"), Rice::Arg("placement"))
+      .function("draw_mesh_with_transform", &draw_mesh_with_transform, Rice::Arg("mesh"),
+                Rice::Arg("transform"))
+      .function("draw_particle_system", &draw_particle_system, Rice::Arg("system"),
+                Rice::Arg("placement"))
+      .function("draw_particle_system_with_transform", &draw_particle_system_with_transform,
+                Rice::Arg("system"), Rice::Arg("transform"))
+      .function("draw_video", &draw_video, Rice::Arg("video"), Rice::Arg("placement"))
+      .function("draw_video_with_transform", &draw_video_with_transform, Rice::Arg("video"),
+                Rice::Arg("transform"))
+      .function("draw_instanced", &draw_instanced, Rice::Arg("mesh"), Rice::Arg("instancecount"),
+                Rice::Arg("placement"))
+      .function("draw_instanced_with_transform", &draw_instanced_with_transform, Rice::Arg("mesh"),
+                Rice::Arg("instancecount"), Rice::Arg("transform"))
+      .function("draw_indirect", &draw_indirect, Rice::Arg("mesh"), Rice::Arg("argsbuffer"),
+                Rice::Arg("argsindex"), Rice::Arg("placement"))
+      .function("draw_indirect_with_transform", &draw_indirect_with_transform, Rice::Arg("mesh"),
+                Rice::Arg("argsbuffer"), Rice::Arg("argsindex"), Rice::Arg("transform"))
+      .function("draw_quad", &draw_quad, Rice::Arg("texture"), Rice::Arg("quad"),
+                Rice::Arg("placement"))
+      .function("draw_with_transform", &draw_with_transform, Rice::Arg("texture"),
+                Rice::Arg("transform"))
+      .function("draw_sprite_batch_with_transform", &draw_sprite_batch_with_transform,
+                Rice::Arg("batch"), Rice::Arg("transform"))
+      .function("draw_quad_with_transform", &draw_quad_with_transform, Rice::Arg("texture"),
+                Rice::Arg("quad"), Rice::Arg("transform"))
+      .function("draw_layer", &draw_layer, Rice::Arg("texture"), Rice::Arg("layer"),
+                Rice::Arg("quad"), Rice::Arg("placement"))
+      .function("draw_layer_with_transform", &draw_layer_with_transform, Rice::Arg("texture"),
+                Rice::Arg("layer"), Rice::Arg("quad"), Rice::Arg("transform"))
+      .function("new_quad", &new_quad, Rice::Arg("layer"), Rice::Arg("viewport"), Rice::Arg("sw"),
+                Rice::Arg("sh"), Rice::Return().takeOwnership())
+      .function("new_quad_of_texture", &new_quad_of_texture, Rice::Arg("layer"),
+                Rice::Arg("viewport"), Rice::Arg("texture"), Rice::Return().takeOwnership())
+      .function("new_sprite_batch", &new_sprite_batch, Rice::Arg("texture"), Rice::Arg("size"),
+                Rice::Arg("usage"), Rice::Return().takeOwnership())
+      .function("line", &line, Rice::Arg("coordinates"))
+      .function("points", &points, Rice::Arg("coordinates"))
+      .function("points_with_colors", &points_with_colors, Rice::Arg("rows"))
+      .function("polygon", &polygon, Rice::Arg("mode"), Rice::Arg("coordinates"))
+      .function("set_background_color", &set_background_color, Rice::Arg("red"), Rice::Arg("green"),
+                Rice::Arg("blue"), Rice::Arg("alpha"))
+      .function("set_scissor", &set_scissor, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("width"),
+                Rice::Arg("height"))
+      .function("reset_scissor", &reset_scissor)
+      .function("intersect_scissor", &intersect_scissor, Rice::Arg("x"), Rice::Arg("y"),
+                Rice::Arg("width"), Rice::Arg("height"))
+      .function("arc", &arc, Rice::Arg("drawstr"), Rice::Arg("arcstr"), Rice::Arg("arguments"));
 }
 
 } // namespace lota::native

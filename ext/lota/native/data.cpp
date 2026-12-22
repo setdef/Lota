@@ -75,7 +75,7 @@ std::span<const char> bytes_of(const Rice::Object &source) {
     const Rice::String string(source.value());
     return {string.c_str(), string.length()};
   }
-  const love::Data *data = Rice::detail::From_Ruby<love::Data *>().convert(source.value());
+  const love::Data *data = ruby::read<love::Data *>(source);
   if (data == nullptr) {
     ruby::raise_type_error("wrong argument type nil (expected String or Lota::Data)");
   }
@@ -112,12 +112,12 @@ Rice::Object adopted_as_data(love::Data *data) {
 // w_Data_getString (vendor/love/src/modules/data/wrap_Data.cpp:40-59):
 // +size+ of the Data's bytes from +offset+, or every one from +offset+ on.
 // LÖVE reads both as Lua numbers and truncates them to int64s.
-std::string data_string(const love::Data &data, double offset_number,
-                        std::optional<double> size_number) {
-  const auto offset = static_cast<love::int64>(offset_number);
+std::string data_string(const love::Data &data, NumberOrText<double> offset_number,
+                        std::optional<NumberOrText<double>> size_number) {
+  const auto offset = static_cast<love::int64>(offset_number.value);
   const auto total = static_cast<love::int64>(data.getSize());
   const love::int64 size =
-      size_number.has_value() ? static_cast<love::int64>(*size_number) : total - offset;
+      size_number.has_value() ? static_cast<love::int64>(size_number->value) : total - offset;
 
   if (size <= 0) {
     throw love::Exception("Invalid size parameter (must be greater than 0)");
@@ -246,10 +246,10 @@ Rice::Object perform_atomic(const love::Data &data, Rice::Array call_given) {
 // number. Offset and count are read as LÖVE reads them, a Lua number truncated
 // to an int64 and an int.
 template <typename T>
-Rice::Array data_values(const love::Data &data, double offset_number,
-                        std::optional<int> count_given) {
-  const int count = count_given.value_or(1);
-  const auto offset = static_cast<love::int64>(offset_number);
+Rice::Array data_values(const love::Data &data, NumberOrText<double> offset_number,
+                        std::optional<NumberOrText<int>> count_given) {
+  const int count = value_or(count_given, 1);
+  const auto offset = static_cast<love::int64>(offset_number.value);
 
   if (count <= 0) {
     throw love::Exception("Invalid count parameter (must be greater than 0)");
@@ -331,21 +331,22 @@ Rice::Object result_of(ContainerType ctype, char *bytes, std::size_t size) {
 // luax_checkcontainertype, as w_pack calls it before it packs
 // (wrap_DataModule.cpp:378): raises for a name that is not a container
 // type.
-void check_container(const std::string &container) { static_cast<void>(container_of(container)); }
+void check_container(const TextOrNumber &container) { static_cast<void>(container_of(container)); }
 
 // w_newByteData with a Data (wrap_DataModule.cpp:77-96): a copy of +size+
 // of its bytes from +offset+, every byte from +offset+ on by default.
-ByteData *new_byte_data_of_data(const love::Data *data, std::optional<love::int64> offset_given,
-                                std::optional<love::int64> size_given) {
+ByteData *new_byte_data_of_data(const love::Data *data,
+                                std::optional<NumberOrText<love::int64>> offset_given,
+                                std::optional<NumberOrText<love::int64>> size_given) {
   if (data->getSize() > static_cast<std::size_t>(std::numeric_limits<love::int64>::max())) {
     throw love::Exception("Data's size is too large!");
   }
-  const love::int64 offset = offset_given.value_or(0);
+  const love::int64 offset = value_or(offset_given, 0);
   if (offset < 0) {
     throw love::Exception("Offset argument must not be negative.");
   }
   const love::int64 size =
-      size_given.value_or(static_cast<love::int64>(data->getSize()) - offset_given.value_or(0));
+      value_or(size_given, static_cast<love::int64>(data->getSize()) - value_or(offset_given, 0));
   if (size <= 0) {
     throw love::Exception("Size argument must be greater than zero.");
   }
@@ -359,41 +360,42 @@ ByteData *new_byte_data_of_data(const love::Data *data, std::optional<love::int6
 
 // w_newByteData with a string (wrap_DataModule.cpp:97-102): a copy of its
 // bytes.
-ByteData *new_byte_data_of_string(const std::string &bytes) {
+ByteData *new_byte_data_of_string(const TextOrNumber &bytes) {
   return instance()->newByteData(bytes.data(), bytes.size());
 }
 
 // w_newByteData with a size (wrap_DataModule.cpp:103-109): that many
 // bytes, each zero.
-ByteData *new_byte_data_of_size(love::int64 size) {
-  if (size <= 0) {
+ByteData *new_byte_data_of_size(NumberOrText<love::int64> size) {
+  if (size.value <= 0) {
     throw love::Exception("Data size must be a positive number.");
   }
-  return instance()->newByteData(static_cast<std::size_t>(size));
+  return instance()->newByteData(static_cast<std::size_t>(size.value));
 }
 
 // w_newDataView (wrap_DataModule.cpp:55-71): a view of +size+ of
 // +data+'s bytes from +offset+, every byte from +offset+ on by default.
-DataView *new_data_view(love::Data *data, love::int64 offset,
-                        std::optional<love::int64> size_given) {
-  const love::int64 size = size_given.value_or(static_cast<love::int64>(data->getSize()) - offset);
-  if (offset < 0 || size < 0) {
+DataView *new_data_view(love::Data *data, NumberOrText<love::int64> offset,
+                        std::optional<NumberOrText<love::int64>> size_given) {
+  const love::int64 size =
+      value_or(size_given, static_cast<love::int64>(data->getSize()) - offset.value);
+  if (offset.value < 0 || size < 0) {
     throw love::Exception("DataView offset and size must not be negative.");
   }
-  return instance()->newDataView(data, static_cast<std::size_t>(offset),
+  return instance()->newDataView(data, static_cast<std::size_t>(offset.value),
                                  static_cast<std::size_t>(size));
 }
 
 // w_compress (wrap_DataModule.cpp:116-149): +source+, a String or a Data,
 // compressed at +level+, -1 for the format's default, as a CompressedData
 // or its bytes as a String.
-Rice::Object compress(const std::string &format_name, int level, const std::string &container,
-                      Rice::Object source_given) {
+Rice::Object compress(const TextOrNumber &format_name, NumberOrText<int> level,
+                      const TextOrNumber &container, Rice::Object source_given) {
   const Rice::Object source = std::move(source_given);
   const ContainerType ctype = container_of(container);
   const Compressor::Format format = compressor_format_of(format_name);
   const std::span<const char> raw = bytes_of(source);
-  CompressedData *cdata = love::data::compress(format, raw.data(), raw.size(), level);
+  CompressedData *cdata = love::data::compress(format, raw.data(), raw.size(), level.value);
   if (ctype == love::data::CONTAINER_DATA) {
     return adopted(cdata);
   }
@@ -402,7 +404,7 @@ Rice::Object compress(const std::string &format_name, int level, const std::stri
 }
 
 // w_decompress with a CompressedData (wrap_DataModule.cpp:151-163).
-Rice::Object decompress_compressed_data(const std::string &container, CompressedData *data) {
+Rice::Object decompress_compressed_data(const TextOrNumber &container, CompressedData *data) {
   const ContainerType ctype = container_of(container);
   std::size_t rawsize = data->getDecompressedSize();
   return result_of(ctype, love::data::decompress(data, rawsize), rawsize);
@@ -410,8 +412,8 @@ Rice::Object decompress_compressed_data(const std::string &container, Compressed
 
 // w_decompress with a format and a String or a Data (wrap_DataModule.cpp:
 // 151-156 and 164-185).
-Rice::Object decompress(const std::string &format_name, Rice::Object source_given,
-                        const std::string &container) {
+Rice::Object decompress(const TextOrNumber &format_name, Rice::Object source_given,
+                        const TextOrNumber &container) {
   const Rice::Object source = std::move(source_given);
   const ContainerType ctype = container_of(container);
   const Compressor::Format format = compressor_format_of(format_name);
@@ -424,21 +426,21 @@ Rice::Object decompress(const std::string &format_name, Rice::Object source_give
 // w_encode (wrap_DataModule.cpp:203-252): +source+, a String or a Data,
 // in base64 or hex, base64 broken into lines of +linelen+ characters, or
 // none for 0.
-Rice::Object encode(const std::string &format_name, love::int64 linelen,
-                    const std::string &container, Rice::Object source_given) {
+Rice::Object encode(const TextOrNumber &format_name, NumberOrText<love::int64> linelen,
+                    const TextOrNumber &container, Rice::Object source_given) {
   const Rice::Object source = std::move(source_given);
   const ContainerType ctype = container_of(container);
   const EncodeFormat format = encode_format_of("encode format", format_name);
   const std::span<const char> src = bytes_of(source);
   std::size_t dstlen = 0;
-  char *dst =
-      love::data::encode(format, src.data(), src.size(), dstlen, static_cast<std::size_t>(linelen));
+  char *dst = love::data::encode(format, src.data(), src.size(), dstlen,
+                                 static_cast<std::size_t>(linelen.value));
   return result_of(ctype, dst, dstlen);
 }
 
 // w_decode (wrap_DataModule.cpp:254-301): the bytes +source+ encodes.
-Rice::Object decode(const std::string &format_name, Rice::Object source_given,
-                    const std::string &container) {
+Rice::Object decode(const TextOrNumber &format_name, Rice::Object source_given,
+                    const TextOrNumber &container) {
   const Rice::Object source = std::move(source_given);
   const ContainerType ctype = container_of(container);
   const EncodeFormat format = encode_format_of("decode format", format_name);
@@ -453,8 +455,8 @@ Rice::Object decode(const std::string &format_name, Rice::Object source_given,
 // +function_name+, as a Data for the container "data", pushed as w_hash
 // pushes it, or as a String. The source comes between the two names, so
 // that they cannot be swapped by mistake.
-Rice::Object hash_bytes(const std::string &container, Rice::Object source_given,
-                        const std::string &function_name) {
+Rice::Object hash_bytes(const TextOrNumber &container, Rice::Object source_given,
+                        const TextOrNumber &function_name) {
   const Rice::Object source = std::move(source_given);
   const ContainerType ctype = container_of(container);
   HashFunction::Function function = HashFunction::FUNCTION_MD5;
@@ -476,26 +478,26 @@ Rice::Object hash_bytes(const std::string &container, Rice::Object source_given,
 // Whether +name+ is one of LÖVE's hash functions, as w_hash asks of its
 // first argument when it is no container type (wrap_DataModule.cpp:
 // 311-320), for the variant LÖVE deprecated.
-bool is_hash_function(const std::string &name) {
+bool is_hash_function(const TextOrNumber &name) {
   HashFunction::Function function = HashFunction::FUNCTION_MD5;
   return HashFunction::getConstant(name.c_str(), function);
 }
 
 // w_pack with the container "data" (wrap_DataModule.cpp:378-394): the
 // bytes Lota::Data.pack packed, in a new ByteData pushed as a Data.
-Rice::Object new_data_of_string(const std::string &bytes) {
+Rice::Object new_data_of_string(const TextOrNumber &bytes) {
   return adopted_as_data(instance()->newByteData(bytes.data(), bytes.size()));
 }
 
 // w_ByteData_setString (wrap_ByteData.cpp:47-64): copies as many of
 // +string+'s bytes as fit in the Data to byte +offset_number+, which LÖVE
 // reads as a Lua number and truncates to an int64.
-void set_string(ByteData &data, const std::string &string, double offset_number) {
+void set_string(ByteData &data, const TextOrNumber &string, NumberOrText<double> offset_number) {
   const std::size_t size = std::min(string.size(), data.getSize());
   if (size == 0) {
     return;
   }
-  const auto offset = static_cast<love::int64>(offset_number);
+  const auto offset = static_cast<love::int64>(offset_number.value);
   if (offset < 0 ||
       offset + static_cast<love::int64>(size) > static_cast<love::int64>(data.getSize())) {
     throw love::Exception("The given string offset and size don't fit within the Data's size.");
@@ -528,9 +530,9 @@ template <typename T> T converted(double number) {
 // that is missing or not a number raises TypeError, where
 // luaL_checknumber raises its error.
 template <typename T>
-void set_values(ByteData &data, double offset_number, Rice::Array values_given) {
+void set_values(ByteData &data, NumberOrText<double> offset_number, Rice::Array values_given) {
   const Rice::Array values = std::move(values_given);
-  const auto offset = static_cast<love::int64>(offset_number);
+  const auto offset = static_cast<love::int64>(offset_number.value);
   const long count = std::max(1L, ruby::length(values));
   if (offset < 0 ||
       static_cast<std::size_t>(offset) + (sizeof(T) * static_cast<std::size_t>(count)) >
@@ -540,8 +542,7 @@ void set_values(ByteData &data, double offset_number, Rice::Array values_given) 
   }
   const std::span<std::byte> bytes(static_cast<std::byte *>(data.getData()), data.getSize());
   for (long i = 0; i < count; i++) {
-    const T value =
-        converted<T>(Rice::detail::From_Ruby<double>().convert(ruby::entry(values, i).value()));
+    const T value = converted<T>(ruby::read<NumberOrText<double>>(ruby::entry(values, i)));
     const std::size_t at =
         static_cast<std::size_t>(offset) + (sizeof(T) * static_cast<std::size_t>(i));
     std::memcpy(bytes.subspan(at, sizeof(T)).data(), &value, sizeof(T));
@@ -559,74 +560,69 @@ void define_data(const Rice::Module &native) {
   // Data, as the generator puts a class named for its own module under that
   // module once the module has functions of its own
   // (tasks/bindings/generator.rb, home).
-  const Rice::Module data_module =
-      Rice::define_module_under(native, "Data")
-          .define_singleton_function("open", &open)
-          .define_singleton_function("open?", &is_open)
-          .define_singleton_function(
-              "new_byte_data_of_data", &new_byte_data_of_data, Rice::Arg("data"),
-              Rice::Arg("offset") = std::optional<love::int64>(),
-              Rice::Arg("size") = std::optional<love::int64>(), Rice::Return().takeOwnership())
-          .define_singleton_function("new_byte_data_of_string", &new_byte_data_of_string,
-                                     Rice::Arg("bytes"), Rice::Return().takeOwnership())
-          .define_singleton_function("new_byte_data_of_size", &new_byte_data_of_size,
-                                     Rice::Arg("size"), Rice::Return().takeOwnership())
-          .define_singleton_function(
-              "new_data_view", &new_data_view, Rice::Arg("data"), Rice::Arg("offset"),
-              Rice::Arg("size") = std::optional<love::int64>(), Rice::Return().takeOwnership())
-          .define_singleton_function("compress", &compress, Rice::Arg("format"), Rice::Arg("level"),
-                                     Rice::Arg("container"), Rice::Arg("source"))
-          .define_singleton_function("decompress_compressed_data", &decompress_compressed_data,
-                                     Rice::Arg("container"), Rice::Arg("data"))
-          .define_singleton_function("decompress", &decompress, Rice::Arg("format"),
-                                     Rice::Arg("source"), Rice::Arg("container"))
-          .define_singleton_function("encode", &encode, Rice::Arg("format"), Rice::Arg("linelen"),
-                                     Rice::Arg("container"), Rice::Arg("source"))
-          .define_singleton_function("decode", &decode, Rice::Arg("format"), Rice::Arg("source"),
-                                     Rice::Arg("container"))
-          .define_singleton_function("check_container", &check_container, Rice::Arg("container"))
-          .define_singleton_function("hash_bytes", &hash_bytes, Rice::Arg("container"),
-                                     Rice::Arg("source"), Rice::Arg("function"))
-          .define_singleton_function("hash_function?", &is_hash_function, Rice::Arg("name"))
-          .define_singleton_function("new_data_of_string", &new_data_of_string, Rice::Arg("bytes"));
+  const Rice::Module data_module = Rice::define_module_under(native, "Data");
+  Methods(data_module)
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("new_byte_data_of_data", &new_byte_data_of_data, Rice::Arg("data"),
+                Rice::Arg("offset") = std::optional<NumberOrText<love::int64>>(),
+                Rice::Arg("size") = std::optional<NumberOrText<love::int64>>(),
+                Rice::Return().takeOwnership())
+      .function("new_byte_data_of_string", &new_byte_data_of_string, Rice::Arg("bytes"),
+                Rice::Return().takeOwnership())
+      .function("new_byte_data_of_size", &new_byte_data_of_size, Rice::Arg("size"),
+                Rice::Return().takeOwnership())
+      .function("new_data_view", &new_data_view, Rice::Arg("data"), Rice::Arg("offset"),
+                Rice::Arg("size") = std::optional<NumberOrText<love::int64>>(),
+                Rice::Return().takeOwnership())
+      .function("compress", &compress, Rice::Arg("format"), Rice::Arg("level"),
+                Rice::Arg("container"), Rice::Arg("source"))
+      .function("decompress_compressed_data", &decompress_compressed_data, Rice::Arg("container"),
+                Rice::Arg("data"))
+      .function("decompress", &decompress, Rice::Arg("format"), Rice::Arg("source"),
+                Rice::Arg("container"))
+      .function("encode", &encode, Rice::Arg("format"), Rice::Arg("linelen"),
+                Rice::Arg("container"), Rice::Arg("source"))
+      .function("decode", &decode, Rice::Arg("format"), Rice::Arg("source"), Rice::Arg("container"))
+      .function("check_container", &check_container, Rice::Arg("container"))
+      .function("hash_bytes", &hash_bytes, Rice::Arg("container"), Rice::Arg("source"),
+                Rice::Arg("function"))
+      .function("hash_function?", &is_hash_function, Rice::Arg("name"))
+      .function("new_data_of_string", &new_data_of_string, Rice::Arg("bytes"));
   // Its size is generated (ext/lota/native/generated/data.cpp).
-  define_engine_class<love::Data>(data_module, "Data")
-      .define_method("string", &data_string, Rice::Arg("offset") = 0.0,
-                     Rice::Arg("size") = std::optional<double>())
-      .define_method("pointer", &data_pointer)
-      .define_method("perform_atomic", &perform_atomic, Rice::Arg("call"))
-      .define_method("float", &data_values<float>, Rice::Arg("offset"),
-                     Rice::Arg("count") = std::optional<int>())
-      .define_method("double", &data_values<double>, Rice::Arg("offset"),
-                     Rice::Arg("count") = std::optional<int>())
-      .define_method("int8", &data_values<love::int8>, Rice::Arg("offset"),
-                     Rice::Arg("count") = std::optional<int>())
-      .define_method("int16", &data_values<love::int16>, Rice::Arg("offset"),
-                     Rice::Arg("count") = std::optional<int>())
-      .define_method("int32", &data_values<love::int32>, Rice::Arg("offset"),
-                     Rice::Arg("count") = std::optional<int>())
-      .define_method("uint8", &data_values<love::uint8>, Rice::Arg("offset"),
-                     Rice::Arg("count") = std::optional<int>())
-      .define_method("uint16", &data_values<love::uint16>, Rice::Arg("offset"),
-                     Rice::Arg("count") = std::optional<int>())
-      .define_method("uint32", &data_values<love::uint32>, Rice::Arg("offset"),
-                     Rice::Arg("count") = std::optional<int>());
+  Methods(define_engine_class<love::Data>(data_module, "Data"))
+      .method("string", &data_string, Rice::Arg("offset") = NumberOrText<double>{0.0},
+              Rice::Arg("size") = std::optional<NumberOrText<double>>())
+      .method("pointer", &data_pointer)
+      .method("perform_atomic", &perform_atomic, Rice::Arg("call"))
+      .method("float", &data_values<float>, Rice::Arg("offset"),
+              Rice::Arg("count") = std::optional<NumberOrText<int>>())
+      .method("double", &data_values<double>, Rice::Arg("offset"),
+              Rice::Arg("count") = std::optional<NumberOrText<int>>())
+      .method("int8", &data_values<love::int8>, Rice::Arg("offset"),
+              Rice::Arg("count") = std::optional<NumberOrText<int>>())
+      .method("int16", &data_values<love::int16>, Rice::Arg("offset"),
+              Rice::Arg("count") = std::optional<NumberOrText<int>>())
+      .method("int32", &data_values<love::int32>, Rice::Arg("offset"),
+              Rice::Arg("count") = std::optional<NumberOrText<int>>())
+      .method("uint8", &data_values<love::uint8>, Rice::Arg("offset"),
+              Rice::Arg("count") = std::optional<NumberOrText<int>>())
+      .method("uint16", &data_values<love::uint16>, Rice::Arg("offset"),
+              Rice::Arg("count") = std::optional<NumberOrText<int>>())
+      .method("uint32", &data_values<love::uint32>, Rice::Arg("offset"),
+              Rice::Arg("count") = std::optional<NumberOrText<int>>());
   // Their clones, and CompressedData's format, are generated.
-  define_engine_class<ByteData, love::Data>(native, "ByteData")
-      .define_method("set_string", &set_string, Rice::Arg("string"), Rice::Arg("offset") = 0.0)
-      .define_method("set_float", &set_values<float>, Rice::Arg("offset"), Rice::Arg("values"))
-      .define_method("set_double", &set_values<double>, Rice::Arg("offset"), Rice::Arg("values"))
-      .define_method("set_int8", &set_values<love::int8>, Rice::Arg("offset"), Rice::Arg("values"))
-      .define_method("set_uint8", &set_values<love::uint8>, Rice::Arg("offset"),
-                     Rice::Arg("values"))
-      .define_method("set_int16", &set_values<love::int16>, Rice::Arg("offset"),
-                     Rice::Arg("values"))
-      .define_method("set_uint16", &set_values<love::uint16>, Rice::Arg("offset"),
-                     Rice::Arg("values"))
-      .define_method("set_int32", &set_values<love::int32>, Rice::Arg("offset"),
-                     Rice::Arg("values"))
-      .define_method("set_uint32", &set_values<love::uint32>, Rice::Arg("offset"),
-                     Rice::Arg("values"));
+  Methods(define_engine_class<ByteData, love::Data>(native, "ByteData"))
+      .method("set_string", &set_string, Rice::Arg("string"),
+              Rice::Arg("offset") = NumberOrText<double>{0.0})
+      .method("set_float", &set_values<float>, Rice::Arg("offset"), Rice::Arg("values"))
+      .method("set_double", &set_values<double>, Rice::Arg("offset"), Rice::Arg("values"))
+      .method("set_int8", &set_values<love::int8>, Rice::Arg("offset"), Rice::Arg("values"))
+      .method("set_uint8", &set_values<love::uint8>, Rice::Arg("offset"), Rice::Arg("values"))
+      .method("set_int16", &set_values<love::int16>, Rice::Arg("offset"), Rice::Arg("values"))
+      .method("set_uint16", &set_values<love::uint16>, Rice::Arg("offset"), Rice::Arg("values"))
+      .method("set_int32", &set_values<love::int32>, Rice::Arg("offset"), Rice::Arg("values"))
+      .method("set_uint32", &set_values<love::uint32>, Rice::Arg("offset"), Rice::Arg("values"));
   define_engine_class<CompressedData, love::Data>(native, "CompressedData");
   define_engine_class<DataView, love::Data>(native, "DataView");
 }

@@ -101,9 +101,9 @@ void output(bool enable) {
 } // namespace
 
 void define_deprecation(const Rice::Module &native) {
-  Rice::define_module_under(native, "Deprecation")
-      .define_singleton_function("record", &record, Rice::Arg("fields"))
-      .define_singleton_function("output=", &output, Rice::Arg("enable"));
+  Methods(Rice::define_module_under(native, "Deprecation"))
+      .function("record", &record, Rice::Arg("fields"))
+      .function("output=", &output, Rice::Arg("enable"));
 }
 
 } // namespace lota::native

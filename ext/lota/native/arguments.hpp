@@ -57,6 +57,13 @@ constexpr T value_or(const std::optional<NumberArgument<T, R>> &argument, Number
   return argument.has_value() ? argument->value : static_cast<T>(fallback);
 }
 
+// What +argument+ holds, for code that takes an argument of any type: the
+// value of a number, and anything else as it is.
+template <Number T, Reading R> constexpr T held(NumberArgument<T, R> argument) {
+  return argument.value;
+}
+template <typename T> T held(T argument) { return argument; }
+
 // Whether a parameter of type T says which values it takes: every type
 // does but a bare number or std::string, and a std::optional of one.
 template <typename T> struct SaysWhatItTakes {
@@ -65,6 +72,26 @@ template <typename T> struct SaysWhatItTakes {
 template <typename T> struct SaysWhatItTakes<std::optional<T>> : SaysWhatItTakes<T> {};
 template <typename T>
 inline constexpr bool says_what_it_takes = SaysWhatItTakes<std::remove_cvref_t<T>>::value;
+
+// Whether Rice converts a parameter of type T: it takes a Rice::Object, or
+// one of its subclasses, only by value, and raises "Type is not defined with
+// Rice" at the first call of a binding that takes a reference.
+template <typename T>
+inline constexpr bool rice_takes =
+    !(std::is_reference_v<T> && std::derived_from<std::remove_cvref_t<T>, Rice::Object>);
+
+// The type of a parameter that sets a field of type T: one that converts,
+// for a number or text.
+template <typename T> struct ConvertingArgument {
+  using Type = T;
+};
+template <Number T> struct ConvertingArgument<T> {
+  using Type = NumberOrText<T>;
+};
+template <> struct ConvertingArgument<std::string> {
+  using Type = TextOrNumber;
+};
+template <typename T> using Converting = ConvertingArgument<T>::Type;
 
 // Lota::Lua (lib/lota/lua.rb), which holds Lua's rules, for the few values
 // that need them.
@@ -76,7 +103,8 @@ inline VALUE ask_lua(const char *question, VALUE value) {
 // Every parameter of a binding says which values it takes, but a first one
 // of type VALUE that Rice fills with the receiver, which is a number to C++.
 template <typename... Parameters>
-inline constexpr bool all_say_what_they_take = (says_what_it_takes<Parameters> && ...);
+inline constexpr bool all_say_what_they_take =
+    ((says_what_it_takes<Parameters> && rice_takes<Parameters>) && ...);
 
 template <typename T>
 struct Signature : Signature<decltype(&std::remove_cvref_t<T>::operator())> {};
@@ -102,8 +130,8 @@ public:
   template <typename Binding, typename... Arguments>
   Methods &method(const char *name, Binding binding, const Arguments &...arguments) {
     static_assert(Signature<Binding>::method,
-                  "a number or text parameter has a type from "
-                  "native/arguments.hpp that says which values it takes");
+                  "a number or text parameter has a type from native/arguments.hpp that says which "
+                  "values it takes, and Rice takes a Rice::Object only by value");
     bound_.define_method(name, std::move(binding), arguments...);
     return *this;
   }
@@ -111,9 +139,31 @@ public:
   template <typename Binding, typename... Arguments>
   Methods &function(const char *name, Binding binding, const Arguments &...arguments) {
     static_assert(Signature<Binding>::function,
-                  "a number or text parameter has a type from "
-                  "native/arguments.hpp that says which values it takes");
+                  "a number or text parameter has a type from native/arguments.hpp that says which "
+                  "values it takes, and Rice takes a Rice::Object only by value");
     bound_.define_singleton_function(name, std::move(binding), arguments...);
+    return *this;
+  }
+
+  template <typename Class, typename... Parameters, typename... Arguments>
+  Methods &constructor(Rice::Constructor<Class, Parameters...> constructor,
+                       const Arguments &...arguments) {
+    static_assert(all_say_what_they_take<Parameters...>,
+                  "a number or text parameter has a type from native/arguments.hpp that says which "
+                  "values it takes, and Rice takes a Rice::Object only by value");
+    bound_.define_constructor(constructor, arguments...);
+    return *this;
+  }
+
+  // A reader and a writer of +field+, whose writer converts as LÖVE's
+  // reads of a table's fields do.
+  template <typename Class, typename Field>
+  Methods &field(const std::string &name, Field Class::*field) {
+    bound_.define_method(name, [field](const Class &self) { return self.*field; });
+    bound_.define_method(
+        name + "=",
+        [field](Class &self, Converting<Field> value) { self.*field = held(std::move(value)); },
+        Rice::Arg("value"));
     return *this;
   }
 

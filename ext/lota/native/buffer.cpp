@@ -77,20 +77,20 @@ Rice::Object at(std::span<const Rice::Object> values, std::size_t index) {
                          expected + ")");
 }
 
-// luaL_checknumber, of what Lota::Graphics passes.
+// luaL_checknumber, which reads a number or text, of what Lota::Graphics passes.
 double check_number(const Rice::Object &value) {
-  if (!ruby::is_numeric(value)) {
+  if (!ruby::reads_as_text(value)) {
     raise_expected(value, "Float");
   }
-  return Rice::detail::From_Ruby<double>().convert(value.value());
+  return ruby::read<NumberOrText<double>>(value);
 }
 
 // luaL_checkinteger, of what Lota::Graphics passes.
 long long check_integer(const Rice::Object &value) {
-  if (!ruby::is_numeric(value)) {
+  if (!ruby::reads_as_text(value)) {
     raise_expected(value, "Integer");
   }
-  return Rice::detail::From_Ruby<long long>().convert(value.value());
+  return ruby::read<NumberOrText<long long>>(value);
 }
 
 // luaL_optnumber.
@@ -429,15 +429,15 @@ std::vector<Buffer::DataDeclaration> declarations_of(const Rice::Array &entries)
   std::vector<Buffer::DataDeclaration> declarations;
   for (const Rice::Object &entry : ruby::elements(entries)) {
     const Values fields = check_table(entry);
-    const auto name = Rice::detail::From_Ruby<std::string>().convert(at(fields, 0).value());
-    const auto format = Rice::detail::From_Ruby<std::string>().convert(at(fields, 1).value());
+    const auto name = ruby::read<TextOrNumber>(at(fields, 0));
+    const auto format = ruby::read<TextOrNumber>(at(fields, 1));
     Buffer::DataDeclaration declaration(name, DataFormat::DATAFORMAT_MAX_ENUM);
     if (!love::graphics::getConstant(format.c_str(), declaration.format)) {
       raise_enum_error("data format", love::graphics::getConstants(declaration.format), format);
     }
-    declaration.arrayLength = Rice::detail::From_Ruby<int>().convert(at(fields, 2).value());
+    declaration.arrayLength = ruby::read<NumberOrText<int>>(at(fields, 2));
     if (!ruby::is_nil(at(fields, 3))) {
-      declaration.bindingLocation = Rice::detail::From_Ruby<int>().convert(at(fields, 3).value());
+      declaration.bindingLocation = ruby::read<NumberOrText<int>>(at(fields, 3));
     }
     declarations.push_back(declaration);
   }
@@ -487,7 +487,7 @@ void buffer_set_array_data(Buffer &t, Rice::Array list) {
   const std::size_t bufferoffset = static_cast<std::size_t>(destindex) * stride;
 
   if (is_data(data)) {
-    const auto *d = Rice::detail::From_Ruby<love::Data *>().convert(data.value());
+    const auto *d = ruby::read<love::Data *>(data);
     const int dataarraylength = static_cast<int>(d->getSize() / stride);
 
     if (sourceindex >= dataarraylength) {
@@ -598,7 +598,7 @@ void buffer_clear(Buffer &t, Rice::Array list) {
 }
 
 // w_Buffer_isBufferType (lines 423-432).
-bool buffer_is_buffer_type(const Buffer &t, const std::string &type) {
+bool buffer_is_buffer_type(const Buffer &t, const TextOrNumber &type) {
   require_main_thread(MODULE);
   love::graphics::BufferUsage bufferusage = love::graphics::BUFFERUSAGE_MAX_ENUM;
   if (!love::graphics::getConstant(type.c_str(), bufferusage)) {
@@ -637,7 +637,7 @@ std::optional<std::string> optional_name(const Rice::Object &value) {
   if (ruby::is_nil(value)) {
     return std::nullopt;
   }
-  return Rice::detail::From_Ruby<std::string>().convert(value.value());
+  return ruby::read<TextOrNumber>(value);
 }
 
 // luax_newbuffer (lines 1845-1951): the buffer of declarations holding
@@ -656,7 +656,7 @@ Buffer *new_buffer(Rice::Array list) {
 
   Buffer::Settings settings(0, love::graphics::BUFFERDATAUSAGE_DYNAMIC);
   for (const Rice::Object &name : ruby::elements(names)) {
-    const auto text = Rice::detail::From_Ruby<std::string>().convert(name.value());
+    const auto text = ruby::read<TextOrNumber>(name);
     love::graphics::BufferUsage bufferusage = love::graphics::BUFFERUSAGE_MAX_ENUM;
     if (!love::graphics::getConstant(text.c_str(), bufferusage)) {
       raise_enum_error("buffer type", love::graphics::getConstants(bufferusage), text);
@@ -684,7 +684,7 @@ Buffer *new_buffer(Rice::Array list) {
   bool tableoftables = false;
 
   if (is_data(given)) {
-    const auto *data = Rice::detail::From_Ruby<love::Data *>().convert(given.value());
+    const auto *data = ruby::read<love::Data *>(given);
     initialdata = data->getData();
     bytesize = data->getSize();
   } else if (ruby::is_array(given)) {
@@ -701,10 +701,7 @@ Buffer *new_buffer(Rice::Array list) {
       arraylength /= ncomponents;
     }
   } else {
-    if (!ruby::is_numeric(given)) {
-      raise_expected(given, "Integer");
-    }
-    const auto length = Rice::detail::From_Ruby<long long>().convert(given.value());
+    const long long length = check_integer(given);
     if (length <= 0) {
       raise_argument_error("number of elements must be greater than 0");
     }
@@ -770,7 +767,7 @@ void mesh_set_vertices(Mesh &t, Rice::Array list) {
   }
 
   if (is_data(data)) {
-    const auto *d = Rice::detail::From_Ruby<love::Data *>().convert(data.value());
+    const auto *d = ruby::read<love::Data *>(data);
 
     vertcount = vertcount >= 0 ? vertcount : (totalverts - vertstart);
     if (vertstart + vertcount > totalverts) {
@@ -818,19 +815,19 @@ std::span<std::byte> vertex_at(Mesh &t, long long index, std::size_t *offset) {
 
 // w_Mesh_setVertex (lines 125-168): the numbers of +row+ to the vertex
 // +index+, counting from 1.
-void mesh_set_vertex(Mesh &t, long long index, Rice::Array row) {
+void mesh_set_vertex(Mesh &t, NumberOrText<long long> index, Rice::Array row) {
   require_main_thread(MODULE);
   const Rice::Array numbers = std::move(row);
   std::size_t offset = 0;
-  const std::span<std::byte> vertex = vertex_at(t, index, &offset);
+  const std::span<std::byte> vertex = vertex_at(t, index.value, &offset);
   write_element(t.getVertexFormat(), ruby::elements(numbers), vertex);
   t.setVertexDataModified(offset, t.getVertexStride());
 }
 
 // w_Mesh_getVertex (lines 170-189): the numbers of the vertex +index+.
-Rice::Array mesh_vertex(Mesh &t, long long index) {
+Rice::Array mesh_vertex(Mesh &t, NumberOrText<long long> index) {
   require_main_thread(MODULE);
-  const std::span<std::byte> vertex = vertex_at(t, index, nullptr);
+  const std::span<std::byte> vertex = vertex_at(t, index.value, nullptr);
   return read_element(t.getVertexFormat(), vertex);
 }
 
@@ -896,15 +893,10 @@ Rice::Array mesh_vertex_format(const Mesh &t) {
 bool names_attribute(const Rice::Object &attribute) { return ruby::is_string(attribute); }
 
 int location_of(const Rice::Object &attribute) {
-  if (!ruby::is_numeric(attribute)) {
-    raise_expected(attribute, "Integer");
-  }
-  return Rice::detail::From_Ruby<int>().convert(attribute.value());
+  return static_cast<int>(check_integer(attribute));
 }
 
-std::string name_of(const Rice::Object &attribute) {
-  return Rice::detail::From_Ruby<std::string>().convert(attribute.value());
-}
+std::string name_of(const Rice::Object &attribute) { return ruby::read<TextOrNumber>(attribute); }
 
 // w_Mesh_setAttributeEnabled (lines 283-298).
 void mesh_set_attribute_enabled(Mesh &t, Rice::Object name, bool enable) {
@@ -939,13 +931,13 @@ struct AttachedSource {
 AttachedSource attached_source(const Rice::Object &source) {
   AttachedSource attached;
   if (ruby::is_kind_of(source, Rice::Data_Type<Buffer>::klass())) {
-    attached.buffer = Rice::detail::From_Ruby<Buffer *>().convert(source.value());
+    attached.buffer = ruby::read<Buffer *>(source);
     return attached;
   }
   if (!ruby::is_kind_of(source, Rice::Data_Type<Mesh>::klass())) {
     raise_expected(source, "Lota::Graphics::Mesh");
   }
-  attached.mesh = Rice::detail::From_Ruby<Mesh *>().convert(source.value());
+  attached.mesh = ruby::read<Mesh *>(source);
   attached.buffer = attached.mesh->getVertexBuffer();
   if (attached.buffer == nullptr) {
     throw love::Exception("Mesh does not have its own vertex buffer.");
@@ -956,7 +948,7 @@ AttachedSource attached_source(const Rice::Object &source) {
 // w_SpriteBatch_attachAttribute (wrap_SpriteBatch.cpp:210-230): the
 // attribute +name+ of this SpriteBatch, from the attribute of that name in
 // +source+, a Buffer or a Mesh with a vertex buffer of its own.
-void sprite_batch_attach_attribute(SpriteBatch &t, const std::string &name, Rice::Object from) {
+void sprite_batch_attach_attribute(SpriteBatch &t, const TextOrNumber &name, Rice::Object from) {
   require_main_thread(MODULE);
   const Rice::Object source = std::move(from);
   const AttachedSource attached = attached_source(source);
@@ -968,8 +960,8 @@ void sprite_batch_attach_attribute(SpriteBatch &t, const std::string &name, Rice
 // with a vertex buffer of its own, from the element +startindex+ of it,
 // counting from 1, advancing +step+.
 void mesh_attach_attribute(Mesh &t, Rice::Object named, Rice::Object from,
-                           const std::optional<std::string> &step_name, Rice::Object attach_as,
-                           std::optional<long long> startindex) {
+                           const std::optional<TextOrNumber> &step_name, Rice::Object attach_as,
+                           std::optional<NumberOrText<long long>> startindex) {
   require_main_thread(MODULE);
   const Rice::Object attribute = std::move(named);
   const Rice::Object source = std::move(from);
@@ -987,7 +979,7 @@ void mesh_attach_attribute(Mesh &t, Rice::Object named, Rice::Object from,
     raise_enum_error("vertex attribute step", love::graphics::getConstants(step), *step_name);
   }
 
-  const int start = static_cast<int>(startindex.value_or(1)) - 1;
+  const int start = static_cast<int>(value_or(startindex, 1)) - 1;
   if (by_name) {
     const std::string attachname = ruby::is_nil(attach) ? name : name_of(attach);
     t.attachAttribute(name, buffer, mesh, attachname, start, step);
@@ -1005,19 +997,15 @@ void mesh_set_vertex_map(Mesh &t, Rice::Array indices) {
   std::vector<love::uint32> vertexmap;
   vertexmap.reserve(static_cast<std::size_t>(ruby::length(list)));
   for (const Rice::Object &index : ruby::elements(list)) {
-    if (!ruby::is_numeric(index)) {
-      raise_expected(index, "Integer");
-    }
-    vertexmap.push_back(
-        static_cast<love::uint32>(Rice::detail::From_Ruby<long long>().convert(index.value()) - 1));
+    vertexmap.push_back(static_cast<love::uint32>(check_integer(index) - 1));
   }
   t.setVertexMap(vertexmap);
 }
 
 // w_Mesh_setVertexMap with a Data (lines 440-462): its bytes as indices
 // of +type+, +count+ of them, all of them unless given.
-void mesh_set_vertex_map_data(Mesh &t, const love::Data *data, const std::string &type,
-                              std::optional<long long> count_given) {
+void mesh_set_vertex_map_data(Mesh &t, const love::Data *data, const TextOrNumber &type,
+                              std::optional<NumberOrText<long long>> count_given) {
   require_main_thread(MODULE);
   love::graphics::IndexDataType indextype{};
   if (!love::graphics::getConstant(type.c_str(), indextype)) {
@@ -1025,7 +1013,7 @@ void mesh_set_vertex_map_data(Mesh &t, const love::Data *data, const std::string
   }
   const std::size_t datatypesize = love::graphics::getIndexDataSize(indextype);
   const long long indexcount =
-      count_given.value_or(static_cast<long long>(data->getSize() / datatypesize));
+      value_or(count_given, static_cast<long long>(data->getSize() / datatypesize));
   if (indexcount < 1 || static_cast<std::size_t>(indexcount) * datatypesize > data->getSize()) {
     throw love::Exception("Invalid index count: %d", static_cast<int>(indexcount));
   }
@@ -1098,8 +1086,8 @@ love::uint8 color_byte(const Rice::Object &value) {
 // newStandardMesh (lines 1994-2050): a Mesh of position, texture
 // coordinates, and color, from a table of vertices of up to eight numbers
 // or the number of vertices.
-Mesh *new_standard_mesh(Rice::Object content, const std::string &mode,
-                        const std::optional<std::string> &usage_name) {
+Mesh *new_standard_mesh(Rice::Object content, const TextOrNumber &mode,
+                        const std::optional<TextOrNumber> &usage_name) {
   const Rice::Object given = std::move(content);
   Graphics &instance = created_graphics();
   const love::graphics::PrimitiveType drawmode = mesh_draw_mode(mode);
@@ -1130,11 +1118,7 @@ Mesh *new_standard_mesh(Rice::Object content, const std::string &mode,
                             vertices.size() * sizeof(love::graphics::Vertex), drawmode, usage);
   }
 
-  if (!ruby::is_numeric(given)) {
-    raise_expected(given, "Integer");
-  }
-  return instance.newMesh(format, Rice::detail::From_Ruby<int>().convert(given.value()), drawmode,
-                          usage);
+  return instance.newMesh(format, static_cast<int>(check_integer(given)), drawmode, usage);
 }
 
 // newCustomMesh (lines 2052-2206): a Mesh of the vertex format
@@ -1145,8 +1129,7 @@ Mesh *new_custom_mesh(Rice::Array list) {
   const Rice::Array arguments = std::move(list);
   const Values given_arguments = ruby::elements(arguments);
   const Rice::Object given = at(given_arguments, 1);
-  const std::string mode =
-      Rice::detail::From_Ruby<std::string>().convert(at(given_arguments, 2).value());
+  const std::string mode = ruby::read<TextOrNumber>(at(given_arguments, 2));
   const std::optional<std::string> usage_name = optional_name(at(given_arguments, 3));
   Graphics &instance = created_graphics();
   const love::graphics::PrimitiveType drawmode = mesh_draw_mode(mode);
@@ -1156,11 +1139,10 @@ Mesh *new_custom_mesh(Rice::Array list) {
       declarations_of(format_entries(at(given_arguments, 0)));
 
   Mesh *created = nullptr;
-  if (ruby::is_numeric(given)) {
-    created = instance.newMesh(vertexformat, Rice::detail::From_Ruby<int>().convert(given.value()),
-                               drawmode, usage);
+  if (ruby::reads_as_number(given)) {
+    created = instance.newMesh(vertexformat, ruby::read<NumberOrText<int>>(given), drawmode, usage);
   } else if (is_data(given)) {
-    const auto *data = Rice::detail::From_Ruby<love::Data *>().convert(given.value());
+    const auto *data = ruby::read<love::Data *>(given);
     created = instance.newMesh(vertexformat, data->getData(), data->getSize(), drawmode, usage);
   } else {
     const Values vertices = check_table(given);
@@ -1202,7 +1184,7 @@ Mesh::BufferAttribute buffer_attribute(const Rice::Object &entry) {
   if (!ruby::is_kind_of(buffer, Rice::Data_Type<Buffer>::klass())) {
     raise_expected(buffer, "Lota::Graphics::Buffer");
   }
-  attrib.buffer.set(Rice::detail::From_Ruby<Buffer *>().convert(buffer.value()));
+  attrib.buffer.set(ruby::read<Buffer *>(buffer));
   attrib.bindingLocation = location_of(at(fields, ATTRIBUTE_LOCATION));
   if (!ruby::is_nil(at(fields, ATTRIBUTE_NAME))) {
     attrib.name = name_of(at(fields, ATTRIBUTE_NAME));
@@ -1226,7 +1208,7 @@ Mesh::BufferAttribute buffer_attribute(const Rice::Object &entry) {
 }
 
 // newMeshFromBuffers (lines 2276-2295): a Mesh of attributes of Buffers.
-Mesh *new_mesh_from_buffers(Rice::Array attributes, const std::string &mode) {
+Mesh *new_mesh_from_buffers(Rice::Array attributes, const TextOrNumber &mode) {
   const Rice::Array entries = std::move(attributes);
   Graphics &instance = created_graphics();
   std::vector<Mesh::BufferAttribute> attribs;
@@ -1254,48 +1236,46 @@ bool mesh_legacy_vertex_bindings(const Mesh &t) {
 
 void define_buffer(const Rice::Module &native) {
   // Their other methods are generated (ext/lota/native/generated/graphics.cpp).
-  define_engine_class<Buffer>(native, "Buffer")
-      .define_method("set_array_data", &buffer_set_array_data, Rice::Arg("arguments"))
-      .define_method("clear", &buffer_clear, Rice::Arg("range"))
-      .define_method("buffer_type?", &buffer_is_buffer_type, Rice::Arg("usage"))
-      .define_method("format", &buffer_format)
-      .define_method("legacy_vertex_bindings?", &buffer_legacy_vertex_bindings);
-  define_engine_class<Mesh>(native, "Mesh")
-      .define_method("set_vertices", &mesh_set_vertices, Rice::Arg("arguments"))
-      .define_method("set_vertex", &mesh_set_vertex, Rice::Arg("index"), Rice::Arg("row"))
-      .define_method("vertex", &mesh_vertex, Rice::Arg("index"))
-      .define_method("set_vertex_attribute", &mesh_set_vertex_attribute, Rice::Arg("arguments"))
-      .define_method("vertex_attribute", &mesh_vertex_attribute, Rice::Arg("position"))
-      .define_method("vertex_format", &mesh_vertex_format)
-      .define_method("set_attribute_enabled", &mesh_set_attribute_enabled, Rice::Arg("attribute"),
-                     Rice::Arg("enable"))
-      .define_method("attribute_enabled?", &mesh_attribute_enabled, Rice::Arg("attribute"))
-      .define_method("attach_attribute", &mesh_attach_attribute, Rice::Arg("attribute"),
-                     Rice::Arg("source"), Rice::Arg("step") = std::optional<std::string>(),
-                     Rice::Arg("attach") = Rice::Object(),
-                     Rice::Arg("startindex") = std::optional<long long>())
-      .define_method("set_vertex_map", &mesh_set_vertex_map, Rice::Arg("indices"))
-      .define_method("set_vertex_map_data", &mesh_set_vertex_map_data, Rice::Arg("data"),
-                     Rice::Arg("type"), Rice::Arg("count") = std::optional<long long>())
-      .define_method("clear_vertex_map", &mesh_clear_vertex_map)
-      .define_method("vertex_map", &mesh_vertex_map)
-      .define_method("attached_attributes", &mesh_attached_attributes)
-      .define_method("legacy_vertex_bindings?", &mesh_legacy_vertex_bindings);
+  Methods(define_engine_class<Buffer>(native, "Buffer"))
+      .method("set_array_data", &buffer_set_array_data, Rice::Arg("arguments"))
+      .method("clear", &buffer_clear, Rice::Arg("range"))
+      .method("buffer_type?", &buffer_is_buffer_type, Rice::Arg("usage"))
+      .method("format", &buffer_format)
+      .method("legacy_vertex_bindings?", &buffer_legacy_vertex_bindings);
+  Methods(define_engine_class<Mesh>(native, "Mesh"))
+      .method("set_vertices", &mesh_set_vertices, Rice::Arg("arguments"))
+      .method("set_vertex", &mesh_set_vertex, Rice::Arg("index"), Rice::Arg("row"))
+      .method("vertex", &mesh_vertex, Rice::Arg("index"))
+      .method("set_vertex_attribute", &mesh_set_vertex_attribute, Rice::Arg("arguments"))
+      .method("vertex_attribute", &mesh_vertex_attribute, Rice::Arg("position"))
+      .method("vertex_format", &mesh_vertex_format)
+      .method("set_attribute_enabled", &mesh_set_attribute_enabled, Rice::Arg("attribute"),
+              Rice::Arg("enable"))
+      .method("attribute_enabled?", &mesh_attribute_enabled, Rice::Arg("attribute"))
+      .method("attach_attribute", &mesh_attach_attribute, Rice::Arg("attribute"),
+              Rice::Arg("source"), Rice::Arg("step") = std::optional<TextOrNumber>(),
+              Rice::Arg("attach") = Rice::Object(),
+              Rice::Arg("startindex") = std::optional<NumberOrText<long long>>())
+      .method("set_vertex_map", &mesh_set_vertex_map, Rice::Arg("indices"))
+      .method("set_vertex_map_data", &mesh_set_vertex_map_data, Rice::Arg("data"),
+              Rice::Arg("type"), Rice::Arg("count") = std::optional<NumberOrText<long long>>())
+      .method("clear_vertex_map", &mesh_clear_vertex_map)
+      .method("vertex_map", &mesh_vertex_map)
+      .method("attached_attributes", &mesh_attached_attributes)
+      .method("legacy_vertex_bindings?", &mesh_legacy_vertex_bindings);
 
-  Rice::Data_Type<SpriteBatch>().define_method("attach_attribute", &sprite_batch_attach_attribute,
-                                               Rice::Arg("name"), Rice::Arg("source"));
+  Methods(Rice::Data_Type<SpriteBatch>())
+      .method("attach_attribute", &sprite_batch_attach_attribute, Rice::Arg("name"),
+              Rice::Arg("source"));
 
-  Rice::define_module_under(native, "Graphics")
-      .define_singleton_function("new_buffer", &new_buffer, Rice::Arg("arguments"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function(
-          "new_standard_mesh", &new_standard_mesh, Rice::Arg("content"), Rice::Arg("mode"),
-          Rice::Arg("usage") = std::optional<std::string>(), Rice::Return().takeOwnership())
-      .define_singleton_function("new_custom_mesh", &new_custom_mesh, Rice::Arg("arguments"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_mesh_from_buffers", &new_mesh_from_buffers,
-                                 Rice::Arg("attributes"), Rice::Arg("mode"),
-                                 Rice::Return().takeOwnership());
+  Methods(Rice::define_module_under(native, "Graphics"))
+      .function("new_buffer", &new_buffer, Rice::Arg("arguments"), Rice::Return().takeOwnership())
+      .function("new_standard_mesh", &new_standard_mesh, Rice::Arg("content"), Rice::Arg("mode"),
+                Rice::Arg("usage") = std::optional<TextOrNumber>(), Rice::Return().takeOwnership())
+      .function("new_custom_mesh", &new_custom_mesh, Rice::Arg("arguments"),
+                Rice::Return().takeOwnership())
+      .function("new_mesh_from_buffers", &new_mesh_from_buffers, Rice::Arg("attributes"),
+                Rice::Arg("mode"), Rice::Return().takeOwnership());
 }
 
 } // namespace lota::native

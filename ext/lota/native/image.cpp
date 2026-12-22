@@ -91,9 +91,10 @@ Rice::Array new_cube_faces(ImageData *id) {
 // checks the size, then the format, then the bytes' kind, so the bytes
 // come as they are given and are read here. Its one reference goes to
 // the Ruby wrapper.
-ImageData *new_sized_image_data(int w, int h, std::optional<std::string> fstr, Rice::Object given) {
+ImageData *new_sized_image_data(NumberOrText<int> w, NumberOrText<int> h,
+                                std::optional<TextOrNumber> fstr, Rice::Object given) {
   const Rice::Object bytes_given = std::move(given);
-  if (w <= 0 || h <= 0) {
+  if (w.value <= 0 || h.value <= 0) {
     throw love::Exception("Invalid image size.");
   }
 
@@ -104,14 +105,14 @@ ImageData *new_sized_image_data(int w, int h, std::optional<std::string> fstr, R
   }
 
   std::optional<std::string> bytes;
-  if (ruby::is_string(bytes_given)) {
-    bytes = Rice::detail::From_Ruby<std::string>().convert(bytes_given.value());
+  if (ruby::reads_as_text(bytes_given)) {
+    bytes = ruby::read<TextOrNumber>(bytes_given);
   } else if (!ruby::is_nil(bytes_given)) {
     ruby::raise_type_error("wrong argument type " + ruby::class_name(bytes_given) +
                            " (expected String or Lota::Data)");
   }
 
-  ImageData *t = image()->newImageData(w, h, format);
+  ImageData *t = image()->newImageData(w.value, h.value, format);
 
   if (bytes.has_value()) {
     if (bytes->size() != t->getSize()) {
@@ -560,16 +561,16 @@ std::string format(const ImageData &data) {
 
 // ImageData:getPixel (lines 395-409): +x+ and +y+ rounded down, then the
 // pixel's components as the format's tolua reads them.
-Rice::Array get_pixel(const ImageData &data, double x, double y) {
-  x = std::floor(x);
-  y = std::floor(y);
+Rice::Array get_pixel(const ImageData &data, NumberOnly<double> x, NumberOnly<double> y) {
+  x.value = std::floor(x.value);
+  y.value = std::floor(y.value);
 
-  if (!inside(x, y, data.getWidth(), data.getHeight())) {
+  if (!inside(x.value, y.value, data.getWidth(), data.getHeight())) {
     throw love::Exception("Attempt to get out-of-range pixel!");
   }
 
   const Conversion &convert = conversion(data, "ImageData:getPixel");
-  return to_array(convert.tolua(pixel_at(data, x, y)));
+  return to_array(convert.tolua(pixel_at(data, x.value, y.value)));
 }
 
 // A color component of ImageData:setPixel's, which must be a number, but
@@ -583,7 +584,7 @@ std::optional<double> component(const Rice::Object &value, const char *name, boo
         translate_love_names(std::string("bad ") + name +
                              " color component argument to ImageData:setPixel (expected number)"));
   }
-  return Rice::detail::From_Ruby<double>().convert(value.value());
+  return ruby::read<NumberOrText<double>>(value);
 }
 
 // The element at +index+ of +values+, or nil past their end.
@@ -599,10 +600,8 @@ Rice::Object element(const std::vector<Rice::Object> &values, std::size_t index)
 void set_pixel(ImageData &data, Rice::Array arguments_given) {
   const Rice::Array arguments = std::move(arguments_given);
   const std::vector<Rice::Object> values = ruby::elements(arguments);
-  const double x =
-      std::floor(Rice::detail::From_Ruby<double>().convert(element(values, 0).value()));
-  const double y =
-      std::floor(Rice::detail::From_Ruby<double>().convert(element(values, 1).value()));
+  const double x = std::floor(ruby::read<NumberOrText<double>>(element(values, 0)));
+  const double y = std::floor(ruby::read<NumberOrText<double>>(element(values, 1)));
 
   std::vector<Rice::Object> components(
       values.begin() + std::min<std::ptrdiff_t>(2, std::ssize(values)), values.end());
@@ -630,7 +629,7 @@ std::optional<double> returned_number(const Rice::Object &value) {
   if (ruby::is_nil(value)) {
     return std::nullopt;
   }
-  return Rice::detail::From_Ruby<double>().convert(value.value());
+  return ruby::read<NumberOrText<double>>(value);
 }
 
 // What mapPixel's function returned, as the Lua's local r, g, b, a takes
@@ -671,7 +670,7 @@ void map_pixels(ImageData &data, const std::vector<Rice::Object> &given,
     if (!ruby::is_numeric(value)) {
       throw love::Exception("bad argument #%zu to ImageData:mapPixel (expected number)", index + 2);
     }
-    return Rice::detail::From_Ruby<double>().convert(value.value());
+    return ruby::read<NumberOrText<double>>(value);
   };
 
   double ix = number_or(0, 0);
@@ -726,30 +725,29 @@ void map_pixel(ImageData &data, Rice::Array call_given) {
 // SPDX-SnippetEnd
 
 void define_image(const Rice::Module &native) {
-  define_engine_class<ImageData, love::Data>(native, "ImageData")
-      .define_method("width", &width)
-      .define_method("height", &height)
-      .define_method("format", &format)
-      .define_method("pixel", &get_pixel, Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("set_pixel", &set_pixel, Rice::Arg("arguments"))
-      .define_method("map_pixel", &map_pixel, Rice::Arg("call"));
+  Methods(define_engine_class<ImageData, love::Data>(native, "ImageData"))
+      .method("width", &width)
+      .method("height", &height)
+      .method("format", &format)
+      .method("pixel", &get_pixel, Rice::Arg("x"), Rice::Arg("y"))
+      .method("set_pixel", &set_pixel, Rice::Arg("arguments"))
+      .method("map_pixel", &map_pixel, Rice::Arg("call"));
 
   // CompressedImageData's methods are generated.
   define_engine_class<CompressedImageData, love::Data>(native, "CompressedImageData");
 
-  Rice::define_module_under(native, "Image")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("new_image_data", &new_image_data, Rice::Arg("data"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_cube_faces", &new_cube_faces, Rice::Arg("id"))
-      .define_singleton_function("new_sized_image_data", &new_sized_image_data, Rice::Arg("w"),
-                                 Rice::Arg("h"), Rice::Arg("fstr") = std::optional<std::string>(),
-                                 Rice::Arg("bytes") = Rice::Object(),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_compressed_data", &new_compressed_data, Rice::Arg("data"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("compressed?", &is_compressed, Rice::Arg("data"));
+  Methods(Rice::define_module_under(native, "Image"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("new_image_data", &new_image_data, Rice::Arg("data"),
+                Rice::Return().takeOwnership())
+      .function("new_cube_faces", &new_cube_faces, Rice::Arg("id"))
+      .function("new_sized_image_data", &new_sized_image_data, Rice::Arg("w"), Rice::Arg("h"),
+                Rice::Arg("fstr") = std::optional<TextOrNumber>(),
+                Rice::Arg("bytes") = Rice::Object(), Rice::Return().takeOwnership())
+      .function("new_compressed_data", &new_compressed_data, Rice::Arg("data"),
+                Rice::Return().takeOwnership())
+      .function("compressed?", &is_compressed, Rice::Arg("data"));
 }
 
 } // namespace lota::native
