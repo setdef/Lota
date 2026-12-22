@@ -72,4 +72,19 @@ class ReuseLintTest < Minitest::Test
       assert_includes ReuseLint.new(dir).check.problems, "unused_licenses: MIT"
     end
   end
+
+  def test_the_files_given_are_checked_alone_and_those_git_does_not_know_are_left_out
+    in_tree do |dir|
+      project(dir)
+      write(dir, "level.txt", "no header\n")
+      run!(dir, "git", "add", "level.txt")
+      write(dir, "stray.txt", "no header\n")
+      lint = ReuseLint.new(dir)
+
+      assert_equal ["level.txt: no license identifier", "level.txt: no copyright notice"].sort,
+        lint.check_files(%w[game.rb level.txt stray.txt]).sort
+      assert_empty lint.check_files(%w[game.rb stray.txt])
+      assert_empty lint.check_files([])
+    end
+  end
 end

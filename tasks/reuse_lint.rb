@@ -91,6 +91,24 @@ class ReuseLint
   # The REUSE tool's report on +copy+, which holds +count+ files. git
   # stops looking for a repository at +copy+'s folder, so a copy made
   # inside another checkout is never read through that checkout's ignores.
+  # The most files one reuse lint-file takes, which keeps its command
+  # shorter than the 32,767 characters Windows allows.
+  FILES = 200
+
+  # What the REUSE tool finds wrong in each of +paths+ that git knows,
+  # read where it is, as "path: problem" lines. It says nothing of the
+  # project as a whole, such as a license no file uses.
+  def check_files(paths)
+    (paths & known).each_slice(FILES).flat_map do |slice|
+      output, status = Open3.capture2e(*@reuse, "lint-file", *slice, chdir: @root)
+      next [] if status.success?
+
+      output.empty? ? raise(Failure, "reuse lint-file failed and said nothing") : output.lines(chomp: true)
+    end
+  rescue Errno::ENOENT => e
+    raise Failure, "reuse lint-file didn't run (#{e.message}); bin/setup installs reuse"
+  end
+
   private def report(copy, count)
     env = { "GIT_CEILING_DIRECTORIES" => File.dirname(copy) }
     output, error, = Open3.capture3(env, *@reuse, "lint", "--json", chdir: copy)

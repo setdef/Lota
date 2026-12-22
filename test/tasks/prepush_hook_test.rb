@@ -37,7 +37,7 @@ class PrePushHookTest < Minitest::Test
     end
 
     namespace(:test) { task(:unit) { stand_in("test:unit") } }
-    namespace(:reuse) { task(:lint) { stand_in("reuse:lint") } }
+    namespace(:reuse) { task(:changed, [:range]) { stand_in("reuse:changed") } }
     task(:steep) { stand_in("steep") }
     namespace(:red_before_green) do
       task(:unit, [:range]) { |_task, args| stand_in("red_before_green:unit[\#{args[:range]}]") }
@@ -108,7 +108,7 @@ class PrePushHookTest < Minitest::Test
     assert status.success?, output
     assert_includes output, "push_check: rubocop (1 files)\n"
     assert_includes output, "push_check: rubocop passed"
-    assert_equal ["test:unit", "reuse:lint", "steep", "red_before_green:unit[#{@base}..#{tip}]"], ran
+    assert_equal ["test:unit", "reuse:changed", "steep", "red_before_green:unit[#{@base}..#{tip}]"], ran
   end
 
   def test_a_commit_with_no_trailer_is_pushed
@@ -149,11 +149,11 @@ class PrePushHookTest < Minitest::Test
     write(@repo, "lib/sample_game.rb", CLEAN.sub("3", "4"))
     tip = commit("second")
 
-    output, status = push(tip, fail: "raise:reuse:lint")
+    output, status = push(tip, fail: "raise:reuse:changed")
 
     refute status.success?, output
-    assert_includes output, "reuse:lint: reuse:lint could not start"
-    assert_equal ["test:unit", "reuse:lint"], ran
+    assert_includes output, "reuse:changed could not start"
+    assert_equal ["test:unit", "reuse:changed"], ran
   end
 
   # git names the remote as the hook's first argument, and a push that

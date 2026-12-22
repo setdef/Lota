@@ -15,12 +15,14 @@ class PushCheckTest < Minitest::Test
   RANGE = "aaa..bbb"
   KNOWN = %w[lib/lota.rb lib/lota/rubocop.rb sig/lota.rbs tasks/gate.rake README.md].freeze
 
+  LICENSING = "reuse:changed[#{RANGE}]"
+
   def check(changed) = PushCheck.new(range: RANGE, changed:, known: KNOWN)
 
   def names(changed) = check(changed).steps.map(&:name)
 
   def test_a_change_to_a_task_is_linted_unit_tested_licensed_and_checked_red_before_green
-    assert_equal ["rubocop", "test:unit", "reuse:lint", "red_before_green:unit[#{RANGE}]"],
+    assert_equal ["rubocop", "test:unit", LICENSING, "red_before_green:unit[#{RANGE}]"],
       names(%w[tasks/gate.rake])
     assert_equal %w[tasks/gate.rake], check(%w[tasks/gate.rake]).steps[0].files
   end
@@ -41,10 +43,16 @@ class PushCheckTest < Minitest::Test
     assert_equal KNOWN, check(%w[Gemfile.lock]).steps[0].files
   end
 
+  def test_a_change_to_the_licenses_or_their_settings_checks_the_licensing_of_every_file
+    assert_includes names(%w[REUSE.toml]), "reuse:lint"
+    assert_includes names(%w[LICENSES/MIT.txt]), "reuse:lint"
+    refute_includes names(%w[lib/lota.rb]), "reuse:lint"
+  end
+
   # RuboCop given no file inspects every file under the folder, untracked
   # ones too, so with nothing for it, it does not run; the rest still do.
   def test_a_change_to_no_file_git_knows_runs_no_rubocop_but_still_the_unit_tests_and_licensing
-    rest = ["test:unit", "reuse:lint", "red_before_green:unit[#{RANGE}]"]
+    rest = ["test:unit", LICENSING, "red_before_green:unit[#{RANGE}]"]
     assert_equal rest, names(%w[scratch/out.txt])
     assert_equal rest, names([])
   end

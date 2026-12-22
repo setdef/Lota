@@ -8,6 +8,7 @@
 require "rubocop/rake_task"
 require "rubycritic/rake_task"
 require "inch/rake"
+require_relative "push_check"
 require_relative "reuse_lint"
 
 RuboCop::RakeTask.new
@@ -30,6 +31,17 @@ namespace :reuse do
     problems = report.problems.map { |problem| "  #{problem}" }
     abort "❌ reuse: the files git knows do not comply with REUSE:\n#{problems.join("\n")}\n" \
       "  (reuse lint in the checkout says more, and reads untracked files too)"
+  rescue ReuseLint::Failure => e
+    abort "❌ reuse: #{e.message}"
+  end
+
+  desc "Run the REUSE Tool over the files the commits of RANGE (default: the unpushed ones) change"
+  task :changed, [:range] do |_task, args|
+    changed = PushCheck.changes(Dir.pwd, args[:range] || red_before_green_range)
+    problems = ReuseLint.new(Dir.pwd).check_files(changed)
+    abort "❌ reuse: files the commits change do not comply with REUSE:\n  #{problems.join("\n  ")}" unless problems.empty?
+
+    puts "reuse: the files the commits change comply with REUSE"
   rescue ReuseLint::Failure => e
     abort "❌ reuse: #{e.message}"
   end

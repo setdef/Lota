@@ -16,7 +16,8 @@ require "open3"
 #
 # In order: RuboCop over the files the commits change (or over every file
 # git knows, when they change RuboCop's settings or its gems), the unit
-# tests, the licensing of every file git knows, Steep when they change
+# tests, the licensing of the files they change (or of every file git
+# knows, when they change the licenses or their settings), Steep when they change
 # typed code or its signatures, red_before_green over the unit tests they
 # add or change, and last, when they change Lota's C++ or what writes or
 # checks it, rake cpp:changed, which configures the build clang-tidy
@@ -44,6 +45,10 @@ class PushCheck
   # comments, and the tasks that run those checks.
   CPP = %r{\A(?:ext/.+\.(?:c|cc|cpp|cxx|m|mm|h|hh|hpp|hxx)\z|ext/\.clang-(?:format|tidy)\z|tasks/bindings/|
     tasks/(?:cpp_gates\.rb|cpp\.rake|lint\.rb)\z|cpp_exceptions\.rb\z)}x
+
+  # A change that can change what the REUSE tool finds in a file that did
+  # not change: its settings, or the texts of the licenses.
+  LICENSING = %r{\A(?:REUSE\.toml\z|LICENSES/)}
 
   # The tools mise.toml pins that the C++ checks run: clang-format,
   # clang-tidy, and CMake and Ninja, which configure the build whose
@@ -97,7 +102,7 @@ class PushCheck
     [
       *(Step.new(name: "rubocop", files: linted) unless linted.empty?),
       Step.new(name: "test:unit"),
-      Step.new(name: "reuse:lint"),
+      Step.new(name: licensing),
       *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
       Step.new(name: "red_before_green:unit[#{@range}]"),
       *(Step.new(name: "cpp:changed[#{@range}]", tools: CPP_TOOLS) if @changed.any? { |path| path.match?(CPP) }),
@@ -116,6 +121,12 @@ class PushCheck
       out.puts "push_check: #{step.name} #{passed ? 'passed' : 'failed'} in #{format('%.1f', clock.next - started)}s"
       passed
     end
+  end
+
+  # The licensing check, which reads the whole project only when the
+  # commits change what it judges every file by.
+  private def licensing
+    (@changed.any? { |path| path.match?(LICENSING) }) ? "reuse:lint" : "reuse:changed[#{@range}]"
   end
 
   # What RuboCop inspects: every file git knows when the commits change

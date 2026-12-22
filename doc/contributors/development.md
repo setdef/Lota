@@ -60,7 +60,7 @@ bundle exec rake push_check
 
 - RuboCop over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or `Gemfile.lock`;
 - the unit tests;
-- the licensing check, `rake reuse:lint`, over every file git knows;
+- the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml` or `LICENSES/`;
 - Steep, when they change `lib/`, `sig/`, `Steepfile`, `rbs_exceptions.rb`, or `Gemfile.lock`;
 - `rake red_before_green:unit` over the commits (below);
 - last, `rake cpp:changed`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, `cpp_exceptions.rb`, or the tasks that run those checks.
