@@ -217,8 +217,7 @@ module Lota
     #
     #   Lota::Mouse.down?(1, 2) # => false
     def self.down?(*buttons)
-      first = buttons.first
-      Native::Mouse.down?(first.is_a?(Array) ? first : buttons)
+      Native::Mouse.down?(ListArgument.read(buttons))
     end
 
     # Shows the pointer when +visible+ is truthy and hides it otherwise,

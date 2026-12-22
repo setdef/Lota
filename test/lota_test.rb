@@ -74,6 +74,7 @@ class LotaTest < Minitest::Test
       Lota::Deprecation
       Lota::Info
       Lota::EnumName
+      Lota::ListArgument
       Lota::ErrorMessage
       Lota::Restart
       Lota::Variant

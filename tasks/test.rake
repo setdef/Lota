@@ -35,6 +35,7 @@ UNIT_TESTS = %w[
   test/arg_test.rb
   test/cli_test.rb
   test/fuser_test.rb
+  test/list_argument_test.rb
   test/notices_test.rb
   test/restart_snapshot_test.rb
   test/restart_test.rb

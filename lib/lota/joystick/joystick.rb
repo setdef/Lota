@@ -214,7 +214,7 @@ module Lota
       #
       #   joystick.down?(1, 2)
       def down?(*buttons)
-        @native.down?(list(buttons))
+        @native.down?(ListArgument.read(buttons))
       end
 
       # Sets the player number the device shows, counting from 1, as on an
@@ -289,7 +289,7 @@ module Lota
       #
       #   joystick.gamepad_down?(:a, :b)
       def gamepad_down?(*buttons)
-        @native.gamepad_down?(list(buttons).map { |button| EnumName.of(button) })
+        @native.gamepad_down?(ListArgument.read(buttons).map { |button| EnumName.of(button) })
       end
 
       # The input of the device that the gamepad axis or button +button+
@@ -430,13 +430,6 @@ module Lota
       #   joystick.connected_index # => 1
       def connected_index
         @native.connected_index
-      end
-
-      # +buttons+, or the one Array among them, as LÖVE reads its buttons
-      # from its arguments or from one table. :nodoc:
-      private def list(buttons)
-        first = buttons.first
-        first.is_a?(Array) ? first : buttons
       end
     end
   end

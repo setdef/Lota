@@ -67,8 +67,6 @@ module Lota
       def sensor_data: (Symbol | String sensor_type) -> Array[Float]
 
       def connected_index: () -> Integer?
-
-      private def list: [T < ::Object] (Array[T | Array[T]] buttons) -> (Array[T | Array[T]] | Array[T])
     end
   end
 end

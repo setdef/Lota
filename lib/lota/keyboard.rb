@@ -245,8 +245,7 @@ module Lota
     # The names of +keys+, which are LÖVE's list of arguments, or its one
     # table of them as an Array. :nodoc:
     private_class_method def self.names(keys)
-      first = keys.first
-      (first.is_a?(Array) ? first : keys).map { |key| EnumName.of(key) }
+      ListArgument.read(keys).map { |key| EnumName.of(key) }
     end
   end
 end

@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module ListArgument
+    def self.read: [T < ::Object] (Array[T | Array[T]] arguments) -> (Array[T | Array[T]] | Array[T])
+  end
+end
