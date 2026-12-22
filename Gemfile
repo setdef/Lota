@@ -17,7 +17,7 @@ gem "rake-compiler", "~> 1.3"
 gem "minitest", "~> 6.0"
 
 gem "rubocop", "~> 1.21"
-gem "rubycritic", "~> 4.11"
+gem "rubycritic", "~> 5.0"
 gem "ostruct", "~> 0.6.3"
 gem "inch", "~> 0.4"
 gem "flog", "4.8.0"
