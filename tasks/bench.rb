@@ -410,8 +410,11 @@ module Bench
     # [device] devicectl's name for the device: its name or identifier.
     # [apps] The App of each engine that runs, by engine.
     # [devicectl] The command that runs devicectl.
-    def initialize(device:, apps:, devicectl: %w[xcrun devicectl], poll: POLL, **)
+    # [answer] Seconds devicectl may take to answer one command, apart from
+    #   the +timeout+ a run has to write its report.
+    def initialize(device:, apps:, devicectl: %w[xcrun devicectl], poll: POLL, answer: TIMEOUT, **)
       super(love: nil, **)
+      @answer = answer
       @device = device
       @apps = apps
       @devicectl = devicectl
@@ -501,7 +504,7 @@ module Bench
     # options, since a launch takes what follows the app as the app's
     # arguments.
     private def devicectl(*words, options)
-      Bench.spawn({}, [*@devicectl, *words, "--device", @device, *options], timeout: @timeout)
+      Bench.spawn({}, [*@devicectl, *words, "--device", @device, *options], timeout: @answer)
     end
   end
 
