@@ -21,16 +21,20 @@ require_relative "source_archive"
 #
 # LÖVE's own Windows build compiles its dependencies from megasource
 # (love2d/megasource), with Microsoft's compiler, which Lota cannot use
-# with RubyInstaller's Ruby. Lota builds the release of each library that
-# love-appimage-source's Makefile names (vendor/love-appimage-source/
-# Makefile:18-30), the versions the Linux gem carries, from each release's
-# own source archive, pinned by its SHA-256, and links each as megasource
-# links it into LÖVE's Windows build: statically, every library but SDL
-# and OpenAL Soft (megasource's CMakeLists.txt, MEGA_3P). SDL is SDL3.dll,
-# as LÖVE's Windows build ships it (vendor/love/CMakeLists.txt:127-130 and
-# 2053), so that Lota's extension and the test-only extension share one
-# SDL; OpenAL Soft is a DLL, as LÖVE's own, so a player can replace it,
-# as its license, the GNU Library General Public License, allows.
+# with RubyInstaller's Ruby. Lota builds the release of each library but
+# SDL that love-appimage-source's Makefile names (vendor/
+# love-appimage-source/Makefile:19-30), the versions the Linux gem
+# carries, from each release's own source archive, pinned by its SHA-256,
+# and links each as megasource links it into LÖVE's Windows build:
+# statically, every library but SDL and OpenAL Soft (megasource's
+# CMakeLists.txt, MEGA_3P). SDL is the release megasource holds
+# (libs/SDL3/include/SDL3/SDL_version.h at 14937cda1), since SDL decides
+# how a game's window and input behave, and the Makefile's can be another.
+# It is SDL3.dll, as LÖVE's Windows build ships it (vendor/love/
+# CMakeLists.txt:127-130 and 2053), so that Lota's extension and the
+# test-only extension share one SDL; OpenAL Soft is a DLL, as LÖVE's own,
+# so a player can replace it, as its license, the GNU Library General
+# Public License, allows.
 #
 # Each library is configured to need nothing but Windows itself, so the
 # extension's closure of DLLs is SDL3.dll, OpenAL32.dll, and Windows'

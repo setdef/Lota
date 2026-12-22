@@ -9,7 +9,6 @@
 #include "native/luajit.hpp"
 #include "native_test/dialogs.hpp"
 #if !defined(__APPLE__) && !defined(_WIN32)
-#include "native_test/selections.hpp"
 #endif
 
 #include "filesystem/FileData.h"
@@ -1336,12 +1335,6 @@ extern "C" __attribute__((visibility("default"))) void Init_lota_native_test() {
       .define_module_function("window_state", &lota::native_test::window_state)
       .define_module_function("ignore_mouse_events", &lota::native_test::ignore_mouse_events,
                               Rice::Arg("ignore"))
-#if !defined(__APPLE__) && !defined(_WIN32)
-      .define_module_function("tolerate_vanished_requestors",
-                              &lota::native_test::tolerate_vanished_requestors)
-      .define_module_function("request_clipboard_and_vanish",
-                              &lota::native_test::request_clipboard_and_vanish)
-#endif
       .define_module_function("edit_text", &edit_text)
       .define_module_function("resize_window", &resize_window)
       .define_module_function("request_modal_draw", &request_modal_draw)

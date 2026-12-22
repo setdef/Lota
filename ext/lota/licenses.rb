@@ -929,8 +929,8 @@ framework "OpenAL-Soft.framework",
 # read for every license and notice of copyright they state, and from the
 # license files at the root of its source.
 
-# SDL 3.4.10 (the Makefile's SDL3_BRANCH, tag release-3.4.10, commit
-# 8e37db5e797b6167f3a00d697d816a684bd259c7), under its own license,
+# SDL 3.4.22 (the Makefile's SDL3_BRANCH, tag release-3.4.22, commit
+# 4efb4a0d95e8187a77f2574d197e6843e483c5bf), under its own license,
 # LICENSE.txt:1-17, which every file of SDL's own states (src/SDL.c:1-20),
 # with the code of others that the Linux build compiles in, each under the
 # license its files state:
@@ -1069,7 +1069,7 @@ library "libSDL3.so.0",
     "LicenseRef-SDL-libm-Public-Domain",
   ],
   title: "SDL",
-  version: "3.4.10"
+  version: "3.4.22"
 
 # FreeType 2.13.3 (the Makefile's FT_VERSION), which offers the FreeType
 # License or GPL-2.0 (LICENSE.TXT); Lota uses it under the FreeType License

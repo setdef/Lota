@@ -22,9 +22,9 @@ elseif(MINGW)
 	# Ruby starts the tests' processes there (NativeHelper.spawn).
 	add_library(lota_native_test MODULE native_test.cpp dialogs_windows.cpp)
 else()
-	add_library(lota_native_test MODULE native_test.cpp dialogs_linux.cpp selections_linux.cpp)
+	add_library(lota_native_test MODULE native_test.cpp dialogs_linux.cpp)
 	# dialogs_linux.cpp gives up keyboard focus through Xlib, on the
-	# display SDL opened, and selections_linux.cpp handles Xlib's errors.
+	# display SDL opened.
 	find_package(X11 REQUIRED)
 	target_link_libraries(lota_native_test PRIVATE X11::X11)
 endif()

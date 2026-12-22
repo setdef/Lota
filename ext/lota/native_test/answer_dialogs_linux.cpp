@@ -12,7 +12,7 @@
 // from inside the program's own process (dialogs.mm). On Linux SDL shows a
 // dialog with zenity, a program of its own, when zenity is installed, and
 // otherwise in a window of its own X11 toolkit, which runs its own event
-// loop on a connection of its own to the X server (SDL 3.4.10,
+// loop on a connection of its own to the X server (SDL 3.4.22,
 // src/video/x11/SDL_x11messagebox.c), so nothing in this process can find
 // the dialog to press a key on it. Instead, once lota_press_return_on_dialogs
 // is called, each dialog is answered as Return answers it, without being

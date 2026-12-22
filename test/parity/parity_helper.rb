@@ -208,7 +208,7 @@ module Parity
   # LOTA_PARITY_DISPLAY names a display of the harness's own, which it
   # opens its windows on instead. A warp of the pointer under X11 reaches
   # SDL only as the motion event the X server sends the window on top
-  # where the pointer lands (SDL 3.4.10, src/video/x11/SDL_x11mouse.c,
+  # where the pointer lands (SDL 3.4.22, src/video/x11/SDL_x11mouse.c,
   # X11_WarpMouseInternal), so on a display the gate's other checks share,
   # a window of theirs that opens over the run's takes the move the script
   # made, and the game never hears of it. CI gives the harness a display

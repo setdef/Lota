@@ -29,7 +29,7 @@ require "rbconfig"
 #
 # On Linux the checks' windows open on an X display, and under X11 a warp
 # of the pointer reaches SDL only as the motion the X server sends to the
-# window on top where the pointer lands (SDL 3.4.10,
+# window on top where the pointer lands (SDL 3.4.22,
 # src/video/x11/SDL_x11mouse.c, X11_WarpMouseInternal), so a window of one
 # lane's tests that opens over another's takes the moves Lövetest's mouse
 # tests make, and they read back where the pointer was before. A display

@@ -39,7 +39,7 @@ SDL_Window *first_window() {
 
 // SDL shows its dialogs on Linux with zenity, a program of its own, when
 // zenity is installed, and otherwise with a window of its own X11 toolkit
-// (SDL 3.4.10, src/video/x11/SDL_x11messagebox.c, X11_ShowMessageBox), so
+// (SDL 3.4.22, src/video/x11/SDL_x11messagebox.c, X11_ShowMessageBox), so
 // no code in this process can press a button on every dialog, as dialogs.mm
 // does through AppKit. liblota_dialogs answers SDL_ShowMessageBox and
 // SDL_ShowSimpleMessageBox in this process instead, with the button Return
@@ -92,7 +92,7 @@ void give_up_focus() {
 
 // Nothing to do: under X11 SDL reads a window's occlusion from the
 // window manager's state each time the X server says it changed (SDL
-// 3.4.10, src/video/x11/SDL_x11events.c, X11_DispatchEvent), so the
+// 3.4.22, src/video/x11/SDL_x11events.c, X11_DispatchEvent), so the
 // pumps that deliver those events keep it current.
 void reread_occlusion() {}
 
@@ -104,7 +104,7 @@ std::string window_state() {
 }
 
 // Under X11 a warp reaches SDL only as the motion event the X server sends
-// the window under the pointer (SDL 3.4.10, src/video/x11/SDL_x11mouse.c,
+// the window under the pointer (SDL 3.4.22, src/video/x11/SDL_x11mouse.c,
 // X11_WarpMouseInternal), so a window that took no mouse events would
 // never hear of one; and each lane has a display of its own, where no
 // person moves the mouse (tasks/gate.rb). Nothing to do, and it could not.

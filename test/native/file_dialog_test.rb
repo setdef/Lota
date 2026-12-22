@@ -167,9 +167,8 @@ class FileDialogTest < Minitest::Test
   end
 
   # A person who cancels zenity makes it print nothing and exit with 1,
-  # which SDL reads as a list of one empty name, and LÖVE passes on; Lota
-  # leaves the empty name out, so a cancelled dialog chose no files, as
-  # SDL documents (doc/contributors/upstream/027.md).
+  # which SDL passes on as an empty list (src/dialog/unix/
+  # SDL_zenitydialog.c, run_zenity).
   def test_on_linux_cancelling_zenity_chooses_no_files
     skip "SDL shows its own dialogs on #{RUBY_PLATFORM}, which no program of the tests answers" unless TestHome::LINUX
 

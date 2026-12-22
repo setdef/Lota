@@ -23,11 +23,16 @@ class WindowsBuildTest < Minitest::Test
 
   MAKEFILE = File.join(ROOT, "vendor/love-appimage-source/Makefile")
 
-  # The directory each archive unpacks to, from the Makefile's variables:
-  # the versions Lota's Linux gem carries.
-  def test_the_archives_are_the_releases_love_appimage_sources_makefile_names
+  # The SDL that LÖVE's Windows build compiles, megasource's
+  # (libs/SDL3/include/SDL3/SDL_version.h at 14937cda1).
+  MEGASOURCE_SDL = "3.4.10"
+
+  # The directory each archive unpacks to: SDL's from megasource, and
+  # every other from the Makefile's variables, the versions Lota's Linux
+  # gem carries.
+  def test_the_archives_are_megasources_sdl_and_the_releases_love_appimage_sources_makefile_names
     values = LinuxBuild.new(makefile: MAKEFILE, sources: "/s", root: "/r").variables(
-      "SDL3_BRANCH", "OPENAL_BRANCH", "ZLIB_BRANCH", "HARFBUZZ_BRANCH", "LIBOGG_VERSION", "LIBVORBIS_VERSION",
+      "OPENAL_BRANCH", "ZLIB_BRANCH", "HARFBUZZ_BRANCH", "LIBOGG_VERSION", "LIBVORBIS_VERSION",
       "FT_VERSION", "LIBMODPLUG_VERSION", "LIBTHEORA_VERSION"
     )
     expected = {
@@ -38,7 +43,7 @@ class WindowsBuildTest < Minitest::Test
       "libmodplug" => "libmodplug-#{values.fetch('LIBMODPLUG_VERSION')}",
       "FreeType" => "freetype-#{values.fetch('FT_VERSION')}",
       "HarfBuzz" => "harfbuzz-#{values.fetch('HARFBUZZ_BRANCH')}",
-      "SDL" => "SDL3-#{values.fetch('SDL3_BRANCH').delete_prefix('release-')}",
+      "SDL" => "SDL3-#{MEGASOURCE_SDL}",
       "OpenAL Soft" => "openal-soft-#{values.fetch('OPENAL_BRANCH')}",
     }
 

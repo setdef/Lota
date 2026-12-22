@@ -131,17 +131,6 @@ allow "ext/lota/native_test/loopback.cpp",
   reason: "alcCreateContext's attribute list is a zero-terminated C array with no length (alc.h), which only " \
     "pointer arithmetic can measure before it is a std::span."
 
-# The tests' X error handler (ext/lota/native_test/selections_linux.cpp)
-# has the type Xlib's XSetErrorHandler takes, XErrorHandler, whose
-# parameters are a Display * and an XErrorEvent *, neither to const
-# (Xlib.h). It only reads both and hands both on to the handler before
-# it, through that same type, so the pointees cannot be const.
-allow "ext/lota/native_test/selections_linux.cpp",
-  at: "// NOLINTNEXTLINE(misc-const-correctness)",
-  covers: "int handle(Display *display, XErrorEvent *error) {",
-  reason: "Xlib's XErrorHandler type fixes the handler's parameters as Display * and XErrorEvent *, not to const; " \
-    "the handler passes both on to the previous XErrorHandler."
-
 # The parity harness's audio device on Linux reaches the definition its
 # own comes before, OpenAL Soft's alcCreateContext (loopback.cpp), through
 # dlsym's RTLD_NEXT, which returns it as a void *. C++ converts an object

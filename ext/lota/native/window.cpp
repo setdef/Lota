@@ -252,20 +252,12 @@ using FileDialogCallable = ruby::Root;
 // front, as LÖVE's does after lua_pcall; so does a throw or another
 // non-local exit, which Rice reports as a JumpException, as in Lota's
 // modal draw callback (native/event.cpp).
-//
-// An empty name is left out. No path is empty, and SDL reports a
-// cancelled zenity, which prints nothing, as one empty name where its
-// documentation promises an empty list (SDL 3.4.10,
-// src/dialog/unix/SDL_zenitydialog.c, run_zenity), which LÖVE passes on
-// (upstream/027.md).
 void file_dialog_callback(void *context, const std::vector<std::string> &files,
                           const char *filtername, const char *errstr) {
   const std::unique_ptr<FileDialogCallable> callable(static_cast<FileDialogCallable *>(context));
   Rice::Array list = ruby::array_with_room(files.size());
   for (const std::string &file : files) {
-    if (!file.empty()) {
-      list.push(Rice::String(file), false);
-    }
+    list.push(Rice::String(file), false);
   }
   Rice::Array arguments;
   arguments.push(list, false);

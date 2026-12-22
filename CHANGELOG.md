@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- On Linux, Lota runs on SDL 3.4.22, as LÖVE does, was 3.4.10.
+
 ## [0.8.0] - 2026-11-21
 
 ### Added

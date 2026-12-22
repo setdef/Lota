@@ -402,7 +402,7 @@ void *CFStringCreateWithCString(void *allocator, const char *string, uint32_t en
 else
   -- On Linux SDL shows a dialog with zenity, a program of its own, when it
   -- is installed, and otherwise in a window of its own X11 toolkit, on a
-  -- connection of its own to the X server (SDL 3.4.10,
+  -- connection of its own to the X server (SDL 3.4.22,
   -- src/video/x11/SDL_x11messagebox.c), so nothing in this process can
   -- press a key on it. The harness loads liblota_dialogs into this process
   -- with LD_PRELOAD (test/parity/parity_helper.rb), whose SDL_ShowMessageBox
