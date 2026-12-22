@@ -166,13 +166,18 @@ class RedBeforeGreen
   # file, as rake test:unit runs the unit guard (UNIT_PRELUDE in
   # tasks/test.rake): without it a unit test's helper loads the engine,
   # and a file that cannot load it would count as red against any parent.
-  def initialize(root:, suites:, compile:, out: $stdout, outside: "no file of the suite runs it", prelude: nil)
+  # +jobs+ files run at once, which only tests that share nothing may, as
+  # the unit tests, and never those that open windows.
+  def initialize(root:, suites:, compile:, out: $stdout, outside: "no file of the suite runs it", prelude: nil,
+    jobs: 1
+  )
     @root = root
     @suites = suites
     @compile = compile
     @out = out
     @outside = outside
     @prelude = prelude
+    @jobs = jobs
     # The revision whose native extension the checkout holds built.
     @built = "HEAD"
   end
@@ -325,12 +330,16 @@ class RedBeforeGreen
   end
 
   private def run(tests)
-    tests.group_by(&:runner).flat_map do |runner, group|
-      next group.map { |test| Verdict.new(test:, outcome: :unchecked, detail: @outside) } unless runner
-
-      run = run_file(runner, group.map(&:name))
-      group.map { |test| verdict(test, run) }
+    tests.group_by(&:runner).each_slice(@jobs).flat_map do |files|
+      files.map { |runner, group| Thread.new { verdicts(runner, group) } }.flat_map(&:value)
     end
+  end
+
+  private def verdicts(runner, group)
+    return group.map { |test| Verdict.new(test:, outcome: :unchecked, detail: @outside) } unless runner
+
+    run = run_file(runner, group.map(&:name))
+    group.map { |test| verdict(test, run) }
   end
 
   # Runs the tests named +names+ in +runner+, and returns its Run.

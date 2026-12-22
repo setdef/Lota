@@ -95,10 +95,10 @@ class PushCheckTest < Minitest::Test
   # Runs the checks a change to a task gets, each as the child +children+
   # holds for its name; answers whether they passed, what was printed, and
   # the names of those started, in order.
-  def run_checks(children)
+  def run_checks(clock: Clock.new(now: 1.5), **children)
     out = StringIO.new
     started = []
-    passed = check(%w[tasks/gate.rake]).run(out:, clock: Clock.new(now: 1.5), pause: -> (_) {}) do |step|
+    passed = check(%w[tasks/gate.rake]).run(out:, clock:, pause: -> (_) {}) do |step|
       started << step.name
       children.fetch(step.name) { FakeChild.new }
     end
@@ -121,6 +121,20 @@ class PushCheckTest < Minitest::Test
     assert_predicate unit, :ended?
     assert_predicate red, :ended?
     assert_includes out, "push_check: #{LICENSING} failed"
+  end
+
+  # A clock ten seconds later at each look.
+  class SlowClock
+    def now = @now = (@now || -10) + 10
+  end
+
+  def test_checks_that_run_past_the_limit_are_ended_and_named_and_fail
+    unit = FakeChild.new(looks: 1000)
+    passed, out, = run_checks(clock: SlowClock.new, **{ "test:unit" => unit })
+
+    refute passed
+    assert_predicate unit, :ended?
+    assert_includes out, "push_check: ended test:unit, still running after 60 seconds"
   end
 
   CPP = %w[cpp:format cpp:no_nolint].freeze

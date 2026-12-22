@@ -32,6 +32,10 @@ class PushCheck
     def self.new(name:, tools: []) = super
   end
 
+  # The seconds the checks may take. A push waits for them, so one that
+  # waits longer has found a fault in the checks.
+  LIMIT = 60
+
   # Seconds between two looks at the checks that are running.
   POLL = 0.05
 
@@ -137,7 +141,8 @@ class PushCheck
 
   # Starts every check with +start+, which answers a Gate::Child, and
   # writes to +out+ what each printed and how long it took as it ends. When
-  # one fails, ends the others and answers false; answers true when every
+  # one fails, or some still run after LIMIT seconds, ends those running
+  # and answers false; answers true when every
   # check passed. +clock+ has the time in seconds as +now+, and +pause+
   # waits the seconds it is given.
   def run(out:, clock:, pause: Kernel.method(:sleep), &start)
@@ -153,11 +158,19 @@ class PushCheck
           "in #{format('%.1f', clock.now - started)}s"
         return false unless passed
       end
+      return too_slow(running.keys, out) if !running.empty? && clock.now - started >= LIMIT
+
       pause.call(POLL) if ended.empty?
     end
     true
   ensure
     running&.each_value(&:end_group)
+  end
+
+  private def too_slow(steps, out)
+    out.puts "push_check: ended #{steps.map(&:name).join(', ')}, still running after #{LIMIT} seconds, the most the checks " \
+      "may take together. On a computer busy with other work, push again; otherwise make the check faster."
+    false
   end
 
   # The licensing check, which reads the whole project only when the
