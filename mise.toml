@@ -50,7 +50,7 @@ uv = "0.14.0"
 # shellcheck checking each step's script; ccache lets CI reuse compiled
 # objects between runs (.github/workflows/ci.yml).
 actionlint = { version = "1.7.12", os = ["linux", "macos"] }
-shellcheck = { version = "0.11.0", os = ["linux", "macos"] }
+shellcheck = { version = "0.12.0", os = ["linux", "macos"] }
 ccache = { version = "4.14.2", os = ["linux", "macos"] }
 # patchelf points the Linux gem's libraries at each other
 # (tasks/native_format.rb), as LÖVE's AppImage build does; macOS's
