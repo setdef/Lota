@@ -700,7 +700,7 @@ jobs:
     name: Fuse fuse_native with no compiler (x86_64-linux-gnu)
     if: ${{ !inputs.game_repository }}
     runs-on: ubuntu-24.04
-    container: ruby:4.1.0-preview1-slim@sha256:e5448d250d0a31bbda78542151dd606c7f8c4e9be5a6eeb075eb69d5ed25ea7e
+    container: ruby:4.1.0-preview2-slim@sha256:0a5dbd5c886d7ed0bc09bfe55786928c4e4a927107539b1751a5d835bdcc23c7
     timeout-minutes: 15
     env:
       GAME: test/games/fuse_native
