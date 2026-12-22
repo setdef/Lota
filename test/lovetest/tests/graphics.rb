@@ -62,7 +62,7 @@ class GraphicsTest < Lovetest::TestMethod
   # SPDX-License-Identifier: Zlib
   #
   # Translated to Ruby from love.test.graphics.circle
-  # (vendor/love/testing/tests/graphics.lua:1383-1400): newCanvas becomes
+  # (vendor/love/testing/tests/graphics.lua:1412-1429): newCanvas becomes
   # Canvas.new (rule 2), setCanvas and setColor writers (rules 5 and 6),
   # the draw modes symbols (rule 9), and readbackTexture readback_texture
   # (rule 13).
@@ -86,7 +86,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.arc
-  # (vendor/love/testing/tests/graphics.lua:1329-1378): arc keeps its name
+  # (vendor/love/testing/tests/graphics.lua:1358-1407): arc keeps its name
   # (rule 13), with its draw and arc modes as symbols (rule 9), and the
   # rules test_circle names. Lua's math.pi is Ruby's Math::PI.
   # GITHUB_RUNNER and test:isOS are Lovetest::GITHUB_RUNNER and
@@ -146,7 +146,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.ellipse
-  # (vendor/love/testing/tests/graphics.lua:1490-1504), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1519-1533), by the rules
   # test_circle names.
   def test_ellipse
     canvas = Lota::Graphics::Canvas.new(32, 32)
@@ -165,7 +165,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.line
-  # (vendor/love/testing/tests/graphics.lua:1524-1536), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1553-1565), by the rules
   # test_circle names. Lua's table of numbers is a Ruby Array.
   def test_line
     canvas = Lota::Graphics::Canvas.new(16, 16)
@@ -181,8 +181,55 @@ class GraphicsTest < Lovetest::TestMethod
     compare_img(imgdata)
   end
 
+  # Translated to Ruby from love.test.graphics.lineSharpCorner
+  # (vendor/love/testing/tests/graphics.lua:1568-1626), by the rules
+  # test_circle names; push("all") becomes push(:all) (rule 9), and the
+  # setters of the line's style, width, and join writers (rule 5). Lua's
+  # local function is the method assert_no_spike.
+  def test_line_sharp_corner
+    # sharp bend on short segments (a hairpin):
+    #     (30,20) *---------* (38,20)     <- segment 0
+    #             *  (30,21)              <- segment 1 folds sharply back
+    hairpin = [30, 20, 38, 20, 30, 21]
+    assert_no_spike("miter, sharp corner", :miter, hairpin)
+    assert_no_spike("bevel, sharp corner", :bevel, hairpin)
+
+    # zero-length segment (middle point repeated): must still render sanely; it
+    # used to make the bevel join emit NaN vertices.
+    duplicate = [16, 16, 40, 16, 40, 16, 40, 40]
+    assert_no_spike("miter, duplicate point", :miter, duplicate)
+    assert_no_spike("bevel, duplicate point", :bevel, duplicate)
+  end
+
+  # Draw +points+ as a line with the given join, then fail if any pixel is lit
+  # outside the points' bounding box (grown by a margin), or if nothing drew.
+  def assert_no_spike(label, join, points)
+    width = 10
+    margin = (width / 2) + 2
+    minx, maxx = points.each_slice(2).map(&:first).minmax
+    miny, maxy = points.each_slice(2).map(&:last).minmax
+
+    size = 64
+    canvas = Lota::Graphics::Canvas.new(size, size)
+    Lota::Graphics.push(:all)
+    Lota::Graphics.canvas = canvas
+    Lota::Graphics.clear(0, 0, 0, 0)
+    Lota::Graphics.line_style = :rough # crisp edges, no anti-alias halo
+    Lota::Graphics.line_width = width
+    Lota::Graphics.line_join = join
+    Lota::Graphics.color = 1, 1, 1, 1
+    Lota::Graphics.line(points)
+    Lota::Graphics.pop
+
+    imgdata = Lota::Graphics.readback_texture(canvas)
+    lit = [*0...size].product([*0...size]).select { |x, y| imgdata.pixel(x, y).last.positive? }
+    outside = lit.count { |x, y| !x.between?(minx - margin, maxx + margin) || !y.between?(miny - margin, maxy + margin) }
+    assert_true(lit.size > 20, "line was drawn (#{label})")
+    assert_equal(0, outside, "no pixels outside the line bounds (#{label})")
+  end
+
   # Translated to Ruby from love.test.graphics.newFont
-  # (vendor/love/testing/tests/graphics.lua:1711-1714): newFont becomes
+  # (vendor/love/testing/tests/graphics.lua:1801-1804): newFont becomes
   # Font.new (rule 2), and its hinting a symbol (rule 9). Lövetest reads
   # resources/ from its own folder, which LÖVE's filesystem searches;
   # Lota's runners have resources/ beside their conf.rb, a link to
@@ -193,14 +240,14 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.newImageFont
-  # (vendor/love/testing/tests/graphics.lua:1728-1732): newImageFont
+  # (vendor/love/testing/tests/graphics.lua:1818-1822): newImageFont
   # becomes ImageFont.new, a module (rule 25).
   def test_new_image_font
     assert_object(Lota::Graphics::ImageFont.new("resources/love.png", "ABCD", 1))
   end
 
   # Translated to Ruby from love.test.graphics.newTextBatch
-  # (vendor/love/testing/tests/graphics.lua:1784-1789): newTextBatch
+  # (vendor/love/testing/tests/graphics.lua:1874-1879): newTextBatch
   # becomes TextBatch.new (rule 2).
   def test_new_text_batch
     font = Lota::Graphics::Font.new("resources/font.ttf")
@@ -281,7 +328,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.Text
-  # (vendor/love/testing/tests/graphics.lua:1219-1262): newFont and
+  # (vendor/love/testing/tests/graphics.lua:1248-1291): newFont and
   # newTextBatch become Font.new and TextBatch.new (rule 2), the getters
   # drop get (rule 3), getDimensions' two results an Array (rule 4),
   # whose first Lua keeps in the three checks that name it, setFont a
@@ -327,7 +374,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.newTexture
-  # (vendor/love/testing/tests/graphics.lua:1794-1797): newImageData and
+  # (vendor/love/testing/tests/graphics.lua:1884-1887): newImageData and
   # newTexture become ImageData.new and Texture.new (rule 2), reading
   # resources/ as test_new_font does.
   def test_new_texture
@@ -336,7 +383,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.clear
-  # (vendor/love/testing/tests/graphics.lua:1404-1413): newCanvas becomes
+  # (vendor/love/testing/tests/graphics.lua:1433-1442): newCanvas becomes
   # Canvas.new (rule 2), setCanvas a writer (rule 5), and readbackTexture
   # readback_texture (rule 13).
   def test_clear
@@ -350,7 +397,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.rectangle
-  # (vendor/love/testing/tests/graphics.lua:1611-1637), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1701-1727), by the rules
   # test_circle names.
   def test_rectangle
     # setup, draw a 16x16 red rectangle with a blue central square
@@ -381,7 +428,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getColor
-  # (vendor/love/testing/tests/graphics.lua:1898-1913): getColor becomes
+  # (vendor/love/testing/tests/graphics.lua:1988-2003): getColor becomes
   # color (rule 3), whose four values come back as an Array (rule 4), and
   # setColor a writer of several values (rule 6).
   def test_get_color
@@ -402,7 +449,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getLineStyle
-  # (vendor/love/testing/tests/graphics.lua:1983-1990): getLineStyle
+  # (vendor/love/testing/tests/graphics.lua:2073-2080): getLineStyle
   # becomes line_style (rule 3) and setLineStyle a writer (rule 5), with
   # the styles as symbols (rule 9).
   def test_get_line_style
@@ -415,7 +462,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getLineWidth
-  # (vendor/love/testing/tests/graphics.lua:1994-2001): getLineWidth
+  # (vendor/love/testing/tests/graphics.lua:2084-2091): getLineWidth
   # becomes line_width (rule 3) and setLineWidth a writer (rule 5).
   def test_get_line_width
     # we know this should be as testsuite sets it!
@@ -427,7 +474,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setColor
-  # (vendor/love/testing/tests/graphics.lua:2220-2243), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2386-2409), by the rules
   # test_circle and test_get_color name.
   def test_set_color
     # set colors, draw rect, check color
@@ -455,7 +502,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getDefaultFilter
-  # (vendor/love/testing/tests/graphics.lua:1936-1942): getDefaultFilter
+  # (vendor/love/testing/tests/graphics.lua:2026-2032): getDefaultFilter
   # becomes default_filter (rule 3), whose three values come back as an
   # Array (rule 4), with the filters as symbols (rule 9).
   def test_get_default_filter
@@ -467,7 +514,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.print
-  # (vendor/love/testing/tests/graphics.lua:1573-1588): setFont becomes a
+  # (vendor/love/testing/tests/graphics.lua:1663-1678): setFont becomes a
   # writer (rule 5), print keeps its name (rule 13), and Lövetest's global
   # Font is Lovetest.font. Lua's math.pi is Ruby's Math::PI.
   def test_print
@@ -488,7 +535,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.printf
-  # (vendor/love/testing/tests/graphics.lua:1592-1607), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1682-1697), by the rules
   # test_print names, with the alignments as symbols (rule 9).
   def test_printf
     Lota::Graphics.font = Lovetest.font
@@ -508,7 +555,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setDefaultFilter
-  # (vendor/love/testing/tests/graphics.lua:2270-2278), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2436-2444), by the rules
   # test_get_default_filter names, with setDefaultFilter a writer of
   # several values (rule 6).
   def test_set_default_filter
@@ -522,7 +569,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setFont
-  # (vendor/love/testing/tests/graphics.lua:2299-2311), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2465-2477), by the rules
   # test_print names.
   def test_set_font
     # set font doesnt return anything so draw with the test font
@@ -570,7 +617,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.SpriteBatch
-  # (vendor/love/testing/tests/graphics.lua:1093-1214): newSpriteBatch
+  # (vendor/love/testing/tests/graphics.lua:1122-1243): newSpriteBatch
   # becomes SpriteBatch.new (rule 2), getCount, getBufferSize, getTexture,
   # getColor, and getWidth readers (rules 3 and 4), setTexture, setColor,
   # and setDrawRange writers (rules 5 and 6), and add, set, and clear keep
@@ -707,7 +754,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.newQuad
-  # (vendor/love/testing/tests/graphics.lua:1752-1755), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1842-1845), by the rules
   # test_quad names.
   def test_new_quad
     imgdata = Lota::Graphics::Image.new("resources/love.png")
@@ -715,7 +762,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.newSpriteBatch
-  # (vendor/love/testing/tests/graphics.lua:1778-1781), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1868-1871), by the rules
   # test_sprite_batch names.
   def test_new_sprite_batch
     imgdata = Lota::Graphics::Image.new("resources/love.png")
@@ -723,7 +770,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.origin
-  # (vendor/love/testing/tests/graphics.lua:2574-2591): origin, translate,
+  # (vendor/love/testing/tests/graphics.lua:2740-2757): origin, translate,
   # scale, and shear keep their names (rule 13), with the rules
   # test_circle names.
   def test_origin
@@ -746,7 +793,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.pop
-  # (vendor/love/testing/tests/graphics.lua:2595-2612), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2761-2778), by the rules
   # test_origin names; push and pop, called apart as here, keep their
   # names (rule 11 adds a block form beside them).
   def test_pop
@@ -769,7 +816,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.push
-  # (vendor/love/testing/tests/graphics.lua:2616-2635), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2782-2801), by the rules
   # test_pop names.
   def test_push
     # if we push at the start, do some stuff, then another push
@@ -793,7 +840,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.scale
-  # (vendor/love/testing/tests/graphics.lua:2678-2691), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2844-2857), by the rules
   # test_origin names.
   def test_scale
     # starting at 0,0, we scale by 4x and then draw
@@ -811,7 +858,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.translate
-  # (vendor/love/testing/tests/graphics.lua:2739-2758), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2905-2924), by the rules
   # test_origin names.
   def test_translate
     # starting at 0,0, we translate 4 times and draw a pixel at each point
@@ -835,7 +882,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.discard
-  # (vendor/love/testing/tests/graphics.lua:1417-1420): test:skipTest
+  # (vendor/love/testing/tests/graphics.lua:1446-1449): test:skipTest
   # becomes Minitest's skip, as Lövetest skips it.
   def test_discard
     # from the docs: "on some desktops this may do nothing"
@@ -843,7 +890,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.points
-  # (vendor/love/testing/tests/graphics.lua:1540-1553): points keeps its
+  # (vendor/love/testing/tests/graphics.lua:1630-1643): points keeps its
   # name (rule 13), push takes its stack type as a symbol (rule 9), and
   # Lua's table of numbers is a Ruby Array, by the rules test_circle
   # names.
@@ -863,7 +910,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.polygon
-  # (vendor/love/testing/tests/graphics.lua:1557-1569): polygon keeps its
+  # (vendor/love/testing/tests/graphics.lua:1647-1659): polygon keeps its
   # name (rule 13), with its draw mode a symbol (rule 9), by the rules
   # test_points names.
   def test_polygon
@@ -881,7 +928,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getBackgroundColor
-  # (vendor/love/testing/tests/graphics.lua:1852-1867), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1942-1957), by the rules
   # test_get_color names.
   def test_get_background_color
     # check default bg is black
@@ -901,7 +948,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getBlendMode
-  # (vendor/love/testing/tests/graphics.lua:1871-1882): getBlendMode
+  # (vendor/love/testing/tests/graphics.lua:1961-1972): getBlendMode
   # becomes blend_mode (rule 3), whose two values come back as an Array
   # (rule 4), and setBlendMode a writer of several values (rule 6), with
   # the modes as symbols (rule 9).
@@ -919,7 +966,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getCanvas
-  # (vendor/love/testing/tests/graphics.lua:1886-1894): getCanvas becomes
+  # (vendor/love/testing/tests/graphics.lua:1976-1984): getCanvas becomes
   # canvas (rule 3), whose results come back as an Array (rule 4), of
   # which Lua keeps the first, and assertEquals(nil, ...) assert_nil, by
   # the rules test_circle names.
@@ -934,7 +981,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getColorMask
-  # (vendor/love/testing/tests/graphics.lua:1917-1932): getColorMask
+  # (vendor/love/testing/tests/graphics.lua:2007-2022): getColorMask
   # becomes color_mask (rule 3), whose four values come back as an Array
   # (rule 4), and setColorMask a writer of several values (rule 6).
   def test_get_color_mask
@@ -955,7 +1002,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getDepthMode
-  # (vendor/love/testing/tests/graphics.lua:1946-1951): getDepthMode
+  # (vendor/love/testing/tests/graphics.lua:2036-2041): getDepthMode
   # becomes depth_mode (rule 3), whose two values come back as an Array
   # (rule 4), with the compare mode a symbol (rule 9).
   def test_get_depth_mode
@@ -966,14 +1013,14 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getFont
-  # (vendor/love/testing/tests/graphics.lua:1955-1957): getFont becomes
+  # (vendor/love/testing/tests/graphics.lua:2045-2047): getFont becomes
   # font (rule 3).
   def test_get_font
     assert_object(Lota::Graphics.font)
   end
 
   # Translated to Ruby from love.test.graphics.getFrontFaceWinding
-  # (vendor/love/testing/tests/graphics.lua:1961-1968):
+  # (vendor/love/testing/tests/graphics.lua:2051-2058):
   # getFrontFaceWinding becomes front_face_winding (rule 3) and
   # setFrontFaceWinding a writer (rule 5), with the windings as symbols
   # (rule 9).
@@ -987,7 +1034,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getLineJoin
-  # (vendor/love/testing/tests/graphics.lua:1972-1979): getLineJoin
+  # (vendor/love/testing/tests/graphics.lua:2062-2069): getLineJoin
   # becomes line_join (rule 3) and setLineJoin a writer (rule 5), with
   # the joins as symbols (rule 9).
   def test_get_line_join
@@ -1000,7 +1047,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getMeshCullMode
-  # (vendor/love/testing/tests/graphics.lua:2005-2012): getMeshCullMode
+  # (vendor/love/testing/tests/graphics.lua:2095-2102): getMeshCullMode
   # becomes mesh_cull_mode (rule 3) and setMeshCullMode a writer (rule
   # 5), with the modes as symbols (rule 9).
   def test_get_mesh_cull_mode
@@ -1013,7 +1060,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getPointSize
-  # (vendor/love/testing/tests/graphics.lua:2016-2023): getPointSize
+  # (vendor/love/testing/tests/graphics.lua:2106-2113): getPointSize
   # becomes point_size (rule 3) and setPointSize a writer (rule 5).
   def test_get_point_size
     # get default point size
@@ -1025,7 +1072,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getScissor
-  # (vendor/love/testing/tests/graphics.lua:2027-2042): getScissor
+  # (vendor/love/testing/tests/graphics.lua:2117-2132): getScissor
   # becomes scissor (rule 3), whose values come back as an Array (rule
   # 4), empty where LÖVE returns none, so each is nil as in Lua;
   # setScissor becomes a writer of several values (rule 6), and
@@ -1049,7 +1096,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getStackDepth
-  # (vendor/love/testing/tests/graphics.lua:2053-2068): getStackDepth
+  # (vendor/love/testing/tests/graphics.lua:2143-2158): getStackDepth
   # becomes stack_depth (rule 3).
   def test_get_stack_depth
     # by default should be none
@@ -1069,7 +1116,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getStencilState
-  # (vendor/love/testing/tests/graphics.lua:2072-2085): getStencilState
+  # (vendor/love/testing/tests/graphics.lua:2162-2175): getStencilState
   # becomes stencil_state (rule 3), whose five values come back as an
   # Array (rule 4), of which Lua keeps three, and setStencilState a
   # writer of several values (rule 6), with the action and compare mode
@@ -1091,7 +1138,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.intersectScissor
-  # (vendor/love/testing/tests/graphics.lua:2089-2105): intersectScissor
+  # (vendor/love/testing/tests/graphics.lua:2179-2195): intersectScissor
   # becomes intersect_scissor (rule 13), by the rules test_get_scissor
   # and test_circle name.
   def test_intersect_scissor
@@ -1113,14 +1160,14 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.isActive
-  # (vendor/love/testing/tests/graphics.lua:2109-2111): isActive becomes
+  # (vendor/love/testing/tests/graphics.lua:2199-2201): isActive becomes
   # active? (rule 8).
   def test_is_active
     assert_true(Lota::Graphics.active?, "check graphics is active") # i mean if you got this far
   end
 
   # Translated to Ruby from love.test.graphics.isGammaCorrect
-  # (vendor/love/testing/tests/graphics.lua:2115-2118): isGammaCorrect
+  # (vendor/love/testing/tests/graphics.lua:2205-2208): isGammaCorrect
   # becomes gamma_correct? (rule 8).
   def test_is_gamma_correct
     # we know the config so know this is false
@@ -1128,7 +1175,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.isWireframe
-  # (vendor/love/testing/tests/graphics.lua:2122-2134): getRendererInfo
+  # (vendor/love/testing/tests/graphics.lua:2212-2224): getRendererInfo
   # becomes renderer_info (rule 3), whose four values come back as an
   # Array (rule 4), isWireframe wireframe? (rule 8), and setWireframe a
   # writer (rule 5). Lua's string.match with a pattern of plain
@@ -1148,7 +1195,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.reset
-  # (vendor/love/testing/tests/graphics.lua:2138-2154), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2228-2244), by the rules
   # test_get_color, test_get_canvas, and test_set_default_filter name.
   def test_reset
     # reset should reset current canvas and any colors/scissor
@@ -1169,7 +1216,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setBackgroundColor
-  # (vendor/love/testing/tests/graphics.lua:2158-2167), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2248-2257), by the rules
   # test_get_color names.
   def test_set_background_color
     # check background is set
@@ -1183,7 +1230,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setBlendMode
-  # (vendor/love/testing/tests/graphics.lua:2171-2195), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2261-2285), by the rules
   # test_get_blend_mode and test_circle name. test.rgba_tolerance is the
   # test's @rgba_tolerance.
   def test_set_blend_mode
@@ -1213,7 +1260,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setColorMask
-  # (vendor/love/testing/tests/graphics.lua:2247-2266), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2413-2432), by the rules
   # test_get_color_mask and test_circle name.
   def test_set_color_mask
     # set mask, draw stuff, check output pixels
@@ -1237,7 +1284,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setDepthMode
-  # (vendor/love/testing/tests/graphics.lua:2282-2295): setDepthMode
+  # (vendor/love/testing/tests/graphics.lua:2448-2461): setDepthMode
   # becomes a writer of several values (rule 6) and getDepthMode
   # depth_mode, whose values come back as an Array (rule 4), of which
   # Lua's comparison keeps the first, as .first does, with the modes as
@@ -1255,7 +1302,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setLineJoin
-  # (vendor/love/testing/tests/graphics.lua:2345-2370), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2511-2536), by the rules
   # test_get_line_join, test_line, and test_set_font name.
   def test_set_line_join
     canvas = Lota::Graphics::Canvas.new(16, 16)
@@ -1285,7 +1332,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setLineStyle
-  # (vendor/love/testing/tests/graphics.lua:2374-2396), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2540-2562), by the rules
   # test_set_line_join and test_arc name.
   def test_set_line_style
     canvas = Lota::Graphics::Canvas.new(16, 16)
@@ -1310,7 +1357,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setLineWidth
-  # (vendor/love/testing/tests/graphics.lua:2400-2423), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2566-2589), by the rules
   # test_set_line_join names.
   def test_set_line_width
     canvas = Lota::Graphics::Canvas.new(16, 16)
@@ -1338,7 +1385,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setMeshCullMode
-  # (vendor/love/testing/tests/graphics.lua:2427-2437), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2593-2603), by the rules
   # test_get_mesh_cull_mode and test_set_depth_mode name.
   def test_set_mesh_cull_mode
     # check documented modes are valid
@@ -1353,7 +1400,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setScissor
-  # (vendor/love/testing/tests/graphics.lua:2441-2456), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2607-2622), by the rules
   # test_get_scissor and test_circle name.
   def test_set_scissor
     # make a scissor for the left half
@@ -1373,7 +1420,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setWireframe
-  # (vendor/love/testing/tests/graphics.lua:2508-2531), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2674-2697), by the rules
   # test_is_wireframe and test_circle name. test.pixel_tolerance is the
   # test's @pixel_tolerance. Its stored image is one driver's rounding of
   # edges that lie between pixels; radeonsi draws two of them a row over,
@@ -1401,7 +1448,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getRendererInfo
-  # (vendor/love/testing/tests/graphics.lua:2888-2894), by the rules
+  # (vendor/love/testing/tests/graphics.lua:3054-3060), by the rules
   # test_is_wireframe names.
   def test_get_renderer_info
     name, version, vendor, device = Lota::Graphics.renderer_info
@@ -1412,7 +1459,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.applyTransform
-  # (vendor/love/testing/tests/graphics.lua:2541-2555): newTransform
+  # (vendor/love/testing/tests/graphics.lua:2707-2721): newTransform
   # becomes Transform.new (rule 2), and applyTransform apply_transform
   # (rule 13), with the rules test_origin names.
   def test_apply_transform
@@ -1432,7 +1479,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.inverseTransformPoint
-  # (vendor/love/testing/tests/graphics.lua:2559-2570):
+  # (vendor/love/testing/tests/graphics.lua:2725-2736):
   # inverseTransformPoint becomes inverse_transform_point (rule 13), whose
   # two results are an Array (rule 4).
   def test_inverse_transform_point
@@ -1449,7 +1496,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.replaceTransform
-  # (vendor/love/testing/tests/graphics.lua:2639-2656), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2805-2822), by the rules
   # test_apply_transform names.
   def test_replace_transform
     # if use transform object to translate
@@ -1471,7 +1518,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.rotate
-  # (vendor/love/testing/tests/graphics.lua:2660-2674): rotate keeps its
+  # (vendor/love/testing/tests/graphics.lua:2826-2840): rotate keeps its
   # name (rule 13), with the rules test_origin names. Lua's math.pi is
   # Ruby's Math::PI.
   def test_rotate
@@ -1491,7 +1538,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.shear
-  # (vendor/love/testing/tests/graphics.lua:2695-2721), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2861-2887), by the rules
   # test_origin names.
   def test_shear
     # starting at 0,0, we shear by 2x and then draw
@@ -1522,7 +1569,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.transformPoint
-  # (vendor/love/testing/tests/graphics.lua:2725-2735), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2891-2901), by the rules
   # test_inverse_transform_point names.
   def test_transform_point
     # start with 0, 0
@@ -1537,7 +1584,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.resetProjection
-  # (vendor/love/testing/tests/graphics.lua:2762-2783): setProjection
+  # (vendor/love/testing/tests/graphics.lua:2928-2949): setProjection
   # becomes the writer projection=, taking its layout and elements as one
   # Array (rule 6), as rules 6 and 7 make Transform:setMatrix matrix=, with
   # the layout a symbol (rule 9), and resetProjection reset_projection
@@ -1566,7 +1613,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getDimensions
-  # (vendor/love/testing/tests/graphics.lua:2801-2807): getDimensions
+  # (vendor/love/testing/tests/graphics.lua:2967-2973): getDimensions
   # becomes dimensions (rule 3), and love.window.getMode
   # Lota::Window.mode, each of whose results are an Array (rule 4).
   def test_get_dimensions
@@ -1578,7 +1625,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getHeight
-  # (vendor/love/testing/tests/graphics.lua:2811-2815): getHeight becomes
+  # (vendor/love/testing/tests/graphics.lua:2977-2981): getHeight becomes
   # height (rule 3), with the rules test_get_dimensions names.
   def test_get_height
     # check graphics height match window height
@@ -1587,7 +1634,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getWidth
-  # (vendor/love/testing/tests/graphics.lua:2848-2852): getWidth becomes
+  # (vendor/love/testing/tests/graphics.lua:3014-3018): getWidth becomes
   # width (rule 3), with the rules test_get_dimensions names.
   def test_get_width
     # check graphics width match window width
@@ -1596,14 +1643,14 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getDPIScale
-  # (vendor/love/testing/tests/graphics.lua:2795-2797): getDPIScale
+  # (vendor/love/testing/tests/graphics.lua:2961-2963): getDPIScale
   # becomes dpi_scale (rules 3 and 36).
   def test_get_dpi_scale
     assert_not_nil(Lota::Graphics.dpi_scale)
   end
 
   # Translated to Ruby from love.test.graphics.getPixelDimensions
-  # (vendor/love/testing/tests/graphics.lua:2819-2826): getPixelDimensions
+  # (vendor/love/testing/tests/graphics.lua:2985-2992): getPixelDimensions
   # becomes pixel_dimensions (rules 3 and 13), with the rules
   # test_get_dimensions names.
   def test_get_pixel_dimensions
@@ -1616,7 +1663,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getPixelHeight
-  # (vendor/love/testing/tests/graphics.lua:2830-2835): getPixelHeight
+  # (vendor/love/testing/tests/graphics.lua:2996-3001): getPixelHeight
   # becomes pixel_height (rules 3 and 13), with the rules
   # test_get_dimensions names.
   def test_get_pixel_height
@@ -1627,7 +1674,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getPixelWidth
-  # (vendor/love/testing/tests/graphics.lua:2839-2844), which divides
+  # (vendor/love/testing/tests/graphics.lua:3005-3010), which divides
   # getWidth, not getPixelWidth, by the scale, as Lövetest does: getWidth
   # becomes width (rule 3), with the rules test_get_dimensions names.
   def test_get_pixel_width
@@ -1638,7 +1685,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getTextureFormats
-  # (vendor/love/testing/tests/graphics.lua:2863-2885): getTextureFormats
+  # (vendor/love/testing/tests/graphics.lua:3029-3051): getTextureFormats
   # becomes texture_formats (rule 3), whose table of settings becomes
   # keywords and whose table of results a record that answers brackets
   # (rule 28); Lua's numeric for loop becomes each.
@@ -1736,7 +1783,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getStats
-  # (vendor/love/testing/tests/graphics.lua:2899-2908): getStats becomes
+  # (vendor/love/testing/tests/graphics.lua:3065-3074): getStats becomes
   # stats (rule 3), a record that answers brackets (rule 28).
   def test_get_stats
     stattypes = %w[
@@ -1755,7 +1802,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getSupported
-  # (vendor/love/testing/tests/graphics.lua:2912-2925): getSupported
+  # (vendor/love/testing/tests/graphics.lua:3078-3091): getSupported
   # becomes supported (rule 3), a record that answers brackets (rule 28).
   def test_get_supported
     # cant check values as hardware dependent but we can check the keys in the
@@ -1781,7 +1828,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getSystemLimits
-  # (vendor/love/testing/tests/graphics.lua:2929-2941): getSystemLimits
+  # (vendor/love/testing/tests/graphics.lua:3095-3107): getSystemLimits
   # becomes system_limits (rule 3), a record that answers brackets
   # (rule 28).
   def test_get_system_limits
@@ -1809,7 +1856,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getTextureTypes
-  # (vendor/love/testing/tests/graphics.lua:2945-2955): getTextureTypes
+  # (vendor/love/testing/tests/graphics.lua:3111-3121): getTextureTypes
   # becomes texture_types (rule 3), a record whose 2d field reads with
   # brackets, as in Lua (rule 28).
   def test_get_texture_types
@@ -1823,7 +1870,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.flushBatch
-  # (vendor/love/testing/tests/graphics.lua:1508-1520): flushBatch becomes
+  # (vendor/love/testing/tests/graphics.lua:1537-1549): flushBatch becomes
   # flush_batch (rule 13), getStats stats, whose drawcalls reads with
   # brackets as in Lua (rules 3 and 28), and setCanvas the writer canvas=
   # (rule 5).
@@ -2114,7 +2161,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.draw
-  # (vendor/love/testing/tests/graphics.lua:1424-1445): newTransform
+  # (vendor/love/testing/tests/graphics.lua:1453-1474): newTransform
   # becomes Transform.new (rule 2), draw takes the Transform in place of
   # its numbers, and Lövetest's global Logo is Lovetest.logo, with its
   # texture and img; and the rules test_canvas names.
@@ -2142,7 +2189,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.drawLayer
-  # (vendor/love/testing/tests/graphics.lua:1471-1486): newArrayImage
+  # (vendor/love/testing/tests/graphics.lua:1500-1515): newArrayImage
   # becomes ArrayImage.new (rule 2), its table of file names an Array,
   # and drawLayer draw_layer (rule 13), with its layers counted from 1 as
   # in Lua; and the rules test_canvas names.
@@ -2166,7 +2213,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.captureScreenshot
-  # (vendor/love/testing/tests/graphics.lua:1648-1673): captureScreenshot
+  # (vendor/love/testing/tests/graphics.lua:1738-1763): captureScreenshot
   # becomes capture_screenshot (rule 13), its callback a block (rule 12),
   # love.filesystem.exists and remove exists and remove (rule 13), the
   # TextCommand global Lovetest.text_command, and waitFrames wait_frames.
@@ -2200,7 +2247,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.newArrayImage
-  # (vendor/love/testing/tests/graphics.lua:1678-1682), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1768-1772), by the rules
   # test_draw_layer names.
   def test_new_array_image
     assert_object(Lota::Graphics::ArrayImage.new([
@@ -2209,7 +2256,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.newCanvas
-  # (vendor/love/testing/tests/graphics.lua:1686-1696), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1776-1786), by the rules
   # test_canvas names.
   def test_new_canvas
     assert_object(Lota::Graphics::Canvas.new(16, 16,
@@ -2223,7 +2270,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.newCubeImage
-  # (vendor/love/testing/tests/graphics.lua:1701-1706): newCubeImage
+  # (vendor/love/testing/tests/graphics.lua:1791-1796): newCubeImage
   # becomes CubeImage.new (rule 2), with its settings keywords (rule 10).
   def test_new_cube_image
     assert_object(Lota::Graphics::CubeImage.new("resources/cubemap.png",
@@ -2232,7 +2279,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.newImage
-  # (vendor/love/testing/tests/graphics.lua:1719-1725), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1809-1815), by the rules
   # test_image names.
   def test_new_image
     assert_object(Lota::Graphics::Image.new("resources/love.png",
@@ -2242,7 +2289,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.newVolumeImage
-  # (vendor/love/testing/tests/graphics.lua:1812-1819): newVolumeImage
+  # (vendor/love/testing/tests/graphics.lua:1902-1909): newVolumeImage
   # becomes VolumeImage.new (rule 2), its table of file names an Array,
   # with its settings keywords (rule 10).
   def test_new_volume_image
@@ -2254,11 +2301,13 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setCanvas
-  # (vendor/love/testing/tests/graphics.lua:2199-2216): setCanvas becomes
+  # (vendor/love/testing/tests/graphics.lua:2289-2382): setCanvas becomes
   # the writer canvas= (rule 5) and getCanvas canvas (rule 3), whose
   # results come back as an Array (rule 4), of which Lua keeps the first;
-  # readbackTexture's slice and mipmap stay its second and third
-  # arguments; and the rules test_canvas names.
+  # its table of a canvas and shaderlayer set_canvas with the option as a
+  # keyword (rule 10); readbackTexture's slice and mipmap stay its second
+  # and third arguments; newTexture becomes Texture.new; and the rules
+  # test_canvas and test_mesh name.
   def test_set_canvas
     # make 2 canvas, set to each, draw one to the other, check output
     canvas1 = Lota::Graphics::Canvas.new(16, 16)
@@ -2276,10 +2325,60 @@ class GraphicsTest < Lovetest::TestMethod
     compare_img(imgdata)
     imgdata2 = Lota::Graphics.readback_texture(canvas2, 1, 2) # readback mipmap
     compare_img(imgdata2)
+
+    supported = Lota::Graphics.supported
+    return unless supported.shaderlayer && supported.glsl4
+
+    shader = Lota::Graphics::Shader.new(<<~GLSL)
+      #pragma language glsl4
+
+      #ifdef VERTEX
+
+      restrict readonly buffer ColorsBuffer
+      {
+        vec4 Colors[];
+      };
+
+      vec4 position(mat4 viewModelTransform, vec4 vertexPosition)
+      {
+        VaryingColor *= Colors[gl_InstanceID];
+        gl_Layer = gl_InstanceID;
+        return viewModelTransform * vertexPosition;
+      }
+
+      #endif
+    GLSL
+
+    mesh = Lota::Graphics::Mesh.new([
+      { location: 0, name: "VertexPosition", format: :floatvec4 },
+      { location: 1, name: "VertexColor", format: :floatvec4 },
+    ], [
+      [0, 0, 0, 1, 1, 1, 1, 1],
+      [32, 0, 0, 1, 1, 1, 1, 1],
+      [32, 32, 0, 1, 1, 1, 1, 1],
+      [32, 32, 0, 1, 1, 1, 1, 1],
+      [0, 32, 0, 1, 1, 1, 1, 1],
+      [0, 0, 0, 1, 1, 1, 1, 1],
+    ], :triangles)
+
+    array_canvas = Lota::Graphics::Texture.new(256, 256, 4, canvas: true)
+    buffer = Lota::Graphics::Buffer.new([{ location: 0, name: "color", format: :floatvec4 }], 4, shaderstorage: true)
+    shader.__send__(:send, "ColorsBuffer", buffer)
+
+    buffer.set_array_data([[1, 0, 0, 1], [0, 1, 0, 1], [0, 0, 1, 1], [1, 0, 1, 1]].flatten)
+
+    Lota::Graphics.shader = shader
+    Lota::Graphics.set_canvas(array_canvas, shaderlayer: true)
+    Lota::Graphics.clear(1, 1, 1, 1)
+    Lota::Graphics.draw_instanced(mesh, 4, 10, 10)
+    Lota::Graphics.shader = nil
+    Lota::Graphics.canvas = nil
+
+    (1..4).each { |layer| compare_img(Lota::Graphics.readback_texture(array_canvas, layer)) }
   end
 
   # Translated to Ruby from love.test.graphics.setStencilState
-  # (vendor/love/testing/tests/graphics.lua:2490-2504): setCanvas's table
+  # (vendor/love/testing/tests/graphics.lua:2656-2670): setCanvas's table
   # of a canvas and its stencil option becomes set_canvas with the canvas
   # and the option as a keyword (rule 10), setStencilState the writer
   # stencil_state= of several values (rule 6), and with no arguments
@@ -2302,7 +2401,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.Shader
-  # (vendor/love/testing/tests/graphics.lua:822-1090): newShader becomes
+  # (vendor/love/testing/tests/graphics.lua:822-1119): newShader becomes
   # Shader.new (rule 2), with its options table keywords (rule 10);
   # getWarnings and getDebugName warnings and debug_name (rules 3 and 13),
   # hasUniform uniform? (rule 8), and sendColor send_color (rule 13);
@@ -2588,10 +2687,48 @@ class GraphicsTest < Lovetest::TestMethod
     else
       assert_true(true, "skip feature test")
     end
+
+    shader9 = Lota::Graphics::Shader.new(<<~GLSL)
+      #ifdef PIXEL
+
+      layout (location = 0) out vec2 OutVec2;
+
+      void pixelmain()
+      {
+        OutVec2 = vec2(1.0, 0.0);
+      }
+
+      #endif
+    GLSL
+
+    Lota::Graphics.push(:all)
+    Lota::Graphics.canvas = canvas
+    Lota::Graphics.shader = shader9
+    err = rectangle_error
+    Lota::Graphics.pop
+
+    assert_equal("Pixel shader output 'OutVec2' has only writes 2 components but canvas at index 1 has 4 components",
+      err, "pixel output component validation")
+
+    canvas5 = Lota::Graphics::Canvas.new(16, 16)
+    Lota::Graphics.push(:all)
+    Lota::Graphics.canvas = canvas, canvas5
+    err = rectangle_error
+    Lota::Graphics.pop
+
+    assert_equal("Missing pixel shader output for canvas at index 2", err, "attachment validation")
+  end
+
+  # pcall(love.graphics.rectangle, "fill", 0, 0, 256, 256)'s error, or nil.
+  def rectangle_error
+    Lota::Graphics.rectangle(:fill, 0, 0, 256, 256)
+    nil
+  rescue RuntimeError => e
+    e.message
   end
 
   # Translated to Ruby from love.test.graphics.newShader
-  # (vendor/love/testing/tests/graphics.lua:1760-1773), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1850-1863), by the rules
   # test_shader names.
   def test_new_shader
     pixelcode = <<~GLSL
@@ -2609,7 +2746,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.validateShader
-  # (vendor/love/testing/tests/graphics.lua:1823-1841), by the rules
+  # (vendor/love/testing/tests/graphics.lua:1913-1931), by the rules
   # test_shader names: Lua keeps the first result, as status, = does.
   def test_validate_shader
     pixelcode = <<~GLSL
@@ -2632,7 +2769,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.getShader
-  # (vendor/love/testing/tests/graphics.lua:2046-2049): getShader becomes
+  # (vendor/love/testing/tests/graphics.lua:2136-2139): getShader becomes
   # shader (rule 3).
   def test_get_shader
     # should be no shader active
@@ -2640,7 +2777,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setFrontFaceWinding
-  # (vendor/love/testing/tests/graphics.lua:2315-2341): getFrontFaceWinding
+  # (vendor/love/testing/tests/graphics.lua:2481-2507): getFrontFaceWinding
   # becomes front_face_winding (rule 3), setFrontFaceWinding the writer
   # front_face_winding= (rule 5), with the windings as symbols (rule 9);
   # newImage Image.new and newImageData ImageData.new (rule 2); and the
@@ -2674,7 +2811,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.setShader
-  # (vendor/love/testing/tests/graphics.lua:2460-2486), by the rules
+  # (vendor/love/testing/tests/graphics.lua:2626-2652), by the rules
   # test_shader names.
   def test_set_shader
     # make a shader that will only ever draw yellow
@@ -3175,7 +3312,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.drawInstanced
-  # (vendor/love/testing/tests/graphics.lua:1449-1467): drawInstanced
+  # (vendor/love/testing/tests/graphics.lua:1478-1496): drawInstanced
   # becomes draw_instanced (rule 13), and the rest as test_mesh and
   # test_circle name.
   def test_draw_instanced
@@ -3199,14 +3336,14 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.newMesh
-  # (vendor/love/testing/tests/graphics.lua:1737-1739): newMesh becomes
+  # (vendor/love/testing/tests/graphics.lua:1827-1829): newMesh becomes
   # Mesh.new (rule 2), with its draw mode and usage hint Symbols (rule 9).
   def test_new_mesh
     assert_object(Lota::Graphics::Mesh.new([[1, 1, 0, 0, 1, 1, 1, 1]], :fan, :dynamic))
   end
 
   # Translated to Ruby from love.test.graphics.newParticleSystem
-  # (vendor/love/testing/tests/graphics.lua:1744-1747): newParticleSystem
+  # (vendor/love/testing/tests/graphics.lua:1834-1837): newParticleSystem
   # becomes ParticleSystem.new (rule 2).
   def test_new_particle_system
     imgdata = Lota::Graphics::Image.new("resources/love.png")
@@ -3214,7 +3351,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.Video
-  # (vendor/love/testing/tests/graphics.lua:1261-1318): newVideo becomes
+  # (vendor/love/testing/tests/graphics.lua:1290-1347): newVideo becomes
   # Video.new (rule 2); getDimensions, getWidth, getHeight, getFilter,
   # getSource, and getStream drop get (rule 3), and getDimensions' and
   # getFilter's values come back as Arrays (rule 4), with the filters as
@@ -3278,7 +3415,7 @@ class GraphicsTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.graphics.newVideo
-  # (vendor/love/testing/tests/graphics.lua:1802-1808): newVideo becomes
+  # (vendor/love/testing/tests/graphics.lua:1892-1898): newVideo becomes
   # Video.new (rule 2), and its table of settings keywords (rule 10).
   def test_new_video
     assert_object(Lota::Graphics::Video.new("resources/sample.ogv",

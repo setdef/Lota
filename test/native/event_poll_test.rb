@@ -93,8 +93,8 @@ class EventPollTest < Minitest::Test
   end
 
   # luax_checkvariant reads a table as a SharedTable of its keys and values,
-  # each read as an argument is (runtime.cpp:758-808), and luax_pushvariant
-  # makes a table of it again (runtime.cpp:837-853). An Array is the table
+  # each read as an argument is (runtime.cpp:768-818), and luax_pushvariant
+  # makes a table of it again (runtime.cpp:847-863). An Array is the table
   # whose keys are 1 to n, and comes back an Array; numbers come back as
   # Floats, Symbols as their names, and Strings as UTF-8.
   def test_an_array_is_carried_as_a_table_and_comes_back_an_array
@@ -135,7 +135,7 @@ class EventPollTest < Minitest::Test
   end
 
   # A table with a key or value of unknown type is one itself
-  # (runtime.cpp:784-808), which w_push refuses.
+  # (runtime.cpp:794-818), which w_push refuses.
   def test_a_table_holding_a_proc_cannot_be_stored
     error = assert_raises(ArgumentError) { Lota::Event.push(:test, 1, [[-> {}]]) }
 
@@ -145,7 +145,7 @@ class EventPollTest < Minitest::Test
   end
 
   # luax_checkvariant keeps the tables it is inside of and raises when one
-  # holds itself (runtime.cpp:768-774), but reads a table twice when it is
+  # holds itself (runtime.cpp:778-784), but reads a table twice when it is
   # only shared.
   def test_a_table_that_holds_itself_raises_and_a_shared_one_is_carried
     cycle = [1]

@@ -12,13 +12,13 @@
 // LÖVE presents a frame it takes a screenshot of by copying the drawable
 // into a buffer, committing the command buffer, waiting for it, and reading
 // the buffer back, and never reads how the command buffer ended
-// (vendor/love/src/modules/graphics/metal/Graphics.mm:1683-1745). A command
+// (vendor/love/src/modules/graphics/metal/Graphics.mm:1711-1773). A command
 // buffer the GPU did not run leaves that buffer as it was made, all zeros,
 // which LÖVE hands back as an opaque black frame. This tells such a frame
 // from one the GPU drew.
 //
 // LÖVE gets its device from MTLCreateSystemDefaultDevice, or from
-// MTLCopyAllDevices when it prefers a low-power GPU (Graphics.mm:293-309).
+// MTLCopyAllDevices when it prefers a low-power GPU (Graphics.mm:311-327).
 // This library interposes both (dyld's __interpose section), and on each
 // device they return, the first time it sees one of its class, makes a
 // command queue and a command buffer it never commits, to learn the class

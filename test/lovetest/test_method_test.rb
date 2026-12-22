@@ -74,7 +74,7 @@ class TestMethodTest < Minitest::Test
   end
 
   # love.test.graphics.getMeshCullMode ends by setting the mesh cull mode
-  # to back (vendor/love/testing/tests/graphics.lua:2005-2012), which
+  # to back (vendor/love/testing/tests/graphics.lua:2095-2102), which
   # every Mesh drawn after it is culled by (Mesh.cpp:812), and which hides
   # this square. GraphicsTest ends each test with the default, none, so
   # a suite that runs after it draws its meshes.

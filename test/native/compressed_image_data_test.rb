@@ -127,7 +127,7 @@ class CompressedImageDataTest < Minitest::Test
     assert_raises(TypeError) { compressed.linear = 1 }
   end
 
-  # getImageData (src/modules/graphics/wrap_Graphics.cpp:714-745) takes a
+  # getImageData (src/modules/graphics/wrap_Graphics.cpp:735-766) takes a
   # CompressedImageData as it is, so a texture made from one is compressed.
   def test_a_texture_draws_a_compressed_image_data
     texture = Lota::Graphics::Image.new(compressed)

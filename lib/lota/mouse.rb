@@ -209,15 +209,17 @@ module Lota
     #
     # [buttons] Integer buttons, as LÖVE numbers them: 1 the left, 2 the
     #   right, and 3 the middle; LÖVE passes none of a number less than 1.
-    #   Or one Array of them, as LÖVE takes a table.
+    #   Or one Array of them, as LÖVE takes a table; an empty one is
+    #   +false+.
     #
-    # Raises RuntimeError when the mouse module is not open.
+    # Raises ArgumentError when called with no arguments, and RuntimeError
+    # when the mouse module is not open.
     #
     # === Example
     #
     #   Lota::Mouse.down?(1, 2) # => false
     def self.down?(*buttons)
-      Native::Mouse.down?(ListArgument.read(buttons))
+      Native::Mouse.down?(ListArgument.read(buttons, method: "Lota::Mouse.down?", expected: "number or table expected"))
     end
 
     # Shows the pointer when +visible+ is truthy and hides it otherwise,

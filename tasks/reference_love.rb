@@ -24,7 +24,7 @@ require "yaml"
 # (CMakeLists.txt:35-38), and needs settings the project has added by hand
 # to work at all.
 #
-# Three things differ from LÖVE's CI, none of them in what is compiled:
+# Two things differ from LÖVE's CI, none of them in what is compiled:
 #
 # - The build happens in an export of vendor/love's commit under +root+,
 #   so vendor/love is never changed, and the dependencies are copied from
@@ -32,8 +32,6 @@ require "yaml"
 #   them from a fresh clone of its main branch.
 # - xcodebuild keeps its intermediate files under +root+ (-derivedDataPath)
 #   rather than in ~/Library/Developer, and writes its log there.
-# - The deployment target is DEPLOYMENT_TARGET, where LÖVE's project asks
-#   for 10.15, because Xcode 27 refuses anything older than 12.0.
 #
 # When ccache is on the PATH, xcodebuild compiles through it, as Lota's
 # CMake builds do on CI: CC and CXX name scripts that run Xcode's own clang
@@ -58,9 +56,6 @@ class ReferenceLove
   # The workflow and job whose steps the build follows.
   WORKFLOW = ".github/workflows/main.yml"
   JOB = "macOS"
-
-  # The oldest macOS Xcode 27 builds for.
-  DEPLOYMENT_TARGET = "12.0"
 
   # [love] The LÖVE checkout, a git repository (vendor/love).
   # [dependencies] The love-apple-dependencies checkout.
@@ -132,7 +127,6 @@ class ReferenceLove
     [
       "-derivedDataPath",
       File.join(@root, "derived"),
-      "MACOSX_DEPLOYMENT_TARGET=#{DEPLOYMENT_TARGET}",
       *compiler_settings,
 ]
   end

@@ -8,7 +8,7 @@
 require_relative "test_helper"
 
 # Lota::Deprecation, ported from LÖVE's src/common/deprecation.cpp and
-# luax_markdeprecated (src/common/runtime.cpp:1074-1091): the first use of
+# luax_markdeprecated (src/common/runtime.cpp:1084-1101): the first use of
 # each deprecated name prints a notice, while output is on, and turning
 # output on prints the notices of names used once while it was off. Each
 # test marks names of its own, as the record lasts as long as the

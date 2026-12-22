@@ -11,10 +11,10 @@ require_relative "../engine_helper"
 # Lota::Graphics::SpriteBatch, Lota::Graphics::Quad, and drawing through
 # them, beyond what Lövetest's tests for them check
 # (test/lovetest/tests/graphics.rb): the forms w_newQuad chooses between
-# (wrap_Graphics.cpp:1335-1380), the defaults and errors of
-# w_newSpriteBatch (lines 1438-1460) and of SpriteBatch's methods
+# (wrap_Graphics.cpp:1356-1401), the defaults and errors of
+# w_newSpriteBatch (lines 1459-1481) and of SpriteBatch's methods
 # (wrap_SpriteBatch.cpp and SpriteBatch.cpp), and how w_draw tells a quad
-# from a missing one (wrap_Graphics.cpp:3245-3263).
+# from a missing one (wrap_Graphics.cpp:3266-3284).
 class SpriteBatchTest < Minitest::Test
   def setup
     EngineHelper.open_window
@@ -218,7 +218,7 @@ class SpriteBatchTest < Minitest::Test
   end
 
   # w_draw and w_drawLayer report nil in place of the quad as a missing
-  # quad whatever follows it, a Transform too (wrap_Graphics.cpp:3257-3260
+  # quad whatever follows it, a Transform too (wrap_Graphics.cpp:3278-3281
   # and 3294-3296).
   def test_draw_reports_nil_before_a_transform_as_a_missing_quad
     transform = Lota::Math::Transform.new

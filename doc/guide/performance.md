@@ -21,7 +21,7 @@ The numbers on this page come from one run, on 2026-11-21, on this computer, wit
 | GPU | AMD Radeon 890M, through Vulkan 1.4.335 (Mesa's RADV driver) |
 | System | Ubuntu 26.04.1 LTS, Linux 7.0.0 |
 | Ruby | 4.1.0-preview1, compiled with YJIT and ZJIT |
-| LÖVE | the commit Lota pins, `b7daef0f7`, with LuaJIT 2.1 |
+| LÖVE | `b7daef0f7`, with LuaJIT 2.1 |
 | Lota | commit `c7bfa39b5` |
 
 The command, run in a clone of Lota after `bin/setup`:
@@ -132,7 +132,7 @@ For each run of each scenario it launches the engine's app with the scenario's s
 
 A phone measures less than a computer. iOS gives an app no memory it may write code into and run, so Ruby runs under its interpreter and LuaJIT with its JIT off. The app carries none of Lota's test-only extension, so the scenario that crosses into C++ and does nothing there does not run, and the collector's time is `GC.total_time`'s, the collecting thread's processor time, rather than the wall clock's. FLASH-BLIP does not run either: the parity harness's libraries that keep its sounds out of the speakers and the game off the network load only into a desktop process.
 
-These numbers come from one run, on 2026-11-21, on an iPhone 12 mini with Apple's A14, iOS 27.0 (24A437), on its charger. Lota's app was built at Lota's commit `b68dbbc1`, with Fledge v0.14.0 and the prebuilt engine Lota 0.7.1 published, and the bench game as commit `532fd931` has it; LÖVE's app was built in Release from the commit Lota pins, `b7daef0f7`, with LuaJIT 2.1. Medians, of 2,000 frames of 10,000 calls each:
+These numbers come from one run, on 2026-11-21, on an iPhone 12 mini with Apple's A14, iOS 27.0 (24A437), on its charger. Lota's app was built at Lota's commit `b68dbbc1`, with Fledge v0.14.0 and the prebuilt engine Lota 0.7.1 published, and the bench game as commit `532fd931` has it; LÖVE's app was built in Release from `b7daef0f7`, with LuaJIT 2.1. Medians, of 2,000 frames of 10,000 calls each:
 
 | Each frame's 10,000 calls | Draw loop, ms | ns a call |
 | --- | --- | --- |

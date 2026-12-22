@@ -72,7 +72,7 @@ class RulesTest < Minitest::Test
   end
 
   # w_setNewFont returns what w_newFont returns, through a variable
-  # (wrap_Graphics.cpp:2563-2571): the Font it made and set, so rule 7
+  # (wrap_Graphics.cpp:2584-2592): the Font it made and set, so rule 7
   # keeps it a method.
   def test_a_setter_that_returns_a_factorys_result_stays_a_method
     assert_equal "Lota::Graphics.set_new_font", ruby_name("love.graphics.setNewFont")

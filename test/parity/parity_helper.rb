@@ -118,7 +118,7 @@ module Parity
   # were, so a frame that comes back black says whether the GPU ran it.
   # LÖVE waits for the command buffer that copies a frame for its
   # screenshot and never reads how it ended (graphics/metal/
-  # Graphics.mm:1740-1745). Linux draws with OpenGL, and loads none.
+  # Graphics.mm:1768-1773). Linux draws with OpenGL, and loads none.
   METAL_WATCH = TestHome::LINUX ? [] : [File.join(LIB, "liblota_metal_watch.dylib")]
 
   # The sample rate and channels the loopback device mixes at, and the
@@ -152,7 +152,7 @@ module Parity
   # frame after a game's setMode resizes its window, as Gravity-Wars's
   # love.load does, is drawn into a drawable the window's old size.
   # love.graphics.captureScreenshot reads the frame with glReadPixels into
-  # a buffer from new[] (graphics/opengl/Graphics.cpp:1250-1280), and
+  # a buffer from new[] (graphics/opengl/Graphics.cpp:1260-1290), and
   # glReadPixels writes only the part inside the drawable, so the rest is
   # whatever malloc left there, which differs between two programs, and
   # between two runs of one. glibc fills each block malloc hands out with
@@ -351,7 +351,7 @@ module Parity
     # reference love partway through a run, and Metal then ignored what
     # LÖVE sent it: LÖVE showed black frames to the script's end and quit
     # with 0, since it never reads how the command buffer behind a
-    # screenshot ended (graphics/metal/Graphics.mm:1740-1745). Such a run
+    # screenshot ended (graphics/metal/Graphics.mm:1768-1773). Such a run
     # is no reference to compare Lota with, so LÖVE runs once more, in an
     # empty run folder. A second failure is kept, and fails the test with
     # the Metal watch's report.

@@ -31,7 +31,7 @@ class WindowQueriesTest < Minitest::Test
   # NSScreen's safeAreaInsets) and on X11 never, and otherwise answers the
   # whole window (src/video/SDL_video.c, SDL_GetWindowSafeArea). LÖVE
   # gives it in the units Lota::Graphics draws in (Window::getSafeArea,
-  # src/modules/window/sdl/Window.cpp:1022-1040), so the menu bar, which
+  # src/modules/window/sdl/Window.cpp:1025-1043), so the menu bar, which
   # is outside the window, takes nothing from it.
   def test_a_window_that_does_not_fill_the_screen_is_safe_all_over
     assert_equal [0, 0, *Lota::Graphics.dimensions], Lota::Window.safe_area
@@ -212,9 +212,9 @@ class WindowQueriesTest < Minitest::Test
   # keeps it, so that vsync answers +expected+, or refuses it and says
   # why. LÖVE's Window::setVSync ignores a refusal, and its getVSync
   # answers what SDL keeps instead (src/modules/window/sdl/Window.cpp,
-  # lines 1094-1135): Mesa's software GLX, on a display without DRI as
+  # lines 1097-1138): Mesa's software GLX, on a display without DRI as
   # Xvfb is, offers no swap control (Mesa 23.2, src/glx/drisw_glx.c, lines
-  # 864-871), so SDL refuses every interval and answers 0 (SDL 3.4.10,
+  # 864-871), so SDL refuses every interval and answers 0 (SDL 3.4.22,
   # src/video/x11/SDL_x11opengl.c, lines 961-1008 and 1099-1102).
   #
   # Where SDL refuses, this checks only that vsync answers what SDL

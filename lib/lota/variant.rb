@@ -14,7 +14,7 @@ module Lota
   # the engine, named after love::Variant (vendor/love/src/common/Variant.h),
   # which carries them in LÖVE: tokens translates luax_checkvariant, which
   # reads a Lua value into one, and read translates luax_pushvariant, which
-  # makes a Lua value of one again (src/common/runtime.cpp:722-861). :nodoc:
+  # makes a Lua value of one again (src/common/runtime.cpp:732-871). :nodoc:
   #
   # Between Ruby and Lota::Native a value is a flat Array of tokens, in the
   # order luax_checkvariant reads them: nil, +true+, +false+, a Float, or
@@ -87,7 +87,7 @@ module Lota
     # Variant. A String comes back as a copy in UTF-8. A table comes back
     # as a Hash of its keys and values, each read so, the later of two
     # pairs with one key winning, as luax_pushvariant sets each pair in
-    # turn (runtime.cpp:837-853), or as an Array of its values when its
+    # turn (runtime.cpp:847-863), or as an Array of its values when its
     # keys are 1 to n, a Lua sequence, which the empty table is too.
     # Raises ArgumentError for tokens that are not one value's. :nodoc:
     def self.read(tokens)
@@ -121,7 +121,7 @@ module Lota
 
     # Appends the tokens of the table +value+, whose +pairs+ are its keys
     # and values, inside the tables +outer+, as luax_checkvariant reads a
-    # table (runtime.cpp:758-808): it keeps the tables it is inside of,
+    # table (runtime.cpp:768-818): it keeps the tables it is inside of,
     # and makes one with a pair of unknown type one itself. :nodoc:
     private_class_method def self.table(pairs, value, tokens, outer)
       raise "Cycle detected in table" if outer.key?(value)
@@ -141,7 +141,7 @@ module Lota
 
     # Appends the tokens of a table's +key+ and +element+, and answers
     # whether both are of a known type. LÖVE reads both before it looks
-    # (runtime.cpp:784-798). :nodoc:
+    # (runtime.cpp:794-808). :nodoc:
     private_class_method def self.pair(key, element, tokens, outer)
       key_at = tokens.size
       write(key, tokens, outer)

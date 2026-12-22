@@ -38,16 +38,15 @@ class KeyboardSettingsTest < Minitest::Test
     refute Lota::Keyboard.scancode_down?(:b)
   end
 
-  def test_any_of_several_scancodes_being_down_is_enough_and_none_is_never_down
+  def test_any_of_several_scancodes_being_down_is_enough
     LotaNativeTest.hold(SCANCODES.fetch(:space), true)
 
     assert Lota::Keyboard.scancode_down?(:a, :space)
     refute Lota::Keyboard.scancode_down?(:a, :b)
-    refute Lota::Keyboard.scancode_down?
   end
 
   # LÖVE reads its keys from one table when the first argument is one
-  # (wrap_Keyboard.cpp:49-62 and 89-102), which Ruby passes as an Array.
+  # (wrap_Keyboard.cpp:49-65 and 92-108), which Ruby passes as an Array.
   def test_a_table_of_keys_or_scancodes_is_an_array
     LotaNativeTest.hold(SCANCODES.fetch(:a), true)
     LotaNativeTest.hold(SCANCODES.fetch(:space), true)
@@ -66,7 +65,7 @@ class KeyboardSettingsTest < Minitest::Test
   end
 
   # Every name is checked before the module is asked (wrap_Keyboard.cpp:
-  # 106-108), whichever the held scancode.
+  # 112-114), whichever the held scancode.
   def test_a_name_that_is_no_scancode_raises_loves_error
     LotaNativeTest.hold(SCANCODES.fetch(:a), true)
 
@@ -97,7 +96,7 @@ class KeyboardSettingsTest < Minitest::Test
     assert_predicate Lota::Keyboard, :text_input?
   end
 
-  # The form with a rectangle (wrap_Keyboard.cpp:166-174) turns text input
+  # The form with a rectangle (wrap_Keyboard.cpp:172-180) turns text input
   # on or off as well as placing it, and wants all four numbers, which it
   # reads in order, so the first one missing is the one named.
   # Keyboard::setTextInput (keyboard/sdl/Keyboard.cpp:147-165) converts
@@ -119,7 +118,7 @@ class KeyboardSettingsTest < Minitest::Test
   end
 
   # +units+ as Window::DPIToWindowCoords converts them (window/sdl/
-  # Window.cpp:1375-1390) and the SDL_Rect truncates them.
+  # Window.cpp:1378-1393) and the SDL_Rect truncates them.
   private def window_coordinate(units)
     width, = Lota::Window.mode
     (units * Lota::Window.dpi_scale * width / Lota::Graphics.pixel_width).to_i

@@ -6,7 +6,7 @@
 // load it into the reference love and into Lota with LD_PRELOAD, which
 // puts its SDL_ShowMessageBox and SDL_ShowSimpleMessageBox ahead of SDL's,
 // so LÖVE's Window::showMessageBox (vendor/love/src/modules/window/sdl/
-// Window.cpp:1449-1492), which calls one or the other, reaches these.
+// Window.cpp:1452-1495), which calls one or the other, reaches these.
 //
 // On macOS the harness presses the dialog's default button through AppKit
 // from inside the program's own process (dialogs.mm). On Linux SDL shows a

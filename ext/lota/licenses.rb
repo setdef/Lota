@@ -289,19 +289,16 @@ work "PhysicsFS's LZMA SDK",
   license: ["LicenseRef-LZMA-SDK-Public-Domain"]
 
 # PhysicsFS 3.2.0 (vendor/love/src/libraries/physfs/physfs.h:437-439),
-# which the bundle links since Lota::Boot opens LÖVE's filesystem. LÖVE's
-# copy has no license text: physfs.c:1-9 points to a LICENSE.txt in the
-# source's root, which LÖVE leaves out. Its copyright and license come
-# from that file in PhysicsFS's own release, LICENSE.txt:1-17 at the
-# release-3.2.0 tag (https://github.com/icculus/physfs, commit
-# eb3383b532c5f74bfeb42ec306ba2cf80eed988c), whose text is the zlib
-# License's. Every other file of LÖVE's copy points to that LICENSE.txt
+# which the bundle links since Lota::Boot opens LÖVE's filesystem. Its
+# copyright and license come from LÖVE's copy of its LICENSE.txt
+# (vendor/love/src/libraries/physfs/LICENSE.txt:1-17), whose text is the
+# zlib License's. Every other file of LÖVE's copy points to that LICENSE.txt
 # (physfs.c:6, physfs.h:210-211) or states no license of its own
 # (physfs_archiver_vdf.c, physfs_platforms.h, physfs_unicode.c), except
 # miniz and the LZMA SDK, recorded above.
 work "PhysicsFS",
   sources: ["vendor/love/src/libraries/physfs/**"],
-  copyright: ["2001-2022 Ryan C. Gordon <icculus@icculus.org> and others"],
+  copyright: ["2001-2021 Ryan C. Gordon <icculus@icculus.org> and others"],
   license: ["Zlib"],
   version: "3.2.0"
 
@@ -870,7 +867,7 @@ openal_soft_source = {
 # backends the binary names, CoreAudio and the wave writer, and {fmt}'s
 # src/format.cc and os.cc; core/helpers.cpp includes core/rtkit.h only
 # where HAVE_RTKIT (line 221), which macOS lacks. LÖVE's
-# license.txt:124-157 lists this mixed licensing for an older release,
+# license.txt:129-162 lists this mixed licensing for an older release,
 # from Debian's record. The notices are each one these files hold.
 #
 # Its license lets object code of the library be copied only with its

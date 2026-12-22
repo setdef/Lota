@@ -586,7 +586,7 @@ bool shader_send_color(Shader &shader, const std::string &name, Rice::Array valu
 //
 // Ported from luax_checkgraphicscreated, w_getShaderSource, w_newShader,
 // and w_validateShader (vendor/love/src/modules/graphics/
-// wrap_Graphics.cpp:56-61 and 1481-1717). Lota::Graphics::Shader reads the
+// wrap_Graphics.cpp:56-61 and 1502-1738). Lota::Graphics::Shader reads the
 // sources and the options table, as w_getShaderSource does, and passes
 // the defines as pairs of Strings; these make the shader from them.
 
@@ -692,20 +692,20 @@ Rice::Array shader_buffer_format(Shader &shader, const std::string &name) {
   return members;
 }
 
-// w_dispatchThreadgroups (wrap_Graphics.cpp:3794-3802).
+// w_dispatchThreadgroups (wrap_Graphics.cpp:3815-3823).
 void dispatch_threadgroups(Shader *shader, long long x, std::optional<long long> y,
                            std::optional<long long> z) {
   graphics().dispatchThreadgroups(shader, static_cast<int>(x), static_cast<int>(y.value_or(1)),
                                   static_cast<int>(z.value_or(1)));
 }
 
-// w_dispatchIndirect (wrap_Graphics.cpp:3804-3811): the groups the
+// w_dispatchIndirect (wrap_Graphics.cpp:3825-3832): the groups the
 // element +argsindex+, counting from 1, of +argsbuffer+ counts.
 void dispatch_indirect(Shader *shader, Buffer *argsbuffer, std::optional<long long> argsindex) {
   graphics().dispatchIndirect(shader, argsbuffer, static_cast<int>(argsindex.value_or(1)) - 1);
 }
 
-// The primitive type +name+ (wrap_Graphics.cpp:3359-3362).
+// The primitive type +name+ (wrap_Graphics.cpp:3380-3383).
 love::graphics::PrimitiveType primitive_type(const std::string &name) {
   love::graphics::PrimitiveType type = love::graphics::PRIMITIVE_TRIANGLES;
   if (!love::graphics::getConstant(name.c_str(), type)) {
@@ -727,7 +727,7 @@ std::optional<int> optional_count(const Rice::Array &counts, long index) {
   return Rice::detail::From_Ruby<int>().convert(value.value());
 }
 
-// w_drawFromShader with an index Buffer (wrap_Graphics.cpp:3342-3356):
+// w_drawFromShader with an index Buffer (wrap_Graphics.cpp:3363-3377):
 // +counts+ holds the number of indices, which it needs, the number of
 // instances (1 by default), and the first index, counting from 1 (1 by
 // default).
@@ -742,7 +742,7 @@ void draw_from_shader_indexed(Buffer *indexbuffer, Rice::Array counts, Texture *
   instance.drawFromShader(indexbuffer, indexcount, instancecount, indexstart, texture);
 }
 
-// w_drawFromShader with a primitive type (wrap_Graphics.cpp:3358-3372):
+// w_drawFromShader with a primitive type (wrap_Graphics.cpp:3379-3393):
 // +counts+ holds the number of vertices, which it needs, and the number of
 // instances (1 by default).
 void draw_from_shader_primitive(const std::string &primitive, Rice::Array counts,
@@ -757,7 +757,7 @@ void draw_from_shader_primitive(const std::string &primitive, Rice::Array counts
 }
 
 // w_drawFromShaderIndirect with an index Buffer (wrap_Graphics.cpp:
-// 3378-3391): the draw arguments are the element +argsindex+, counting from
+// 3399-3412): the draw arguments are the element +argsindex+, counting from
 // 1, of +argsbuffer+.
 void draw_from_shader_indirect_indexed(Buffer *indexbuffer, Buffer *argsbuffer,
                                        std::optional<long long> argsindex, Texture *texture) {
@@ -766,7 +766,7 @@ void draw_from_shader_indirect_indexed(Buffer *indexbuffer, Buffer *argsbuffer,
 }
 
 // w_drawFromShaderIndirect with a primitive type (wrap_Graphics.cpp:
-// 3393-3406): the primitive's name is read before the buffer.
+// 3414-3427): the primitive's name is read before the buffer.
 void draw_from_shader_indirect_primitive(const std::string &primitive,
                                          Rice::Object argsbuffer_given,
                                          std::optional<long long> argsindex, Texture *texture) {

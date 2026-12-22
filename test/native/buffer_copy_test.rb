@@ -11,8 +11,8 @@ require_relative "../engine_helper"
 # What love.graphics does with a Buffer's bytes beyond what Lövetest's tests
 # check (no test of Lövetest calls these): readbackBuffer,
 # readbackBufferAsync, copyBuffer, copyBufferToTexture, copyTextureToBuffer,
-# drawFromShader, drawFromShaderIndirect (wrap_Graphics.cpp:2367-2409,
-# 3340-3406, and 3813-3896), and SpriteBatch:attachAttribute
+# drawFromShader, drawFromShaderIndirect (wrap_Graphics.cpp:2388-2430,
+# 3361-3427, and 3834-3917), and SpriteBatch:attachAttribute
 # (wrap_SpriteBatch.cpp:210-230). Each answers with the messages of
 # Graphics.cpp.
 class BufferCopyTest < Minitest::Test
@@ -225,7 +225,7 @@ class BufferCopyTest < Minitest::Test
 
   # w_drawFromShader reads its count with luaL_checkinteger, which raises
   # for nil, and w_drawFromShaderIndirect given a primitive reads its name
-  # before its buffer (wrap_Graphics.cpp:3347, 3364, and 3393-3398).
+  # before its buffer (wrap_Graphics.cpp:3368, 3385, and 3414-3419).
   def test_draw_from_shader_needs_a_count_and_reads_a_primitive_first
     indices = Lota::Graphics::Buffer.new(:uint16, [0, 1, 2], index: true)
 

@@ -10,7 +10,7 @@ require_relative "../engine_helper"
 require_relative "../lovetest/lovetest_helper"
 
 # The settings textures are made with, read as luax_checktexturesettings
-# reads its table (src/modules/graphics/wrap_Graphics.cpp:759-871), and
+# reads its table (src/modules/graphics/wrap_Graphics.cpp:780-892), and
 # the forms of newTexture, newCanvas, newArrayImage, newCubeImage, and
 # newVolumeImage, beyond what Lövetest's tests for them check
 # (test/lovetest/tests/graphics.rb): sizes with no pixels, the errors LÖVE

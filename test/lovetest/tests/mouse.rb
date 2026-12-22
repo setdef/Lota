@@ -139,7 +139,7 @@ class MouseTest < Lovetest::TestMethod
   end
 
   def test_is_down
-    assert_not_nil(Lota::Mouse.down?)
+    assert_not_nil(Lota::Mouse.down?(1))
   end
 
   def test_set_position

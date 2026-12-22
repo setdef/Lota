@@ -5,7 +5,7 @@ module Lota
   module Graphics
     def self.canvas=: (Texture | Array[Texture | Integer | Float] | nil canvas) -> void
 
-    def self.set_canvas: (*(Texture | Integer | Float | Array[Texture | Array[Texture | Hash[Symbol, Integer]]] | nil) canvases, ?depthstencil: (Texture | bool | Array[Texture | Hash[Symbol, Integer]])?, ?depth: ::Object?, ?stencil: ::Object?) -> nil
+    def self.set_canvas: (*(Texture | Integer | Float | Array[Texture | Array[Texture | Hash[Symbol, Integer]]] | nil) canvases, ?depthstencil: (Texture | bool | Array[Texture | Hash[Symbol, Integer]])?, ?depth: ::Object?, ?stencil: ::Object?, ?shaderlayer: ::Object?) -> nil
 
     def self.clear: (*(Float | Integer | bool | Array[Float | Integer])? arguments) -> nil
 
@@ -211,7 +211,7 @@ module Lota
 
     type render_target = [Texture, Hash[Symbol, Integer]]
 
-    def self.canvas: () -> Array[Texture | Array[render_target | Hash[Symbol, render_target]]]
+    def self.canvas: () -> Array[Texture | Array[render_target | Hash[Symbol, render_target | bool]]]
 
     def self.color_mask=: (bool | Array[bool] | nil mask) -> void
 

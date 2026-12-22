@@ -360,7 +360,7 @@ Base *open_module(love::Module::ModuleType type) {
 // The one Ruby wrapper of each engine object while that wrapper lives, as
 // LÖVE pushes one Lua userdata for each object (luax_pushtype looks the
 // object up in its REGISTRY_OBJECTS table, vendor/love/src/common/
-// runtime.cpp:647-690), so the same Body or Joystick read back twice is
+// runtime.cpp:657-700), so the same Body or Joystick read back twice is
 // the same Ruby object, as Lua's == sees it.
 //
 // It must forget a wrapper the moment Ruby's collector finds it dead,
@@ -628,7 +628,7 @@ public:
 
   // Rice's own check (rice/detail/Wrapper.ipp:137-150), then LÖVE's for a
   // released object, which luax_checktype makes of every argument it
-  // reads (vendor/love/src/common/runtime.h:576-577, "Cannot use object
+  // reads (vendor/love/src/common/runtime.h:578-579, "Cannot use object
   // after it has been released."), as the RuntimeError Lota
   // raises for LÖVE's errors.
   void *get(rb_data_type_t *requested_type) override {

@@ -10,17 +10,17 @@ require_relative "../engine_helper"
 
 # LÖVE 12's drawing state and readback that Lövetest has no test for
 # (vendor/love/testing/tests/graphics.lua): setStencilMode and
-# getStencilMode (wrap_Graphics.cpp:613-644), setBlendState and
-# getBlendState (lines 2701-2749), setDefaultMipmapFilter and
-# getDefaultMipmapFilter (lines 2784-2814), isLowPowerPreferred (lines
+# getStencilMode (wrap_Graphics.cpp:634-665), setBlendState and
+# getBlendState (lines 2722-2770), setDefaultMipmapFilter and
+# getDefaultMipmapFilter (lines 2805-2835), isLowPowerPreferred (lines
 # 201-205), discard (lines 152-175), clear's forms that choose whether to
 # clear the stencil and depth, and its form with a table for each canvas
 # (lines 69-150), readbackTextureAsync (lines
-# 2451-2489) and GraphicsReadback (wrap_GraphicsReadback.cpp), and
+# 2472-2510) and GraphicsReadback (wrap_GraphicsReadback.cpp), and
 # Texture:getViewFormats (wrap_Texture.cpp:303-319); and the functions LÖVE
 # 12 keeps for older games and marks deprecated: getCanvasFormats and
-# getImageFormats (wrap_Graphics.cpp:3088-3144), setNewFont (lines
-# 2563-2571), and stencil, setStencilTest, and getStencilTest
+# getImageFormats (wrap_Graphics.cpp:3109-3165), setNewFont (lines
+# 2584-2592), and stencil, setStencilTest, and getStencilTest
 # (wrap_Graphics.lua:55-96).
 class GraphicsStateTest < Minitest::Test
   Graphics = Lota::Graphics
@@ -74,7 +74,7 @@ class GraphicsStateTest < Minitest::Test
     Graphics.readback_texture(canvas)
   end
 
-  # Graphics::setStencilMode (Graphics.cpp:1536-1549) draws into the
+  # Graphics::setStencilMode (Graphics.cpp:1551-1564) draws into the
   # stencil with the color masked off, tests it with the color on, and
   # with no mode turns the stencil off; the value is 1 unless given.
   def test_a_stencil_mode_sets_the_stencil_and_the_color_mask
@@ -291,7 +291,7 @@ class GraphicsStateTest < Minitest::Test
     assert_equal [0.0, 0.0, 0.0, 0.0], Graphics.readback_texture(canvas).pixel(0, 0)
   end
 
-  # w_setScissor (wrap_Graphics.cpp:560-569) stops clipping given no
+  # w_setScissor (wrap_Graphics.cpp:581-590) stops clipping given no
   # arguments or four nils.
   def test_four_nils_or_none_stop_the_scissor
     [[nil, nil, nil, nil], []].each do |rect|
@@ -315,7 +315,7 @@ class GraphicsStateTest < Minitest::Test
   # SPDX-License-Identifier: Zlib
 
   # w_readbackTexture and w_readbackTextureAsync read the texture with
-  # luax_checktexture before anything else (wrap_Graphics.cpp:2413 and
+  # luax_checktexture before anything else (wrap_Graphics.cpp:2434 and
   # 2453).
   def test_a_readback_checks_its_texture_first
     message = "wrong argument type Symbol for texture (expected Lota::Graphics::Texture)"
@@ -482,9 +482,9 @@ class GraphicsStateTest < Minitest::Test
   end
 
   # newCubeTexture, newArrayTexture, and newVolumeTexture
-  # (wrap_Graphics.cpp:977-1255) make a Texture of their type, which === asks of
+  # (wrap_Graphics.cpp:998-1276) make a Texture of their type, which === asks of
   # the texture (rule 26 of doc/contributors/design/translation.md); LÖVE 11's
-  # names, newCubeImage and its kin, call them (lines 1257-1273).
+  # names, newCubeImage and its kin, call them (lines 1278-1294).
   def test_texture_factories_make_and_match_textures_of_their_type
     cube = Graphics::CubeTexture.new(2)
     array = Graphics::ArrayTexture.new(2, 2, 3)

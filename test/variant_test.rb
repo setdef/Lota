@@ -10,7 +10,7 @@ require "lota/variant"
 
 # Lota::Variant: the tokens a value crosses between Ruby and the engine
 # in, as luax_checkvariant reads a Lua value and luax_pushvariant makes
-# one again (vendor/love/src/common/runtime.cpp:722-861). That the engine
+# one again (vendor/love/src/common/runtime.cpp:732-871). That the engine
 # carries them is test/native/event_poll_test.rb's to prove.
 class VariantTest < Minitest::Test
   def test_a_table_is_its_pairs_in_order_after_its_count
@@ -19,7 +19,7 @@ class VariantTest < Minitest::Test
     assert_equal [0.5], Lota::Variant.tokens(1/2r)
   end
 
-  # A pair of unknown type makes its table so (runtime.cpp:784-808), and
+  # A pair of unknown type makes its table so (runtime.cpp:794-818), and
   # each table it is in.
   def test_a_table_with_a_function_in_it_is_one_unknown_token
     assert_equal [:unknown], Lota::Variant.tokens([1, [2, [-> {}]]])
@@ -33,7 +33,7 @@ class VariantTest < Minitest::Test
   end
 
   # luax_pushvariant sets each pair in turn, so of two keys that become one
-  # the later wins (runtime.cpp:837-853), and the table they make may be
+  # the later wins (runtime.cpp:847-863), and the table they make may be
   # a sequence.
   def test_keys_that_become_one_keep_the_later_value
     assert_equal ["b"], read({ 1 => "a", 1.0 => "b" })

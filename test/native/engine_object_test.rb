@@ -11,7 +11,7 @@ require_relative "../engine_helper"
 # LÖVE's root types, Object and Data, are classes, as every type in LÖVE
 # inherits from Object, and every Data from Data (src/common/Object.h,
 # src/common/Data.h, and each type's header). Every object answers the
-# methods LÖVE gives every object (src/common/runtime.cpp:530-552):
+# methods LÖVE gives every object (src/common/runtime.cpp:540-562):
 # release, __eq as ==, and __tostring as to_s (rule 38 of
 # doc/contributors/design/translation.md). And a game reaches only LÖVE's calls
 # and Ruby's own: what Lota's classes use to reach one another is not public.
@@ -75,7 +75,7 @@ class EngineObjectTest < Minitest::Test
 
   # w__release (runtime.cpp:170-197) returns whether the object was in use,
   # and luax_checktype refuses a released object wherever it is read
-  # (runtime.h:576-577); its type still answers, and the engine hands the
+  # (runtime.h:578-579); its type still answers, and the engine hands the
   # object back as a new object.
   def test_release_ends_the_objects_use
     world = Lota::Physics::World.new

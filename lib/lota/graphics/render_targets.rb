@@ -16,11 +16,11 @@ module Lota
         # LÖVE's values for the targets the engine has set: none, each
         # canvas, or one table of tables, ending in its options.
         def read(native)
-          tables, colors, depthstencil = native
+          tables, colors, depthstencil, shaderlayer = native
           return [] if colors.empty?
           return colors.map { |fields| Texture.__send__(:from_native, fields.first) } unless tables
 
-          options = { depthstencil: depthstencil && target_of(depthstencil) }.compact
+          options = { depthstencil: depthstencil && target_of(depthstencil), shaderlayer: shaderlayer || nil }.compact
           table = colors.map { |fields| target_of(fields) }
           [options.empty? ? table : table + [options]]
         end
@@ -60,6 +60,7 @@ module Lota
           depthstencil,
           @options[:depth],
           @options[:stencil],
+          @options[:shaderlayer],
         ])
       end
 

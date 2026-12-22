@@ -8,8 +8,6 @@
 #include "native/global_position.hpp"
 #include "native/luajit.hpp"
 #include "native_test/dialogs.hpp"
-#if !defined(__APPLE__) && !defined(_WIN32)
-#endif
 
 #include "filesystem/FileData.h"
 #include "graphics/Font.h"
@@ -955,7 +953,7 @@ void rotate_display() {
 // driver that cannot wait for the display (SDL 3.4.10,
 // src/video/x11/SDL_x11opengl.c, X11_GL_SetSwapInterval), which LÖVE's
 // Window::setVSync does not check (src/modules/window/sdl/Window.cpp,
-// lines 1094-1108), so the message is the one sign that the request
+// lines 1097-1111), so the message is the one sign that the request
 // reached the driver.
 std::string sdl_error() { return SDL_GetError(); }
 
@@ -963,7 +961,7 @@ void clear_sdl_error() { SDL_ClearError(); }
 
 // The swap interval SDL answers for the current OpenGL context, which is
 // what LÖVE's Window::getVSync answers with one (Window.cpp, lines
-// 1128-1135), or 0 without one, as SDL_GL_GetSwapInterval leaves it.
+// 1131-1138), or 0 without one, as SDL_GL_GetSwapInterval leaves it.
 int swap_interval() {
   int interval = 0;
   return SDL_GL_GetSwapInterval(&interval) ? interval : 0;
@@ -1000,7 +998,7 @@ void check_metal_command_buffer(bool waited, unsigned long status, long code) {
 }
 
 // Makes Metal's default device, as LÖVE's Metal graphics does
-// (vendor/love/src/modules/graphics/metal/Graphics.mm:293-309), and
+// (vendor/love/src/modules/graphics/metal/Graphics.mm:311-327), and
 // releases it. Raises where Metal is not loaded.
 void create_metal_device() {
   if (MTLCreateSystemDefaultDevice == nullptr) {

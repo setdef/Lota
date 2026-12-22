@@ -421,7 +421,7 @@ void write_elements(const std::vector<Buffer::DataMember> &members, const Values
 // settings before the format are read, as LÖVE reads them first.
 Rice::Array format_entries(const Rice::Object &given) { return {given.call("call")}; }
 
-// luax_checkdatadeclaration's declarations (wrap_Graphics.cpp:1743-1793),
+// luax_checkdatadeclaration's declarations (wrap_Graphics.cpp:1764-1814),
 // which Lota::Graphics::Buffer reads from the Hashes it is given into
 // Arrays of the name, the data format's name, the array length, and the
 // binding location or nil.
@@ -618,7 +618,7 @@ bool buffer_legacy_vertex_bindings(const Buffer &t) { return t.hasLegacyVertexBi
 //
 // Ported from luax_optdatausage, luax_optbuffersettings, luax_newbuffer,
 // and w_newBuffer (vendor/love/src/modules/graphics/wrap_Graphics.cpp:
-// 1716-1981), and changed to read the declarations and settings
+// 1737-2002), and changed to read the declarations and settings
 // Lota::Graphics::Buffer passes where LÖVE reads Lua tables.
 
 // luax_optdatausage (lines 1716-1724): the usage hint +name+ names, or
@@ -1061,7 +1061,7 @@ Rice::Object mesh_vertex_map(const Mesh &t) {
 //
 // Ported from luax_checkmeshdrawmode, newStandardMesh, newCustomMesh,
 // luax_checkbufferattributetable, newMeshFromBuffers, and w_newMesh
-// (vendor/love/src/modules/graphics/wrap_Graphics.cpp:1983-2320), and
+// (vendor/love/src/modules/graphics/wrap_Graphics.cpp:2004-2341), and
 // changed to read the vertices, formats, and attributes Lota::Graphics::Mesh
 // passes where LÖVE reads Lua tables. Mesh.new chooses among the three
 // forms as w_newMesh does.

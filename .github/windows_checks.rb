@@ -296,7 +296,7 @@ module WindowsChecks
   # OpenGL alone, and passes only if SDL made an OpenGL context: the game
   # reports an OpenGL renderer, or the engine refuses the context for its
   # version ("Detected OpenGL version", vendor/love/src/modules/window/sdl/
-  # Window.cpp:427-430), as it refuses the OpenGL 1.1 Windows gives a
+  # Window.cpp:430-433), as it refuses the OpenGL 1.1 Windows gives a
   # runner without a GPU. +expect+, if given, must also be in what it
   # printed.
   def opengl(expect = nil)

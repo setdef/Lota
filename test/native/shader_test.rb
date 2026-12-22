@@ -10,7 +10,7 @@ require_relative "../engine_helper"
 
 # Lota::Graphics::Shader beyond what Lövetest's tests for it check
 # (test/lovetest/tests/graphics.rb): the sources and options
-# w_getShaderSource reads (wrap_Graphics.cpp:1481-1607), the message
+# w_getShaderSource reads (wrap_Graphics.cpp:1502-1628), the message
 # _transformGLSLErrorMessages rewrites (wrap_Graphics.lua:99-132), the
 # deprecated uses w_newShader marks, and the forms and errors of
 # Shader:send and Shader:sendColor (wrap_Shader.cpp:50-477), each seen in
@@ -86,7 +86,7 @@ class ShaderTest < Minitest::Test
   # w_getShaderSource reads a File as it reads a FileData, through
   # luax_getfiledata, passes over an argument that is neither a string nor
   # a file, and asks for a string at the first only when neither is one
-  # (src/modules/graphics/wrap_Graphics.cpp:1489-1504 and 1533-1538).
+  # (src/modules/graphics/wrap_Graphics.cpp:1510-1525 and 1554-1559).
   def test_a_source_can_be_a_file_object_and_another_kind_is_passed_over
     code = "vec4 effect(vec4 c, Image t, vec2 tc, vec2 pc) { return vec4(0.0, 1.0, 0.0, 1.0); }\n"
     in_identity("lota-shader-test") do
@@ -106,7 +106,7 @@ class ShaderTest < Minitest::Test
 
   # w_newComputeShader reads two sources through w_getShaderSource, which
   # looks a file name up in each, and compiles the first it finds
-  # (src/modules/graphics/wrap_Graphics.cpp:1489-1530 and 1645-1651).
+  # (src/modules/graphics/wrap_Graphics.cpp:1510-1551 and 1666-1672).
   def test_a_compute_shader_reads_a_second_source_as_new_shader_does
     error = assert_raises(RuntimeError) { Lota::Graphics::ComputeShader.new("void computemain() {}", "missing.glsl") }
 

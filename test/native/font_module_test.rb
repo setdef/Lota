@@ -298,7 +298,7 @@ class FontModuleFunctionsTest < Minitest::Test
   end
 
   # w_newFont and w_newImageFont take a Rasterizer as it is
-  # (wrap_Graphics.cpp:1382-1435).
+  # (wrap_Graphics.cpp:1403-1456).
   def test_a_graphics_font_is_made_from_a_rasterizer
     rasterizer = TrueTypeRasterizer.new(font_data, 20)
     image = ImageRasterizer.new("resources/font-letters-ab.png", "AB")
@@ -332,7 +332,7 @@ class FontModuleFunctionsTest < Minitest::Test
   end
 
   # love.graphics.newFont converts its arguments through
-  # love.font.newRasterizer (wrap_Graphics.cpp:1388-1397), whose TrueType
+  # love.font.newRasterizer (wrap_Graphics.cpp:1409-1418), whose TrueType
   # form takes any Data or a file name, File, or FileData, and whose
   # one-argument form a file name, File, or FileData (wrap_Font.cpp:38-64
   # and 122-145); a BMFont's pages may be Files (152-156).
@@ -349,7 +349,7 @@ class FontModuleFunctionsTest < Minitest::Test
   end
 
   # love.graphics.newImageFont checks the glyphs are a string
-  # (wrap_Graphics.cpp:1417), then love.font.newImageRasterizer decodes
+  # (wrap_Graphics.cpp:1438), then love.font.newImageRasterizer decodes
   # the image, a File too, before it reads the spacing and the DPI scale
   # (wrap_Font.cpp:152-156 and 198-207).
   def test_an_image_font_reads_its_image_from_a_file_before_its_numbers

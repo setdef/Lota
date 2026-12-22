@@ -10,8 +10,8 @@ require "json"
 
 # The notices of deprecated names drawn over a frame, which the engine's
 # own present draws (vendor/love/src/modules/graphics/Deprecations.cpp:
-# 41-130, called from opengl/Graphics.cpp:1223, vulkan/Graphics.cpp:597
-# and metal/Graphics.mm:1689) from the record in src/common/deprecation.cpp,
+# 41-130, called from opengl/Graphics.cpp:1233, vulkan/Graphics.cpp:597
+# and metal/Graphics.mm:1717) from the record in src/common/deprecation.cpp,
 # which Lota::Deprecation keeps beside its own. The text, font, and
 # fade are the engine's code, so these tests check that Lota reaches it:
 # the band LÖVE draws is on the frame exactly when the notices are on, and

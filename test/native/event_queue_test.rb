@@ -94,15 +94,15 @@ class EventQueueTest < Minitest::Test
   end
 
   # luax_checkvariant makes a function a Variant of unknown type
-  # (runtime.cpp:722-812), which w_restart keeps without complaint, unlike
-  # w_push, and luax_pushvariant gives back as nil (runtime.cpp:854-857).
+  # (runtime.cpp:732-822), which w_restart keeps without complaint, unlike
+  # w_push, and luax_pushvariant gives back as nil (runtime.cpp:864-867).
   def test_restart_keeps_a_proc_as_a_value_that_carries_nothing
     Lota::Event.restart(-> {}, 1.method(:+), 3)
 
     assert_equal [[:quit, "restart", nil, nil, 3.0]], Lota::Event.poll.to_a
   end
 
-  # luax_checkvariant reads a table as a SharedTable (runtime.cpp:758-808):
+  # luax_checkvariant reads a table as a SharedTable (runtime.cpp:768-818):
   # one whose keys are 1 to n comes back an Array, and any other a Hash.
   def test_restart_carries_a_table
     Lota::Event.restart([1, { level: "two" }], {})
@@ -111,7 +111,7 @@ class EventQueueTest < Minitest::Test
   end
 
   # A table with a function in it is of unknown type, as the function is
-  # (runtime.cpp:784-808), which w_restart keeps, and which leaves the
+  # (runtime.cpp:794-818), which w_restart keeps, and which leaves the
   # queue as nil.
   def test_restart_keeps_a_table_holding_a_proc_as_a_value_that_carries_nothing
     Lota::Event.restart([1, [-> {}]], { 1.method(:+) => 2 })

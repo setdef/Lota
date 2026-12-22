@@ -247,7 +247,7 @@ using FileDialogCallable = ruby::Root;
 // with the chosen files as an Array, the chosen filter's name or nil, and
 // the error or nil, and lets go of it. Window::handleSDLEvent calls this
 // from the event pump, on the main thread
-// (src/modules/window/sdl/Window.cpp:1545-1558). An error the callable
+// (src/modules/window/sdl/Window.cpp:1548-1561). An error the callable
 // raises reaches the pump as an exception with the callback's name in
 // front, as LÖVE's does after lua_pcall; so does a throw or another
 // non-local exit, which Rice reports as a JumpException, as in Lota's

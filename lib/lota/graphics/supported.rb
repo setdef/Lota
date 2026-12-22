@@ -19,7 +19,7 @@ module Lota
     #   Lota::Graphics.supported.glsl3 # => true
     class Supported < ::Data.define(:multicanvasformats, :clampzero, :clampone, :lighten, :fullnpot,
       :pixelshaderhighp, :shaderderivatives, :glsl3, :glsl4, :instancing,
-      :texelbuffer, :copytexturetobuffer, :indirectdraw, :vertexwrite, :pixelwrite)
+      :texelbuffer, :copytexturetobuffer, :indirectdraw, :vertexwrite, :pixelwrite, :shaderlayer)
       include Record
     end
   end

@@ -16,7 +16,7 @@ endif()
 
 # The oldest macOS Lota supports, which is the oldest the Ruby in a fused
 # app runs on (doc/contributors/design/packaging.md, "Platform gems").
-# LÖVE's Xcode project says 10.15
+# LÖVE's Xcode project says 12.0
 # (vendor/love/platform/xcode/love.xcodeproj/project.pbxproj:584).
 set(CMAKE_OSX_DEPLOYMENT_TARGET 26.0 CACHE STRING "Minimum macOS version")
 

@@ -61,7 +61,7 @@ double check_number(const Rice::Object &value) {
 }
 
 // The particles a system holds when a game says no size
-// (wrap_Graphics.cpp:1464).
+// (wrap_Graphics.cpp:1485).
 constexpr double DEFAULT_SIZE = 1000.0;
 
 Graphics &graphics() {
@@ -78,12 +78,12 @@ Graphics &graphics() {
 // SPDX-License-Identifier: Zlib
 //
 // Ported from w_newParticleSystem (vendor/love/src/modules/graphics/
-// wrap_Graphics.cpp:1462-1479) and the functions of
+// wrap_Graphics.cpp:1483-1500) and the functions of
 // wrap_ParticleSystem.cpp that read or push a number of values that
 // varies, and changed to read and return Arrays where LÖVE reads and
 // pushes Lua's stack.
 
-// w_newParticleSystem (wrap_Graphics.cpp:1462-1479): a system of +size+
+// w_newParticleSystem (wrap_Graphics.cpp:1483-1500): a system of +size+
 // particles, 1000 unless given, that shows +texture+. Its one reference
 // goes to the Ruby wrapper.
 ParticleSystem *new_particle_system(Texture *texture, std::optional<double> size) {

@@ -36,7 +36,9 @@ module Lota
 
       attr_reader pixelwrite: bool
 
-      def self.new: (multicanvasformats: bool, clampzero: bool, clampone: bool, lighten: bool, fullnpot: bool, pixelshaderhighp: bool, shaderderivatives: bool, glsl3: bool, glsl4: bool, instancing: bool, texelbuffer: bool, copytexturetobuffer: bool, indirectdraw: bool, vertexwrite: bool, pixelwrite: bool) -> instance
+      attr_reader shaderlayer: bool
+
+      def self.new: (multicanvasformats: bool, clampzero: bool, clampone: bool, lighten: bool, fullnpot: bool, pixelshaderhighp: bool, shaderderivatives: bool, glsl3: bool, glsl4: bool, instancing: bool, texelbuffer: bool, copytexturetobuffer: bool, indirectdraw: bool, vertexwrite: bool, pixelwrite: bool, shaderlayer: bool) -> instance
                   | (**bool fields) -> instance
     end
   end

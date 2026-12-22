@@ -43,13 +43,12 @@ class ReferenceLoveTest < Minitest::Test
     end
   end
 
-  def test_intermediates_stay_under_the_root_and_the_target_is_one_xcode_27_builds_for
+  def test_intermediates_stay_under_the_root
     in_tree do |dir|
       fake_tools(dir, fail: false)
       settings = with_tools(dir) { ReferenceLove.new(love: LOVE, dependencies: dir, root: File.join(dir, "ref")).settings }
 
       assert_equal ["-derivedDataPath", File.join(dir, "ref/derived")], settings.first(2)
-      assert_includes settings, "MACOSX_DEPLOYMENT_TARGET=12.0"
     end
   end
 

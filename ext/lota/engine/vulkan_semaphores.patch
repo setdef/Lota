@@ -6,9 +6,9 @@ Lota's Vulkan semaphores patch: one loop added to recreateSwapChain in
 LÖVE's src/modules/graphics/vulkan/Graphics.cpp. The present of each swap
 chain image waits for a semaphore of that image, renderFinishedSemaphores
 indexed by the image's index (lines 499 and 608). createSyncObjects makes
-one for each image of the first swap chain (lines 3577-3582), once, when
+one for each image of the first swap chain (lines 3595-3600), once, when
 setMode creates the device (line 743), and nothing makes more. A swap
-chain made again by recreateSwapChain (lines 3685-3705) can have more
+chain made again by recreateSwapChain (lines 3706-3730) can have more
 images than the first, and once the driver hands out the image the first
 had none for, submitGpuCommands and present index past the end of the
 semaphores with std::vector::at, which throws std::out_of_range, whose
@@ -20,7 +20,7 @@ swap chain rebuild, as LÖVE's own Android app does. This patch makes a
 semaphore for each image a new swap chain adds, after createSwapChain, and
 changes nothing else; a swap chain with fewer images leaves the extra
 semaphores unused until a later one needs them, and cleanup destroys them
-all as before (lines 3598-3600).
+all as before (lines 3619-3621).
 
 Nothing in Lota can do this: the semaphores, the swap chain, and the
 present are private to LÖVE's Graphics, which no binding reaches, and a
@@ -35,7 +35,7 @@ creates.
 diff -ruN a/src/modules/graphics/vulkan/Graphics.cpp b/src/modules/graphics/vulkan/Graphics.cpp
 --- a/src/modules/graphics/vulkan/Graphics.cpp
 +++ b/src/modules/graphics/vulkan/Graphics.cpp
-@@ -3700,6 +3700,23 @@
+@@ -3725,6 +3725,23 @@
  	createColorResources();
  	createDepthResources();
  

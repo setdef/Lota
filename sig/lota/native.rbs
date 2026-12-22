@@ -1495,7 +1495,7 @@ module Lota
 
       type render_target_fields = [Texture, Integer?, Integer?, Integer]
 
-      def self.canvas: () -> [bool, Array[render_target_fields], render_target_fields?]
+      def self.canvas: () -> [bool, Array[render_target_fields], render_target_fields?, bool]
 
       class Video
         def self.cpp_class: () -> String

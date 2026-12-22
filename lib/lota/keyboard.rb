@@ -40,12 +40,12 @@ module Lota
     # A key constant names the character a key types on the player's
     # keyboard layout, so +:a+ follows the key labeled A wherever it is.
     # A name that is not one of LÖVE's key constants counts as the key of
-    # its first character, as in LÖVE 12, so +:apple+ is +:a+. With no keys
-    # it returns +false+.
+    # its first character, as in LÖVE 12, so +:apple+ is +:a+. For an empty
+    # Array it returns +false+.
     #
-    # Raises ArgumentError ("Invalid key constant: ...") for an empty name
-    # or one that is not UTF-8, and RuntimeError when the keyboard module is
-    # not open, as when <tt>t.modules.keyboard = false</tt>.
+    # Raises ArgumentError when called with no arguments, or for a name that
+    # is empty or not UTF-8 ("Invalid key constant: ..."), and RuntimeError
+    # when the keyboard module is not open, as when <tt>t.modules.keyboard = false</tt>.
     #
     # === Examples
     #
@@ -53,7 +53,7 @@ module Lota
     #   Lota::Keyboard.down?(:lshift, :rshift) # either shift key
     #   Lota::Keyboard.down?([:lshift, :rshift])
     def self.down?(*keys)
-      Native::Keyboard.down?(names(keys))
+      Native::Keyboard.down?(names(keys, "Lota::Keyboard.down?"))
     end
 
     # Whether any of +scancodes+ is down, matching
@@ -67,18 +67,18 @@ module Lota
     # A scancode names a key by where it sits on the keyboard, whatever
     # character the player's layout types there, so +:w+ is the key above
     # +:s+ even on a layout that types another letter on it. Use it for
-    # movement keys that must keep their shape on every layout. With no
-    # scancodes it returns +false+.
+    # movement keys that must keep their shape on every layout. For an
+    # empty Array it returns +false+.
     #
-    # Raises ArgumentError ("Invalid scancode: ...") for a name that is not
-    # a scancode constant, and RuntimeError when the keyboard module is not
-    # open.
+    # Raises ArgumentError when called with no arguments, or for a name that
+    # is not a scancode constant ("Invalid scancode: ..."), and RuntimeError
+    # when the keyboard module is not open.
     #
     # === Example
     #
     #   Lota::Keyboard.scancode_down?(:w) # => false
     def self.scancode_down?(*scancodes)
-      Native::Keyboard.scancode_down?(names(scancodes))
+      Native::Keyboard.scancode_down?(names(scancodes, "Lota::Keyboard.scancode_down?"))
     end
 
     # Turns key repeat on or off, matching love.keyboard.setKeyRepeat
@@ -243,9 +243,10 @@ module Lota
     end
 
     # The names of +keys+, which are LÖVE's list of arguments, or its one
-    # table of them as an Array. :nodoc:
-    private_class_method def self.names(keys)
-      ListArgument.read(keys).map { |key| EnumName.of(key) }
+    # table of them as an Array, for +method+, which an error names.
+    # :nodoc:
+    private_class_method def self.names(keys, method)
+      ListArgument.read(keys, method:, expected: "string or table expected").map { |key| EnumName.of(key) }
     end
   end
 end

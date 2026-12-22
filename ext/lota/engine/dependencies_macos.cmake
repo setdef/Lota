@@ -33,7 +33,7 @@ target_compile_options(lota_engine PRIVATE
 	# every file (CLANG_ENABLE_OBJC_ARC = YES, project.pbxproj:530), while
 	# LÖVE's CMakeLists.txt passes -fobjc-arc only to luahttps (line 1653).
 	# LÖVE's Objective-C never sends retain or release (it hands objects to
-	# ARC with CFBridgingRelease, src/modules/graphics/metal/Graphics.mm:436),
+	# ARC with CFBridgingRelease, src/modules/graphics/metal/Graphics.mm:454),
 	# so without ARC every object it creates would leak.
 	$<$<COMPILE_LANGUAGE:OBJC,OBJCXX>:-fobjc-arc>
 )

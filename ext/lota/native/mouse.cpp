@@ -32,7 +32,7 @@ using love::mouse::Mouse;
 
 namespace {
 
-// luaopen_love_mouse (vendor/love/src/modules/mouse/wrap_Mouse.cpp:301-319)
+// luaopen_love_mouse (vendor/love/src/modules/mouse/wrap_Mouse.cpp:304-322)
 // creates SDL's mouse module once; it then lives as long as the process,
 // as LÖVE's lives until the game quits. Its constructor starts SDL's video
 // subsystem, which the cursors it makes need (mouse/sdl/Mouse.cpp:85-91).
@@ -48,7 +48,7 @@ bool is_open() { return love::Module::getInstance<Mouse>(love::Module::M_MOUSE) 
 // Ported from LÖVE's C++, as cited below, and changed to take its
 // arguments from Rice instead of a lua_State.
 
-// w_isDown (wrap_Mouse.cpp:203-232): whether any of the buttons, each an
+// w_isDown (wrap_Mouse.cpp:203-235): whether any of the buttons, each an
 // Integer, is held down, read from one Array where LÖVE reads them from
 // every argument or from a table.
 bool is_down(Rice::Array buttons) {

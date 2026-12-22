@@ -151,7 +151,7 @@ module Lota
       # SPDX-License-Identifier: Zlib
 
       # luax_checkbufferformat and luax_checkdatadeclaration
-      # (src/modules/graphics/wrap_Graphics.cpp:1743-1822) for Buffer.new
+      # (src/modules/graphics/wrap_Graphics.cpp:1764-1843) for Buffer.new
       # and Mesh.new: the declarations of +format+ as Arrays of the name,
       # the data format's name, the array length, and the binding
       # location or +nil+. A name is required for none, as LÖVE calls them
@@ -215,7 +215,7 @@ module Lota
         content.is_a?(Lota::Data) ? content.__send__(:native) : content
       end
 
-      # luax_validatebuffervertexbindings (wrap_Graphics.cpp:1824-1843): the
+      # luax_validatebuffervertexbindings (wrap_Graphics.cpp:1845-1864): the
       # notice for a vertex format that names its attributes but gives no
       # location. :nodoc:
       private_class_method def self.mark_deprecated_bindings(native, where)

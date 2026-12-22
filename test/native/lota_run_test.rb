@@ -106,8 +106,8 @@ class LotaRunTest < Minitest::Test
   end
 
   # The scale the order game reports for its 320x200-pixel window: 1.0 on a
-  # display at 100%, and more on a display above it, where LÖVE's
-  # usedpiscale makes a unit smaller than a pixel whatever highdpi says.
+  # display at 100%, and more on a display above it with high DPI on, where
+  # LÖVE's usedpiscale makes a unit smaller than a pixel.
   def reported_scale(output)
     Float(output[/^pixels 320x200 scale (\S+)$/, 1] || flunk("no pixels line: #{output}"))
   end
@@ -834,7 +834,8 @@ class LotaRunTest < Minitest::Test
   # click SDL would send (LotaNativeTest.push_finger and push_mouse_click)
   # from its load callback, and prints what its callbacks received. Where
   # the display has more pixels than points, high DPI doubles the pixels
-  # and leaves the units alone; without it, a unit is a pixel.
+  # and leaves the units alone; without it, a unit is a pixel, on Windows
+  # because Windows itself then scales the window to the display's setting.
   def test_a_touch_and_a_mouse_share_the_graphics_units_with_high_dpi_on_and_off
     main = <<~RUBY
       require "json"
@@ -871,11 +872,35 @@ class LotaRunTest < Minitest::Test
         scales[highdpi] = scale
       end
     end
-    # Without high DPI a unit is a pixel, except where LÖVE's usedpiscale
-    # (on by default, Windows only here) scales the units to the display's
-    # setting whatever highdpi says.
-    expected = Gem.win_platform? ? scales[true] : 1.0
-    assert_in_delta expected, scales[false], 1e-9, "the scale without high DPI"
+
+    assert_in_delta 1.0, scales[false], 1e-9, "the scale without high DPI"
+  end
+
+  # Without high DPI, Windows tells the game its display is at 100% and
+  # scales what it draws, as setHighDPIAllowedImplementation
+  # (vendor/love/src/modules/window/sdl/Window.cpp:70-76) has SDL ask it
+  # to: GetAwarenessFromDpiAwarenessContext answers DPI_AWARENESS_UNAWARE,
+  # 0, and otherwise DPI_AWARENESS_PER_MONITOR_AWARE, 2.
+  def test_windows_scales_a_game_without_high_dpi
+    skip "only Windows has a DPI awareness" unless Gem.win_platform?
+
+    main = <<~RUBY
+      require "fiddle"
+      user32 = Fiddle.dlopen("user32")
+      context = Fiddle::Function.new(user32["GetThreadDpiAwarenessContext"], [], Fiddle::TYPE_VOIDP).call
+      awareness = Fiddle::Function.new(user32["GetAwarenessFromDpiAwarenessContext"], [Fiddle::TYPE_VOIDP], Fiddle::TYPE_INT)
+      puts "awareness \#{awareness.call(context)}"
+      Lota::Event.quit
+    RUBY
+
+    { false => 0, true => 2 }.each do |highdpi, awareness|
+      in_game("conf.rb" => "def Lota.conf(t) = (t.highdpi = #{highdpi})\n", "main.rb" => main) do |directory|
+        output, status = lota_run(directory, preload: QUIT_ON_ERROR)
+
+        assert_predicate status, :success?, output
+        assert_includes output.lines(chomp: true), "awareness #{awareness}"
+      end
+    end
   end
 
   # LÖVE 12 still honors the deprecated t.window.highdpi: boot.lua passes

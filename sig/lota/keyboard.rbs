@@ -25,6 +25,6 @@ module Lota
 
     def self.modifier_active?: (Symbol | String key) -> bool
 
-    private def self.names: (Array[Symbol | String | Array[Symbol | String]] keys) -> Array[String]
+    private def self.names: (Array[Symbol | String | Array[Symbol | String]] keys, String method) -> Array[String]
   end
 end

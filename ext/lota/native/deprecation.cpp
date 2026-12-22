@@ -36,7 +36,7 @@ void keep_record() {
 // SPDX-License-Identifier: Zlib
 //
 // Ported from luax_markdeprecated (vendor/love/src/common/runtime.cpp:
-// 1074-1091), which marks the name and, on its first use, keeps where in
+// 1084-1101), which marks the name and, on its first use, keeps where in
 // the game's files it was used. The engine's own draw of the notices
 // (graphics/Deprecations.cpp:41-130) reads what this records.
 //

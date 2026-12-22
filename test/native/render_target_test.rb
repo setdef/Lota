@@ -9,9 +9,9 @@ require_relative "native_helper"
 require_relative "../engine_helper"
 require_relative "../lovetest/lovetest_helper"
 
-# The forms of love.graphics.setCanvas (wrap_Graphics.cpp:274-378),
-# readbackTexture (lines 2411-2449), draw with a Transform, drawLayer
-# (lines 3281-3313), and Texture:replacePixels (wrap_Texture.cpp:375-428),
+# The forms of love.graphics.setCanvas (wrap_Graphics.cpp:287-393),
+# readbackTexture (lines 2432-2470), draw with a Transform, drawLayer
+# (lines 3302-3334), and Texture:replacePixels (wrap_Texture.cpp:375-428),
 # beyond what Lövetest's tests for them check
 # (test/lovetest/tests/graphics.rb).
 class RenderTargetTest < Minitest::Test
@@ -116,16 +116,16 @@ class RenderTargetTest < Minitest::Test
   # SPDX-License-Identifier: Zlib
 
   # A table with a depthstencil and no canvases sets that target alone
-  # (wrap_Graphics.cpp:283-360, by getFirstTarget, Graphics.h:412-415),
-  # and getCanvas returns nil whenever no canvas is set (lines 389-398).
+  # (wrap_Graphics.cpp:296-375, by getFirstTarget, Graphics.h:415-418),
+  # and getCanvas returns nil whenever no canvas is set (lines 404-413).
   def test_a_depth_stencil_target_alone_is_drawn_to_and_is_no_canvas
     stencil = Graphics::Canvas.new(4, 4, format: :stencil8)
     Graphics.set_canvas(depthstencil: stencil)
 
-    assert_equal [[], true], [Graphics.canvas, !Lota::Native::Graphics.canvas.last.nil?]
+    assert_equal [[], true], [Graphics.canvas, !Lota::Native::Graphics.canvas[2].nil?]
     Graphics.set_canvas(depth: true)
 
-    assert_nil Lota::Native::Graphics.canvas.last
+    assert_nil Lota::Native::Graphics.canvas[2]
   end
 
   # SPDX-SnippetEnd
@@ -136,6 +136,80 @@ class RenderTargetTest < Minitest::Test
     Graphics.set_canvas([[canvas]], depthstencil: [stencil, mipmap: 1])
 
     assert_equal [[[canvas, { mipmap: 1 }], { depthstencil: [stencil, { mipmap: 1 }] }]], Graphics.canvas
+  end
+
+  # Draws a triangle over the whole canvas in each of two layers, the
+  # vertex shader choosing the layer by the instance, red in the first and
+  # green in the second.
+  LAYERED = <<~GLSL
+    #pragma language glsl4
+    varying vec4 layercolor;
+    #ifdef VERTEX
+    vec4 position(mat4 transform, vec4 vertex) {
+      gl_Layer = gl_InstanceID;
+      layercolor = gl_InstanceID == 0 ? vec4(1.0, 0.0, 0.0, 1.0) : vec4(0.0, 1.0, 0.0, 1.0);
+      return transform * vertex;
+    }
+    #endif
+    #ifdef PIXEL
+    vec4 effect(vec4 color, Image tex, vec2 texcoord, vec2 pixcoord) { return layercolor; }
+    #endif
+  GLSL
+
+  def draw_layered
+    Graphics.shader = Graphics::Shader.new(LAYERED)
+    Graphics.draw_instanced(Graphics::Mesh.new([[0, 0], [8, 0], [0, 8]], :triangles), 2)
+  ensure
+    Graphics.shader = nil
+  end
+
+  def test_a_shader_chooses_the_layer_with_shaderlayer
+    skip "the renderer cannot draw to several layers at once" unless Graphics.supported.shaderlayer
+    skip "a vertex shader writes gl_Layer only in GLSL 4" unless Graphics.supported.glsl4
+
+    { [2, 2, 2] => {}, [2, 2] => { type: :cube } }.each do |size, settings|
+      canvas = Graphics::Canvas.new(*size, **settings)
+      [canvas, [[canvas, { mipmap: 1 }]]].each do |targets|
+        Graphics.set_canvas(targets, shaderlayer: true)
+        Graphics.clear(0, 0, 0, 0)
+        draw_layered
+        Graphics.set_canvas
+
+        assert_equal [RED, GREEN], [pixel(canvas, 1), pixel(canvas, 2)], settings.inspect
+      end
+    end
+  end
+
+  # luax_checkunsetflag's error, and checkRenderTarget's
+  # (wrap_Graphics.cpp:264-272).
+  def test_shaderlayer_takes_no_layer_and_no_volume_texture
+    layers = Graphics::Canvas.new(2, 2, 2)
+    volume = Graphics::Canvas.new(2, 2, 2, type: :volume)
+
+    layer = assert_raises(ArgumentError) { Graphics.set_canvas([[layers, { layer: 1 }]], shaderlayer: true) }
+    assert_equal "expected field 'layer' to be unset in table", layer.message
+    whole = assert_raises(RuntimeError) { Graphics.set_canvas([[volume, {}]], shaderlayer: true) }
+    assert_equal "can only bind single layer of volume texture", whole.message
+  end
+
+  # validateDrawState (Shader.cpp:972-986) refuses a draw where only one of
+  # the canvases and the shader uses layers.
+  def test_drawing_with_shaderlayer_needs_a_shader_that_writes_the_layer
+    skip "the renderer cannot draw to several layers at once" unless Graphics.supported.shaderlayer
+
+    Graphics.set_canvas(Graphics::Canvas.new(2, 2, 2), shaderlayer: true)
+    error = assert_raises(RuntimeError) { Graphics.rectangle(:fill, 0, 0, 1, 1) }
+
+    assert_match(/\ABoth the gl_Layer variable must be written to/, error.message)
+  end
+
+  def test_canvas_returns_shaderlayer_with_the_targets
+    skip "the renderer cannot draw to several layers at once" unless Graphics.supported.shaderlayer
+
+    canvas = Graphics::Canvas.new(2, 2)
+    Graphics.set_canvas(canvas, shaderlayer: true)
+
+    assert_equal [[[canvas, { mipmap: 1 }], { shaderlayer: true }]], Graphics.canvas
   end
 
   # getCanvas returns each 2D canvas at its first mipmap as a value of its
@@ -169,7 +243,7 @@ class RenderTargetTest < Minitest::Test
   end
 
   # w_setStencilState reads the value with luaL_optinteger
-  # (wrap_Graphics.cpp:664), which LuaJIT cuts toward 0.
+  # (wrap_Graphics.cpp:685), which LuaJIT cuts toward 0.
   def test_a_stencil_value_is_cut_to_a_whole_number
     Graphics.set_canvas(Graphics::Canvas.new(4, 4), stencil: true)
     Graphics.stencil_state = :replace, :always, 1.9

@@ -392,7 +392,7 @@ void *CFStringCreateWithCString(void *allocator, const char *string, uint32_t en
   -- prohibited (NSApplicationActivationPolicyProhibited, 2) is never
   -- activated, and still shows its windows and dialogs. SDL has made the
   -- application once love.window has opened, whose Window starts SDL's video
-  -- subsystem (window/sdl/Window.cpp:88-90), and boot.lua shows its version
+  -- subsystem (window/sdl/Window.cpp:91-93), and boot.lua shows its version
   -- warning only after every module has opened (boot.lua:347-393).
   local send_long = ffi.cast("void (*)(LotaParityId, LotaParityId, long)", ffi.C.objc_msgSend)
   function stay_in_background()
@@ -546,7 +546,7 @@ end
 -- the same frame however fast the machine runs it, in both engines.
 -- Thread:start is a function of the methods table every Thread shares
 -- (wrap_LuaThread.cpp:33-53 and 79-86; luax_register_type, runtime.cpp:
--- 515-522, makes the type's metatable its own __index), so the table of
+-- 525-532, makes the type's metatable its own __index), so the table of
 -- one new Thread, never started, reaches every Thread's start.
 -- Thread:wait returns once the thread's code has ended (wrap_LuaThread.cpp:
 -- 55-60).

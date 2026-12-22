@@ -8,7 +8,7 @@ module Lota
 
       @options: Hash[Symbol, ::Object?]
 
-      def self.read: ([bool, Array[Native::Graphics::render_target_fields], Native::Graphics::render_target_fields?] native) -> Array[Texture | Array[render_target | Hash[Symbol, render_target]]]
+      def self.read: ([bool, Array[Native::Graphics::render_target_fields], Native::Graphics::render_target_fields?, bool] native) -> Array[Texture | Array[render_target | Hash[Symbol, render_target | bool]]]
 
       private def self.target_of: (Native::Graphics::render_target_fields fields) -> render_target
 

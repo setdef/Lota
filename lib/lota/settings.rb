@@ -386,7 +386,8 @@ module Lota
     attr_accessor :gammacorrect
 
     # Whether the window uses the display's full resolution on high-DPI
-    # displays; +false+ by default.
+    # displays; +false+ by default. When it is +false+ on Windows, Windows
+    # enlarges the window and what the game draws by the display's scale.
     attr_accessor :highdpi
 
     # Array of renderer names, or +nil+ (the default) for

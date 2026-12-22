@@ -136,7 +136,7 @@ module Lota
       end
 
       # luax_isbufferattributetable and luax_checkbufferattributetable
-      # (wrap_Graphics.cpp:2208-2274): when +value+ is an Array whose first
+      # (wrap_Graphics.cpp:2229-2295): when +value+ is an Array whose first
       # Hash has a Buffer for its +:buffer+, every attribute of it for the
       # engine, as an Array of the buffer, location, name, step, location
       # in the buffer, name in the buffer, and start index; otherwise +nil+.
@@ -165,7 +165,7 @@ module Lota
         end
       end
 
-      # newCustomMesh (wrap_Graphics.cpp:2052-2206), which reads a format
+      # newCustomMesh (wrap_Graphics.cpp:2073-2227), which reads a format
       # of declarations, or LÖVE's older arrays of an attribute's name,
       # data type, and component count.
       private_class_method def self.custom(format, vertices, mode, usage, where)
@@ -202,7 +202,7 @@ module Lota
       # SPDX-License-Identifier: Zlib
 
       # The older format of an attribute, {name, datatype, components}
-      # (wrap_Graphics.cpp:2078-2125), as a declaration.
+      # (wrap_Graphics.cpp:2099-2146), as a declaration.
       private_class_method def self.legacy_declaration(entry)
         name, type, components = entry
         name = legacy_string(name)
@@ -250,7 +250,7 @@ module Lota
       # SPDX-SnippetEnd
 
       # The deprecation LÖVE marks for a format of older arrays
-      # (wrap_Graphics.cpp:2127-2129).
+      # (wrap_Graphics.cpp:2148-2150).
       private_class_method def self.mark_legacy_format(format, where)
         return unless format.any? { |entry| legacy_declaration?(entry) }
 

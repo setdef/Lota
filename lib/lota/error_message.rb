@@ -15,7 +15,7 @@ module Lota
   # module ("love.image must be loaded in order to decode an ImageData.",
   # vendor/love/src/modules/image/ImageData.cpp:116), a module function
   # ("love.window.setMode cannot be called while a render target is active
-  # in love.graphics.", vendor/love/src/modules/window/sdl/Window.cpp:477),
+  # in love.graphics.", vendor/love/src/modules/window/sdl/Window.cpp:480),
   # or a method ("ImageData:getPixel does not currently support the %s
   # pixel format.", ImageData.cpp:549). A Lota developer should never meet
   # a <tt>love.</tt> name, so every such message comes here before Ruby

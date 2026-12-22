@@ -130,7 +130,7 @@ module Lota
       # SPDX-License-Identifier: Zlib
 
       # w_getShaderSource (src/modules/graphics/wrap_Graphics.cpp:
-      # 1481-1607), for Shader.new and Lota::Graphics.validate_shader: the
+      # 1502-1628), for Shader.new and Lota::Graphics.validate_shader: the
       # sources of +first+ and +second+, each read from its file or its
       # FileData, +defines+ as pairs of Strings, and +debugname+, empty
       # when nil. :nodoc:
@@ -231,7 +231,7 @@ module Lota
       end
 
       # The deprecated uses w_newShader marks (wrap_Graphics.cpp:
-      # 1618-1626), where the game called Shader.new, as luaL_where gives
+      # 1639-1647), where the game called Shader.new, as luaL_where gives
       # it for level 1.
       private_class_method def self.mark_deprecated_uses(native, location)
         where = location ? "#{location.path}:#{location.lineno}: " : ""

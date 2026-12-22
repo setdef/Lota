@@ -469,19 +469,19 @@ bound_by_hand "love.graphics.newCanvas",
   reason: "reads its settings table through luax_checktexturesettings, at a position it computes; " \
     "Lota::Graphics::TextureSettings reads the keywords into a bound Texture::Settings, and Lota binds the rest"
 bound_by_hand "love.graphics.newImage",
-  reason: "LÖVE 12 makes it with w_newTexture (wrap_Graphics.cpp:1251-1255); Lota::Graphics::Image.new calls " \
+  reason: "LÖVE 12 makes it with w_newTexture (wrap_Graphics.cpp:1272-1276); Lota::Graphics::Image.new calls " \
     "Lota::Graphics::Texture.new, bound with newTexture"
 bound_by_hand "love.graphics.newTexture",
   reason: "chooses among its forms by its arguments' kinds, and reads its images through getImageData and " \
     "luax_getdata, which the generator does not port; Lota binds every form, its settings as newCanvas's"
 bound_by_hand "love.graphics.newArrayImage",
-  reason: "calls w_newArrayTexture (wrap_Graphics.cpp:1257-1273); Lota::Graphics::ArrayImage.new calls " \
+  reason: "calls w_newArrayTexture (wrap_Graphics.cpp:1278-1294); Lota::Graphics::ArrayImage.new calls " \
     "Lota::Graphics::ArrayTexture.new, bound with love.graphics.newArrayTexture"
 bound_by_hand "love.graphics.newCubeImage",
-  reason: "calls w_newCubeTexture (wrap_Graphics.cpp:1257-1273); Lota::Graphics::CubeImage.new calls " \
+  reason: "calls w_newCubeTexture (wrap_Graphics.cpp:1278-1294); Lota::Graphics::CubeImage.new calls " \
     "Lota::Graphics::CubeTexture.new, bound with love.graphics.newCubeTexture"
 bound_by_hand "love.graphics.newVolumeImage",
-  reason: "calls w_newVolumeTexture (wrap_Graphics.cpp:1257-1273); Lota::Graphics::VolumeImage.new calls " \
+  reason: "calls w_newVolumeTexture (wrap_Graphics.cpp:1278-1294); Lota::Graphics::VolumeImage.new calls " \
     "Lota::Graphics::VolumeTexture.new, bound with love.graphics.newVolumeTexture"
 bound_by_hand "love.graphics.setCanvas",
   reason: "chooses among its forms by its arguments' kinds and count, and reads a table of targets and options; " \

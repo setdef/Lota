@@ -73,7 +73,7 @@ inline void translate_engine_error() {
 // SPDX-License-Identifier: Zlib
 //
 // Ported from luax_enumerror (vendor/love/src/common/runtime.cpp:
-// 1120-1137), and changed to raise Ruby's ArgumentError, which Lota raises
+// 1130-1147), and changed to raise Ruby's ArgumentError, which Lota raises
 // for a caller's mistake where LÖVE raises a Lua error (rule 7 of
 // doc/contributors/design/translation.md).
 

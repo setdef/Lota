@@ -13,7 +13,7 @@ require "lota/list_argument"
 # (vendor/love/src/modules/keyboard/wrap_Keyboard.cpp, w_isDown).
 class ListArgumentTest < Minitest::Test
   def read(*arguments)
-    Lota::ListArgument.read(arguments)
+    Lota::ListArgument.read(arguments, method: "Lota::Keyboard.down?", expected: "string or table expected")
   end
 
   def test_several_arguments_are_the_values
@@ -29,5 +29,12 @@ class ListArgumentTest < Minitest::Test
   # the table alone.
   def test_an_array_that_comes_first_is_read_alone
     assert_equal %i[a], read(%i[a], :b)
+  end
+
+  # luaL_argerror's words, with Lota's name for the method.
+  def test_no_arguments_raise_loves_error
+    error = assert_raises(ArgumentError) { read }
+
+    assert_equal "bad argument #1 to 'Lota::Keyboard.down?' (string or table expected)", error.message
   end
 end

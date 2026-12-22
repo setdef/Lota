@@ -15,7 +15,7 @@ module Lota
     # tile, a background. LÖVE 11 loaded one into an Image, a class of its
     # own; LÖVE 12 has one Texture class for every texture, and keeps
     # newImage as another name for newTexture
-    # (src/modules/graphics/wrap_Graphics.cpp:1251-1255).
+    # (src/modules/graphics/wrap_Graphics.cpp:1272-1276).
     #
     # So Image is a module, as Canvas is, not a class. Image.new returns
     # a Texture, made as Lota::Graphics::Texture.new makes it, from the

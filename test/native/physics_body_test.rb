@@ -140,7 +140,7 @@ class PhysicsBodyTest < Minitest::Test
   # stack below the pairs they push, so it comes back first and as it
   # was, never read as a number, and refuse fewer than two values with
   # luax_assert_argc's message (vendor/love/src/modules/physics/box2d/
-  # Body.cpp:322-342 and 360-380, src/common/runtime.cpp:379-385).
+  # Body.cpp:322-342 and 360-380, src/common/runtime.cpp:389-395).
   def test_points_return_an_odd_value_first_as_it_was
     @body.position = 10, 20
 

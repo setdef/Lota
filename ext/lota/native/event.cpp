@@ -232,7 +232,7 @@ const Variant::SharedTable *push_value(Rice::Array &result, const Variant &varia
 // The Symbol that starts a table among Lota::Variant's tokens.
 Rice::Symbol table_token() { return {"table"}; }
 
-// luax_pushvariant for a table (runtime.cpp:837-853), which sets each of
+// luax_pushvariant for a table (runtime.cpp:847-863), which sets each of
 // its pairs, key and then value, in the table's order: appends to +result+
 // one Array of Lota::Variant's tokens for +table+, the Symbol :table and
 // the number of its pairs, then each key and value, a table among them
@@ -377,10 +377,10 @@ std::optional<Variant> place(std::vector<OpenTable> &tables, Variant value) {
   return value;
 }
 
-// The Variant luax_checkvariant (runtime.cpp:722-812) makes, from the
+// The Variant luax_checkvariant (runtime.cpp:732-822) makes, from the
 // tokens Lota::Variant.tokens has read a Ruby value into: a table is the
 // Symbol :table, the number of its pairs, and each key and value in turn,
-// read into a SharedTable (runtime.cpp:758-808). Lota::Variant has already
+// read into a SharedTable (runtime.cpp:768-818). Lota::Variant has already
 // raised LÖVE's errors and made a table of unknown type one token. Raises
 // ArgumentError for tokens it did not write.
 Variant tokens_variant(const Rice::Array &tokens) {

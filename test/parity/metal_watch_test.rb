@@ -30,7 +30,7 @@ class MetalWatchTest < Minitest::Test
 
   unless TestHome::LINUX
     # A frame taken for a screenshot is copied, committed, and waited for
-    # (vendor/love/src/modules/graphics/metal/Graphics.mm:1683-1745).
+    # (vendor/love/src/modules/graphics/metal/Graphics.mm:1711-1773).
     def test_a_program_that_draws_commits_and_waits_for_command_buffers_that_complete
       output = watched(<<~RUBY)
         require #{File.join(Parity::ROOT, 'test/engine_helper').dump}

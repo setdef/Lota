@@ -89,7 +89,7 @@ module Lota
       # it. Raises TypeError, before the game ends, for a value that cannot
       # cross: anything but nil, booleans, numbers, Strings, Symbols, and
       # tables of them, a table that holds itself (<tt>"Cycle detected in
-      # table"</tt>, as luax_checkvariant raises, src/common/runtime.cpp:768-774),
+      # table"</tt>, as luax_checkvariant raises, src/common/runtime.cpp:778-784),
       # and tables nested deeper than MAXIMUM_DEPTH. :nodoc:
       private def keep(value)
         @kept = [Text.parse(Text.write(value))]

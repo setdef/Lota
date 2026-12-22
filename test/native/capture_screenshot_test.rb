@@ -116,7 +116,7 @@ class CaptureScreenshotTest < Minitest::Test
     assert_instance_of Lota::Image::ImageData, recorder.frames.fetch(0)
   end
 
-  # w_captureScreenshot's Channel form (wrap_Graphics.cpp:542-548 and
+  # w_captureScreenshot's Channel form (wrap_Graphics.cpp:563-569 and
   # 492-506): once the frame is presented, the Channel gets it as an
   # ImageData, which Ractors share, so another thread may pop it.
   def test_a_channel_receives_the_frame_as_image_data_once_presented
@@ -133,7 +133,7 @@ class CaptureScreenshotTest < Minitest::Test
     assert_equal 0, channel.count
   end
 
-  # w_captureScreenshot's string form (wrap_Graphics.cpp:519-540): the
+  # w_captureScreenshot's string form (wrap_Graphics.cpp:540-561): the
   # frame is saved in the save directory, in the format the extension
   # names, once it is presented.
   def test_a_file_name_saves_the_frame_in_the_save_directory_once_presented

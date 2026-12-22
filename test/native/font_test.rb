@@ -126,7 +126,7 @@ class FontTest < Minitest::Test
   end
 
   # w_newFont makes its glyphs with love.font.newRasterizer
-  # (wrap_Graphics.cpp:1388-1396), which, given a size, reads it, then the
+  # (wrap_Graphics.cpp:1409-1417), which, given a size, reads it, then the
   # settings, then the font (wrap_Font.cpp:124-138), checking the hinting
   # mode before the DPI scale (73-78 and 85-96). Given a font and no
   # size, it reads the font alone and ignores the rest (45-59).

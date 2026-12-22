@@ -76,7 +76,7 @@ Graphics &graphics() {
 }
 
 // luaopen_love_graphics (vendor/love/src/modules/graphics/
-// wrap_Graphics.cpp:4231-4250) creates the module with
+// wrap_Graphics.cpp:4252-4271) creates the module with
 // Graphics::createInstance, which picks the first renderer that works and
 // throws if none does. The module then lives as long as the process, as
 // LÖVE's lives until the game quits; opening it again changes nothing.
@@ -104,7 +104,7 @@ bool is_open() {
 // w__setGammaCorrect, w__setLowPowerPreferred, w__getDefaultRenderers, and
 // w__setRenderers (vendor/love/src/modules/love/love.cpp:354-437), which
 // boot.lua calls before the module opens. Renderers go by their names in
-// graphics/Graphics.cpp:3021-3027; setRenderers skips a name it does not
+// graphics/Graphics.cpp:3037-3043; setRenderers skips a name it does not
 // know, as w__setRenderers does.
 void set_gamma_correct(bool gamma_correct) {
   require_main_thread(MODULE);
@@ -156,14 +156,14 @@ std::exception_ptr &screenshot_error() {
 // What waits for the next presented frame: a Ruby callable, which the Pin
 // keeps from Ruby's garbage collector until then, or, with no callable,
 // the name of a file and the format its extension names, as
-// ScreenshotFileInfo holds them (wrap_Graphics.cpp:463-467).
+// ScreenshotFileInfo holds them (wrap_Graphics.cpp:484-488).
 struct PendingScreenshot {
   std::optional<Rice::Pin> callable;
   std::string filename;
   love::image::FormatHandler::EncodedFormat format{};
 };
 
-// screenshotFileCallback (wrap_Graphics.cpp:469-490): it encodes the frame
+// screenshotFileCallback (wrap_Graphics.cpp:490-511): it encodes the frame
 // into the save directory, and prints, rather than raises, an error in
 // encoding or saving it, as LÖVE does.
 void save_screenshot(const PendingScreenshot &pending, const love::image::ImageData &image) {
@@ -175,11 +175,11 @@ void save_screenshot(const PendingScreenshot &pending, const love::image::ImageD
   }
 }
 
-// A screenshot callback (graphics/Graphics.h:338-345), after
-// screenshotFunctionCallback (wrap_Graphics.cpp:441-461): it calls the
+// A screenshot callback (graphics/Graphics.h:339-346), after
+// screenshotFunctionCallback (wrap_Graphics.cpp:462-482): it calls the
 // callable with the frame, or saves it to the file, or forgets it when
 // there is no frame, which is how LÖVE cancels a capture. LÖVE releases
-// the frame after the callback returns (metal/Graphics.mm:1780-1781), so
+// the frame after the callback returns (metal/Graphics.mm:1808-1809), so
 // the wrapper Ruby gets retains its own reference. An error the callable
 // raises waits for present to raise it, rather than unwinding through
 // LÖVE's present, which would leave the frame and the remaining captures
@@ -207,7 +207,7 @@ void deliver_screenshot(const Graphics::ScreenshotInfo *info, love::image::Image
 }
 
 // Asks LÖVE for the next presented frame, for +pending+, and forgets it
-// when LÖVE refuses, as w_captureScreenshot does (wrap_Graphics.cpp:552-555).
+// when LÖVE refuses, as w_captureScreenshot does (wrap_Graphics.cpp:573-576).
 void request_screenshot(std::unique_ptr<PendingScreenshot> pending) {
   Graphics &instance = graphics();
   Graphics::ScreenshotInfo info;
@@ -221,7 +221,7 @@ void request_screenshot(std::unique_ptr<PendingScreenshot> pending) {
   }
 }
 
-// w_captureScreenshot with a function (wrap_Graphics.cpp:508-518): the
+// w_captureScreenshot with a function (wrap_Graphics.cpp:529-539): the
 // next present calls +callable+ with the frame it shows, as an ImageData.
 // The callable arrives by value, as Rice converts it, and is moved, as
 // set_renderers moves its Array.
@@ -232,7 +232,7 @@ void capture_screenshot(Rice::Object callable) {
   request_screenshot(std::move(pending));
 }
 
-// w_captureScreenshot with a filename (wrap_Graphics.cpp:519-540): the
+// w_captureScreenshot with a filename (wrap_Graphics.cpp:540-561): the
 // next present saves the frame it shows in the format the extension
 // names, which LÖVE checks first, ignoring its case.
 void capture_screenshot_to_file(const std::string &filename) {
@@ -274,7 +274,7 @@ void set_fields(Rice::Hash &fields, const std::span<const T, N> values,
   }
 }
 
-// w_getStats (wrap_Graphics.cpp:3206-3243): the renderer's counts since
+// w_getStats (wrap_Graphics.cpp:3227-3264): the renderer's counts since
 // the last present, by LÖVE's field names, each an Integer as the C++
 // holds it (rule 14 of doc/contributors/design/translation.md).
 Rice::Hash stats() {
@@ -292,7 +292,7 @@ Rice::Hash stats() {
   return fields;
 }
 
-// w_getSupported (wrap_Graphics.cpp:2998-3020): whether the renderer has
+// w_getSupported (wrap_Graphics.cpp:3019-3041): whether the renderer has
 // each optional feature, by the feature's name.
 Rice::Hash supported() {
   const Graphics::Capabilities &caps = graphics().getCapabilities();
@@ -301,7 +301,7 @@ Rice::Hash supported() {
   return fields;
 }
 
-// w_getSystemLimits (wrap_Graphics.cpp:3182-3204): each of the renderer's
+// w_getSystemLimits (wrap_Graphics.cpp:3203-3225): each of the renderer's
 // limits, by its name, as the double LÖVE holds it.
 Rice::Hash system_limits() {
   const Graphics::Capabilities &caps = graphics().getCapabilities();
@@ -310,7 +310,7 @@ Rice::Hash system_limits() {
   return fields;
 }
 
-// w_getTextureFormats (wrap_Graphics.cpp:3022-3064): whether a texture
+// w_getTextureFormats (wrap_Graphics.cpp:3043-3085): whether a texture
 // with the given settings can have each pixel format, by the format's
 // name. A format is sampled unless +readable+ says otherwise, and by
 // default unless it is a depth or stencil format.
@@ -342,7 +342,7 @@ Rice::Hash texture_formats(bool rt, bool computewrite, bool shaderatomics,
   return fields;
 }
 
-// w_getTextureTypes (wrap_Graphics.cpp:3146-3168): whether the renderer
+// w_getTextureTypes (wrap_Graphics.cpp:3167-3189): whether the renderer
 // has each type of texture, by the type's name.
 Rice::Hash texture_types() {
   const Graphics::Capabilities &caps = graphics().getCapabilities();
@@ -352,7 +352,7 @@ Rice::Hash texture_types() {
   return fields;
 }
 
-// w__getFormats (wrap_Graphics.cpp:3066-3086): whether each pixel format
+// w__getFormats (wrap_Graphics.cpp:3087-3107): whether each pixel format
 // that +ignore+ does not leave out is +supported+, by the format's name.
 template <typename Supported, typename Ignore>
 Rice::Hash pixel_formats(const Supported &supported, const Ignore &ignore) {
@@ -368,7 +368,7 @@ Rice::Hash pixel_formats(const Supported &supported, const Ignore &ignore) {
   return fields;
 }
 
-// w_getCanvasFormats (wrap_Graphics.cpp:3088-3127): whether a canvas can
+// w_getCanvasFormats (wrap_Graphics.cpp:3109-3148): whether a canvas can
 // have each pixel format but the compressed ones. When +readable+ is
 // given, as LÖVE's first argument when it is a boolean, the canvas is
 // sampled only when it is true; otherwise it is sampled unless its format
@@ -387,7 +387,7 @@ Rice::Hash canvas_formats(std::optional<bool> readable) {
       [](love::PixelFormat format) { return love::isPixelFormatCompressed(format); });
 }
 
-// w_getImageFormats (wrap_Graphics.cpp:3129-3144): whether a texture can
+// w_getImageFormats (wrap_Graphics.cpp:3150-3165): whether a texture can
 // be sampled in each pixel format an ImageData or a compressed image can
 // hold. Lota::Graphics.image_formats marks the function deprecated, as
 // LÖVE marks it.
@@ -530,7 +530,7 @@ void discard(Rice::Array arguments) {
 }
 
 // luax_checkblendop and luax_checkblendfactor (wrap_Graphics.cpp:
-// 2667-2683): the blend operation or factor +name+ names.
+// 2688-2704): the blend operation or factor +name+ names.
 love::graphics::BlendOperation blend_operation(const std::string &name) {
   love::graphics::BlendOperation op = love::graphics::BLENDOP_ADD;
   if (!love::graphics::getConstant(name.c_str(), op)) {
@@ -547,7 +547,7 @@ love::graphics::BlendFactor blend_factor(const std::string &name) {
   return factor;
 }
 
-// w_setBlendState (wrap_Graphics.cpp:2701-2727): blending off for no
+// w_setBlendState (wrap_Graphics.cpp:2722-2748): blending off for no
 // names; for three, one operation and a source and a destination factor,
 // each for the color and the alpha alike; and for six, the color's and
 // the alpha's operation, then their source factors, then their
@@ -579,7 +579,7 @@ void set_blend_state(Rice::Array names) {
   graphics().setBlendState(state);
 }
 
-// w_getBlendState (wrap_Graphics.cpp:2729-2749): the color's and the
+// w_getBlendState (wrap_Graphics.cpp:2750-2770): the color's and the
 // alpha's operation, source factor, and destination factor, in
 // setBlendState's order, or six nils while blending is off.
 Rice::Array blend_state() {
@@ -615,23 +615,23 @@ Rice::Array blend_state() {
   return results;
 }
 
-// w_setColor with three or four numbers (wrap_Graphics.cpp:2491-2515):
+// w_setColor with three or four numbers (wrap_Graphics.cpp:2512-2536):
 // LÖVE reads each as a float; the renderer clamps them to 0 through 1
-// (metal/Graphics.mm:1810-1818).
+// (metal/Graphics.mm:1838-1846).
 void set_color(double red, double green, double blue, double alpha) {
   graphics().setColor(love::Colorf(static_cast<float>(red), static_cast<float>(green),
                                    static_cast<float>(blue), static_cast<float>(alpha)));
 }
 
 // w_setBackgroundColor with three or four numbers
-// (wrap_Graphics.cpp:2527-2551), as set_color binds love.graphics.setColor.
+// (wrap_Graphics.cpp:2548-2572), as set_color binds love.graphics.setColor.
 void set_background_color(double red, double green, double blue, double alpha) {
   graphics().setBackgroundColor(love::Colorf(static_cast<float>(red), static_cast<float>(green),
                                              static_cast<float>(blue), static_cast<float>(alpha)));
 }
 
 // The rectangle w_setScissor and w_intersectScissor read
-// (wrap_Graphics.cpp:570-576 and 586-592): each side as a float, and no
+// (wrap_Graphics.cpp:591-597 and 607-613): each side as a float, and no
 // negative size.
 love::FRect scissor_rect(double x, double y, double width, double height) {
   const love::FRect rect{
@@ -646,18 +646,18 @@ love::FRect scissor_rect(double x, double y, double width, double height) {
   return rect;
 }
 
-// w_setScissor with a rectangle (wrap_Graphics.cpp:560-582).
+// w_setScissor with a rectangle (wrap_Graphics.cpp:581-603).
 void set_scissor(double x, double y, double width, double height) {
   graphics().setScissor(scissor_rect(x, y, width, height));
 }
 
-// w_intersectScissor (wrap_Graphics.cpp:584-597): clip to where the
+// w_intersectScissor (wrap_Graphics.cpp:605-618): clip to where the
 // scissor and the rectangle overlap.
 void intersect_scissor(double x, double y, double width, double height) {
   graphics().intersectScissor(scissor_rect(x, y, width, height));
 }
 
-// w_setScissor with no rectangle (wrap_Graphics.cpp:562-568): stop
+// w_setScissor with no rectangle (wrap_Graphics.cpp:583-589): stop
 // clipping.
 void reset_scissor() { graphics().setScissor(); }
 
@@ -682,7 +682,7 @@ love::font::Font &font_module() {
   return *instance;
 }
 
-// w_newFont (wrap_Graphics.cpp:1382-1408) of the Rasterizer +rasterizer+,
+// w_newFont (wrap_Graphics.cpp:1403-1429) of the Rasterizer +rasterizer+,
 // which the font takes its own reference to; the font's one reference goes
 // to the Ruby wrapper.
 Font *new_font(Graphics &instance, love::font::Rasterizer *made) {
@@ -690,7 +690,7 @@ Font *new_font(Graphics &instance, love::font::Rasterizer *made) {
   return instance.newFont(rasterizer.get());
 }
 
-// w_newFont with a Rasterizer (wrap_Graphics.cpp:1382-1408): a font whose
+// w_newFont with a Rasterizer (wrap_Graphics.cpp:1403-1429): a font whose
 // glyphs +rasterizer+ makes, which the font takes its own reference to.
 Font *new_font_of_rasterizer(love::font::Rasterizer *rasterizer) {
   return created_graphics().newFont(rasterizer);
@@ -727,7 +727,7 @@ Font *new_font_from_file(love::filesystem::FileData *data) {
   return new_font(instance, font_module().newRasterizer(data));
 }
 
-// w_newImageFont (wrap_Graphics.cpp:1410-1435) of the image +data+, through
+// w_newImageFont (wrap_Graphics.cpp:1431-1456) of the image +data+, through
 // w_newImageRasterizer (wrap_Font.cpp:198-215): the glyphs in +glyphs+ in
 // the order they are drawn in the image, spaced +extraspacing+ pixels
 // further apart than the image draws them, at +dpiscale+.
@@ -890,7 +890,7 @@ love::Matrix4 standard_transform(const Rice::Object &placement) {
   return placement_of(Rice::Array(placement));
 }
 
-// w_print with numbers (wrap_Graphics.cpp:3410-3433): +text+ in +font+,
+// w_print with numbers (wrap_Graphics.cpp:3431-3454): +text+ in +font+,
 // or in the current font when +font+ is nil, from the top left of its
 // first line.
 void print(Rice::Array text, Font *font, Rice::Array placement) {
@@ -904,7 +904,7 @@ void print(Rice::Array text, Font *font, Rice::Array placement) {
   }
 }
 
-// w_printf with numbers (wrap_Graphics.cpp:3435-3492): +text+ in +font+,
+// w_printf with numbers (wrap_Graphics.cpp:3456-3513): +text+ in +font+,
 // or in the current font when +font+ is nil, wrapped at +limit+ and aligned within it. The
 // alignment is checked after the numbers, and before the module.
 void printf(Rice::Array text, Font *font, Rice::Array placement, double limit,
@@ -924,7 +924,7 @@ void printf(Rice::Array text, Font *font, Rice::Array placement, double limit,
   }
 }
 
-// w_print placed by a Transform (wrap_Graphics.cpp:3410-3433 and
+// w_print placed by a Transform (wrap_Graphics.cpp:3431-3454 and
 // wrap_SpriteBatch.h:33-64): +text+ in +font+, or in the current font
 // when +font+ is nil.
 void print_with_transform(Rice::Array text, Font *font, const love::math::Transform *transform) {
@@ -937,7 +937,7 @@ void print_with_transform(Rice::Array text, Font *font, const love::math::Transf
   }
 }
 
-// w_printf placed by a Transform (wrap_Graphics.cpp:3435-3492), as
+// w_printf placed by a Transform (wrap_Graphics.cpp:3456-3513), as
 // print_with_transform.
 void printf_with_transform(Rice::Array text, Font *font, const love::math::Transform *transform,
                            double limit, const std::optional<std::string> &align) {
@@ -954,7 +954,7 @@ void printf_with_transform(Rice::Array text, Font *font, const love::math::Trans
   }
 }
 
-// w_newTextBatch (wrap_Graphics.cpp:2321-2341): a batch drawn in +font+,
+// w_newTextBatch (wrap_Graphics.cpp:2342-2362): a batch drawn in +font+,
 // holding +text+ unless it is nil. Its one reference goes to the Ruby
 // wrapper.
 love::graphics::TextBatch *new_text_batch(Font *font, std::optional<Rice::Array> text) {
@@ -1038,7 +1038,7 @@ int text_batch_addf_with_transform(love::graphics::TextBatch &batch, Rice::Array
          1;
 }
 
-// w_draw of a TextBatch with numbers (wrap_Graphics.cpp:3245-3279).
+// w_draw of a TextBatch with numbers (wrap_Graphics.cpp:3266-3300).
 void draw_text_batch(love::graphics::TextBatch *batch, Rice::Array placement) {
   const Rice::Array numbers = std::move(placement);
   graphics().draw(batch, placement_of(numbers));
@@ -1049,7 +1049,7 @@ void draw_text_batch_with_transform(love::graphics::TextBatch *batch,
   graphics().draw(batch, transform->getMatrix());
 }
 
-// w_draw of a Drawable with numbers (wrap_Graphics.cpp:3245-3279): the
+// w_draw of a Drawable with numbers (wrap_Graphics.cpp:3266-3300): the
 // drawable, placed by luax_checkstandardtransform's nine numbers. Lota
 // draws textures so far, which are LÖVE's Drawables.
 void draw(Texture *texture, Rice::Array placement) {
@@ -1057,7 +1057,7 @@ void draw(Texture *texture, Rice::Array placement) {
   graphics().draw(texture, placement_of(numbers));
 }
 
-// w_draw of a SpriteBatch with numbers (wrap_Graphics.cpp:3245-3279):
+// w_draw of a SpriteBatch with numbers (wrap_Graphics.cpp:3266-3300):
 // every sprite in the batch, placed together by the nine numbers.
 void draw_sprite_batch(love::graphics::SpriteBatch *batch, Rice::Array placement) {
   const Rice::Array numbers = std::move(placement);
@@ -1065,7 +1065,7 @@ void draw_sprite_batch(love::graphics::SpriteBatch *batch, Rice::Array placement
 }
 
 // w_draw of a Mesh or a ParticleSystem with numbers or a Transform
-// (wrap_Graphics.cpp:3245-3279).
+// (wrap_Graphics.cpp:3266-3300).
 void draw_mesh(love::graphics::Mesh *mesh, Rice::Array placement) {
   const Rice::Array numbers = std::move(placement);
   graphics().draw(mesh, placement_of(numbers));
@@ -1086,7 +1086,7 @@ void draw_particle_system_with_transform(love::graphics::ParticleSystem *system,
 }
 
 // w_draw of a Video with numbers or a Transform (wrap_Graphics.cpp:
-// 3245-3279), which shows the stream's newest decoded frame.
+// 3266-3300), which shows the stream's newest decoded frame.
 void draw_video(love::graphics::Video *video, Rice::Array placement) {
   const Rice::Array numbers = std::move(placement);
   graphics().draw(video, placement_of(numbers));
@@ -1097,7 +1097,7 @@ void draw_video_with_transform(love::graphics::Video *video,
   graphics().draw(video, transform->getMatrix());
 }
 
-// w_drawInstanced (wrap_Graphics.cpp:3313-3324): +instancecount+ copies
+// w_drawInstanced (wrap_Graphics.cpp:3334-3345): +instancecount+ copies
 // of a Mesh, placed by the nine numbers or a Transform.
 void draw_instanced(love::graphics::Mesh *mesh, int instancecount, Rice::Array placement) {
   const Rice::Array numbers = std::move(placement);
@@ -1109,7 +1109,7 @@ void draw_instanced_with_transform(love::graphics::Mesh *mesh, int instancecount
   graphics().drawInstanced(mesh, transform->getMatrix(), instancecount);
 }
 
-// w_drawIndirect (wrap_Graphics.cpp:3326-3336): a Mesh drawn as the
+// w_drawIndirect (wrap_Graphics.cpp:3347-3357): a Mesh drawn as the
 // element +argsindex+, counting from 1, of +argsbuffer+ says.
 void draw_indirect(love::graphics::Mesh *mesh, love::graphics::Buffer *argsbuffer, int argsindex,
                    Rice::Array placement) {
@@ -1122,14 +1122,14 @@ void draw_indirect_with_transform(love::graphics::Mesh *mesh, love::graphics::Bu
   graphics().drawIndirect(mesh, transform->getMatrix(), argsbuffer, argsindex - 1);
 }
 
-// w_draw of a Texture through a Quad (wrap_Graphics.cpp:3245-3279): the
+// w_draw of a Texture through a Quad (wrap_Graphics.cpp:3266-3300): the
 // part of +texture+ the quad shows, placed by the nine numbers.
 void draw_quad(Texture *texture, love::graphics::Quad *quad, Rice::Array placement) {
   const Rice::Array numbers = std::move(placement);
   graphics().draw(texture, quad, placement_of(numbers));
 }
 
-// w_draw placed by a Transform (wrap_Graphics.cpp:3245-3279 and
+// w_draw placed by a Transform (wrap_Graphics.cpp:3266-3300 and
 // wrap_SpriteBatch.h:33-64): a texture, a sprite batch, or the part of a
 // texture a quad shows, placed by the transform's matrix.
 void draw_with_transform(Texture *texture, const love::math::Transform *transform) {
@@ -1146,7 +1146,7 @@ void draw_quad_with_transform(Texture *texture, love::graphics::Quad *quad,
   graphics().draw(texture, quad, transform->getMatrix());
 }
 
-// w_drawLayer (wrap_Graphics.cpp:3281-3313): the layer of an array
+// w_drawLayer (wrap_Graphics.cpp:3302-3334): the layer of an array
 // texture +layer+ names, counting from 1 as Lua does, or the part of it
 // +quad+ shows unless it is nil, placed by the nine numbers or by a
 // Transform.
@@ -1173,7 +1173,7 @@ void draw_layer_with_transform(Texture *texture, int layer, love::graphics::Quad
 
 // The viewport a Quad shows, from an Array of its left edge, top edge,
 // width, and height, each read as LÖVE reads them, as doubles
-// (wrap_Graphics.cpp:1339-1343 and wrap_Quad.cpp:38-42).
+// (wrap_Graphics.cpp:1360-1364 and wrap_Quad.cpp:38-42).
 love::graphics::Quad::Viewport viewport_of(const Rice::Array &sides) {
   const std::vector<Rice::Object> given = elements(sides);
   const auto number = [&given](std::size_t index) {
@@ -1187,7 +1187,7 @@ love::graphics::Quad::Viewport viewport_of(const Rice::Array &sides) {
   return v;
 }
 
-// w_newQuad (wrap_Graphics.cpp:1335-1380) of the layer of an array
+// w_newQuad (wrap_Graphics.cpp:1356-1401) of the layer of an array
 // texture it shows, counting from 1 as Lua does, a viewport, as
 // viewport_of reads it, and the size of the texture it is a part of.
 // Lota::Graphics::Quad.new reads the size from a texture, or as numbers,
@@ -1202,7 +1202,7 @@ love::graphics::Quad *new_quad(int layer, Rice::Array viewport, double sw, doubl
 }
 
 // w_newQuad's forms that take the size from a texture
-// (wrap_Graphics.cpp:1349-1361): its width and height, as w_newQuad reads
+// (wrap_Graphics.cpp:1370-1382): its width and height, as w_newQuad reads
 // them.
 love::graphics::Quad *new_quad_of_texture(int layer, Rice::Array viewport, Texture *texture) {
   created_graphics();
@@ -1224,7 +1224,7 @@ void quad_set_viewport(love::graphics::Quad &quad, Rice::Array viewport, std::op
   }
 }
 
-// w_newSpriteBatch (wrap_Graphics.cpp:1438-1460): a batch of +size+
+// w_newSpriteBatch (wrap_Graphics.cpp:1459-1481): a batch of +size+
 // sprites, 1000 unless given, drawn from +texture+, with a usage hint,
 // dynamic unless given. Its one reference goes to the Ruby wrapper.
 love::graphics::SpriteBatch *new_sprite_batch(Texture *texture, std::optional<int> size,
@@ -1366,7 +1366,7 @@ void texture_render_to(Texture &texture, std::optional<int> slice, Rice::Object 
   }
 }
 
-// w_push (wrap_Graphics.cpp:3910-3926): the transformation, or all the
+// w_push (wrap_Graphics.cpp:3931-3947): the transformation, or all the
 // state when +stack+ names "all", which LÖVE checks before it pushes, and
 // then +transform+ applied, when it is not nil.
 void push(const std::optional<std::string> &stack, const love::math::Transform *transform) {
@@ -1381,7 +1381,7 @@ void push(const std::optional<std::string> &stack, const love::math::Transform *
   }
 }
 
-// w_applyTransform with a Transform (wrap_Graphics.cpp:3971-3978, through
+// w_applyTransform with a Transform (wrap_Graphics.cpp:3992-3999, through
 // luax_checkstandardtransform, wrap_SpriteBatch.h:33-64).
 void apply_transform(const love::math::Transform *transform) {
   graphics().applyTransform(transform->getMatrix());
@@ -1394,7 +1394,7 @@ void apply_placement(Rice::Array placement) {
   graphics().applyTransform(placement_of(numbers));
 }
 
-// w_replaceTransform with a Transform (wrap_Graphics.cpp:3980-3987).
+// w_replaceTransform with a Transform (wrap_Graphics.cpp:4001-4008).
 void replace_transform(const love::math::Transform *transform) {
   graphics().replaceTransform(transform->getMatrix());
 }
@@ -1405,7 +1405,7 @@ void replace_placement(Rice::Array placement) {
   graphics().replaceTransform(placement_of(numbers));
 }
 
-// w_transformPoint (wrap_Graphics.cpp:3989-3998): the point through the
+// w_transformPoint (wrap_Graphics.cpp:4010-4019): the point through the
 // current transformation, each coordinate read as a float and pushed as a
 // lua_Number, a double.
 Rice::Array transform_point(double x, double y) {
@@ -1417,7 +1417,7 @@ Rice::Array transform_point(double x, double y) {
   return results;
 }
 
-// w_inverseTransformPoint (wrap_Graphics.cpp:4000-4009), as
+// w_inverseTransformPoint (wrap_Graphics.cpp:4021-4030), as
 // transform_point, through the inverse.
 Rice::Array inverse_transform_point(double x, double y) {
   const love::Vector2 p =
@@ -1428,7 +1428,7 @@ Rice::Array inverse_transform_point(double x, double y) {
   return results;
 }
 
-// w_setProjection with a Transform (wrap_Graphics.cpp:4011-4037).
+// w_setProjection with a Transform (wrap_Graphics.cpp:4032-4058).
 void set_projection(const love::math::Transform *transform) {
   graphics().setProjection(transform->getMatrix());
 }
@@ -1441,7 +1441,7 @@ void set_projection_matrix(const std::optional<std::string> &layout, Rice::Array
   graphics().setProjection(matrix);
 }
 
-// w_line (wrap_Graphics.cpp:3542-3589) with its coordinates in one Array,
+// w_line (wrap_Graphics.cpp:3563-3610) with its coordinates in one Array,
 // as Lota::Graphics.line passes them however they were given: LÖVE checks
 // their count before it reads them, and reads each as a float.
 void line(Rice::Array coordinates) {
@@ -1467,7 +1467,7 @@ void line(Rice::Array coordinates) {
   instance.polyline(coords.data(), numvertices);
 }
 
-// w_arc (wrap_Graphics.cpp:3705-3739): the arc mode is pie unless given,
+// w_arc (wrap_Graphics.cpp:3726-3760): the arc mode is pie unless given,
 // and the draw mode is checked before it. Its position, radius, angles,
 // and optional count of points arrive in one Array, as Lota::Graphics.arc
 // passes what follows the arc mode, and each is read as LÖVE reads it.
@@ -1498,7 +1498,7 @@ void arc(const std::string &drawstr, const std::optional<std::string> &arcstr,
   }
 }
 
-// w_points with its coordinates in one Array (wrap_Graphics.cpp:3490-3576),
+// w_points with its coordinates in one Array (wrap_Graphics.cpp:3511-3597),
 // as Lota::Graphics.points passes them however they were given: LÖVE
 // checks their count before it reads them, reads each as a float, and
 // draws every point in the current color.
@@ -1530,7 +1530,7 @@ float clamped_color_component(const std::vector<Rice::Object> &row, std::size_t 
   return std::clamp(to_float(row.at(index)), 0.0F, 1.0F);
 }
 
-// w_points with a table of tables (wrap_Graphics.cpp:3514-3551, 3573):
+// w_points with a table of tables (wrap_Graphics.cpp:3535-3572, 3594):
 // each point an Array of x, y, and optionally the red, green, blue, and
 // alpha it is drawn in, each 1.0 when left out.
 void points_with_colors(Rice::Array rows) {
@@ -1561,7 +1561,7 @@ void points_with_colors(Rice::Array rows) {
   instance.points(positions.data(), colors.data(), given.size());
 }
 
-// w_polygon with its coordinates in one Array (wrap_Graphics.cpp:3742-3788),
+// w_polygon with its coordinates in one Array (wrap_Graphics.cpp:3763-3809),
 // as Lota::Graphics.polygon passes them however they were given: LÖVE
 // checks the draw mode, then the count, reads each coordinate as a float,
 // and closes the loop by repeating the first vertex.

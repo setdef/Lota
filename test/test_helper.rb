@@ -34,7 +34,7 @@ ENV["ALSOFT_CONF"] = File.expand_path("alsoft.conf", __dir__)
 # (SDL 3.4.10, src/video/cocoa/SDL_cocoaevents.m, Cocoa_RegisterApp and
 # applicationDidFinishLaunching), and SDL_WINDOW_ACTIVATE_WHEN_SHOWN and
 # SDL_WINDOW_ACTIVATE_WHEN_RAISED keep showing a window and raising it,
-# which LÖVE does on every setMode (window/sdl/Window.cpp:641), from
+# which LÖVE does on every setMode (window/sdl/Window.cpp:644), from
 # activating it (src/video/cocoa/SDL_cocoawindow.m, Cocoa_ShowWindow and
 # Cocoa_RaiseWindow). A game a player runs gets none of them. Dialogs
 # activate their program regardless, so the harness that presses Return

@@ -101,7 +101,8 @@ module Lota
     # w_setCanvas).
     #
     # [canvases] Lota::Graphics::Texture targets, each made by
-    #   Lota::Graphics::Canvas.new, which a shader writes to in order; a 2D
+    #   Lota::Graphics::Canvas.new, which a shader writes to in order.
+    #   Drawing raises RuntimeError unless the shader writes every one. A 2D
     #   texture may be followed by the Integer mipmap to draw to, counting
     #   from 1, and one texture that is not 2D by its Integer slice and
     #   optionally its mipmap. With options, the 2D textures alone, or in
@@ -117,6 +118,14 @@ module Lota
     # [stencil] Whether to draw with a temporary stencil buffer, when
     #   +depthstencil+ gives none, as Lota::Graphics.stencil_state= needs to
     #   mask drawing into a canvas.
+    # [shaderlayer] Whether to draw to every layer of an array texture, or
+    #   face of a cube, at once: the vertex shader chooses the layer of each
+    #   triangle, counting from 0, by writing +gl_Layer+, which takes GLSL 4
+    #   (<tt>#pragma language glsl4</tt>). Such a texture is
+    #   then a target by itself, without a +layer+, and every target needs
+    #   as many layers as the first.
+    #   <tt>Lota::Graphics.supported.shaderlayer</tt> is whether the system
+    #   can.
     #
     # The options are LÖVE's table of targets and options as keywords
     # (rule 10 of doc/contributors/design/translation.md). A target can also be
@@ -126,7 +135,11 @@ module Lota
     # the mipmap to draw to; +depthstencil+ takes one too. Returns +nil+. Raises
     # TypeError for a target that is not a Texture, RuntimeError with LÖVE's
     # message when the engine refuses the targets, as for a texture that is not
-    # a canvas, and ThreadError off the main thread.
+    # a canvas, or +shaderlayer+ where the system can't, ArgumentError for a
+    # target given a +layer+ with +shaderlayer+, or a texture that is not 2D
+    # given none without it, and ThreadError off the main thread. Drawing raises
+    # RuntimeError when only one of +shaderlayer+ and the active shader's
+    # +gl_Layer+ is used.
     #
     # === Examples
     #
@@ -134,14 +147,15 @@ module Lota
     #   Lota::Graphics.set_canvas([albedo, normals], depth: true)
     #   Lota::Graphics.set_canvas(table_canvas, 2) # its second mipmap
     #   Lota::Graphics.set_canvas([[frames, layer: 3], [glow, mipmap: 2]])
+    #   Lota::Graphics.set_canvas(frames, shaderlayer: true) # every layer
     #   Lota::Graphics.set_canvas                  # the window again
     #
     # :call-seq:
     #   set_canvas(*canvases)
-    #   set_canvas(*canvases, depthstencil: nil, depth: nil, stencil: nil)
-    #   set_canvas(canvases, depthstencil: nil, depth: nil, stencil: nil)
-    def self.set_canvas(*canvases, depthstencil: nil, depth: nil, stencil: nil)
-      RenderTargets.new(canvases, depthstencil:, depth:, stencil:).set
+    #   set_canvas(*canvases, depthstencil: nil, depth: nil, stencil: nil, shaderlayer: nil)
+    #   set_canvas(canvases, depthstencil: nil, depth: nil, stencil: nil, shaderlayer: nil)
+    def self.set_canvas(*canvases, depthstencil: nil, depth: nil, stencil: nil, shaderlayer: nil)
+      RenderTargets.new(canvases, depthstencil:, depth:, stencil:, shaderlayer:).set
     end
 
     # Fills the active canvas, or the window, with one color, and clears
@@ -1227,7 +1241,7 @@ module Lota
 
     # The Quad a Transform follows, where luax_checkstandardtransform
     # reads the Transform after a Quad; +nil+ there is a missing quad, as
-    # w_draw and w_drawLayer report it (wrap_Graphics.cpp:3257-3260 and
+    # w_draw and w_drawLayer report it (wrap_Graphics.cpp:3278-3281 and
     # 3294-3296), and after anything else LÖVE reads a number where the
     # Transform is, and raises.
     private_class_method def self.transform_quad(quad)
@@ -1237,7 +1251,7 @@ module Lota
       raise TypeError, "wrong argument type Lota::Math::Transform (expected Float or Integer)"
     end
 
-    # w_draw placed by a Transform (wrap_Graphics.cpp:3245-3279 and
+    # w_draw placed by a Transform (wrap_Graphics.cpp:3266-3300 and
     # wrap_SpriteBatch.h:33-64), which luax_checkstandardtransform reads
     # in place of the numbers.
     private_class_method def self.draw_with_transform(drawable, quad, transform)
@@ -1850,7 +1864,7 @@ module Lota
 
     # The placement the numbers after a Quad give, or, when +quad+ is not
     # a Quad, the numbers from +quad+ on, as w_draw and
-    # w_SpriteBatch_add_or_set read them (wrap_Graphics.cpp:3245-3263 and
+    # w_SpriteBatch_add_or_set read them (wrap_Graphics.cpp:3266-3284 and
     # wrap_SpriteBatch.cpp:36-44). A +nil+ in place of the quad, with a
     # number after it, is a missing quad, which LÖVE reports as a type
     # error; without a quad there are nine numbers, not ten. The position
@@ -2072,11 +2086,12 @@ module Lota
     # (src/modules/graphics/wrap_Graphics.cpp, w_getCanvas): empty while it goes
     # to the window, or to a depth and stencil target alone; the canvases Lota::Graphics.canvas= or set_canvas set, each
     # a Lota::Graphics::Texture, in order; or, where LÖVE returns its table
-    # of tables, for a depth and stencil texture, a mipmap but the first,
-    # or a texture that is not 2D, one Array of the targets, each its
+    # of tables, for a depth and stencil texture, a mipmap but the first, a
+    # texture that is not 2D, or +shaderlayer+, one Array of the targets, each its
     # Texture and a Hash of its +layer+ or +face+ and its +mipmap+, as
     # set_canvas takes them, ending in a Hash of the +depthstencil+ target
-    # when there is one.
+    # when there is one, and of +shaderlayer+, +true+, when a shader chooses
+    # the layer, with every target's +layer+ or +face+ then 1.
     #
     # Where Lua keeps one result, Ruby takes +.first+, the canvas or +nil+.
     # Each Texture is the same Ruby object that was set. Raises ThreadError

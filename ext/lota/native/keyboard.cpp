@@ -22,7 +22,7 @@ using love::keyboard::Keyboard;
 namespace {
 
 // luaopen_love_keyboard (vendor/love/src/modules/keyboard/
-// wrap_Keyboard.cpp:224-242) creates SDL's keyboard module once; it then
+// wrap_Keyboard.cpp:230-248) creates SDL's keyboard module once; it then
 // lives as long as the process, as LÖVE's lives until the game quits. The
 // event module asks it whether to pass on repeated key presses
 // (event/sdl/Event.cpp:284-290), and it starts with key repeat off.
@@ -39,7 +39,7 @@ bool is_open() { return love::Module::getInstance<Keyboard>(love::Module::M_KEYB
 // arguments from Rice instead of a lua_State.
 
 // w_isDown with its keys as arguments (vendor/love/src/modules/keyboard/
-// wrap_Keyboard.cpp:46-84): every name is checked before the module is
+// wrap_Keyboard.cpp:46-87): every name is checked before the module is
 // asked, and one that names no key raises. The names arrive as a Ruby Array
 // of Strings, as Lota::Native::Graphics.set_renderers takes its names.
 bool is_down(Rice::Array names) {
@@ -62,7 +62,7 @@ bool is_down(Rice::Array names) {
 }
 
 // w_isScancodeDown with its scancodes as arguments (wrap_Keyboard.cpp:
-// 86-124), read as w_isDown reads its keys: every name is checked before
+// 89-130), read as w_isDown reads its keys: every name is checked before
 // the module is asked, and one that names no scancode raises.
 bool is_scancode_down(Rice::Array names) {
   const Rice::Array list = std::move(names);

@@ -76,9 +76,9 @@ Rice::Object element(const std::vector<Rice::Object> &elements, std::size_t inde
 }
 
 // --- Texture::Settings, which Lota::Graphics::TextureSettings fills as
-// luax_checktexturesettings (wrap_Graphics.cpp:759-871) reads its table.
+// luax_checktexturesettings (wrap_Graphics.cpp:780-892) reads its table.
 
-// luax_checktablefields (common/runtime.h:519-538) of a texture setting:
+// luax_checktablefields (common/runtime.h:521-540) of a texture setting:
 // LÖVE refuses a name it does not know.
 void check_setting_name(const std::string &name) {
   Texture::SettingType setting = Texture::SETTING_MAX_ENUM;
@@ -87,14 +87,14 @@ void check_setting_name(const std::string &name) {
   }
 }
 
-// The setting "format" (wrap_Graphics.cpp:780-787).
+// The setting "format" (wrap_Graphics.cpp:801-808).
 void set_format(Texture::Settings &settings, const std::string &str) {
   if (!love::getConstant(str.c_str(), settings.format)) {
     raise_enum_error("pixel format", str);
   }
 }
 
-// The setting "type" (wrap_Graphics.cpp:789-799).
+// The setting "type" (wrap_Graphics.cpp:810-820).
 void set_type(Texture::Settings &settings, const std::string &str) {
   if (!Texture::getConstant(str.c_str(), settings.type)) {
     raise_enum_error("texture type", Texture::getConstants(settings.type), str);
@@ -102,14 +102,14 @@ void set_type(Texture::Settings &settings, const std::string &str) {
 }
 
 // The texture type, by its name, which decides whether the settings read
-// a layer count (wrap_Graphics.cpp:801-814).
+// a layer count (wrap_Graphics.cpp:822-835).
 std::string type(const Texture::Settings &settings) {
   const char *str = nullptr;
   Texture::getConstant(settings.type, str);
   return str;
 }
 
-// The setting "mipmaps" by its name (wrap_Graphics.cpp:816-827); a
+// The setting "mipmaps" by its name (wrap_Graphics.cpp:837-848); a
 // boolean, which Lota::Graphics::TextureSettings reads as LÖVE does,
 // names "manual" or "none".
 void set_mipmaps(Texture::Settings &settings, const std::string &str) {
@@ -118,7 +118,7 @@ void set_mipmaps(Texture::Settings &settings, const std::string &str) {
   }
 }
 
-// One format of the setting "viewformats" (wrap_Graphics.cpp:837-853).
+// One format of the setting "viewformats" (wrap_Graphics.cpp:858-874).
 void add_view_format(Texture::Settings &settings, const std::string &str) {
   love::PixelFormat viewformat = love::PIXELFORMAT_UNKNOWN;
   if (!love::getConstant(str.c_str(), viewformat)) {
@@ -127,7 +127,7 @@ void add_view_format(Texture::Settings &settings, const std::string &str) {
   settings.viewFormats.push_back(viewformat);
 }
 
-// The setting "readable" (wrap_Graphics.cpp:855-858), which LÖVE leaves
+// The setting "readable" (wrap_Graphics.cpp:876-879), which LÖVE leaves
 // unset unless it is given.
 void set_readable(Texture::Settings &settings, bool readable) { settings.readable.set(readable); }
 
@@ -139,7 +139,7 @@ void set_dpi_scale(Texture::Settings &settings, double dpiscale) {
 
 // --- Making textures.
 
-// parseDPIScale (wrap_Graphics.cpp:692-712): a file named like
+// parseDPIScale (wrap_Graphics.cpp:713-733): a file named like
 // "image@2x.png" holds pixels at twice the density, so the texture made
 // from it takes a DPI scale of 2. Data that is not a file has no name to
 // parse.
@@ -164,7 +164,7 @@ void parse_dpi_scale(love::Data *data, float *dpiscale) {
 
 using ImagePair = std::pair<love::StrongRef<ImageData>, love::StrongRef<CompressedImageData>>;
 
-// getImageData (wrap_Graphics.cpp:714-745) of what Lota::Graphics passes
+// getImageData (wrap_Graphics.cpp:735-766) of what Lota::Graphics passes
 // for one image: an ImageData or a CompressedImageData as it is, or a
 // Data, which Lota::Graphics makes of a file name, a FileData, or other
 // Data, as luax_getdata reads them, decoded to an ImageData, or kept
@@ -214,7 +214,7 @@ bool array_of_arrays(const std::vector<Rice::Object> &images) {
 }
 
 // luax_objlen of an Array, at least 1, as LÖVE counts a table of images
-// (wrap_Graphics.cpp:944, 1102, and 1179).
+// (wrap_Graphics.cpp:965, 1123, and 1200).
 std::size_t image_count(const std::vector<Rice::Object> &images) {
   return std::max<std::size_t>(1, images.size());
 }
@@ -234,7 +234,7 @@ void set_slice(Texture::Slices &slices, int slice, int mipmap, const ImagePair &
 
 // One image of a list that is not a table of tables: an ImageData at
 // +slice+, or every mipmap of a compressed image there, as w_newTexture
-// and its kin add one (wrap_Graphics.cpp:1145-1149).
+// and its kin add one (wrap_Graphics.cpp:1166-1170).
 void add_slice(Texture::Slices &slices, const Texture::Settings &settings, int slice,
                const ImagePair &pair) {
   if (pair.first.get() != nullptr) {
@@ -246,7 +246,7 @@ void add_slice(Texture::Slices &slices, const Texture::Settings &settings, int s
 
 // One image that holds every slice: an ImageData's +slices+, which the
 // image module cuts from it, or every slice and mipmap of a compressed
-// image (wrap_Graphics.cpp:1017-1029 and 1220-1233).
+// image (wrap_Graphics.cpp:1038-1050 and 1241-1254).
 void add_whole(Texture::Slices &slices, const Texture::Settings &settings,
                const std::vector<love::StrongRef<ImageData>> &cut, const ImagePair &pair) {
   if (pair.first.get() != nullptr) {
@@ -269,13 +269,13 @@ void set_each(const Rice::Object &images, float *autodpiscale, bool first, const
   }
 }
 
-// w__pushNewTexture (wrap_Graphics.cpp:747-757): the texture, whose one
+// w__pushNewTexture (wrap_Graphics.cpp:768-778): the texture, whose one
 // reference goes to the Ruby wrapper.
 Texture *push_new_texture(const Texture::Slices *slices, const Texture::Settings &settings) {
   return graphics().newTexture(settings, slices);
 }
 
-// w_newCanvas (wrap_Graphics.cpp:873-913) of the settings
+// w_newCanvas (wrap_Graphics.cpp:894-934) of the settings
 // Lota::Graphics::Canvas.new reads: at the screen's DPI scale unless they
 // set one.
 Texture *new_canvas(Texture::Settings &settings, bool dpiscaleset) {
@@ -287,7 +287,7 @@ Texture *new_canvas(Texture::Settings &settings, bool dpiscaleset) {
 }
 
 // The screen's size, which w_newCanvas makes a canvas unless told
-// otherwise (wrap_Graphics.cpp:889-890).
+// otherwise (wrap_Graphics.cpp:910-911).
 Rice::Array canvas_size() {
   Graphics &instance = created_graphics();
   Rice::Array size;
@@ -297,14 +297,14 @@ Rice::Array canvas_size() {
 }
 
 // w_newTexture and its kin given a width and a height
-// (wrap_Graphics.cpp:921-937, 1006-1011, 1094-1100, and 1171-1177): a
+// (wrap_Graphics.cpp:942-958, 1027-1032, 1115-1121, and 1192-1198): a
 // texture with no pixels yet.
 Texture *new_empty_texture(const Texture::Settings &settings) {
   created_graphics();
   return push_new_texture(nullptr, settings);
 }
 
-// w_newTexture given images (wrap_Graphics.cpp:938-972): one image, or an
+// w_newTexture given images (wrap_Graphics.cpp:959-993): one image, or an
 // Array of them, one mipmap each.
 Texture *new_texture(Texture::Settings &settings, bool dpiscaleset, Rice::Object given_images) {
   const Rice::Object images = std::move(given_images);
@@ -327,10 +327,10 @@ Texture *new_texture(Texture::Settings &settings, bool dpiscaleset, Rice::Object
 }
 
 // w_newCubeTexture's Array of images that is not a table of tables
-// (wrap_Graphics.cpp:1054-1081): each a face or, once one is not square,
+// (wrap_Graphics.cpp:1075-1102): each a face or, once one is not square,
 // a mipmap of all six, whose faces the image module cuts from it. LÖVE
 // sets each face of that mipmap from the face its index names (line
-// 1070), and so does Lota, which raises where that face is past the six.
+// 1091), and so does Lota, which raises where that face is past the six.
 void add_cube_list(Texture::Slices &slices, const Texture::Settings &settings,
                    const std::vector<Rice::Object> &images, float *autodpiscale) {
   auto *imagemodule = love::Module::getInstance<love::image::Image>(love::Module::M_IMAGE);
@@ -351,7 +351,7 @@ void add_cube_list(Texture::Slices &slices, const Texture::Settings &settings,
   }
 }
 
-// w_newCubeTexture given images (wrap_Graphics.cpp:1012-1086): one image
+// w_newCubeTexture given images (wrap_Graphics.cpp:1033-1107): one image
 // that holds all six faces, six faces each an Array of mipmaps, or an
 // Array of images, as add_cube_list reads them.
 Texture *new_cube_texture(Texture::Settings &settings, bool dpiscaleset,
@@ -390,7 +390,7 @@ Texture *new_cube_texture(Texture::Settings &settings, bool dpiscaleset,
   return push_new_texture(&slices, settings);
 }
 
-// w_newArrayTexture given images (wrap_Graphics.cpp:1101-1152): an Array
+// w_newArrayTexture given images (wrap_Graphics.cpp:1122-1173): an Array
 // of layers, each an image or an Array of its mipmaps, or one image.
 Texture *new_array_texture(Texture::Settings &settings, bool dpiscaleset,
                            Rice::Object given_images) {
@@ -425,7 +425,7 @@ Texture *new_array_texture(Texture::Settings &settings, bool dpiscaleset,
   return push_new_texture(&slices, settings);
 }
 
-// w_newVolumeTexture given images (wrap_Graphics.cpp:1178-1236): an Array
+// w_newVolumeTexture given images (wrap_Graphics.cpp:1199-1257): an Array
 // of layers, an Array of mipmaps each an Array of layers, or one image
 // that holds every layer, which the image module cuts from it.
 Texture *new_volume_texture(Texture::Settings &settings, bool dpiscaleset,
@@ -523,7 +523,7 @@ int texture_pixel_height(const Texture &texture, std::optional<int> mipmap) {
 
 // Graphics::readbackTexture (Graphics.cpp:506-517) into +dest+, an
 // ImageData wider than +rect+, which LÖVE's OpenGL backend reads nothing
-// into where OpenGL has glGetTextureSubImage (opengl/OpenGL.cpp:1306-1310),
+// into where OpenGL has glGetTextureSubImage (opengl/OpenGL.cpp:1312-1316),
 // as Mesa's OpenGL 4.5 does. Its immediate readback writes
 // straight into the ImageData's rows (opengl/GraphicsReadback.cpp:63-75)
 // with GL_PACK_ROW_LENGTH set to the ImageData's width, but tells
@@ -577,7 +577,7 @@ ImageData *readback_into_wider(Graphics &instance, Texture *t, int slice, int mi
 }
 
 // What w_readbackTexture and w_readbackTextureAsync (wrap_Graphics.cpp:
-// 2411-2489) read after the texture, as Lota::Graphics passes it: the
+// 2432-2510) read after the texture, as Lota::Graphics passes it: the
 // slice, counting from 1, which a texture that is not 2D needs; the mipmap,
 // counting from 1; a rectangle of x, y, width, and height; and an
 // ImageData to read into, at a position.
@@ -620,7 +620,7 @@ Readback readback_of(const Texture *t, const std::vector<Rice::Object> &given) {
   return read;
 }
 
-// w_readbackTexture (wrap_Graphics.cpp:2411-2449) of the arguments after
+// w_readbackTexture (wrap_Graphics.cpp:2432-2470) of the arguments after
 // the texture, as readback_of reads them. The new ImageData's one
 // reference goes to the Ruby wrapper; read into one given, it is that
 // one, which LÖVE retains as it returns it.
@@ -638,7 +638,7 @@ ImageData *readback_texture(Texture *t, Rice::Array arguments) {
                                   read.desty);
 }
 
-// w_readbackTextureAsync (wrap_Graphics.cpp:2451-2489) of the arguments
+// w_readbackTextureAsync (wrap_Graphics.cpp:2472-2510) of the arguments
 // after the texture, as readback_of reads them: a readback that copies the
 // pixels once the graphics card has drawn them, into an ImageData of its
 // own or the one given, row by row (GraphicsReadback.cpp:186-204), so a
@@ -698,7 +698,7 @@ ImageData *texture_new_image_data(Texture &t, Rice::Array arguments) {
   return instance.readbackTexture(&t, slice, mipmap, rect, nullptr, 0, 0);
 }
 
-// w_newTextureView (wrap_Graphics.cpp:1275-1333) of +base+ and its
+// w_newTextureView (wrap_Graphics.cpp:1296-1354) of +base+ and its
 // settings, as Lota::Graphics::TextureView.new passes them in an Array,
 // each nil when not given: the pixel format, the texture type, the first
 // mipmap and the first layer, each counting from 1, the counts of
@@ -831,7 +831,7 @@ Texture *texture_at(const Rice::Object &argument) {
 }
 
 // The render targets set, or the window when the first is none
-// (wrap_Graphics.cpp:360-365).
+// (wrap_Graphics.cpp:375-380).
 void set_render_targets(Graphics &instance, const Graphics::RenderTargets &targets) {
   if (targets.getFirstTarget().texture != nullptr) {
     instance.setRenderTargets(targets);
@@ -840,11 +840,11 @@ void set_render_targets(Graphics &instance, const Graphics::RenderTargets &targe
   }
 }
 
-// w_setCanvas with no argument or nil (wrap_Graphics.cpp:276-281): draw to
+// w_setCanvas with no argument or nil (wrap_Graphics.cpp:289-294): draw to
 // the window again.
 void reset_canvas() { graphics().setRenderTarget(); }
 
-// w_setCanvas with textures as its arguments (wrap_Graphics.cpp:336-358),
+// w_setCanvas with textures as its arguments (wrap_Graphics.cpp:351-373),
 // as Lota::Graphics.set_canvas passes them: textures, each 2D one
 // optionally followed by its mipmap, counting from 1, or one texture that
 // is not 2D followed by its slice and optionally its mipmap.
@@ -879,6 +879,11 @@ void set_canvas(Rice::Array arguments) {
   set_render_targets(instance, targets);
 }
 
+// Where a render target, as Lota::Graphics.set_canvas passes it, has its
+// layer and its face, after its texture.
+constexpr std::size_t TARGET_LAYER = 1;
+constexpr std::size_t TARGET_FACE = 2;
+
 // An integer field of a render target, which LÖVE requires
 // (luax_checkintflag, common/runtime.cpp:362-377), as
 // Lota::Graphics.set_canvas passes it at +index+, or nil.
@@ -890,34 +895,56 @@ int check_int_field(const std::vector<Rice::Object> &fields, std::size_t index,
   return integer_at(fields, index);
 }
 
-// checkRenderTarget (wrap_Graphics.cpp:257-272) of a target as
+// The slice checkRenderTarget gives a target when the vertex shader does
+// not choose its layer: an array or volume texture's needs its +layer+,
+// and a cube's its +face+.
+int named_slice(love::graphics::TextureType type, const std::vector<Rice::Object> &fields) {
+  if (type == love::graphics::TEXTURE_2D_ARRAY || type == love::graphics::TEXTURE_VOLUME) {
+    return check_int_field(fields, TARGET_LAYER, "layer") - 1;
+  }
+  return type == love::graphics::TEXTURE_CUBE ? check_int_field(fields, TARGET_FACE, "face") - 1
+                                              : 0;
+}
+
+// What checkRenderTarget refuses when the vertex shader chooses each
+// target's layer: a +layer+ given for an array or cube texture
+// (luax_checkunsetflag, common/runtime.cpp:379-387), and a volume texture.
+void check_every_layer(love::graphics::TextureType type, const std::vector<Rice::Object> &fields) {
+  if (type == love::graphics::TEXTURE_VOLUME) {
+    throw love::Exception("can only bind single layer of volume texture");
+  }
+  if (type != love::graphics::TEXTURE_2D && !ruby::is_nil(element(fields, TARGET_LAYER))) {
+    ruby::raise_argument_error("expected field 'layer' to be unset in table");
+  }
+}
+
+// checkRenderTarget (wrap_Graphics.cpp:257-285) of a target as
 // Lota::Graphics.set_canvas passes it: an Array of the texture, its layer,
 // its face, and its mipmap, each counting from 1 and nil when not given.
-// A texture that is not 2D needs its layer, or a cube's its face; the
-// mipmap is the first unless given.
-Graphics::RenderTarget render_target_of(const Rice::Object &target) {
+// With +shaderlayer+ the target is every layer of the texture. The mipmap
+// is the first unless given.
+Graphics::RenderTarget render_target_of(const Rice::Object &target, bool shaderlayer) {
   const std::vector<Rice::Object> fields = array_elements(target);
   Graphics::RenderTarget rt(texture_at(element(fields, 0)), 0);
   const love::graphics::TextureType type = rt.texture->getTextureType();
-  constexpr std::size_t layer = 1;
-  constexpr std::size_t face = 2;
   constexpr std::size_t mipmap = 3;
-  if (type == love::graphics::TEXTURE_2D_ARRAY || type == love::graphics::TEXTURE_VOLUME) {
-    rt.slice = check_int_field(fields, layer, "layer") - 1;
-  } else if (type == love::graphics::TEXTURE_CUBE) {
-    rt.slice = check_int_field(fields, face, "face") - 1;
+  if (shaderlayer) {
+    check_every_layer(type, fields);
+  } else {
+    rt.slice = named_slice(type, fields);
   }
   rt.mipmap = (ruby::is_numeric(element(fields, mipmap)) ? integer_at(fields, mipmap) : 1) - 1;
   return rt;
 }
 
 // w_setCanvas with a table of targets and its options
-// (wrap_Graphics.cpp:283-335), as Lota::Graphics.set_canvas passes them in
+// (wrap_Graphics.cpp:296-350), as Lota::Graphics.set_canvas passes them in
 // one Array: the targets, an Array of 2D textures, or of targets as
 // render_target_of reads them; depthstencil, a texture, a target, or a
-// boolean that asks for a temporary depth and stencil buffer; and depth
-// and stencil, each of which asks for a temporary buffer of its own when
-// depthstencil does not give one.
+// boolean that asks for a temporary depth and stencil buffer; depth and
+// stencil, each of which asks for a temporary buffer of its own when
+// depthstencil does not give one; and shaderlayer, which draws to every
+// layer of each target, the vertex shader choosing which.
 void set_canvas_with_options(Rice::Array arguments) {
   const Rice::Array moved = std::move(arguments);
   const std::vector<Rice::Object> given = ruby::elements(moved);
@@ -927,13 +954,15 @@ void set_canvas_with_options(Rice::Array arguments) {
 
   const std::vector<Rice::Object> colors = array_elements(element(given, 0));
   const bool table_of_tables = !colors.empty() && ruby::is_array(colors.front());
+  targets.shaderLayer = ruby::truthy(element(given, 4));
   for (const Rice::Object &color : colors) {
     if (table_of_tables) {
-      targets.colors.push_back(render_target_of(color));
+      targets.colors.push_back(render_target_of(color, targets.shaderLayer));
       continue;
     }
     targets.colors.emplace_back(texture_at(color), 0);
-    if (targets.colors.back().texture->getTextureType() != love::graphics::TEXTURE_2D) {
+    if (targets.colors.back().texture->getTextureType() != love::graphics::TEXTURE_2D &&
+        !targets.shaderLayer) {
       throw love::Exception("Non-2D textures must use the table-of-tables variant of setCanvas.");
     }
   }
@@ -942,7 +971,7 @@ void set_canvas_with_options(Rice::Array arguments) {
   const love::uint32 tempstencilflag = Graphics::TEMPORARY_RT_STENCIL;
 
   if (ruby::is_array(depthstencil)) {
-    targets.depthStencil = render_target_of(depthstencil);
+    targets.depthStencil = render_target_of(depthstencil, targets.shaderLayer);
   } else if (ruby::is_boolean(depthstencil)) {
     targets.temporaryRTFlags |= ruby::is_true(depthstencil) ? (tempdepthflag | tempstencilflag) : 0;
   } else if (!ruby::is_nil(depthstencil)) {
@@ -961,7 +990,7 @@ void set_canvas_with_options(Rice::Array arguments) {
   set_render_targets(instance, targets);
 }
 
-// pushRenderTarget (wrap_Graphics.cpp:380-398): a target as an Array of
+// pushRenderTarget (wrap_Graphics.cpp:395-413): a target as an Array of
 // its texture, its layer for an array or volume texture, its face for a
 // cube, each nil otherwise, and its mipmap, each counting from 1, as
 // render_target_of reads one.
@@ -984,14 +1013,16 @@ Rice::Array render_target_fields(const Graphics::RenderTarget &rt) {
   return fields;
 }
 
-// w_getCanvas (wrap_Graphics.cpp:400-437): whether LÖVE returns the
+// w_getCanvas (wrap_Graphics.cpp:415-458): whether LÖVE returns the
 // targets as a table, which it does for a depth and stencil texture, a
-// mipmap but the first, or a texture that is not 2D; the targets, each as
-// render_target_fields gives it; and the depth and stencil texture's, or
-// nil. Lota::Graphics.canvas returns them as LÖVE's values.
+// mipmap but the first, a texture that is not 2D, or targets whose layer
+// the vertex shader chooses; the targets, each as render_target_fields
+// gives it; the depth and stencil texture's, or nil; and whether the
+// vertex shader chooses the layer. Lota::Graphics.canvas returns them as
+// LÖVE's values.
 Rice::Array canvas() {
   const Graphics::RenderTargets targets = graphics().getRenderTargets();
-  bool tables = targets.depthStencil.texture != nullptr;
+  bool tables = targets.depthStencil.texture != nullptr || targets.shaderLayer;
   Rice::Array colors = ruby::array_with_room(targets.colors.size());
   for (const Graphics::RenderTarget &rt : targets.colors) {
     tables = tables || rt.mipmap != 0 || rt.texture->getTextureType() != love::graphics::TEXTURE_2D;
@@ -1004,6 +1035,7 @@ Rice::Array canvas() {
                   ? Rice::Object(render_target_fields(targets.depthStencil))
                   : ruby::nil(),
               false);
+  result.push(targets.shaderLayer, false);
   return result;
 }
 
@@ -1018,7 +1050,7 @@ long long optional_long_at(const std::vector<Rice::Object> &arguments, std::size
   return none_or_nil(arguments, index) ? fallback : long_at(arguments, index);
 }
 
-// w_copyBuffer (wrap_Graphics.cpp:3813-3832) of the arguments after the
+// w_copyBuffer (wrap_Graphics.cpp:3834-3853) of the arguments after the
 // two buffers: the byte offset in the source, the byte offset in the
 // destination, and a size that is as much as both have left unless given.
 void copy_buffer(Buffer *source, Buffer *dest, Rice::Array arguments) {
@@ -1063,7 +1095,7 @@ love::Rect rect_of(const Texture &t, int mipmap, const std::vector<Rice::Object>
   return rect;
 }
 
-// w_copyBufferToTexture (wrap_Graphics.cpp:3834-3864) of the arguments
+// w_copyBufferToTexture (wrap_Graphics.cpp:3855-3885) of the arguments
 // after the buffer and the texture: the byte offset in the buffer, the
 // width of a row in the buffer in pixels, the slice, counting from 1, which
 // a texture that is not 2D needs, the mipmap, counting from 1, and a
@@ -1096,7 +1128,7 @@ void copy_buffer_to_texture(Buffer *source, Texture *dest, Rice::Array arguments
                                slice, mipmap, rect);
 }
 
-// w_copyTextureToBuffer (wrap_Graphics.cpp:3866-3896) of the arguments
+// w_copyTextureToBuffer (wrap_Graphics.cpp:3887-3917) of the arguments
 // after the texture and the buffer: the slice, counting from 1, which a
 // texture that is not 2D needs, the mipmap, counting from 1, a rectangle
 // of x, y, width, and height, the byte offset in the buffer, and the width
@@ -1135,7 +1167,7 @@ void copy_texture_to_buffer(Texture *source, Buffer *dest, Rice::Array arguments
 
 void define_texture(const Rice::Module &native) {
   // The settings luax_checktexturesettings reads from its table
-  // (wrap_Graphics.cpp:759-871) start from Texture::Settings' own
+  // (wrap_Graphics.cpp:780-892) start from Texture::Settings' own
   // defaults (graphics/Texture.h:187-204).
   Rice::define_class_under<Texture::Settings>(native, "TextureSettings")
       .define_constructor(Rice::Constructor<Texture::Settings>())

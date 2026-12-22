@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Lota::Graphics.set_canvas` takes `shaderlayer: true`, which draws to every layer of an array texture, or every face of a cube, at once, with the vertex shader choosing each triangle's layer by writing `gl_Layer`, in GLSL 4, as LÖVE's `shaderlayer` does. `Lota::Graphics.supported.shaderlayer` is whether the system can, and `Lota::Graphics.canvas` ends in a Hash with `shaderlayer: true` while it's on.
+
 ### Changed
 
 - **Breaking:** Lota needs macOS 26 or later on a Mac, for the gem and for the apps made with it, where it needed macOS 15.
@@ -20,12 +24,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `lota fuse` needs a C compiler for every game, since one of the gems Fledge 0.31.0 depends on compiles. It needed one only for a game with a gem that compiles.
 - **Breaking:** A phone project names its settings in `fledge.kdl`, in place of `fledge.yml`, and takes Lota's hosts from its gem: `host "ext/lota/phone/host/ios" gem="lota"`. `fledge ios project` and `fledge android project` write it, in place of `fledge build ios` and `fledge build android`. [The phone guide](doc/guide/phones.md) has the steps. If your project holds a copy of a host, copy it again: the Android host no longer loads `libfledgeext.so`, which Fledge's runtime no longer has, and the iOS host no longer has a `project.yml`.
 - The iOS kit reads a game's version from its `fledge.kdl`, in place of `fledge.yml`.
-- On Linux, Lota runs on SDL 3.4.22, as LÖVE does, was 3.4.10.
-- On iPhone, iPad, and Android, Lota runs on SDL 3.4.22, was 3.4.10. SDL's fixes since then come with it: among them, on Android, mouse input is better, changing fullscreen style no longer waits half a second, and several rare crashes are gone. SDL's release notes list the rest.
+- Lota is built on LÖVE's commit `ffdd3f481`, from 2026-12-22, where it was built on `b7daef0f7`, from 2026-09-20.
+- **Breaking:** Drawing to a canvas raises RuntimeError unless the pixel shader writes every canvas that is set and every component of each canvas's format, as in LÖVE, where the outputs the shader left out were undefined. To draw to several canvases at once, set a shader that writes each of them, such as with `love_Canvases[0]` and `love_Canvases[1]` in a `void effect()`.
+- **Breaking:** `Lota::Keyboard.down?`, `Lota::Keyboard.scancode_down?`, and `Lota::Mouse.down?` raise ArgumentError when called with no arguments, as LÖVE does, where they returned `false`. An empty Array still returns `false`.
+- `down?` and `gamepad_down?` of a `Lota::Joystick::Joystick` return `false` for an empty Array, as LÖVE does, where they raised ArgumentError.
+- On Windows, a game without `t.highdpi = true` is scaled by Windows on a display set above 100%, as in LÖVE, where its window kept the size in pixels it asked for. `Lota::Window.dpi_scale` is then 1.0, and the display's sizes are in the same scaled units.
+- On Linux, Lota runs on SDL 3.4.22, as LÖVE does, where it ran on 3.4.10.
+- On iPhone, iPad, and Android, Lota runs on SDL 3.4.22, where it ran on 3.4.10. SDL's fixes since then come with it: among them, on Android, mouse input is better, changing fullscreen style no longer waits half a second, and several rare crashes are gone. SDL's release notes list the rest.
 
 ### Removed
 
 - **Breaking:** `lota fuse` no longer writes an AppImage on Linux, where the app comes as a `.tar.gz`. Fledge writes AppImages only for a developer who accepts the license of the LGPL component in them.
+
+### Fixed
+
+- A line or polygon outline with a sharp corner between short segments no longer has a spike far outside the line, and a point repeated in a line no longer breaks its bevel joins.
+- A game on Vulkan no longer waits for the GPU each time a Buffer, Mesh, or other object with a buffer is freed.
+- A game on Vulkan goes on when the system won't give it a surface to draw to, and draws again once it will, where it raised an error.
+- `Lota::Graphics::ComputeShader.new` no longer leaks memory each time it's called.
 
 ## [0.8.0] - 2026-11-21
 

@@ -10,13 +10,13 @@ Lota runs LÖVE's own C++ engine and replaces only the Lua around it ([ADR 004](
 
 ## The pinned engine
 
-LÖVE's engine is the submodule `vendor/love`, pinned to commit `b7daef0f7` on LÖVE's `main` branch, from 2026-09-20. LÖVE 12.0 is unreleased, so Lota follows that commit rather than a release, and its 1.0.0 ships on it ([releasing.md](../releasing.md)). The pin makes an update deliberate: its behavior changes get reviewed rather than arriving whenever upstream moves.
+LÖVE's engine is the submodule `vendor/love`, pinned to commit `ffdd3f481` on LÖVE's `main` branch, from 2026-12-22. LÖVE 12.0 is unreleased, so Lota follows that commit rather than a release, and its 1.0.0 ships on it ([releasing.md](../releasing.md)). The pin makes an update deliberate: its behavior changes get reviewed rather than arriving whenever upstream moves.
 
 Everything LÖVE links, Lota links, each at the version LÖVE builds against. From outside LÖVE's tree that means SDL3, FreeType, HarfBuzz, OpenAL Soft, Vorbis, Ogg, Theora, ModPlug, and zlib. From `src/libraries` it means Box2D 2.4, PhysicsFS, glslang, SPIRV-Cross, and the rest.
 
 A contributor builds those dependencies as LÖVE's own CI does: from `love2d/love-apple-dependencies` on macOS, and with `love2d/love-appimage-source`'s Makefile on Linux. A player or game developer installs a precompiled gem and compiles nothing (see [packaging.md](packaging.md)).
 
-To upgrade LÖVE, bump the submodule, regenerate the source lists and the bindings, update the patches, and rerun every parity test.
+To upgrade LÖVE, bump the submodule, regenerate the source lists and the bindings, update the patches, and rerun every parity test. Comments and documents cite LÖVE by line number, and only a few of those numbers are generated, so map the rest through the diff between the two commits: a cited line that changed is where Lota's port of it may have to change too.
 
 ## The source lists
 
@@ -58,7 +58,7 @@ LÖVE's `wrap_*.cpp` files are the specification for each binding: its arity, ov
 
 Every engine object (Texture, Source, Body, Font) inherits from `love::Object`, which counts references with a `std::atomic<int>`. A Ruby wrapper retains its object when Ruby creates the wrapper, and releases it when Ruby's garbage collector frees the wrapper. One rule covers every class, so there is one place to get it right.
 
-Ruby's collector frees a wrapper on whichever thread triggered the collection. Lua collects each state on the thread that runs it, and a thread's state releases an engine object it received through a channel even when it has not loaded the object's module (`src/common/runtime.cpp`, lines 639–645), so in LÖVE a graphics object can be released off the main thread too. Lota does not release objects of the modules LÖVE confines to the main thread, `love.graphics` and `love.window`, where Ruby frees them. Their release joins a queue that the main thread drains once a frame, and once more when the program exits.
+Ruby's collector frees a wrapper on whichever thread triggered the collection. Lua collects each state on the thread that runs it, and a thread's state releases an engine object it received through a channel even when it has not loaded the object's module (`src/common/runtime.cpp`, lines 649–655), so in LÖVE a graphics object can be released off the main thread too. Lota does not release objects of the modules LÖVE confines to the main thread, `love.graphics` and `love.window`, where Ruby frees them. Their release joins a queue that the main thread drains once a frame, and once more when the program exits.
 
 ## Threads and Ractors
 

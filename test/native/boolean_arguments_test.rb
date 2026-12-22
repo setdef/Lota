@@ -31,7 +31,7 @@ class BooleanArgumentsTest < Minitest::Test
     assert_equal "wrong argument type #{value.class} (expected true or false)", error.message
   end
 
-  # w_setVisible and w_setKeyRepeat (wrap_Mouse.cpp:230-235,
+  # w_setVisible and w_setKeyRepeat (wrap_Mouse.cpp:233-238,
   # wrap_Keyboard.cpp:34-38) read their flags with luax_checkboolean.
   def test_an_input_setting_takes_only_true_or_false
     Lota::Mouse.visible = true
@@ -82,7 +82,7 @@ class BooleanArgumentsTest < Minitest::Test
 
   # w_setDepthMode reads the compare mode's name, then the write flag
   # with luax_checkboolean, and only then looks the name up
-  # (wrap_Graphics.cpp:2884-2901), so a flag that is not true or false is
+  # (wrap_Graphics.cpp:2905-2922), so a flag that is not true or false is
   # reported before an unknown name.
   def test_a_depth_mode_checks_its_write_flag_before_its_compare_mode
     before = Lota::Graphics.depth_mode

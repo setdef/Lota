@@ -12,8 +12,16 @@ module Lota
   # wrap_Keyboard.cpp, and the functions like it). :nodoc:
   module ListArgument
     # The values in +arguments+: those of the Array that comes first, which
-    # LÖVE reads alone, or the arguments themselves.
-    def self.read(arguments)
+    # LÖVE reads alone, or the arguments themselves. An empty Array is no
+    # values.
+    #
+    # Raises ArgumentError when there are no arguments, with LÖVE's message:
+    # +method+ is Lota's name for the function (rule 23 of
+    # doc/contributors/design/translation.md), and +expected+ is LÖVE's
+    # words for what it takes.
+    def self.read(arguments, method:, expected:)
+      raise ArgumentError, "bad argument #1 to '#{method}' (#{expected})" if arguments.empty?
+
       first = arguments.first
       first.is_a?(Array) ? first : arguments
     end

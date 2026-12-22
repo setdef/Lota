@@ -16,7 +16,7 @@ module Lota
     # SPDX-License-Identifier: Zlib
     module TextureSettings
       # luax_checktexturesettings (src/modules/graphics/wrap_Graphics.cpp:
-      # 759-871): fills +settings+, a Native::TextureSettings, from
+      # 780-892): fills +settings+, a Native::TextureSettings, from
       # +options+, the keyword arguments, and returns whether they set a
       # DPI scale. +opt+ says whether the settings may be left out,
       # +check_type+ whether the type setting counts, +check_dimensions+
@@ -43,7 +43,7 @@ module Lota
       end
 
       # The width, height, and, for an array or volume texture, the layer
-      # count (wrap_Graphics.cpp:801-814).
+      # count (wrap_Graphics.cpp:822-835).
       private_class_method def self.read_dimensions(settings, options, check)
         layered = %w[array volume].include?(settings.type)
         if check
@@ -58,7 +58,7 @@ module Lota
       end
 
       # mipmaps, true for "manual" and false for "none" or a mode's name,
-      # and mipmapcount (wrap_Graphics.cpp:816-832).
+      # and mipmapcount (wrap_Graphics.cpp:837-853).
       private_class_method def self.read_mipmaps(settings, options)
         case (mipmaps = options[:mipmaps])
         when nil then nil
@@ -68,14 +68,14 @@ module Lota
         settings.mipmapcount = check_integer(options[:mipmapcount], "mipmapcount") unless options[:mipmapcount].nil?
       end
 
-      # viewformats, an Array of pixel formats (wrap_Graphics.cpp:837-853).
+      # viewformats, an Array of pixel formats (wrap_Graphics.cpp:858-874).
       private_class_method def self.read_view_formats(settings, formats)
         raise ArgumentError, "expected field 'viewformats' to be a table type" unless formats.is_a?(Array)
 
         formats.each { |format| settings.add_view_format(string(format, "viewformats")) }
       end
 
-      # dpiscale, read only when it is a number (wrap_Graphics.cpp:860-866).
+      # dpiscale, read only when it is a number (wrap_Graphics.cpp:881-887).
       private_class_method def self.read_dpi_scale(settings, dpiscale)
         return false unless dpiscale.is_a?(Integer) || dpiscale.is_a?(Float)
 
@@ -119,7 +119,7 @@ module Lota
       end
 
       # What Lota::Graphics passes the engine for each image getImageData
-      # reads (wrap_Graphics.cpp:714-745): an ImageData's engine object as
+      # reads (wrap_Graphics.cpp:735-766): an ImageData's engine object as
       # it is, and a file name, a File, a FileData, or other Data as the
       # engine's Data, which it decodes, with an Array, and an Array of
       # Arrays, of them kept as Arrays.
@@ -144,7 +144,7 @@ module Lota
 
       # The width, height, and layer count a texture's size starts with,
       # which w_newTexture and its kin read where their first argument is a
-      # number (wrap_Graphics.cpp:921-937 and 1094-1100), each as
+      # number (wrap_Graphics.cpp:942-958 and 1115-1121), each as
       # luaL_checkinteger reads it, in +settings+: +count+ is how many they
       # take, and a layer count makes the texture +layered+, unless it is
       # nil, when it must be given.

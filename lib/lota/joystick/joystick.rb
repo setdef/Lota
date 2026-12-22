@@ -206,15 +206,16 @@ module Lota
       # Whether any of +buttons+, counting from 1, is down, matching
       # Joystick:isDown.
       #
-      # [buttons] Integers, or one Array of them, as LÖVE takes a table.
+      # [buttons] Integers, or one Array of them, as LÖVE takes a table;
+      #   an empty one is +false+.
       #
-      # Raises ArgumentError when given no button, as LÖVE does.
+      # Raises ArgumentError when called with no arguments.
       #
       # === Example
       #
       #   joystick.down?(1, 2)
       def down?(*buttons)
-        @native.down?(ListArgument.read(buttons))
+        @native.down?(ListArgument.read(buttons, method: "Lota::Joystick::Joystick#down?", expected: "number or table expected"))
       end
 
       # Sets the player number the device shows, counting from 1, as on an
@@ -280,16 +281,18 @@ module Lota
       # [buttons] Symbols such as +:a+, +:b+, +:x+, +:y+, +:back+,
       #   +:guide+, +:start+, +:leftstick+, +:rightstick+,
       #   +:leftshoulder+, +:rightshoulder+, +:dpup+, +:dpdown+,
-      #   +:dpleft+, or +:dpright+, or one Array of them; Strings work too.
+      #   +:dpleft+, or +:dpright+, or one Array of them, an empty one
+      #   being +false+; Strings work too.
       #
-      # Raises ArgumentError for a name LÖVE does not know, and when given
-      # none.
+      # Raises ArgumentError for a name LÖVE does not know, and when called
+      # with no arguments.
       #
       # === Example
       #
       #   joystick.gamepad_down?(:a, :b)
       def gamepad_down?(*buttons)
-        @native.gamepad_down?(ListArgument.read(buttons).map { |button| EnumName.of(button) })
+        names = ListArgument.read(buttons, method: "Lota::Joystick::Joystick#gamepad_down?", expected: "string or table expected")
+        @native.gamepad_down?(names.map { |button| EnumName.of(button) })
       end
 
       # The input of the device that the gamepad axis or button +button+

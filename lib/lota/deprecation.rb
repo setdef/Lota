@@ -12,7 +12,7 @@ module Lota
 
   # The record of deprecated names a game has used, ported from LÖVE's
   # src/common/deprecation.cpp, which LÖVE's wrap functions mark through
-  # luax_markdeprecated (src/common/runtime.cpp:1074-1091). Where Lota
+  # luax_markdeprecated (src/common/runtime.cpp:1084-1101). Where Lota
   # ports a wrap function that marks a name, as Lota::Window.set_mode marks
   # its +highdpi+ setting, it marks it here.
   #

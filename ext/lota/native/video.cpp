@@ -122,7 +122,7 @@ void set_sync_to_delta(VideoStream &stream) {
   stream.setSync(sync.get());
 }
 
-// w_newVideo (graphics/wrap_Graphics.cpp:2349-2364) with a VideoStream: a
+// w_newVideo (graphics/wrap_Graphics.cpp:2370-2385) with a VideoStream: a
 // Video that draws its frames at +dpiscale+, once luax_checkgraphicscreated
 // (lines 56-61) finds a window. Its one reference goes to the Ruby
 // wrapper.

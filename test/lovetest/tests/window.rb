@@ -37,7 +37,7 @@ class WindowTest < Lovetest::TestMethod
   # so after its test the window has no depth buffer and uses the DPI
   # scale, updateMode's test ends by asking for no depth buffer, and the
   # tests of display sleep leave it enabled, which LÖVE starts disabled
-  # (sdl/Window.cpp:93). The window is made again only when its mode
+  # (sdl/Window.cpp:96). The window is made again only when its mode
   # differs.
   def setup
     super

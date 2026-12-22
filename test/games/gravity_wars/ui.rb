@@ -14,7 +14,7 @@
 # describes: setColor becomes color= (rules 5 and 6), setCanvas canvas=
 # (rule 5), with setCanvas() as canvas = nil, setFont font= (rule 5), and
 # the draw modes and alignment symbols (rule 9). w_setFont reads only its
-# first argument (wrap_Graphics.cpp:2573-2578), so Lua ignores the 20 that
+# first argument (wrap_Graphics.cpp:2594-2599), so Lua ignores the 20 that
 # drawForceAndAngle passes after the font, and the translation leaves it
 # out. Lua's for loops over 1 to n become Ruby's 1.upto(n).
 

@@ -81,7 +81,7 @@ class TextTest < Minitest::Test
     refute_equal pixels(origin), pixels(scaled)
   end
 
-  # w_printf's alignment (wrap_Graphics.cpp:3478-3480): left when left out
+  # w_printf's alignment (wrap_Graphics.cpp:3499-3501): left when left out
   # or nil, and a string works as it does in Lua.
   def test_printf_aligns_text_within_its_limit
     left = drawn { Lota::Graphics.printf("love", 0, 0, 32) }
@@ -144,7 +144,7 @@ class TextTest < Minitest::Test
   end
 
   # w_print and w_printf draw in a Font given before the position
-  # (wrap_Graphics.cpp:3415-3423 and 3443-3447, 3482-3483), as setting it
+  # (wrap_Graphics.cpp:3436-3444 and 3464-3468, 3503-3504), as setting it
   # would, and leave the current font as it was.
   def test_print_and_printf_draw_in_a_font_given_first
     big = Lota::Graphics::Font.new(24)
@@ -230,7 +230,7 @@ class TextTest < Minitest::Test
     assert_raises(RuntimeError) { Lota::Graphics::Font.new(data, 8) }
   end
 
-  # w_setDefaultFilter (wrap_Graphics.cpp:2751-2767): the magnification
+  # w_setDefaultFilter (wrap_Graphics.cpp:2772-2788): the magnification
   # filter follows the minification one, and the anisotropy is clamped.
   def test_the_default_filter_takes_one_filter_for_both
     Lota::Graphics.default_filter = :linear

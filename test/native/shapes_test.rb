@@ -56,7 +56,7 @@ class ShapesTest < Minitest::Test
     assert_equal [0.0, 0.0, 0.0, 1.0], image.pixel(6, 6)
   end
 
-  # w_points with a table of tables (wrap_Graphics.cpp:3495): each point is
+  # w_points with a table of tables (wrap_Graphics.cpp:3516): each point is
   # x, y, and optionally red, green, blue, and alpha, clamped to 0 through 1
   # and 1 where left out.
   def test_points_take_a_color_each_when_given_as_arrays
@@ -179,7 +179,7 @@ class ShapesTest < Minitest::Test
 
   # w_setColor reads a table's first four elements, so the elements after
   # them are ignored, and a table of fewer than three fails at the first
-  # of red, green, and blue it lacks (wrap_Graphics.cpp:2491-2505), with
+  # of red, green, and blue it lacks (wrap_Graphics.cpp:2512-2526), with
   # the slot lua_rawgeti pushed the element to, counting from the top.
   def test_a_color_reads_four_elements_and_ignores_the_rest
     Lota::Graphics.color = 1, 0, 0, 0.5, 9, "ignored"

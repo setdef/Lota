@@ -53,7 +53,7 @@ class PhysicsFixtureTest < Minitest::Test
   end
 
   # Their first use prints LÖVE's notice for the function variant, naming
-  # the line that called it (luax_markdeprecated, runtime.cpp:1074-1091).
+  # the line that called it (luax_markdeprecated, runtime.cpp:1084-1101).
   def test_each_form_without_a_body_prints_lovees_notice
     names = %w[CircleShape RectangleShape PolygonShape EdgeShape ChainShape].map { |kind| "Lota::Physics::#{kind}.new" }
     names.each { |name| Lota::Deprecation.instance_variable_get(:@deprecated).delete(name) }

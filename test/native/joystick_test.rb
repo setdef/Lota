@@ -122,6 +122,7 @@ class JoystickEventsTest < Minitest::Test
     assert joystick.down?(2)
     assert joystick.down?([1, 2])
     refute joystick.down?(1)
+    refute joystick.down?([])
     assert_in_delta 0.5, joystick.axis(1)
     assert_equal [0.5, 0.0], joystick.axes
     assert_equal :u, joystick.hat(1)
@@ -149,6 +150,7 @@ class JoystickEventsTest < Minitest::Test
     assert joystick.gamepad_down?(:a)
     assert joystick.gamepad_down?(%i[b a])
     refute joystick.gamepad_down?(:b)
+    refute joystick.gamepad_down?([])
     assert_in_delta(-1.0, joystick.gamepad_axis(:leftx))
     assert_equal [:button, 1], joystick.gamepad_mapping(:a)
     assert_equal [:axis, 1], joystick.gamepad_mapping(:leftx)
@@ -201,7 +203,8 @@ class JoystickEventsTest < Minitest::Test
   end
 
   # The Joystick methods check their names as LÖVE does, and isDown and
-  # isGamepadDown raise when given nothing (wrap_Joystick.cpp:152-275).
+  # isGamepadDown raise when called with no arguments, though not for an
+  # empty table (wrap_Joystick.cpp:152-275).
   def test_a_joystick_refuses_what_love_refuses
     attach(gamepad: true)
     Lota.run.call
@@ -211,8 +214,10 @@ class JoystickEventsTest < Minitest::Test
     assert_equal "Invalid gamepad button: up", assert_raises(ArgumentError) { joystick.gamepad_down?(:up) }.message
     assert_equal "Invalid gamepad axis/button: up",
       assert_raises(ArgumentError) { joystick.gamepad_mapping(:up) }.message
-    assert_raises(ArgumentError) { joystick.down? }
-    assert_raises(ArgumentError) { joystick.gamepad_down? }
+    assert_equal "bad argument #1 to 'Lota::Joystick::Joystick#down?' (number or table expected)",
+      assert_raises(ArgumentError) { joystick.down? }.message
+    assert_equal "bad argument #1 to 'Lota::Joystick::Joystick#gamepad_down?' (string or table expected)",
+      assert_raises(ArgumentError) { joystick.gamepad_down? }.message
     error = assert_raises(ArgumentError) { joystick.sensor?(:compass) }
     assert_equal "Invalid sensor type 'compass', expected one of: 'accelerometer', 'gyroscope'", error.message
   end
@@ -237,7 +242,7 @@ class JoystickEventsTest < Minitest::Test
 
   # w_saveGamepadMappings (wrap_JoystickModule.cpp:156-173) writes through
   # luax_convobj, whose luax_assert_nilerror (src/common/runtime.cpp:
-  # 402-411, 891-904) raises the message love.filesystem.write returns
+  # 412-421, 901-914) raises the message love.filesystem.write returns
   # with its nil, here PhysicsFS's for a directory of that name.
   def test_save_gamepad_mappings_raises_the_message_of_a_write_that_fails
     Lota::Filesystem.create_directory("taken")

@@ -52,10 +52,19 @@ class KeyboardDownTest < Minitest::Test
     refute Lota::Keyboard.down?(:right, :a)
   end
 
-  def test_no_keys_are_never_down
+  def test_an_empty_array_of_keys_is_never_down
     LotaNativeTest.hold(scancode(:a), true)
 
-    refute Lota::Keyboard.down?
+    refute Lota::Keyboard.down?([])
+    refute Lota::Keyboard.scancode_down?([])
+  end
+
+  def test_no_arguments_raise_loves_error
+    keys = assert_raises(ArgumentError) { Lota::Keyboard.down? }
+    scancodes = assert_raises(ArgumentError) { Lota::Keyboard.scancode_down? }
+
+    assert_equal "bad argument #1 to 'Lota::Keyboard.down?' (string or table expected)", keys.message
+    assert_equal "bad argument #1 to 'Lota::Keyboard.scancode_down?' (string or table expected)", scancodes.message
   end
 
   def test_a_key_may_be_named_by_a_string_as_in_lua

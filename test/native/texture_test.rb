@@ -14,7 +14,7 @@ require_relative "../lovetest/lovetest_helper"
 # name, beyond what Lövetest's tests for them check
 # (test/lovetest/tests/graphics.rb): w_newTexture's image from a file, a
 # FileData, or an ImageData, its canvas setting, its DPI scale from a
-# file's name (wrap_Graphics.cpp:692-712), and the errors LÖVE raises.
+# file's name (wrap_Graphics.cpp:713-733), and the errors LÖVE raises.
 # The test process boots test/lovetest, whose resources/ links to
 # Lövetest's, so a file name there is a path in that folder, as LÖVE's
 # filesystem reads it.
@@ -75,7 +75,7 @@ class TextureTest < Minitest::Test
 
   # getImageData decodes anything luax_cangetdata takes, a File too, and
   # reads anything else with luax_checkimagedata
-  # (src/modules/graphics/wrap_Graphics.cpp:714-745;
+  # (src/modules/graphics/wrap_Graphics.cpp:735-766;
   # src/modules/filesystem/wrap_Filesystem.cpp:381-426), as every
   # texture constructor does.
   def test_a_texture_from_a_file_object_draws_the_files_pixels
@@ -130,7 +130,7 @@ class TextureTest < Minitest::Test
     Lota::Graphics.font = Lovetest.font if Lovetest.font
   end
 
-  # newTexture's canvas setting (wrap_Graphics.cpp:770-771) makes a texture
+  # newTexture's canvas setting (wrap_Graphics.cpp:791-792) makes a texture
   # from an image that can also be drawn into.
   def test_the_canvas_setting_makes_a_texture_to_draw_into
     texture = Lota::Graphics::Texture.new(logo, canvas: true)
@@ -144,7 +144,7 @@ class TextureTest < Minitest::Test
     refute_predicate Lota::Graphics::Texture.new(logo, canvas: false), :canvas?
   end
 
-  # LÖVE 12's newImage is newTexture (wrap_Graphics.cpp:1251-1255), so
+  # LÖVE 12's newImage is newTexture (wrap_Graphics.cpp:1272-1276), so
   # Image.new makes the texture Texture.new makes from the same arguments.
   def test_an_image_is_a_texture_made_as_texture_new_makes_one
     image = Lota::Graphics::Image.new(Lovetest.resource("love.png"))

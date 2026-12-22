@@ -34,7 +34,7 @@ class ParserTest < Minitest::Test
     assert_equal 3, file.line_of(5)
   end
 
-  # w_rectangle (wrap_Graphics.cpp:3628-3658): declarations, an if with
+  # w_rectangle (wrap_Graphics.cpp:3649-3679): declarations, an if with
   # a lambda in luax_catchexcept, and returns.
   def test_statements_open_ifs_and_catchexcept_lambdas
     function = entry("love.graphics.rectangle").function
@@ -42,7 +42,7 @@ class ParserTest < Minitest::Test
     first_if = nodes.find { |node| node.kind == :if }
 
     assert_equal "!Graphics::getConstant(str, mode)", first_if.text
-    assert_equal 3632, first_if.line
+    assert_equal 3653, first_if.line
     catches = nodes.flat_map { |node| node.each_node.to_a }.select { |node| node.kind == :catch }
 
     assert_equal 3, catches.size

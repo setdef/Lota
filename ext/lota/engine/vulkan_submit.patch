@@ -14,7 +14,7 @@ is not recording, which Vulkan leaves undefined. The error handler is the
 first to draw after a present that throws, and LÖVE's
 (src/modules/love/callbacks.lua, line 259) and Lota's both make a Font
 first, whose texture records a clear into that command buffer
-(vulkan/Texture.cpp, line 467 on): on
+(vulkan/Texture.cpp, line 485 on): on
 a OnePlus Nord N30 5G (Android 14, Adreno 619) the driver dereferences a
 null pointer in vkCmdClearColorImage, and the game crashes with SIGSEGV
 instead of showing its error, in LÖVE's own Android app as in Lota
@@ -22,9 +22,9 @@ instead of showing its error, in LÖVE's own Android app as in Lota
 
 When the commands are ended but not submitted, this patch records the
 frame again from its start, as beginSwapChainFrame records it once it has
-the image (lines 1487-1518): it begins the command buffer again, which
+the image (lines 1488-1519): it begins the command buffer again, which
 vkBeginCommandBuffer may do since the command pool resets its buffers
-(line 3536) and this one never reached the GPU, records the image
+(line 3554) and this one never reached the GPU, records the image
 layouts' transitions from VK_IMAGE_LAYOUT_UNDEFINED, and keeps the wait
 for the swap chain image, whose semaphore no submit consumed. What the
 frame drew is lost with it, and the error that unwound through the guard

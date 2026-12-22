@@ -33,13 +33,13 @@ class ErrorTranslationTest < Minitest::Test
     # ImageData.cpp:224
     "love.filesystem must be loaded in order to write an encoded ImageData to a file." =>
       "Lota::Filesystem must be loaded in order to write an encoded ImageData to a file.",
-    # vendor/love/src/modules/window/sdl/Window.cpp:477
+    # vendor/love/src/modules/window/sdl/Window.cpp:480
     "love.window.setMode cannot be called while a render target is active in love.graphics." =>
       "Lota::Window.set_mode cannot be called while a render target is active in Lota::Graphics.",
-    # Window.cpp:813
+    # Window.cpp:816
     "love.window.close cannot be called while a render target is active in love.graphics." =>
       "Lota::Window.close cannot be called while a render target is active in Lota::Graphics.",
-    # Window.cpp:851
+    # Window.cpp:854
     "love.window.setFullscreen cannot be called while a render target is active in love.graphics." =>
       "Lota::Window.set_fullscreen cannot be called while a render target is active in Lota::Graphics.",
     # vendor/love/src/modules/event/sdl/Event.cpp:250 with line 129
@@ -79,7 +79,7 @@ class ErrorTranslationTest < Minitest::Test
   # Every function a string in that C++ names, in LÖVE's notation, has the
   # Ruby name the rules give it in the generator's name table, which the
   # translation looks it up in. Names of a module's implementation, such as
-  # love.graphics.metal (graphics/metal/Graphics.mm:271) or
+  # love.graphics.metal (graphics/metal/Graphics.mm:289) or
   # love.physics.box2d (physics/box2d/Physics.cpp:38), are what
   # Module::getName returns, not functions, and no message names them.
   def test_every_function_the_engines_strings_name_is_in_the_name_table
@@ -174,7 +174,7 @@ class ErrorTranslationTest < Minitest::Test
     Lota::Graphics.canvas = nil
   end
 
-  # The real error, from LÖVE's own Window::setWindow (Window.cpp:477),
+  # The real error, from LÖVE's own Window::setWindow (Window.cpp:480),
   # through Lota::Native.
   def test_setting_the_mode_while_drawing_to_a_canvas_raises_the_engines_error_translated
     EngineHelper.open_window

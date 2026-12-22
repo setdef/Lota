@@ -19,7 +19,7 @@ module FuseCheck
   #
   # Translated to Ruby from what Lövetest's love.load makes for its screen
   # (vendor/love/testing/main.lua:46-57) and from its captureScreenshot
-  # test (tests/graphics.lua:1648-1673), which sets TextCommand while the
+  # test (tests/graphics.lua:1738-1763), which sets TextCommand while the
   # screen is captured, and whose TextRun Lövetest's TestSuite sets to the
   # test's name (classes/TestSuite.lua:79). setDefaultFilter becomes a
   # writer of several values (rule 6), newImage, newQuad, and newFont

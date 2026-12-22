@@ -13,7 +13,7 @@ require_relative "../engine_helper"
 # format stores and defaults a number (wrap_Buffer.cpp:32-212), the forms
 # and errors of Buffer:setArrayData and Mesh:setVertices
 # (wrap_Buffer.cpp:214-343 and wrap_Mesh.cpp:40-123), the three forms of
-# newMesh (wrap_Graphics.cpp:1983-2320), and the deprecations
+# newMesh (wrap_Graphics.cpp:2004-2341), and the deprecations
 # luax_validatebuffervertexbindings marks. A buffer has no reader, so what a
 # buffer stores is read back through a mesh that has the same format.
 class BufferTest < Minitest::Test
@@ -243,7 +243,7 @@ class BufferTest < Minitest::Test
 
   # w_newBuffer reads its settings, the usage as luaL_checkstring and the
   # debug name as luax_checkstring, before its format
-  # (wrap_Graphics.cpp:1716-1741 and 1971-1974).
+  # (wrap_Graphics.cpp:1737-1762 and 1992-1995).
   def test_a_buffer_reads_its_usage_and_debug_name_before_its_format
     errors = [
       assert_raises(TypeError) { Lota::Graphics::Buffer.new(:nonsense, 1, shaderstorage: true, usage: true) },
@@ -261,7 +261,7 @@ class BufferTest < Minitest::Test
   # SPDX-License-Identifier: Zlib
 
   # w_newBuffer and newCustomMesh read a usage, and a mesh's mode, by name
-  # before the format (wrap_Graphics.cpp:1971-1974 and 2060-2069), so an
+  # before the format (wrap_Graphics.cpp:1992-1995 and 2081-2090), so an
   # unknown name is reported over a format with no fields.
   def test_an_unknown_mode_or_usage_is_reported_before_the_format
     messages = [
@@ -369,9 +369,9 @@ class BufferTest < Minitest::Test
 
   # newStandardMesh and newCustomMesh read the usage with
   # luax_optdatausage, a string unless nil, and newCustomMesh reads the
-  # mode and usage before the format (wrap_Graphics.cpp:1716-1724, 1999,
-  # 2060-2069); an older format's name and type are luaL_checkstring
-  # (lines 2090-2091).
+  # mode and usage before the format (wrap_Graphics.cpp:1737-1745, 2020,
+  # 2081-2090); an older format's name and type are luaL_checkstring
+  # (lines 2111-2112).
   def test_a_mesh_reads_its_mode_and_usage_as_names_before_its_format
     expected = "wrong argument type TrueClass (expected Symbol)"
     errors = [

@@ -32,7 +32,7 @@ class CursorTest < Minitest::Test
     assert_equal "love::mouse::Cursor", Lota::Native::Mouse::Cursor.cpp_class
   end
 
-  # w_isDown (wrap_Mouse.cpp:203-228) reads its buttons from a table
+  # w_isDown (wrap_Mouse.cpp:203-231) reads its buttons from a table
   # given first, each with luaL_checkinteger, as it reads them from every
   # argument otherwise. No test can hold a mouse button down in SDL's
   # state, so these show only that the Array is read as the buttons.
@@ -40,6 +40,8 @@ class CursorTest < Minitest::Test
     refute Lota::Mouse.down?([1, 2])
     refute Lota::Mouse.down?([])
     assert_raises(TypeError) { Lota::Mouse.down?([1, "left"]) }
+    error = assert_raises(ArgumentError) { Lota::Mouse.down? }
+    assert_equal "bad argument #1 to 'Lota::Mouse.down?' (number or table expected)", error.message
   end
 
   def test_a_system_cursor_is_a_cursor_by_symbol_or_string

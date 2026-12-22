@@ -18,7 +18,6 @@
 
 #include <cstddef>
 #include <optional>
-#include <stdexcept>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -187,13 +186,9 @@ Rice::Array axes(const Joystick &j) {
 }
 
 // w_Joystick_isDown (wrap_Joystick.cpp:152-182), with its buttons,
-// counting from 1, as one Array: whether any is down. Like LÖVE, it raises
-// when given none.
+// counting from 1, as one Array: whether any is down.
 bool is_down(const Joystick &j, Rice::Array buttonlist) {
   const Rice::Array list = std::move(buttonlist);
-  if (list.size() == 0) {
-    throw std::invalid_argument("Missing argument. Name: buttonindex.");
-  }
   std::vector<int> buttons;
   buttons.reserve(static_cast<std::size_t>(list.size()));
   // Rice converts an Integer, or a Float, as Lua's luaL_checkinteger
@@ -206,12 +201,9 @@ bool is_down(const Joystick &j, Rice::Array buttonlist) {
 
 // w_Joystick_isGamepadDown (wrap_Joystick.cpp:230-275), with its buttons'
 // names as one Array: whether any is down. Each name is checked before the
-// joystick is asked, and like LÖVE it raises when given none.
+// joystick is asked.
 bool is_gamepad_down(const Joystick &j, Rice::Array buttonlist) {
   const Rice::Array list = std::move(buttonlist);
-  if (list.size() == 0) {
-    throw std::invalid_argument("Missing argument. Name: button.");
-  }
   std::vector<Joystick::GamepadButton> buttons;
   buttons.reserve(static_cast<std::size_t>(list.size()));
   for (const auto item : list) {

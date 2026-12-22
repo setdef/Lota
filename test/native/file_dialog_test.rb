@@ -15,7 +15,7 @@ require "tmpdir"
 # SDL's file dialog and returns at once. SDL calls back from whichever
 # thread answered the dialog; LÖVE copies the answer into an event of its
 # own, and calls the game's function when the event pump reaches it, on
-# the main thread (src/modules/window/sdl/Window.cpp:1498-1558,
+# the main thread (src/modules/window/sdl/Window.cpp:1501-1561,
 # src/modules/event/sdl/Event.cpp:273-280).
 #
 # Every platform's SDL checks the filters before it shows anything, and
