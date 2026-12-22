@@ -26,12 +26,12 @@
 # video driver (vendor/love/.github/workflows/main.yml, the macOS job),
 # since SDL's offscreen driver cannot create a Metal or OpenGL context on
 # macOS; Lota's tests open real windows too. Every macOS job runs on
-# macos-15: Apple Silicon, macOS 15 (actions/runner-images README,
+# macos-26: Apple Silicon, macOS 26 (actions/runner-images README,
 # "Available Images"), the oldest macOS Lota supports
 # (doc/contributors/design/packaging.md), named rather than macos-latest, which
 # moves to each new macOS. The image logs its user in to a GUI session at boot
 # (images/macos/scripts/build/configure-autologin.sh, which
-# templates/macOS-15.arm64.anka.pkr.hcl runs), so windows open as on a
+# templates/macOS-26.arm64.anka.pkr.hcl runs), so windows open as on a
 # contributor's Mac.
 #
 # Linux: LÖVE's own Linux CI (the same workflow's Linux job) installs its
@@ -227,7 +227,7 @@ jobs:
   gate:
     name: Gate
     needs: version
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 75
     steps:
       # The engine builds from vendor/love and links the frameworks in
@@ -420,7 +420,7 @@ jobs:
   delivery:
     name: Delivery
     needs: gate
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

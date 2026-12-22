@@ -27,7 +27,7 @@ The name comes from the Lota Bowl, a classic Indian magic trick: the magician em
 
 | Platform | Gem platform | Status |
 | --- | --- | --- |
-| macOS 15 or newer on Apple Silicon | `arm64-darwin` | Released |
+| macOS 26 or newer on Apple Silicon | `arm64-darwin` | Released |
 | Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36, and later) on x86_64 | `x86_64-linux-gnu` | Released |
 | The same Linux on arm64 | `aarch64-linux-gnu` | Released |
 | Windows on x64, with [Outfit](https://github.com/outfit-rb/builds)'s Ruby | `x64-mingw-ucrt` | Released |

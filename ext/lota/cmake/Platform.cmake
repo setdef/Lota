@@ -14,10 +14,11 @@ if(CMAKE_TOOLCHAIN_FILE OR DEFINED ENV{CMAKE_TOOLCHAIN_FILE})
 	return()
 endif()
 
-# Every love-apple-dependencies binary is built for macOS 11.0 (LC_BUILD_VERSION
-# minos 11.0), and this SDK's libc++ warns below 11.0, although LÖVE's Xcode
-# project says 10.15 (vendor/love/platform/xcode/love.xcodeproj/project.pbxproj:584).
-set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "Minimum macOS version")
+# The oldest macOS Lota supports, which is the oldest the Ruby in a fused
+# app runs on (doc/contributors/design/packaging.md, "Platform gems").
+# LÖVE's Xcode project says 10.15
+# (vendor/love/platform/xcode/love.xcodeproj/project.pbxproj:584).
+set(CMAKE_OSX_DEPLOYMENT_TARGET 26.0 CACHE STRING "Minimum macOS version")
 
 # Since CMake 4.0, an empty sysroot leaves the SDK to Apple's compiler
 # driver, so compile_commands.json names none. clang-tidy is not Apple's

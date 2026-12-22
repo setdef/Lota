@@ -10,7 +10,7 @@
 # hosts (ext/lota/phone/host), and runs fledge build ios and fledge build
 # android, each step the guide's command.
 #
-# iOS, on macos-15 with the newest Xcode there: the Xcode project is built
+# iOS, on macos-26 with the newest Xcode there: the Xcode project is built
 # for the Simulator and, unsigned, for devices, Debug and Release, and
 # archived unsigned; the Simulator build runs in an iPhone and an iPad
 # Simulator (.github/phones/ios_simulator.sh), and the Release device
@@ -53,7 +53,7 @@ env:
 jobs:
   ios:
     name: iOS and iPadOS, in the Simulator
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

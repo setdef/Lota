@@ -30,9 +30,11 @@ The platforms are:
 
 | RubyGems platform | Machine |
 |---|---|
-| `arm64-darwin` | Apple Silicon Macs, macOS 15 and newer |
+| `arm64-darwin` | Apple Silicon Macs, macOS 26 and newer |
 | `x86_64-linux-gnu`, `aarch64-linux-gnu` | Linux with glibc |
 | `x64-mingw-ucrt`, `aarch64-mingw-ucrt` | Windows, with Outfit's Ruby |
+
+macOS 26 is the minimum because the Ruby in Fledge's Mac runtime is built for it. The gem has the same minimum, so a game that runs on its developer's Mac runs in an app on a player's Mac of the same version.
 
 Intel Macs and musl Linux wait: Fledge builds no Intel Mac runtime, and few players run Alpine.
 

@@ -157,7 +157,7 @@ jobs:
       fail-fast: false
       matrix:
         target:
-          - runner: macos-15
+          - runner: macos-26
             platform: arm64-darwin
           - runner: ubuntu-24.04
             platform: x86_64-linux-gnu

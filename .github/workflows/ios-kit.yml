@@ -237,7 +237,7 @@ jobs:
   project:
     name: The Xcode project
     if: ${{ !inputs.project_run }}
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -376,7 +376,7 @@ jobs:
     name: Build the project on a fresh Mac and run it in portrait
     needs: project
     if: ${{ !cancelled() && (needs.project.result == 'success' || inputs.project_run) }}
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 150
     steps:
       # Only the kit's harness; no Lota, no bundle, no submodules.
@@ -473,7 +473,7 @@ jobs:
     name: Landscape, touch, and rotation (CI-only UI tests)
     needs: project
     if: ${{ !cancelled() && (needs.project.result == 'success' || inputs.project_run) }}
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

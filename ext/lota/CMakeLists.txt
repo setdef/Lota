@@ -42,8 +42,8 @@ if(LOTA_SANITIZE)
 	set(LOTA_SANITIZER_FLAGS
 		-fsanitize=address,undefined
 		# Clang 21 took the vptr check out of "undefined" (llvm-project
-		# 038731c709c6, #121115); Apple clang 17, in every Xcode the macos-15
-		# runner has, still puts it in, and so does GCC. That check runs
+		# 038731c709c6, #121115); Apple clang 17 still puts it in, and so
+		# does GCC. That check runs
 		# before ASan's on a member call, and on a freed object it reads the
 		# vptr slot, where ASan's allocator has written the free stack's id
 		# (asan_allocator.cpp, ChunkBase, "Header2, intersects with user
