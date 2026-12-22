@@ -22,13 +22,12 @@ class IosBuildTest < Minitest::Test
 
   def ios_build(root = ROOT_DIR) = IosBuild.new(root:, repository: "/repo", out: StringIO.new)
 
-  # One SDL for every platform Lota builds from source: LÖVE's.
-  def test_sdl_is_the_release_windows_builds
-    windows = WindowsBuild::ARCHIVES.find { |archive| archive.name == "SDL" }
-
-    assert_equal [windows.directory, windows.url, windows.sha256],
-      [IosBuild::SDL.directory, IosBuild::SDL.url, IosBuild::SDL.sha256]
-    assert_equal "vendor/sources/ios/SDL3-3.4.10.tar.gz", IosBuild::SDL.path
+  # The phones' SDL, which Lota takes from SDL's own releases, since
+  # LÖVE's dependency repositories give only the desktops theirs.
+  def test_sdl_is_the_phones_release
+    assert_equal "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz",
+      IosBuild::SDL.url
+    assert_equal "vendor/sources/ios/SDL3-3.4.22.tar.gz", IosBuild::SDL.path
   end
 
   def test_each_slice_is_arm64_on_its_sdk_for_ios_15_static
@@ -55,7 +54,7 @@ class IosBuildTest < Minitest::Test
     in_tree do |root|
       error = assert_raises(IosBuild::Failure) { IosBuild.new(root: "tmp/ios", repository: root).build }
 
-      assert_includes error.message, "vendor/sources/ios/SDL3-3.4.10.tar.gz is missing"
+      assert_includes error.message, "vendor/sources/ios/SDL3-3.4.22.tar.gz is missing"
     end
   end
 end

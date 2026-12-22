@@ -21,7 +21,7 @@ set(ENGINE_DEPS_DIR ${LOTA_ROOT}/vendor/love-apple-dependencies CACHE PATH "love
 # love-apple-dependencies' SDL3.xcframework holds SDL as a dynamic
 # framework, which an app embeds; Fledge links an extension's libraries
 # statically into the app's executable, so SDL3 is built static from
-# LÖVE's version, 3.4.10, for each slice (tasks/ios_build.rb).
+# the phones' release, 3.4.22, for each slice (tasks/ios_build.rb).
 set(LOTA_IOS_SDL3_DIR "" CACHE PATH "SDL3 built static for this slice: include/ and lib/libSDL3.a")
 if(NOT EXISTS ${LOTA_IOS_SDL3_DIR}/lib/libSDL3.a)
 	message(FATAL_ERROR "LOTA_IOS_SDL3_DIR (${LOTA_IOS_SDL3_DIR}) holds no lib/libSDL3.a; "

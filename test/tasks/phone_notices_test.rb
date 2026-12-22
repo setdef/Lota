@@ -54,7 +54,7 @@ class PhoneNoticesTest < Minitest::Test
     assert_equal ["the app's executable"], ios.map(&:file).uniq
     refute ios.any?(&:separate)
     assert_equal ["2.11.1"], ios.select { |component| component.name == "FreeType" }.map(&:version)
-    assert_equal ["3.4.10"], ios.select { |component| component.name == "SDL" }.map(&:version)
+    assert_equal ["3.4.22"], ios.select { |component| component.name == "SDL" }.map(&:version)
   end
 
   # Android, as Linux, carries Vulkan's code, and ships OpenAL Soft and SDL
@@ -73,7 +73,7 @@ class PhoneNoticesTest < Minitest::Test
 
     assert_equal ["libopenal.so", true, "1.24.3"], [openal.file, openal.separate, openal.version]
     assert_equal "app/sources/openal-soft-1.24.3.tar.bz2", openal.source&.file
-    assert_equal ["libSDL3.so", true, "3.4.10"], by_name.fetch("SDL").then { |sdl| [sdl.file, sdl.separate, sdl.version] }
+    assert_equal ["libSDL3.so", true, "3.4.22"], by_name.fetch("SDL").then { |sdl| [sdl.file, sdl.separate, sdl.version] }
   end
 
   def test_no_work_of_another_platform_reaches_a_phone

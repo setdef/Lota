@@ -11,6 +11,7 @@ require "open3"
 require "openssl"
 require "timeout"
 require_relative "jobs"
+require_relative "ios_build"
 require_relative "source_archive"
 require_relative "windows_build"
 
@@ -36,8 +37,8 @@ require_relative "windows_build"
 # extension's own library.
 #
 # Fledge ships no SDL (its doc/contributors/design/phone-projects.md, "A host that owns the main
-# loop"), so Lota builds LÖVE's, 3.4.10, the
-# release every other Lota build links, and its Android host carries
+# loop"), so Lota builds the phones' SDL,
+# 3.4.22, the release its iOS build links, and its Android host carries
 # that release's Java classes (ext/lota/phone/host/android), since
 # SDLActivity refuses a libSDL3.so of another release.
 # `bundle config build.lota --with-lota-sdl3=DIR` names #root, where
@@ -73,9 +74,10 @@ class AndroidBuild
   # Where #fetch keeps the archives, relative to the repository.
   SOURCES = "vendor/sources/android"
 
-  # WindowsBuild's archives, in its order, each after what it links.
+  # WindowsBuild's archives, in its order, each after what it links, with
+  # the phones' SDL (IosBuild::SDL) in the place of LÖVE's.
   ARCHIVES = WindowsBuild::ARCHIVES
-    .map { |archive| Archive.new(**archive.to_h) }.freeze
+    .map { |archive| Archive.new(**((archive.name == "SDL") ? IosBuild::SDL : archive).to_h) }.freeze
 
   # The NDK Fledge's Android runtime is built with (its runtime/sources.yml),
   # for x86-64 Linux, which rake android:ndk installs where no Android SDK

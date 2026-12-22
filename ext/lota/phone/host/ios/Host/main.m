@@ -5,9 +5,9 @@
 // doc/contributors/design/phone-projects.md, "A host that owns the main loop"), in
 // place of the Host/main.m fledge build writes. SDL_RunApp starts UIKit
 // with SDL's own delegates (src/video/uikit/SDL_uikitappdelegate.m at
-// release-3.4.10, lines 43 to 64), and once the scene connects calls
-// run_ruby on the main thread, inside the run loop (lines 354 to 420 and
-// 481 to 489), where SDL's video must run. run_ruby runs the app's Ruby
+// release-3.4.22, lines 43 to 64), and once the scene connects calls
+// run_ruby on the main thread, inside the run loop (lines 378 to 463 and
+// 549 to 561), where SDL's video must run. run_ruby runs the app's Ruby
 // program there, with FledgeRuby's fledge_ruby_run_app, as Fledge's host
 // does on a thread of its own, so Ruby can call SDL directly. The main
 // thread's stack is the one the executable asks for, with -Wl,-stack_size
@@ -32,22 +32,19 @@ static os_log_t app_log;
 
 // The app's UIApplication, which Info.plist names as NSPrincipalClass, so
 // that UIApplicationMain, called by SDL_RunApp with no class of its own
-// (SDL_uikitappdelegate.m at release-3.4.10, line 60), makes one. SDL
-// 3.4.10 reads the screen's orientation only from statusBarOrientation
-// (SDL_uikitvideo.m, line 240; SDL_uikitmodes.m, lines 333, 487, and
-// 521), and iOS 27 makes that a no-op that answers Unknown, which SDL
-// takes for portrait: a game launched in landscape gets a portrait window,
-// cut off at the bottom and black on the right
+// (SDL_uikitappdelegate.m at release-3.4.22, line 60), makes one. Built
+// against an SDK older than iOS 27's, SDL 3.4.22 reads the screen's
+// orientation only from statusBarOrientation
+// (UIKit_GetInterfaceOrientation, SDL_uikitvideo.m), and iOS 27 makes
+// that a no-op that answers Unknown, so SDL reports no orientation
 // (doc/contributors/upstream/019.md). Where UIKit still answers, its
 // answer stands. Where it answers Unknown, the app's window scene says,
-// as Apple's deprecation of statusBarOrientation directs and as SDL 3.4.20
-// does (UIKit_GetInterfaceOrientation, SDL_uikitvideo.m). A scene may not
-// know its orientation yet while the app launches (SDL's issue 16436), and
-// SDL would swap the window's frame then too, so for Unknown the answer
-// follows the shape of the scene, or of the screen if there is none:
-// landscape when wider than tall (LandscapeRight, SDL's
-// SDL_ORIENTATION_LANDSCAPE, a guess at the side), else portrait. SDL then
-// leaves the frame as UIKit made it, as SDL 3.4.20 does.
+// as Apple's deprecation of statusBarOrientation directs and as SDL does
+// when built against the iOS 27 SDK. A scene may not know its orientation
+// yet while the app launches (SDL's issue 16436), so for Unknown the
+// answer follows the shape of the scene, or of the screen if there is
+// none: landscape when wider than tall (LandscapeRight, SDL's
+// SDL_ORIENTATION_LANDSCAPE, a guess at the side), else portrait.
 @interface LotaApplication : UIApplication
 @end
 

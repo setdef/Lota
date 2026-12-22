@@ -1519,10 +1519,11 @@ work "FreeType (Windows)",
     credit: recorded.credit
 end
 
-# SDL 3.4.10, LÖVE's version and the SDL3.framework's above, built static
-# for each slice from its release archive by tasks/ios_build.rb, with
-# SDL's own CMake build for iOS. It is recorded as the macOS framework
-# is: SDL's license with the code of others an Apple build compiles in.
+# SDL 3.4.22, the phones' release, built static for each slice from its
+# release archive by tasks/ios_build.rb, with
+# SDL's own CMake build for iOS. It is recorded as the macOS framework,
+# SDL 3.4.10's, is, since the two releases' LICENSE.txt and the copyright
+# lines of their sources are the same: SDL's license with the code of others an Apple build compiles in.
 # The iOS build compiles UIKit's video, Core Audio's audio, Metal's GPU
 # and renderer, OpenGL ES, and HIDAPI's iOS backend where macOS's compiles
 # Cocoa's; their files were not read one by one.
@@ -1532,7 +1533,7 @@ work "SDL (iOS)",
   copyright: framework_for("SDL3.framework").copyright,
   license: framework_for("SDL3.framework").license,
   title: "SDL",
-  version: "3.4.10"
+  version: "3.4.22"
 
 # LÖVE's sound/lullaby/CoreAudioDecoder.cpp as Lota's Core Audio patch
 # changes it (ext/lota/engine/coreaudio.patch), which CMake writes into
@@ -1607,8 +1608,8 @@ library "libopenal.so",
   version: "1.24.3"
 
 # SDL as libSDL3.so, which tasks/android_build.rb builds shared from
-# SDL 3.4.10's release, LÖVE's version, whose Java classes the Android
-# host carries. It is recorded as the Linux library is: SDL's license
+# SDL 3.4.22's release, the phones' SDL, whose Java classes the Android
+# host carries. It is recorded as the Linux library, built from the same release, is: SDL's license
 # with the code of others SDL compiles in. The Android build compiles
 # SDL's Android video, audio, and HIDAPI backend where Linux's compiles
 # X11's, Wayland's, and PipeWire's; their files were not read one by one.
@@ -1616,7 +1617,7 @@ library "libSDL3.so",
   copyright: framework_for("libSDL3.so.0").copyright,
   license: framework_for("libSDL3.so.0").license,
   title: "SDL",
-  version: "3.4.10"
+  version: "3.4.22"
 
 # What each phone's app links, for the notices rake ios:notices and rake
 # android:notices write into a phone project (tasks/phone_notices.rb): the

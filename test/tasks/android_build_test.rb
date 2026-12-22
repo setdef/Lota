@@ -24,14 +24,13 @@ class AndroidBuildTest < Minitest::Test
 
   def android_build(ndk: NDK) = AndroidBuild.new(root: ROOT_DIR, ndk:, repository: "/repo", out: StringIO.new)
 
-  # One release of each library for every platform Lota builds from
-  # source, SDL among them, LÖVE's version, which Lota builds for Android
-  # itself rather than taking an SDL of Fledge's.
-  def test_the_archives_are_the_windows_builds_releases
-    windows = WindowsBuild::ARCHIVES
+  # The releases the Windows build takes, in its order, but for SDL, which
+  # is the phones' release, built here rather than taken from Fledge.
+  def test_the_archives_are_the_windows_builds_releases_with_the_phones_sdl
+    expected = WindowsBuild::ARCHIVES.map { |archive| (archive.name == "SDL") ? IosBuild::SDL : archive }
 
     assert_includes AndroidBuild::ARCHIVES.map(&:name), "SDL"
-    assert_equal windows.map { |archive| [archive.name, archive.directory, archive.url, archive.sha256] },
+    assert_equal expected.map { |archive| [archive.name, archive.directory, archive.url, archive.sha256] },
       AndroidBuild::ARCHIVES.map { |archive| [archive.name, archive.directory, archive.url, archive.sha256] }
     AndroidBuild::ARCHIVES.each do |archive|
       assert archive.path.start_with?("#{AndroidBuild::SOURCES}/#{archive.directory}.tar."), archive.path

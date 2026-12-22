@@ -10,9 +10,8 @@ require "open3"
 require_relative "source_archive"
 
 # Builds SDL3 for iOS and iPadOS, which Lota's iOS extension links
-# (ext/lota/engine/dependencies_ios.cmake), from LÖVE's version of SDL,
-# 3.4.10, the one love-apple-dependencies' SDL3.xcframework holds and
-# WindowsBuild builds.
+# (ext/lota/engine/dependencies_ios.cmake), from SDL's release archive:
+# the phones' SDL, 3.4.22, which AndroidBuild builds too.
 #
 # love-apple-dependencies has every other library LÖVE's iOS build links,
 # as static archives (iOS/libraries), but its SDL3 is a dynamic framework,
@@ -43,12 +42,13 @@ class IosBuild
   # Where #fetch keeps the archive, relative to the repository.
   SOURCES = "vendor/sources/ios"
 
-  # LÖVE's SDL, as WindowsBuild::ARCHIVES pins it.
+  # The phones' SDL: SDL's newest release, since LÖVE's dependency
+  # repositories give only the desktop builds theirs.
   SDL = Archive.new(
-    name: "SDL", directory: "SDL3-3.4.10",
-    url: "https://github.com/libsdl-org/SDL/releases/download/release-3.4.10/SDL3-3.4.10.tar.gz",
-    sha256: "12b34280415ec8418c864408b93d008a20a6530687ee613d60bfbd20411f2785",
-    checked: "github.com/libsdl-org/SDL/releases/tag/release-3.4.10"
+    name: "SDL", directory: "SDL3-3.4.22",
+    url: "https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz",
+    sha256: "60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427",
+    checked: "the GitHub release asset's digest"
   )
 
   # Each slice of an iOS app, as Fledge names them (its

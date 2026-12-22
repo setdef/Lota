@@ -466,7 +466,7 @@ license: ["LGPL-2.0-or-later", "GPL-2.0-or-later"],
       assert_match(/\APortions of this software are copyright © 20\d\d The FreeType Project \(www\.freetype\.org\)\. All rights reserved\. This software is based in part of the work of the FreeType Team\.\z/,
         components.fetch("FreeType").fetch("credit"))
     end
-    assert_equal ["3.4.10", "3.4.22", "3.4.10", "3.4.10"], [macos, linux, windows, ios].map { |c| c.fetch("SDL").fetch("version") }
+    assert_equal ["3.4.10", "3.4.22", "3.4.10", "3.4.22"], [macos, linux, windows, ios].map { |c| c.fetch("SDL").fetch("version") }
     assert_equal ["2.11.1", "2.13.3", "2.13.3", "2.11.1"], [macos, linux, windows, ios].map { |c| c.fetch("FreeType").fetch("version") }
     assert_equal ["2021", "2024", "2024", "2021"], [macos, linux, windows, ios].map { |c| c.fetch("FreeType").fetch("credit")[/© (\d+)/, 1] }
     assert_equal "1.3.4", macos.fetch("libogg").fetch("version")

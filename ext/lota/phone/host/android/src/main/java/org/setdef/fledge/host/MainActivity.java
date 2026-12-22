@@ -46,8 +46,8 @@ import org.setdef.fledge.FledgeRuby;
  * GameActivity does.
  *
  * SDL's own Java classes (org.libsdl.app, beside this one) are SDL
- * 3.4.10's, unchanged: SDLActivity refuses a libSDL3.so of another
- * release, and rake android:deps builds 3.4.10's (tasks/android_build.rb).
+ * 3.4.22's, unchanged: SDLActivity refuses a libSDL3.so of another
+ * release, and rake android:deps builds 3.4.22's (tasks/android_build.rb).
  */
 public class MainActivity extends SDLActivity {
     // The meta-data in AndroidManifest.xml that asks SDL to send Back to

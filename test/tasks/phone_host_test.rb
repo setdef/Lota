@@ -116,10 +116,9 @@ class PhoneHostTest < Minitest::Test
     assert_includes File.read(File.join(HOST, "ios/Host/main.m")), "SDL_RunApp(argc, argv, run_ruby, NULL)"
   end
 
-  # SDL 3.4.10 reads the screen's orientation from statusBarOrientation
-  # alone, which iOS 27 answers with Unknown, and SDL then gives a game
-  # launched in landscape a portrait window
-  # (doc/contributors/upstream/019.md). SDL_RunApp passes UIApplicationMain
+  # Built against an SDK older than iOS 27's, SDL 3.4.22 reads the
+  # screen's orientation from statusBarOrientation alone, which iOS 27
+  # answers with Unknown (doc/contributors/upstream/019.md). SDL_RunApp passes UIApplicationMain
   # no class (SDL_uikitappdelegate.m, line 60), so the app's class is the
   # one Info.plist names. It must keep UIKit's answer, read the window
   # scene's only when UIKit's is Unknown, and, while the scene's is Unknown

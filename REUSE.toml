@@ -40,7 +40,7 @@ path = ["test/games/sample_game/icons/*.png", "test/games/sample_game/kit-questi
 SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
 SPDX-License-Identifier = "CC0-1.0"
 
-# SDL 3.4.10's Java classes, unchanged from its release archive
+# SDL 3.4.22's Java classes, unchanged from its release archive
 # (android-project/app/src/main/java/org/libsdl/app), which carry no notice
 # of their own; SDL's LICENSE.txt is its notice.
 [[annotations]]
