@@ -23,6 +23,7 @@ require_relative "graphics/image_formats"
 require_relative "graphics/mesh"
 require_relative "graphics/particle_system"
 require_relative "graphics/quad"
+require_relative "graphics/render_targets"
 require_relative "graphics/shader"
 require_relative "graphics/sprite_batch"
 require_relative "graphics/stats"
@@ -140,45 +141,7 @@ module Lota
     #   set_canvas(*canvases, depthstencil: nil, depth: nil, stencil: nil)
     #   set_canvas(canvases, depthstencil: nil, depth: nil, stencil: nil)
     def self.set_canvas(*canvases, depthstencil: nil, depth: nil, stencil: nil)
-      first = canvases.first
-      no_options = depthstencil.nil? && depth.nil? && stencil.nil?
-      return Native::Graphics.reset_canvas if first.nil? && (no_options || !canvases.empty?)
-
-      if !first.is_a?(Array) && no_options
-        return Native::Graphics.set_canvas(canvases.map { |target| native_target(target) })
-      end
-
-      targets = first.is_a?(Array) ? first : canvases
-      tables = targets.first.is_a?(Array)
-      Native::Graphics.set_canvas_with_options([
-        targets.map { |target| tables ? render_target(target) : native_target(target) },
-        depthstencil.is_a?(Array) ? render_target(depthstencil) : native_target(depthstencil),
-        depth,
-        stencil,
-      ])
-    end
-
-    # A target of setCanvas's table of tables, as the engine reads it:
-    # the texture's engine object, then the layer, face, and mipmap its
-    # trailing Hash names, each nil when it names none. :nodoc:
-    private_class_method def self.render_target(target)
-      texture, options = target.is_a?(Array) ? target : [target]
-      return [native_target(texture), nil, nil, nil] unless options.is_a?(Hash)
-
-      [native_target(texture), options[:layer], options[:face], options[:mipmap]]
-    end
-
-    # A target LÖVE returns in getCanvas's table, as set_canvas takes one:
-    # its Texture and a Hash of its layer or face and its mipmap. :nodoc:
-    private_class_method def self.target_of(fields)
-      native, layer, face, mipmap = fields
-      [Texture.__send__(:from_native, native), { layer:, face:, mipmap: }.compact]
-    end
-
-    # A target's engine object, or the target as it is, which the engine
-    # reads as LÖVE reads its arguments. :nodoc:
-    private_class_method def self.native_target(target)
-      target.is_a?(Texture) ? target.__send__(:native) : target
+      RenderTargets.new(canvases, depthstencil:, depth:, stencil:).set
     end
 
     # Fills the active canvas, or the window, with one color, and clears
@@ -2131,12 +2094,7 @@ module Lota
     #   Lota::Graphics.set_canvas(table_canvas, 2)
     #   Lota::Graphics.canvas # => [[[#<Lota::Graphics::Texture ...>, {mipmap: 2}]]]
     def self.canvas
-      tables, colors, depthstencil = Native::Graphics.canvas
-      return [] if colors.empty?
-      return colors.map { |fields| Texture.__send__(:from_native, fields.first) } unless tables
-
-      table = colors.map { |fields| target_of(fields) }
-      [depthstencil ? table + [{ depthstencil: target_of(depthstencil) }] : table]
+      RenderTargets.read(Native::Graphics.canvas)
     end
 
     # Sets which color channels drawing writes, matching

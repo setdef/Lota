@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Graphics
+    class RenderTargets
+      @canvases: Array[::Object?]
+
+      @options: Hash[Symbol, ::Object?]
+
+      def self.read: ([bool, Array[Native::Graphics::render_target_fields], Native::Graphics::render_target_fields?] native) -> Array[Texture | Array[render_target | Hash[Symbol, render_target]]]
+
+      private def self.target_of: (Native::Graphics::render_target_fields fields) -> render_target
+
+      def initialize: (Array[::Object?] canvases, **::Object? options) -> void
+
+      def set: () -> nil
+
+      private def set_with_options: (Array[::Object?] targets) -> nil
+
+      private def depthstencil: () -> ::Object?
+
+      private def fields_of: (::Object? target) -> Array[::Object?]
+
+      private def native: (::Object? target) -> ::Object?
+    end
+  end
+end

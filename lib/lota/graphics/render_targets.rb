@@ -1,0 +1,88 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#++
+
+module Lota
+  module Graphics
+    # What drawing goes to, as Lota::Graphics.set_canvas takes it and
+    # Lota::Graphics.canvas returns it: LÖVE's table of render targets and
+    # its options (w_setCanvas and w_getCanvas,
+    # src/modules/graphics/wrap_Graphics.cpp). :nodoc:
+    class RenderTargets
+      class << self
+        # LÖVE's values for the targets the engine has set: none, each
+        # canvas, or one table of tables, ending in its options.
+        def read(native)
+          tables, colors, depthstencil = native
+          return [] if colors.empty?
+          return colors.map { |fields| Texture.__send__(:from_native, fields.first) } unless tables
+
+          options = { depthstencil: depthstencil && target_of(depthstencil) }.compact
+          table = colors.map { |fields| target_of(fields) }
+          [options.empty? ? table : table + [options]]
+        end
+
+        # A target LÖVE returns in getCanvas's table, as set_canvas takes
+        # one: its Texture and a Hash of its layer or face and its mipmap.
+        private def target_of(fields)
+          native, layer, face, mipmap = fields
+          [Texture.__send__(:from_native, native), { layer:, face:, mipmap: }.compact]
+        end
+      end
+
+      # [canvases] The targets, as LÖVE's arguments, or its table as one
+      #   Array.
+      # [options] LÖVE's options by name, nil for one that is not given.
+      def initialize(canvases, **options)
+        @canvases = canvases
+        @options = options.compact
+      end
+
+      # Sends drawing to the targets, or to the window when there are none.
+      def set
+        first = @canvases.first
+        return Native::Graphics.reset_canvas if first.nil? && (@options.empty? || !@canvases.empty?)
+        return set_with_options(first) if first.is_a?(Array)
+        return set_with_options(@canvases) unless @options.empty?
+
+        Native::Graphics.set_canvas(@canvases.map { |target| native(target) })
+      end
+
+      # LÖVE's table form: 2D textures, or targets that each have a table
+      # of their own, with the options.
+      private def set_with_options(targets)
+        tables = targets.first.is_a?(Array)
+        Native::Graphics.set_canvas_with_options([
+          targets.map { |target| tables ? fields_of(target) : native(target) },
+          depthstencil,
+          @options[:depth],
+          @options[:stencil],
+        ])
+      end
+
+      private def depthstencil
+        target = @options[:depthstencil]
+        target.is_a?(Array) ? fields_of(target) : native(target)
+      end
+
+      # A target of the table of tables, as the engine reads it: the
+      # texture's engine object, then the layer, face, and mipmap its
+      # trailing Hash names, each nil when it names none.
+      private def fields_of(target)
+        texture, options = target.is_a?(Array) ? target : [target]
+        return [native(texture), nil, nil, nil] unless options.is_a?(Hash)
+
+        [native(texture), options[:layer], options[:face], options[:mipmap]]
+      end
+
+      # A target's engine object, or the target as it is, which the engine
+      # reads as LÖVE reads its arguments.
+      private def native(target)
+        target.is_a?(Texture) ? target.__send__(:native) : target
+      end
+    end
+  end
+end

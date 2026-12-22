@@ -7,10 +7,6 @@ module Lota
 
     def self.set_canvas: (*(Texture | Integer | Float | Array[Texture | Array[Texture | Hash[Symbol, Integer]]] | nil) canvases, ?depthstencil: (Texture | bool | Array[Texture | Hash[Symbol, Integer]])?, ?depth: ::Object?, ?stencil: ::Object?) -> nil
 
-    private def self.native_target: (::Object? target) -> ::Object?
-
-    private def self.render_target: (::Object? target) -> Array[::Object?]
-
     def self.clear: (*(Float | Integer | bool | Array[Float | Integer])? arguments) -> nil
 
     private def self.raise_clear_arity: (Integer count) -> bot
@@ -216,8 +212,6 @@ module Lota
     type render_target = [Texture, Hash[Symbol, Integer]]
 
     def self.canvas: () -> Array[Texture | Array[render_target | Hash[Symbol, render_target]]]
-
-    private def self.target_of: (Native::Graphics::render_target_fields fields) -> render_target
 
     def self.color_mask=: (bool | Array[bool] | nil mask) -> void
 
