@@ -823,6 +823,23 @@ class LotaRunTest < Minitest::Test
     end
   end
 
+  # What Windows answers for a game's DPI awareness, with high DPI on and
+  # off: DPI_AWARENESS_PER_MONITOR_AWARE and DPI_AWARENESS_UNAWARE. No other
+  # system has one.
+  DPI_AWARENESSES = (TestHome::WINDOWS ? { true => 2, false => 0 } : { true => nil, false => nil }).freeze
+
+  # A method for a game that returns its thread's DPI awareness, or nil.
+  DPI_AWARENESS_MAIN = <<~RUBY
+    def dpi_awareness
+      return unless Gem.win_platform?
+
+      require "fiddle"
+      user32 = Fiddle.dlopen("user32")
+      context = Fiddle::Function.new(user32["GetThreadDpiAwarenessContext"], [], Fiddle::TYPE_VOIDP).call
+      Fiddle::Function.new(user32["GetAwarenessFromDpiAwarenessContext"], [Fiddle::TYPE_VOIDP], Fiddle::TYPE_INT).call(context)
+    end
+  RUBY
+
   # A game that reads fingers and the mouse together, as one that runs on
   # a tablet and a desktop does, finds a touch and a mouse at one point of
   # the window at one position, in Lota::Graphics.width's units, whether
@@ -836,10 +853,14 @@ class LotaRunTest < Minitest::Test
   # the display has more pixels than points, high DPI doubles the pixels
   # and leaves the units alone; without it, a unit is a pixel, on Windows
   # because Windows itself then scales the window to the display's setting.
+  # LÖVE has SDL ask Windows for that (setHighDPIAllowedImplementation,
+  # vendor/love/src/modules/window/sdl/Window.cpp:70-76), so the game also
+  # prints the DPI awareness Windows gives its thread (DPI_AWARENESS_MAIN).
   def test_a_touch_and_a_mouse_share_the_graphics_units_with_high_dpi_on_and_off
     main = <<~RUBY
       require "json"
       require "lota_native_test"
+      #{DPI_AWARENESS_MAIN}
       def Lota.load
         w, h = LotaNativeTest.window_size
         LotaNativeTest.push_finger("down", 7, [0.25, 0.5, 0, 0, 1])
@@ -852,17 +873,18 @@ class LotaRunTest < Minitest::Test
         return unless (@touch && @mouse) || @frames > 60
 
         puts JSON.generate([Lota::Window.dpi_scale, Lota::Graphics.width, Lota::Graphics.pixel_width,
-          @touch && Lota::Window.to_pixels(@touch.first), @touch, @mouse])
+          @touch && Lota::Window.to_pixels(@touch.first), @touch, @mouse, dpi_awareness])
         Lota::Event.quit
       end
     RUBY
     scales = {}
+    awarenesses = {}
     [true, false].each do |highdpi|
       in_game("conf.rb" => "def Lota.conf(t) = (t.highdpi = #{highdpi})\n", "main.rb" => main) do |directory|
         output, status = lota_run(directory, preload: QUIT_ON_ERROR)
 
         assert_predicate status, :success?, output
-        scale, width, pixel_width, touch_pixel_x, touch, mouse = JSON.parse(output.lines.last)
+        scale, width, pixel_width, touch_pixel_x, touch, mouse, awareness = JSON.parse(output.lines.last)
         refute_nil touch, "highdpi #{highdpi}: no touchpressed in 60 frames: #{output}"
         refute_nil mouse, "highdpi #{highdpi}: no mousepressed in 60 frames: #{output}"
         assert_equal [touch, false], [mouse.take(2), mouse.last], "highdpi #{highdpi}: #{output}"
@@ -870,37 +892,12 @@ class LotaRunTest < Minitest::Test
         assert_in_delta pixel_width * 0.25, touch_pixel_x, 1e-6, "highdpi #{highdpi}: #{output}"
         assert_equal (width * scale).round, pixel_width, "highdpi #{highdpi}: #{output}"
         scales[highdpi] = scale
+        awarenesses[highdpi] = awareness
       end
     end
 
     assert_in_delta 1.0, scales[false], 1e-9, "the scale without high DPI"
-  end
-
-  # Without high DPI, Windows tells the game its display is at 100% and
-  # scales what it draws, as setHighDPIAllowedImplementation
-  # (vendor/love/src/modules/window/sdl/Window.cpp:70-76) has SDL ask it
-  # to: GetAwarenessFromDpiAwarenessContext answers DPI_AWARENESS_UNAWARE,
-  # 0, and otherwise DPI_AWARENESS_PER_MONITOR_AWARE, 2.
-  def test_windows_scales_a_game_without_high_dpi
-    skip "only Windows has a DPI awareness" unless Gem.win_platform?
-
-    main = <<~RUBY
-      require "fiddle"
-      user32 = Fiddle.dlopen("user32")
-      context = Fiddle::Function.new(user32["GetThreadDpiAwarenessContext"], [], Fiddle::TYPE_VOIDP).call
-      awareness = Fiddle::Function.new(user32["GetAwarenessFromDpiAwarenessContext"], [Fiddle::TYPE_VOIDP], Fiddle::TYPE_INT)
-      puts "awareness \#{awareness.call(context)}"
-      Lota::Event.quit
-    RUBY
-
-    { false => 0, true => 2 }.each do |highdpi, awareness|
-      in_game("conf.rb" => "def Lota.conf(t) = (t.highdpi = #{highdpi})\n", "main.rb" => main) do |directory|
-        output, status = lota_run(directory, preload: QUIT_ON_ERROR)
-
-        assert_predicate status, :success?, output
-        assert_includes output.lines(chomp: true), "awareness #{awareness}"
-      end
-    end
+    assert_equal DPI_AWARENESSES, awarenesses
   end
 
   # LÖVE 12 still honors the deprecated t.window.highdpi: boot.lua passes
