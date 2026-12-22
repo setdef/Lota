@@ -3,17 +3,15 @@
 
 # The preloader, Windows' stand-in for an rpath (require "lota/preload",
 # which lib/lota.rb runs before require "lota/native"). Windows looks for a
-# DLL an extension links by its name alone, in directories the process
-# chooses, which under RubyInstaller are Ruby's own, those
-# RubyInstaller::Runtime.add_dll_directory added, in an order Windows
-# leaves unspecified, and System32 (SetDefaultDllDirectories with
-# LOAD_LIBRARY_SEARCH_DEFAULT_DIRS), never the extension's directory. So a
-# same-named DLL there, such as a player's MSYS2, Creative's OpenAL32.dll
-# in System32, or the SDL3.dll of a directory another gem added, could
-# answer in place of the gem's. A DLL already loaded answers by its name
-# first, so the preloader loads each of the engine's DLLs by its absolute
-# path, from lib/lota/libraries, beside the preloader, before Ruby loads
-# the extension.
+# DLL an extension links by its name alone, in Ruby's own directory,
+# System32, and the PATH's directories, or in those the process chose
+# (SetDefaultDllDirectories, AddDllDirectory), never the extension's
+# directory. So a same-named DLL there, such as one of a player's MSYS2,
+# Creative's OpenAL32.dll in System32, or the SDL3.dll of a directory
+# another gem added, could answer in place of the gem's. A DLL already
+# loaded answers by its name first, so the preloader loads each of the
+# engine's DLLs by its absolute path, from lib/lota/libraries, beside the
+# preloader, before Ruby loads the extension.
 add_library(lota_preload MODULE preload_windows.cpp)
 lota_ruby_extension(lota_preload lota/preload ${LOTA_ROOT}/lib/lota)
 

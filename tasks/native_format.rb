@@ -482,7 +482,7 @@ module NativeFormat
     end
   end
 
-  # PE, on Windows, with MinGW against the UCRT, for RubyInstaller's Ruby
+  # PE, on Windows, with MinGW against the UCRT, for Outfit's Ruby
   # (doc/contributors/design/packaging.md). Windows has no rpath: it
   # finds a DLL a binary imports by its name alone, in directories the
   # process chooses, never the extension's own. So the gem carries, beside the bundle, the
@@ -563,7 +563,7 @@ module NativeFormat
 
     # The gem platform the bundle is built for: Ruby's own, which
     # RubyGems names x64-mingw-ucrt and aarch64-mingw-ucrt for
-    # RubyInstaller's Ruby on x64 and ARM64. A gem for one does not match
+    # Ruby on x64 and ARM64. A gem for one does not match
     # the other, nor a Ruby built against the older MSVCRT (x64-mingw32).
     def platform
       raise Failure, "#{@arch} is not a MinGW UCRT Ruby" unless @arch.end_with?("-mingw-ucrt")

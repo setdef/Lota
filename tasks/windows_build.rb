@@ -16,12 +16,12 @@ require_relative "source_archive"
 
 # LÖVE's dependencies on Windows, built from source with MinGW, in MSYS2's
 # UCRT64 environment (GCC) on x64 and its CLANGARM64 environment (clang) on
-# ARM64, the toolchains RubyInstaller builds its Ruby with
+# ARM64, the kind of toolchain each one's Ruby is built with
 # (doc/contributors/design/packaging.md).
 #
 # LÖVE's own Windows build compiles its dependencies from megasource
 # (love2d/megasource), with Microsoft's compiler, which Lota cannot use
-# with RubyInstaller's Ruby. Lota builds the release of each library but
+# with Outfit's Ruby. Lota builds the release of each library but
 # SDL that love-appimage-source's Makefile names (vendor/
 # love-appimage-source/Makefile:19-30), the versions the Linux gem
 # carries, from each release's own source archive, pinned by its SHA-256,

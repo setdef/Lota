@@ -33,13 +33,14 @@ $rubyMajorMinor = ($rubyVersion -split '\.')[0..1] -join '.'
 
 # RubyInstaller's Ruby is built with MinGW and carries the MSYS2 devkit,
 # which Lota's native extension has to match. RubyInstaller publishes no
-# preview, so while mise.toml pins one (doc/contributors/windows.md) the
-# Windows checks bring the head build .github/windows_ruby.env pins
-# (.github/windows_ruby.sh), and a RubyInstaller of any version serves
-# only for the MSYS2 its devkit carries.
+# preview, so while mise.toml pins one (doc/contributors/windows.md) this
+# installs no Ruby: the Windows checks bring the one
+# .github/windows_ruby.env pins (.github/windows_ruby.sh), and a
+# RubyInstaller of any version serves only for the MSYS2 its devkit
+# carries.
 $preview = $rubyVersion -match '-'
 if ($preview) {
-  Write-Host "mise.toml pins Ruby $rubyVersion, which RubyInstaller does not publish; .github/windows_prepush.sh brings the head build .github/windows_ruby.env pins."
+  Write-Host "mise.toml pins Ruby $rubyVersion, which RubyInstaller does not publish; .github/windows_prepush.sh brings the Ruby .github/windows_ruby.env pins."
 } elseif (-not (Get-Command ruby -ErrorAction SilentlyContinue) -or -not ((ruby --version) -match [regex]::Escape($rubyMajorMinor))) {
   Write-Host "Ruby $rubyMajorMinor is required but not installed."
   # Under CI=true nothing may prompt or ask for administrator rights.

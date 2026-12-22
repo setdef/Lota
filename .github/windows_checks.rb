@@ -6,7 +6,7 @@
 #++
 
 # The checks the Windows jobs of .github/workflows/ci.yml run, in
-# RubyInstaller's Ruby, each a command:
+# the Ruby windows_ruby.env pins, each a command:
 #
 # [notices BUILD SOURCE] Every file of SOURCE that ninja compiled in BUILD,
 #   with each notice of copyright and each license its first lines state,
@@ -21,14 +21,14 @@
 # [closure FILE...] Every DLL each FILE loads, and those load, and passes
 #   only if each is Windows', Ruby's, or one of lib/lota/libraries, and
 #   no FILE imports from Ruby's DLL a function of Windows' kernel32.dll.
-# [load MODE DECOY] Loads Lota and reports where Windows found each DLL.
-#   MODE preload requires "lota", as a game does, after DECOY, a directory
+# [load MODE] Loads Lota and reports where Windows found each DLL. The
+#   caller's PATH, which Windows searches, holds a directory named decoy,
 #   with a decoy of each DLL in lib/lota/libraries (SDL3.dll and
-#   OpenAL32.dll), and the runner's MSYS2 are added to the DLL search, and
-#   passes only if each of those DLLs is the one in lib/lota/libraries and
-#   nothing loads from DECOY or MSYS2. MODE bare requires "lota/native"
-#   without the preloader, with only DECOY added, and exits 3 when a decoy
-#   answered, as a control.
+#   OpenAL32.dll), and may hold MSYS2's. MODE preload requires "lota", as
+#   a game does, and passes only if each of those DLLs is the one in
+#   lib/lota/libraries and nothing loads from the decoys or MSYS2. MODE
+#   bare requires "lota/native" without the preloader, and exits 3 when a
+#   decoy answered, as a control.
 # [opengl [EXPECT]] Runs the +lota+ program on test/games/opengl, and
 #   passes only if SDL made an OpenGL context for its window, which the
 #   engine used or refused for its version, and its output holds EXPECT.
@@ -60,7 +60,7 @@
 #   them alone, from only the files that hold them.
 #
 # package, deliver, and tests load tasks/*.rake without Bundler, whose
-# Gemfile holds gems RubyInstaller's Ruby would have to compile.
+# Gemfile holds gems the Ruby would have to compile.
 
 require "fileutils"
 require "json"
@@ -90,8 +90,7 @@ module WindowsChecks
   # compiles for, rather than the Microsoft one LLVM's own Windows build
   # assumes, whose headers and library the build does not use.
   TIDY_TARGET = "--target=x86_64-w64-windows-gnu"
-  # GCC's options that the build's commands carry, from RubyInstaller's
-  # Ruby, and that clang, which clang-tidy compiles with, refuses.
+  # GCC's options that the build's commands carry and that clang, which clang-tidy compiles with, refuses.
   GCC_ONLY = %w[-fno-keep-inline-dllexport].freeze
 
   extend self
@@ -236,25 +235,13 @@ module WindowsChecks
     end
   end
 
-  def load(mode, decoy)
+  def load(mode)
     puts "#{RUBY_DESCRIPTION}, PATH #{ENV.fetch('PATH', '')}"
-    report_dll_directories
     $LOAD_PATH.unshift(File.join(ROOT, "lib"))
-    (mode == "bare") ? load_bare(decoy) : load_preloaded(decoy)
+    (mode == "bare") ? load_bare : load_preloaded
   end
 
-  # How RubyInstaller adds a DLL directory: by its own extension (:cext),
-  # Fiddle, or PATH.
-  def report_dll_directories
-    mechanism = RubyInstaller::Runtime::DllDirectory.class_variable_get(:@@dll_directory_mechanism)
-    puts "RubyInstaller adds DLL directories by #{mechanism.inspect} " \
-      "(#{$LOADED_FEATURES.grep(/dll_directory/).join(', ')})"
-  rescue NameError => e
-    puts "RubyInstaller's DllDirectory: #{e.message}"
-  end
-
-  def load_bare(decoy)
-    RubyInstaller::Runtime.add_dll_directory(decoy)
+  def load_bare
     require "lota/native"
     puts "Lota's extension loaded with only the decoys to answer for its DLLs"
     exit 1
@@ -265,14 +252,7 @@ module WindowsChecks
     exit((e.message.include?("127") || e.message.include?("procedure")) ? 3 : 1)
   end
 
-  def load_preloaded(decoy)
-    begin
-      RubyInstaller::Runtime.enable_msys_apps
-      puts "MSYS2 enabled: #{RubyInstaller::Runtime.msys2_installation.mingw_bin_path}"
-    rescue => e
-      puts "No MSYS2 to enable: #{e.class}: #{e.message}"
-    end
-    RubyInstaller::Runtime.add_dll_directory(decoy)
+  def load_preloaded
     # OpenAL Soft plays into a wave file, as the tests have it.
     ENV["ALSOFT_CONF"] = File.join(ROOT, "test/alsoft.conf")
     ENV["LOTA_TEST_HOME"] = Dir.mktmpdir("lota-windows-")
@@ -382,8 +362,8 @@ module WindowsChecks
   end
 
   # tasks/package.rake's helpers, which rake package:native and
-  # package:deliver call, loaded without the bundle, which RubyInstaller's
-  # Ruby would have to compile gems for: rake and Ruby's own gems are all
+  # package:deliver call, loaded without the bundle, which the Ruby
+  # would have to compile gems for: rake and Ruby's own gems are all
   # they need.
   def package_tasks
     require "rake"

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Breaking:** The Windows gems run on [Outfit's Ruby 4.1.0-preview2](https://github.com/outfit-rb/builds/releases/tag/v0.3.2), whose ABI is `4.1.0+8`, and no longer load in the head build of RubyInstaller they were built on. [Making a game on Windows](doc/guide/windows.md) says how to install it. Ruby then needs no MSYS2 to start or to install Lota; only a gem that compiles does. This Ruby isn't RubyInstaller's, so a game that calls `RubyInstaller::Runtime` stops with a `NameError`, and `ridk` is gone.
 - On Linux, Lota runs on SDL 3.4.22, as LÖVE does, was 3.4.10.
 
 ## [0.8.0] - 2026-11-21

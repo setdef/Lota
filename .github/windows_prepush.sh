@@ -44,9 +44,7 @@ export PATH="/ucrt64/bin:$PATH" CC=gcc CXX=g++
 # in ~/.cache, with its gems kept beside it.
 cache=${XDG_CACHE_HOME:-$HOME/.cache}/lota
 ruby_bin=$(bash .github/windows_ruby.sh x64 "$(cygpath -u "$cache")/windows-ruby")
-RUBY_DLL_PATH=$(cygpath -w /ucrt64/bin)
-MSYS2_PATH=$(cygpath -w /)
-export PATH="$ruby_bin:$PATH" RUBY_DLL_PATH MSYS2_PATH
+export PATH="$ruby_bin:$PATH"
 echo "ruby: $(command -v ruby); objdump: $(command -v objdump || echo none); mise: ${LOTA_UNDER_MISE:-no}"
 echo "PATH starts: $(echo "$PATH" | tr ':' '\n' | head -6 | tr '\n' ' ')"
 export CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache
@@ -59,15 +57,15 @@ started=$(date +%s)
 step() { echo "== $1 ($(( $(date +%s) - started ))s)"; }
 
 step "the tests' gems"
-gem list --installed rice --version 4.12.0 > /dev/null || gem install rice --version 4.12.0 --no-document
-gem list --installed minitest --version '~> 6.0' > /dev/null || gem install minitest --version '~> 6.0' --no-document
+ruby -S gem list --installed rice --version 4.12.0 > /dev/null || ruby -S gem install rice --version 4.12.0 --no-document
+ruby -S gem list --installed minitest --version '~> 6.0' > /dev/null || ruby -S gem install minitest --version '~> 6.0' --no-document
 # RuboCop at the version Gemfile.lock locks, for lib/lota/rubocop.rb's tests.
 rubocop=$(ruby -e 'print File.read("Gemfile.lock")[/^    rubocop \(([^)]+)\)/, 1]')
-gem list --installed rubocop --version "$rubocop" > /dev/null || gem install rubocop --version "$rubocop" --no-document
-if ! gem list --installed desktop_input_lock --version 0.2.0 > /dev/null; then
+ruby -S gem list --installed rubocop --version "$rubocop" > /dev/null || ruby -S gem install rubocop --version "$rubocop" --no-document
+if ! ruby -S gem list --installed desktop_input_lock --version 0.2.0 > /dev/null; then
   lock=$(mktemp -d)
   git clone --quiet --depth 1 --branch v0.2.0 https://github.com/setdef/DesktopInputLock.git "$lock"
-  (cd "$lock" && gem build --quiet ./*.gemspec && gem install --local --no-document ./*.gem)
+  (cd "$lock" && ruby -S gem build --quiet ./*.gemspec && ruby -S gem install --local --no-document ./*.gem)
   rm -rf "$lock"
 fi
 
@@ -111,26 +109,17 @@ ruby .github/windows_checks.rb tidy tmp/engine/build/compile_commands.json
 step "the extension's DLLs"
 ruby .github/windows_checks.rb closure lib/lota/native.so lib/lota/preload.so lib/lota/libraries/*.dll
 
-# As windows.yml's check, with a decoy of each of Lota's DLLs where a
-# same-named DLL could be found, unless MSYS2 has one of the name, removed
-# again whatever happens.
+# As windows.yml's check, with a decoy of each of Lota's DLLs first on
+# the PATH, and MSYS2's DLLs after it.
 step "loading Lota's DLLs from Lota's own directory"
 mkdir -p tmp/decoy
-decoys=()
-trap 'rm -rf tmp/decoy "${decoys[@]}"' EXIT
-for dll in lib/lota/libraries/*.dll; do
-  name=$(basename "$dll")
-  cp /c/Windows/System32/version.dll "tmp/decoy/$name"
-  if [ ! -e "$MINGW_PREFIX/bin/$name" ]; then
-    cp /c/Windows/System32/version.dll "$MINGW_PREFIX/bin/$name"
-    decoys+=("$MINGW_PREFIX/bin/$name")
-  fi
-done
-decoy=$(cygpath -w "$PWD/tmp/decoy")
-PATH="$PWD/tmp/decoy:$clean" /usr/bin/timeout -k 5 120 ruby .github/windows_checks.rb load preload "$decoy"
+trap 'rm -rf tmp/decoy' EXIT
+for dll in lib/lota/libraries/*.dll; do cp /c/Windows/System32/version.dll "tmp/decoy/$(basename "$dll")"; done
+searched="$(cygpath -u "$PWD")/tmp/decoy:$clean:$(cygpath -u "$MINGW_PREFIX")/bin"
+PATH="$searched" /usr/bin/timeout -k 5 120 ruby .github/windows_checks.rb load preload
 status=0
-PATH="$PWD/tmp/decoy:$clean" /usr/bin/timeout -k 5 120 ruby .github/windows_checks.rb load bare "$decoy" || status=$?
-rm -rf tmp/decoy "${decoys[@]}"
+PATH="$searched" /usr/bin/timeout -k 5 120 ruby .github/windows_checks.rb load bare || status=$?
+rm -rf tmp/decoy
 trap - EXIT
 [ "$status" = 3 ] || { echo "the control exited $status, not 3"; exit 1; }
 

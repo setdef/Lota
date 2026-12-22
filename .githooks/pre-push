@@ -39,8 +39,7 @@ case "$(uname -s)" in
     cache=$(cygpath -u "${XDG_CACHE_HOME:-$HOME/.cache}")/lota/windows-ruby
     ruby_bin=$(bash .github/windows_ruby.sh "$arch" "$cache") || exit 1
     PATH="$ruby_bin:$PATH"
-    RUBY_DLL_PATH=$(cygpath -w "$(cygpath -u "${MINGW_PREFIX:-/ucrt64}")/bin")
-    export PATH RUBY_DLL_PATH
+    export PATH
     ;;
 esac
 [ -f vendor/love/src/common/version.h ] || git submodule update --init vendor/love || exit 1

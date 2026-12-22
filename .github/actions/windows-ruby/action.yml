@@ -2,29 +2,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # The Ruby .github/windows_ruby.env pins for this runner's architecture,
-# RubyInstaller's head build as Fledge's release keeps it, checked by its
-# SHA-256 and its ruby_version (.github/windows_ruby.sh), put first on the
-# PATH. It takes the place of setup-ruby's Ruby, which for head is
-# whatever RubyInstaller built last, and whose ABI can differ from the
-# Ruby a fused app runs (doc/contributors/windows.md). It names the
-# MSYS2 MINGW bin folder the caller gives in RUBY_DLL_PATH, where
-# RubyInstaller's runtime finds the libz-1.dll the head build does not
-# carry.
+# Outfit's, checked by its SHA-256 and its ruby_version
+# (.github/windows_ruby.sh), put first on the PATH. setup-ruby has no
+# Windows build of a Ruby 4.1 preview, and the Ruby it gives for head can
+# differ in ABI from the Ruby a fused app runs
+# (doc/contributors/windows.md).
 name: Set up the pinned Windows Ruby
-description: RubyInstaller's head build at the SHA-256 windows_ruby.env pins, first on the PATH
-
-inputs:
-  dll_path:
-    description: The MSYS2 MINGW bin folder, in Windows' form, that RubyInstaller's runtime loads missing DLLs from
-    required: true
+description: Outfit's Ruby at the SHA-256 windows_ruby.env pins, first on the PATH
 
 runs:
   using: composite
   steps:
     - name: Fetch, check, and unpack the pinned Ruby
       shell: bash
-      env:
-        DLL_PATH: ${{ inputs.dll_path }}
       run: |
         case "$RUNNER_ARCH" in
           X64) arch=x64 ;;
@@ -33,5 +23,4 @@ runs:
         esac
         bin=$(bash "$GITHUB_WORKSPACE/.github/windows_ruby.sh" "$arch" "$(cygpath -u "$RUNNER_TEMP")/windows-ruby")
         cygpath -w "$bin" >> "$GITHUB_PATH"
-        echo "RUBY_DLL_PATH=$DLL_PATH" >> "$GITHUB_ENV"
         "$bin/ruby.exe" -v

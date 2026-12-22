@@ -6,22 +6,21 @@
 #
 # Makes the Ruby .github/windows_ruby.env pins for ARCH (x64 or arm64)
 # ready under the folder CACHE, and prints its bin folder. It downloads
-# the 7z once, refuses it unless its SHA-256 is the pinned one, unpacks
-# it into CACHE/<the SHA-256's first 16 digits>, which later runs reuse,
-# and refuses a Ruby whose RbConfig::CONFIG["ruby_version"] is not the
-# pinned one. The folder holds the Ruby itself, and its name is short,
-# because Bundler clones a gem from git, as lota fuse does Fledge, into
-# the Ruby's own gem folder, and Git for Windows cannot write a clone's
-# pack files under a path of more than 260 characters (MAX_PATH): with
-# the whole SHA-256 and the archive's own folders in the path, a
-# clone of Fledge failed with "Filename too long" on Windows. The
-# Windows jobs (.github/actions/windows-ruby) and the Windows pre-push
-# checks (.github/windows_prepush.sh) both take their Ruby from here.
+# the archive once, refuses it unless its SHA-256 is the pinned one,
+# unpacks it into CACHE/<the SHA-256's first 16 digits>, which later runs
+# reuse, and refuses a Ruby whose RbConfig::CONFIG["ruby_version"] is not
+# the pinned one. The folder's name is short because Bundler clones a gem
+# from git, as lota fuse does Fledge, into the Ruby's own gem folder, and
+# Git for Windows cannot write a clone's pack files under a path of more
+# than 260 characters (MAX_PATH): with the whole SHA-256 in the path, a
+# clone of Fledge failed with "Filename too long" on Windows. The Windows
+# jobs (.github/actions/windows-ruby), the Windows pre-push checks
+# (.github/windows_prepush.sh), and the pre-push hook on Windows
+# (.githooks/pre-push) all take their Ruby from here.
 #
-# The caller puts the bin folder first on PATH, and names the MSYS2
-# MINGW bin folder in RUBY_DLL_PATH: RubyInstaller's head build carries
-# no libz-1.dll, which its zlib extension imports, and its runtime searches
-# that variable's folders first.
+# The caller puts the bin folder first on PATH. A shell script runs
+# RubyGems as ruby -S gem, since this Ruby's command for it is gem.cmd,
+# and a shell could find another Ruby's under the name gem.
 set -euo pipefail
 arch=${1:?usage: windows_ruby.sh ARCH CACHE}
 cache=${2:?usage: windows_ruby.sh ARCH CACHE}
@@ -36,11 +35,6 @@ value() {
 url=$(value url)
 sha256=$(value sha256)
 ruby_version=$(value ruby_version)
-case "$url$sha256" in
-  *PENDING*)
-    echo "windows_ruby.sh: windows_ruby.env pins no $arch Ruby yet ($url); it waits for the head build Fledge's release keeps" >&2
-    exit 1 ;;
-esac
 
 # Each run unpacks into a folder of its own and renames it into place,
 # so two runs at once never see half a Ruby.
@@ -48,36 +42,21 @@ home="$cache/${sha256:0:16}"
 if [ ! -d "$home" ]; then
   mkdir -p "$cache"
   work=$(mktemp -d "$cache/.unpack.XXXXXX")
-  curl --fail --location --silent --show-error --retry 3 -o "$work/ruby.7z" "$url"
-  actual=$(sha256sum "$work/ruby.7z" | cut -d' ' -f1)
+  trap 'rm -rf "$work"' EXIT
+  echo "windows_ruby.sh: downloading $url" >&2
+  curl --fail --location --silent --show-error --retry 3 --connect-timeout 30 --max-time 600 -o "$work/ruby.tar.gz" "$url"
+  actual=$(sha256sum "$work/ruby.tar.gz" | cut -d' ' -f1)
   if [ "$actual" != "$sha256" ]; then
     echo "windows_ruby.sh: $url has SHA-256 $actual, not the pinned $sha256" >&2
-    rm -rf "$work"
     exit 1
   fi
-  # RubyInstaller packs its ARM64 build with 7-Zip's ARM64 filter, which
-  # MSYS2's p7zip, the 7z a shell of setup-ruby's or setup-msys2's MSYS2
-  # finds first, cannot unpack ("Unsupported Method"); 7-Zip's own, which
-  # a runner installs, can.
-  if [ -x "/c/Program Files/7-Zip/7z.exe" ]; then
-    "/c/Program Files/7-Zip/7z.exe" x -y -o"$(cygpath -w "$work/unpacked")" "$(cygpath -w "$work/ruby.7z")" > /dev/null
-  else
-    7z x -y -o"$work/unpacked" "$work/ruby.7z" > /dev/null
-  fi
-  rm "$work/ruby.7z"
-  folders=("$work"/unpacked/*/)
-  if [ ${#folders[@]} -ne 1 ]; then
-    echo "windows_ruby.sh: $url unpacks to ${#folders[@]} folders, not one" >&2
-    rm -rf "$work"
-    exit 1
-  fi
+  mkdir "$work/ruby"
+  tar -xzf "$work/ruby.tar.gz" -C "$work/ruby" --strip-components=1
   # Another run may have put the same Ruby in place first.
-  if ! mv -T "${folders[0]%/}" "$home" && [ ! -d "$home" ]; then
+  if ! mv -T "$work/ruby" "$home" && [ ! -d "$home" ]; then
     echo "windows_ruby.sh: cannot move $url's Ruby into $home" >&2
-    rm -rf "$work"
     exit 1
   fi
-  rm -rf "$work"
 fi
 
 bin="$home/bin"

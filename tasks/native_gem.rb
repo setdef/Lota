@@ -18,7 +18,7 @@ require_relative "source_archive"
 
 # Builds Lota's precompiled gem for the platform it runs on: Apple Silicon
 # macOS (arm64-darwin), Linux with glibc on x86_64 or arm64
-# (x86_64-linux-gnu, aarch64-linux-gnu), or Windows with RubyInstaller's
+# (x86_64-linux-gnu, aarch64-linux-gnu), or Windows with Outfit's
 # UCRT Ruby on x64 or ARM64 (x64-mingw-ucrt, aarch64-mingw-ucrt).
 #
 # The source gem cannot build Lota's extension once installed: the build

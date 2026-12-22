@@ -221,17 +221,9 @@ jobs:
           DISPLAY=:99 openbox &
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
 
-      # The Ruby mise.toml pins, and on Windows the head build
-      # windows_ruby.env pins, since RubyInstaller publishes no Ruby 4.1
-      # preview (doc/contributors/windows.md). A game whose gems are pure
-      # Ruby needs no MSYS2 on Windows, as the README says of a released RubyInstaller; one
-      # with a gem to compile, or another repository's, gets the toolchain
-      # setup-ruby installs, which RubyInstaller in Fledge's runtime finds
-      # through MSYS2_PATH, as Fledge's own CI points it there. The head
-      # build loads the libz-1.dll it does not carry from MSYS2, so on
-      # Windows every game gets the toolchain until RubyInstaller releases
-      # Ruby 4.1, and setup-ruby installs no Bundler, whose gem install
-      # would need zlib before the pinned Ruby is set up.
+      # The Ruby mise.toml pins, and on Windows the one windows_ruby.env
+      # pins (doc/contributors/windows.md), with setup-ruby there for the
+      # MSYS2 toolchain it installs, which compiles a gem's C extension.
       - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         with:
           ruby-version: ${{ runner.os == 'Windows' && 'head' || 'default' }}
@@ -239,8 +231,6 @@ jobs:
           bundler: ${{ runner.os == 'Windows' && 'none' || 'Gemfile.lock' }}
       - if: runner.os == 'Windows'
         uses: ./.github/actions/windows-ruby
-        with:
-          dll_path: ${{ env.RI_DEVKIT }}\${{ runner.arch == 'ARM64' && 'clangarm64' || 'ucrt64' }}\bin
 
       - name: Point RubyInstaller at setup-ruby's MSYS2
         if: runner.os == 'Windows' && matrix.game != 'fuse' && matrix.game != 'fuse_gems' && matrix.game != 'fuse_path_gems'
@@ -274,8 +264,8 @@ jobs:
             gh release download "v$version" -R "$GITHUB_REPOSITORY" -D "$gems" -p "lota-$version-$PLATFORM.gem" -p SHA256SUMS
             (cd "$gems" && grep " lota-$version-$PLATFORM.gem\$" SHA256SUMS | sum --check -)
           fi
-          gem install --local "$gems"/lota-*-"$PLATFORM".gem
-          gem list lota
+          ruby -S gem install --local "$gems"/lota-*-"$PLATFORM".gem
+          ruby -S gem list lota
 
       # As the README's Installation has a game with a Gemfile take Lota:
       # its gem in the game's vendor/cache, then the bundle locked.

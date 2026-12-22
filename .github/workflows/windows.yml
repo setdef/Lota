@@ -4,13 +4,13 @@
 # Lota on Windows (doc/contributors/windows.md): LÖVE's
 # dependencies built from source at LÖVE's versions (tasks/windows_build.rb),
 # LÖVE's engine, Lota's extension, and the test-only extension built with
-# MinGW against RubyInstaller's UCRT Ruby, the extension's closure of
+# MinGW against Outfit's UCRT Ruby, the extension's closure of
 # DLLs checked, its DLLs shown to load from the gem's own directory and
 # nowhere else, the precompiled gem built, and then Lota's tests run on
 # Mesa's software OpenGL, as LÖVE's own Windows CI runs Lövetest. x64
 # builds with MSYS2's UCRT64 environment (GCC), ARM64 with its CLANGARM64
-# environment (clang), the toolchains RubyInstaller builds its Ruby with
-# for each. The gate (bundle exec rake) does not run here, and has never
+# environment (clang), the kind of toolchain each one's Ruby is built
+# with. The gate (bundle exec rake) does not run here, and has never
 # been tried on Windows; its checks, RuboCop, Steep, clang-tidy, and the
 # sanitizers among them, run on macOS and Linux, all but the C++ only
 # Windows compiles, which clang-tidy reads here, on x64, and the pre-push
@@ -37,7 +37,7 @@ on:
         type: string
         required: true
       msystem:
-        description: MSYS2's environment for the toolchain RubyInstaller builds its Ruby with
+        description: MSYS2's environment for the toolchain the platform's Ruby is built with
         type: string
         required: true
       compiler:
@@ -139,18 +139,9 @@ jobs:
         uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
         with: *msys2
 
-      # RubyInstaller's Ruby, built with MinGW against the UCRT: the head
-      # build windows_ruby.env pins, since RubyInstaller publishes no Ruby
-      # 4.1 preview (doc/contributors/windows.md). RubyInstaller::Runtime
-      # finds MSYS2 through MSYS2_PATH, and loads the DLLs the head build does not carry from
-      # setup-msys2's MINGW bin folder, which RUBY_DLL_PATH names.
-      - name: Point RubyInstaller at setup-msys2's MSYS2
-        shell: pwsh
-        run: |
-          "MSYS2_PATH=$env:RUNNER_TEMP\msys64" >> $env:GITHUB_ENV
+      # The Ruby windows_ruby.env pins, Outfit's, built with MinGW against
+      # the UCRT (doc/contributors/windows.md).
       - uses: ./.github/actions/windows-ruby
-        with:
-          dll_path: ${{ runner.temp }}\msys64\${{ inputs.msystem }}\bin
 
       # The REUSE tool, which checks the gem's licensing as it is built
       # (tasks/native_gem.rb), into the runner's Python, at the version
@@ -226,7 +217,7 @@ jobs:
             puts "ext/lota/engine/sources_windows.cmake matches vendor/love"'
 
       - name: Install Rice
-        run: gem install rice -v 4.12.0 --no-document
+        run: ruby -S gem install rice -v 4.12.0 --no-document
 
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -279,37 +270,24 @@ jobs:
 
       # Each load runs with a PATH of only Ruby and Windows, as a player's
       # machine might have, and with a decoy of each of Lota's DLLs,
-      # SDL3.dll and OpenAL32.dll, a DLL of Windows' own renamed, wherever
-      # a same-named DLL could be found: first on PATH, in a directory
-      # RubyInstaller::Runtime.add_dll_directory adds, and in each MSYS2
-      # that RubyInstaller::Runtime.enable_msys_apps could add, the one this
-      # job set up (which RubyInstaller finds beside its Ruby) and the one
-      # installed on the runner (C:/msys64), as a player's might be, unless
-      # that MSYS2 has a DLL of the name already, which then stands as one.
-      # A decoy that loaded would leave Lota without SDL's or OpenAL's
-      # functions. The decoys come out again, so the gem built below cannot
-      # carry one.
+      # SDL3.dll and OpenAL32.dll, a DLL of Windows' own renamed, first on
+      # the PATH, where Windows looks for a DLL an extension links, with
+      # MSYS2's DLLs after it, as on a computer whose PATH has MSYS2. A
+      # decoy that loaded would leave Lota without SDL's or OpenAL's
+      # functions.
       - name: Load Lota's DLLs from Lota's own directory
         timeout-minutes: 6
         run: |
           mkdir -p tmp/decoy
           clean="$(cygpath -u "$(dirname "$(which ruby)")"):/c/Windows/system32:/c/Windows"
-          decoy=$(cygpath -w "$PWD/tmp/decoy")
-          decoys=()
-          for dll in lib/lota/libraries/*.dll; do
-            name=$(basename "$dll")
-            cp /c/Windows/System32/version.dll "tmp/decoy/$name"
-            for msys in "$MINGW_PREFIX/bin" /c/msys64/ucrt64/bin /c/msys64/clangarm64/bin /c/msys64/mingw64/bin; do
-              [ -d "$msys" ] && [ ! -e "$msys/$name" ] && cp /c/Windows/System32/version.dll "$msys/$name" &&
-                decoys+=("$msys/$name") && echo "decoy $name in $msys"
-            done
-          done
+          searched="$(cygpath -u "$PWD")/tmp/decoy:$clean:$(cygpath -u "$MINGW_PREFIX")/bin"
+          for dll in lib/lota/libraries/*.dll; do cp /c/Windows/System32/version.dll "tmp/decoy/$(basename "$dll")"; done
           echo "== with Lota's preloader"
-          PATH="$PWD/tmp/decoy:$clean" /usr/bin/timeout -k 5 120 ruby .github/windows_checks.rb load preload "$decoy"
+          PATH="$searched" /usr/bin/timeout -k 5 120 ruby .github/windows_checks.rb load preload
           echo "== without it, as a control: the decoys alone answer for Lota's DLLs"
           status=0
-          PATH="$PWD/tmp/decoy:$clean" /usr/bin/timeout -k 5 120 ruby .github/windows_checks.rb load bare "$decoy" || status=$?
-          rm -rf tmp/decoy "${decoys[@]}"
+          PATH="$searched" /usr/bin/timeout -k 5 120 ruby .github/windows_checks.rb load bare || status=$?
+          rm -rf tmp/decoy
           [ "$status" = 3 ] || { echo "the control exited $status, not 3"; exit 1; }
 
       # A restart runs the game again in its process (windows_checks.rb).
@@ -385,19 +363,18 @@ jobs:
       # desktop input lock, from its tag, as the Gemfile takes it.
       - name: Install the tests' gems
         run: |
-          gem install minitest -v '~> 6.0' --no-document
-          gem install rubocop -v "$(ruby -e 'print File.read("Gemfile.lock")[/^    rubocop \(([^)]+)\)/, 1]')" --no-document
+          ruby -S gem install minitest -v '~> 6.0' --no-document
+          ruby -S gem install rubocop -v "$(ruby -e 'print File.read("Gemfile.lock")[/^    rubocop \(([^)]+)\)/, 1]')" --no-document
           git clone --quiet --depth 1 --branch v0.2.0 https://github.com/setdef/DesktopInputLock.git "$RUNNER_TEMP/desktop_input_lock"
-          (cd "$RUNNER_TEMP/desktop_input_lock" && gem build --quiet ./*.gemspec && gem install --local --no-document ./*.gem)
+          (cd "$RUNNER_TEMP/desktop_input_lock" && ruby -S gem build --quiet ./*.gemspec && ruby -S gem install --local --no-document ./*.gem)
 
       # Lota's tests, each file in a Ruby of its own, as rake test runs
       # them, with a PATH of Ruby, Windows, Windows PowerShell, which the
       # desktop input lock speaks through, Git for Windows' commands, since
       # the gemspec the version test loads lists its files with git, and,
       # last, MSYS2's, for the compiler and the tools some tests run.
-      # RubyInstaller has Windows look for a DLL in Ruby's directories, those
-      # it adds, and System32 alone (SetDefaultDllDirectories), never on
-      # PATH, so no DLL there can answer for one of Lota's. GALLIUM_DRIVER
+      # Lota loads its DLLs from its own directory, so none on the PATH
+      # answers for one of them ("Load Lota's DLLs" above). GALLIUM_DRIVER
       # chooses llvmpipe, as Fledge's Windows trial drew with it. A dry run
       # may go on past a failing test, but never on a tag (the
       # ignore_failures input, from ci.yml's ignore_gate_failures). The
