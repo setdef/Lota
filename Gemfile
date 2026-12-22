@@ -20,7 +20,7 @@ gem "rubocop", "~> 1.21"
 gem "rubycritic", "~> 5.0"
 gem "ostruct", "~> 0.6.3"
 gem "inch", "~> 0.4"
-gem "flog", "4.8.0"
+gem "flog", "4.10.0"
 gem "steep"
 gem "rdoc", "~> 8.1"
 
