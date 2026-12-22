@@ -68,6 +68,23 @@ class ApiDiffTest < Minitest::Test
     assert_includes image.added, "Lota::Image.new_cube_faces"
   end
 
+  # Inside module Lota, RBS looks for Thread::Backtrace in Lota::Thread,
+  # finds none, and leaves the name as written. Naming it from the root is
+  # the same type.
+  def test_naming_from_the_root_a_type_that_resolved_nowhere_is_no_change
+    signature = -> (type) { <<~RBS }
+      module Lota
+        module Thread
+        end
+
+        def self.where: (Array[#{type}]? locations) -> String
+      end
+    RBS
+
+    assert_empty compare(signature.call("Thread::Backtrace::Location"), signature.call("::Thread::Backtrace::Location")).breaks
+    assert_equal 1, compare(signature.call("Thread::Backtrace::Location"), signature.call("::Thread::Backtrace")).breaks.size
+  end
+
   def test_private_methods_and_names_outside_lota_are_not_its_api
     result = compare(<<~BEFORE, <<~AFTER)
       module Lota

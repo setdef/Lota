@@ -341,9 +341,17 @@ class ApiDiff
       return true if wide.is_a?(RBS::Types::Bases::Bool) && narrow.is_a?(RBS::Types::Literal) && [true, false].include?(narrow.literal)
       return tuple_covers?(wide, narrow) if wide.is_a?(RBS::Types::Tuple) && narrow.is_a?(RBS::Types::Tuple)
       return false unless wide.is_a?(RBS::Types::ClassInstance) && narrow.is_a?(RBS::Types::ClassInstance)
-      return arguments_cover?(wide.args, narrow.args) if wide.name == narrow.name
+      return arguments_cover?(wide.args, narrow.args) if same_name?(wide.name, narrow.name)
 
       wide.args.empty? && @after.ancestors(narrow.name).include?(wide.name)
+    end
+
+    # Whether +wide+ names what +narrow+ did. Every name RBS resolves is
+    # absolute, so a relative one resolved nowhere, as Thread::Backtrace
+    # does inside module Lota, which has a Thread of its own; the root's
+    # name is what it was written for.
+    private def same_name?(wide, narrow)
+      wide == narrow || (!narrow.absolute? && wide == narrow.absolute!)
     end
 
     private def tuple_covers?(wide, narrow)
