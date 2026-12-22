@@ -50,7 +50,7 @@ void set_trackpad_touch(bool enable) { love::touch::setTrackpadTouch(enable); }
 // hold the same pointer, which Lota gives Ruby as the Integer it holds
 // (native/event.cpp, push_value), so an id from one equals the id from
 // the other.
-Rice::Array touches(const std::optional<std::string> &filter) {
+Rice::Array touches(const std::optional<TextOrNumber> &filter) {
   std::optional<Touch::DeviceType> type;
   if (filter.has_value()) {
     Touch::DeviceType value = Touch::DEVICE_MAX_ENUM;
@@ -81,12 +81,11 @@ Rice::Array touches(const std::optional<std::string> &filter) {
 } // namespace
 
 void define_touch(const Rice::Module &native) {
-  Rice::define_module_under(native, "Touch")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("set_trackpad_touch", &set_trackpad_touch, Rice::Arg("enable"))
-      .define_singleton_function("touches", &touches,
-                                 Rice::Arg("filter") = std::optional<std::string>());
+  Methods(Rice::define_module_under(native, "Touch"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("set_trackpad_touch", &set_trackpad_touch, Rice::Arg("enable"))
+      .function("touches", &touches, Rice::Arg("filter") = std::optional<TextOrNumber>());
 }
 
 } // namespace lota::native

@@ -88,11 +88,11 @@ bool is_scancode_down(Rice::Array names) {
 } // namespace
 
 void define_keyboard(const Rice::Module &native) {
-  Rice::define_module_under(native, "Keyboard")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("down?", &is_down, Rice::Arg("names"))
-      .define_singleton_function("scancode_down?", &is_scancode_down, Rice::Arg("names"));
+  Methods(Rice::define_module_under(native, "Keyboard"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("down?", &is_down, Rice::Arg("names"))
+      .function("scancode_down?", &is_scancode_down, Rice::Arg("names"));
 }
 
 } // namespace lota::native

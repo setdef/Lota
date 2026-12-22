@@ -52,12 +52,12 @@ Rice::Object at(const Values &values, std::size_t index) {
                          expected + ")");
 }
 
-// luaL_checknumber, of what Lota::Graphics::ParticleSystem passes.
+// luaL_checknumber, which reads a number or text, of what Lota::Graphics::ParticleSystem passes.
 double check_number(const Rice::Object &value) {
-  if (!ruby::is_numeric(value)) {
+  if (!ruby::reads_as_text(value)) {
     raise_expected(value, "Float");
   }
-  return Rice::detail::From_Ruby<double>().convert(value.value());
+  return ruby::read<NumberOrText<double>>(value);
 }
 
 // The particles a system holds when a game says no size
@@ -86,12 +86,12 @@ Graphics &graphics() {
 // w_newParticleSystem (wrap_Graphics.cpp:1483-1500): a system of +size+
 // particles, 1000 unless given, that shows +texture+. Its one reference
 // goes to the Ruby wrapper.
-ParticleSystem *new_particle_system(Texture *texture, std::optional<double> size) {
+ParticleSystem *new_particle_system(Texture *texture, std::optional<NumberOrText<double>> size) {
   Graphics &instance = graphics();
   if (!instance.isCreated()) {
     throw love::Exception("%s cannot function without a window.", MODULE);
   }
-  const double count = size.value_or(DEFAULT_SIZE);
+  const double count = value_or(size, DEFAULT_SIZE);
   if (count < 1.0 || count > ParticleSystem::MAX_PARTICLES) {
     throw love::Exception("Invalid ParticleSystem size");
   }
@@ -99,12 +99,12 @@ ParticleSystem *new_particle_system(Texture *texture, std::optional<double> size
 }
 
 // w_ParticleSystem_setBufferSize (wrap_ParticleSystem.cpp:68-77).
-void particle_system_set_buffer_size(ParticleSystem &t, double size) {
+void particle_system_set_buffer_size(ParticleSystem &t, NumberOrText<double> size) {
   require_main_thread(MODULE);
-  if (size < 1.0 || size > ParticleSystem::MAX_PARTICLES) {
+  if (size.value < 1.0 || size.value > ParticleSystem::MAX_PARTICLES) {
     throw love::Exception("Invalid buffer size");
   }
-  t.setBufferSize(static_cast<love::uint32>(size));
+  t.setBufferSize(static_cast<love::uint32>(size.value));
 }
 
 // w_ParticleSystem_getPosition (wrap_ParticleSystem.cpp:171-178).
@@ -227,7 +227,7 @@ void particle_system_set_quads(ParticleSystem &t, Rice::Array quads) {
     if (!ruby::is_kind_of(value, Rice::Data_Type<Quad>::klass())) {
       raise_expected(value, "Lota::Graphics::Quad");
     }
-    result.push_back(Rice::detail::From_Ruby<Quad *>().convert(value.value()));
+    result.push_back(ruby::read<Quad *>(value));
   }
   t.setQuads(result);
 }
@@ -249,21 +249,20 @@ Rice::Array particle_system_quads(const ParticleSystem &t) {
 
 void define_particle_system(const Rice::Module &native) {
   // Its other methods are generated (ext/lota/native/generated/graphics.cpp).
-  define_engine_class<ParticleSystem>(native, "ParticleSystem")
-      .define_method("set_buffer_size", &particle_system_set_buffer_size, Rice::Arg("size"))
-      .define_method("position", &particle_system_position)
-      .define_method("set_sizes", &particle_system_set_sizes, Rice::Arg("sizes"))
-      .define_method("sizes", &particle_system_sizes)
-      .define_method("set_colors", &particle_system_set_colors, Rice::Arg("colors"),
-                     Rice::Arg("tables"))
-      .define_method("colors", &particle_system_colors)
-      .define_method("set_quads", &particle_system_set_quads, Rice::Arg("quads"))
-      .define_method("quads", &particle_system_quads);
+  Methods(define_engine_class<ParticleSystem>(native, "ParticleSystem"))
+      .method("set_buffer_size", &particle_system_set_buffer_size, Rice::Arg("size"))
+      .method("position", &particle_system_position)
+      .method("set_sizes", &particle_system_set_sizes, Rice::Arg("sizes"))
+      .method("sizes", &particle_system_sizes)
+      .method("set_colors", &particle_system_set_colors, Rice::Arg("colors"), Rice::Arg("tables"))
+      .method("colors", &particle_system_colors)
+      .method("set_quads", &particle_system_set_quads, Rice::Arg("quads"))
+      .method("quads", &particle_system_quads);
 
-  Rice::define_module_under(native, "Graphics")
-      .define_singleton_function("new_particle_system", &new_particle_system, Rice::Arg("texture"),
-                                 Rice::Arg("size") = std::optional<double>(),
-                                 Rice::Return().takeOwnership());
+  Methods(Rice::define_module_under(native, "Graphics"))
+      .function("new_particle_system", &new_particle_system, Rice::Arg("texture"),
+                Rice::Arg("size") = std::optional<NumberOrText<double>>(),
+                Rice::Return().takeOwnership());
 }
 
 } // namespace lota::native

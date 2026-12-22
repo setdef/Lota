@@ -76,9 +76,9 @@ module Bindings
       # Its RBS.
       def rbs
         type = {
-number: "Float | Integer",
-integer: "Integer",
-string: "String",
+number: "number_or_text",
+integer: "number_or_text",
+string: "text_or_number",
 boolean: "bool",
 truthy: "bool",
 touch_id: "Integer",

@@ -61,7 +61,7 @@ love::Matrix4 matrix_of(const std::optional<std::string> &layout, const Rice::Ar
           given < count ? Rice::Object(elements.call("fetch", static_cast<long>(given)))
                         : ruby::nil();
       values.at((column * side) + row) =
-          static_cast<float>(Rice::detail::From_Ruby<double>().convert(element.value()));
+          static_cast<float>(ruby::read<NumberOrText<double>>(element));
     }
   }
   if (count > values.size()) {
@@ -124,9 +124,10 @@ Rice::Array transform_matrix(const Transform &transform) {
 // w_Transform_transformPoint (wrap_Transform.cpp:272-282): the point
 // through the Transform, each coordinate read as a float and pushed as a
 // lua_Number, a double.
-Rice::Array transform_point(const Transform &transform, double x, double y) {
-  const love::Vector2 p =
-      transform.transformPoint(love::Vector2(static_cast<float>(x), static_cast<float>(y)));
+Rice::Array transform_point(const Transform &transform, NumberOrText<double> x,
+                            NumberOrText<double> y) {
+  const love::Vector2 p = transform.transformPoint(
+      love::Vector2(static_cast<float>(x.value), static_cast<float>(y.value)));
   Rice::Array results;
   results.push(static_cast<double>(p.x), false);
   results.push(static_cast<double>(p.y), false);
@@ -135,9 +136,10 @@ Rice::Array transform_point(const Transform &transform, double x, double y) {
 
 // w_Transform_inverseTransformPoint (wrap_Transform.cpp:284-294), as
 // transform_point, through the inverse.
-Rice::Array inverse_transform_point(Transform &transform, double x, double y) {
-  const love::Vector2 p =
-      transform.inverseTransformPoint(love::Vector2(static_cast<float>(x), static_cast<float>(y)));
+Rice::Array inverse_transform_point(Transform &transform, NumberOrText<double> x,
+                                    NumberOrText<double> y) {
+  const love::Vector2 p = transform.inverseTransformPoint(
+      love::Vector2(static_cast<float>(x.value), static_cast<float>(y.value)));
   Rice::Array results;
   results.push(static_cast<double>(p.x), false);
   results.push(static_cast<double>(p.y), false);
@@ -146,7 +148,7 @@ Rice::Array inverse_transform_point(Transform &transform, double x, double y) {
 
 // w_Transform_setMatrix (wrap_Transform.cpp:233-254), with the layout's
 // name or nil and the elements in one Array.
-void transform_set_matrix(Transform &transform, const std::optional<std::string> &layout,
+void transform_set_matrix(Transform &transform, const std::optional<TextOrNumber> &layout,
                           Rice::Array elements) {
   const Rice::Array given = std::move(elements);
   transform.setMatrix(matrix_of(layout, given));
@@ -163,9 +165,8 @@ std::vector<love::Vector2> points_of(const Rice::Array &coordinates) {
   std::vector<love::Vector2> points;
   points.reserve(static_cast<std::size_t>(top / 2));
   for (long i = 0; i < top; i += 2) {
-    const double x = Rice::detail::From_Ruby<double>().convert(ruby::entry(coordinates, i).value());
-    const double y =
-        Rice::detail::From_Ruby<double>().convert(ruby::entry(coordinates, i + 1).value());
+    const double x = ruby::read<NumberOrText<double>>(ruby::entry(coordinates, i));
+    const double y = ruby::read<NumberOrText<double>>(ruby::entry(coordinates, i + 1));
     points.emplace_back(static_cast<float>(x), static_cast<float>(y));
   }
   return points;
@@ -221,39 +222,49 @@ bool is_convex(Rice::Array coordinates_given) {
 // 427-441, called at wrap_Math.lua:153-183): the FFI converts the Lua
 // number to the float the function takes, and the float it returns back
 // to a Lua number.
-double gamma_to_linear(double c) {
-  return static_cast<double>(love::math::gammaToLinear(static_cast<float>(c)));
+double gamma_to_linear(NumberOrText<double> c) {
+  return static_cast<double>(love::math::gammaToLinear(static_cast<float>(c.value)));
 }
 
-double linear_to_gamma(double c) {
-  return static_cast<double>(love::math::linearToGamma(static_cast<float>(c)));
+double linear_to_gamma(NumberOrText<double> c) {
+  return static_cast<double>(love::math::linearToGamma(static_cast<float>(c.value)));
 }
 
 // The noise functions wrap_Math.lua's FFI code calls (ffifuncs,
 // wrap_Math.cpp:427-441, called at wrap_Math.lua:115-151), by how many
 // dimensions they take: MathModule.h's, each over the double the FFI
 // passes.
-double simplex_noise1(double x) { return love::math::simplexNoise1(x); }
-double simplex_noise2(double x, double y) { return love::math::simplexNoise2(x, y); }
-double simplex_noise3(double x, double y, double z) { return love::math::simplexNoise3(x, y, z); }
-double simplex_noise4(double x, double y, double z, double w) {
-  return love::math::simplexNoise4(x, y, z, w);
+double simplex_noise1(NumberOnly<double> x) { return love::math::simplexNoise1(x.value); }
+double simplex_noise2(NumberOnly<double> x, NumberOnly<double> y) {
+  return love::math::simplexNoise2(x.value, y.value);
 }
-double perlin_noise1(double x) { return love::math::perlinNoise1(x); }
-double perlin_noise2(double x, double y) { return love::math::perlinNoise2(x, y); }
-double perlin_noise3(double x, double y, double z) { return love::math::perlinNoise3(x, y, z); }
-double perlin_noise4(double x, double y, double z, double w) {
-  return love::math::perlinNoise4(x, y, z, w);
+double simplex_noise3(NumberOnly<double> x, NumberOnly<double> y, NumberOnly<double> z) {
+  return love::math::simplexNoise3(x.value, y.value, z.value);
+}
+double simplex_noise4(NumberOnly<double> x, NumberOnly<double> y, NumberOnly<double> z,
+                      NumberOnly<double> w) {
+  return love::math::simplexNoise4(x.value, y.value, z.value, w.value);
+}
+double perlin_noise1(NumberOnly<double> x) { return love::math::perlinNoise1(x.value); }
+double perlin_noise2(NumberOnly<double> x, NumberOnly<double> y) {
+  return love::math::perlinNoise2(x.value, y.value);
+}
+double perlin_noise3(NumberOnly<double> x, NumberOnly<double> y, NumberOnly<double> z) {
+  return love::math::perlinNoise3(x.value, y.value, z.value);
+}
+double perlin_noise4(NumberOnly<double> x, NumberOnly<double> y, NumberOnly<double> z,
+                     NumberOnly<double> w) {
+  return love::math::perlinNoise4(x.value, y.value, z.value, w.value);
 }
 
 // w_BezierCurve_getControlPoint (wrap_BezierCurve.cpp:52-67): the point at
 // +idx+, counted from 1, as an x and a y, each a float pushed as a
 // lua_Number. LÖVE passes 0 and negative indices on as they are.
-Rice::Array bezier_control_point(const BezierCurve &curve, int idx) {
-  if (idx > 0) {
-    idx--;
+Rice::Array bezier_control_point(const BezierCurve &curve, NumberOrText<int> idx) {
+  if (idx.value > 0) {
+    idx.value--;
   }
-  const love::Vector2 &v = curve.getControlPoint(idx);
+  const love::Vector2 &v = curve.getControlPoint(idx.value);
   Rice::Array results;
   results.push(static_cast<double>(v.x), false);
   results.push(static_cast<double>(v.y), false);
@@ -263,15 +274,15 @@ Rice::Array bezier_control_point(const BezierCurve &curve, int idx) {
 // w_BezierCurve_render (wrap_BezierCurve.cpp:174-192): the points the
 // curve passes through, at 2^+accuracy+ steps, as one Array of their
 // coordinates, as LÖVE fills one table with them.
-Rice::Array bezier_render(const BezierCurve &curve, int accuracy) {
-  return coordinates_of(curve.render(accuracy));
+Rice::Array bezier_render(const BezierCurve &curve, NumberOrText<int> accuracy) {
+  return coordinates_of(curve.render(accuracy.value));
 }
 
 // w_BezierCurve_renderSegment (wrap_BezierCurve.cpp:194-214): the same,
 // for the part of the curve from +start+ to +end+.
-Rice::Array bezier_render_segment(const BezierCurve &curve, double start, double end,
-                                  int accuracy) {
-  return coordinates_of(curve.renderSegment(start, end, accuracy));
+Rice::Array bezier_render_segment(const BezierCurve &curve, NumberOrText<double> start,
+                                  NumberOrText<double> end, NumberOrText<int> accuracy) {
+  return coordinates_of(curve.renderSegment(start.value, end.value, accuracy.value));
 }
 
 // SPDX-SnippetEnd
@@ -282,42 +293,38 @@ void define_math(const Rice::Module &native) {
   // render's default accuracy, LÖVE's luaL_optinteger default
   // (wrap_BezierCurve.cpp:177 and 199).
   constexpr int render_accuracy = 5;
-  Rice::define_module_under(native, "Math")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("random_generator", &random_generator)
-      .define_singleton_function("new_bezier_curve", &new_bezier_curve, Rice::Arg("coordinates"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("triangulate", &triangulate, Rice::Arg("coordinates"))
-      .define_singleton_function("convex?", &is_convex, Rice::Arg("coordinates"))
-      .define_singleton_function("gamma_to_linear", &gamma_to_linear, Rice::Arg("c"))
-      .define_singleton_function("linear_to_gamma", &linear_to_gamma, Rice::Arg("c"))
-      .define_singleton_function("simplex_noise1", &simplex_noise1, Rice::Arg("x"))
-      .define_singleton_function("simplex_noise2", &simplex_noise2, Rice::Arg("x"), Rice::Arg("y"))
-      .define_singleton_function("simplex_noise3", &simplex_noise3, Rice::Arg("x"), Rice::Arg("y"),
-                                 Rice::Arg("z"))
-      .define_singleton_function("simplex_noise4", &simplex_noise4, Rice::Arg("x"), Rice::Arg("y"),
-                                 Rice::Arg("z"), Rice::Arg("w"))
-      .define_singleton_function("perlin_noise1", &perlin_noise1, Rice::Arg("x"))
-      .define_singleton_function("perlin_noise2", &perlin_noise2, Rice::Arg("x"), Rice::Arg("y"))
-      .define_singleton_function("perlin_noise3", &perlin_noise3, Rice::Arg("x"), Rice::Arg("y"),
-                                 Rice::Arg("z"))
-      .define_singleton_function("perlin_noise4", &perlin_noise4, Rice::Arg("x"), Rice::Arg("y"),
-                                 Rice::Arg("z"), Rice::Arg("w"));
+  Methods(Rice::define_module_under(native, "Math"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("random_generator", &random_generator)
+      .function("new_bezier_curve", &new_bezier_curve, Rice::Arg("coordinates"),
+                Rice::Return().takeOwnership())
+      .function("triangulate", &triangulate, Rice::Arg("coordinates"))
+      .function("convex?", &is_convex, Rice::Arg("coordinates"))
+      .function("gamma_to_linear", &gamma_to_linear, Rice::Arg("c"))
+      .function("linear_to_gamma", &linear_to_gamma, Rice::Arg("c"))
+      .function("simplex_noise1", &simplex_noise1, Rice::Arg("x"))
+      .function("simplex_noise2", &simplex_noise2, Rice::Arg("x"), Rice::Arg("y"))
+      .function("simplex_noise3", &simplex_noise3, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("z"))
+      .function("simplex_noise4", &simplex_noise4, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("z"),
+                Rice::Arg("w"))
+      .function("perlin_noise1", &perlin_noise1, Rice::Arg("x"))
+      .function("perlin_noise2", &perlin_noise2, Rice::Arg("x"), Rice::Arg("y"))
+      .function("perlin_noise3", &perlin_noise3, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("z"))
+      .function("perlin_noise4", &perlin_noise4, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("z"),
+                Rice::Arg("w"));
   // Its other methods are generated (ext/lota/native/generated/math.cpp).
-  define_engine_class<BezierCurve>(native, "BezierCurve")
-      .define_method("control_point", &bezier_control_point, Rice::Arg("idx"))
-      .define_method("render", &bezier_render, Rice::Arg("accuracy") = render_accuracy)
-      .define_method("render_segment", &bezier_render_segment, Rice::Arg("start"), Rice::Arg("end"),
-                     Rice::Arg("accuracy") = render_accuracy);
+  Methods(define_engine_class<BezierCurve>(native, "BezierCurve"))
+      .method("control_point", &bezier_control_point, Rice::Arg("idx"))
+      .method("render", &bezier_render, Rice::Arg("accuracy") = NumberOrText<int>{render_accuracy})
+      .method("render_segment", &bezier_render_segment, Rice::Arg("start"), Rice::Arg("end"),
+              Rice::Arg("accuracy") = NumberOrText<int>{render_accuracy});
   // Its other methods are generated (ext/lota/native/generated/math.cpp).
-  define_engine_class<Transform>(native, "Transform")
-      .define_method("matrix", &transform_matrix)
-      .define_method("transform_point", &transform_point, Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("inverse_transform_point", &inverse_transform_point, Rice::Arg("x"),
-                     Rice::Arg("y"))
-      .define_method("set_matrix", &transform_set_matrix, Rice::Arg("layout"),
-                     Rice::Arg("elements"));
+  Methods(define_engine_class<Transform>(native, "Transform"))
+      .method("matrix", &transform_matrix)
+      .method("transform_point", &transform_point, Rice::Arg("x"), Rice::Arg("y"))
+      .method("inverse_transform_point", &inverse_transform_point, Rice::Arg("x"), Rice::Arg("y"))
+      .method("set_matrix", &transform_set_matrix, Rice::Arg("layout"), Rice::Arg("elements"));
 }
 
 } // namespace lota::native

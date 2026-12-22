@@ -415,7 +415,7 @@ void forget_named_channels() {
   }
 }
 
-Channel *get_channel(const std::string &name) {
+Channel *get_channel(const TextOrNumber &name) {
   require_open();
   NamedChannels &named = named_channels();
   const std::scoped_lock lock(named.mutex);
@@ -436,7 +436,7 @@ Channel *new_channel() {
   return std::make_unique<Channel>().release();
 }
 
-Thread *new_thread(const std::string &name, const std::string &code) {
+Thread *new_thread(const TextOrNumber &name, const TextOrNumber &code) {
   require_open();
   return std::make_unique<Thread>(name, code).release();
 }
@@ -446,10 +446,12 @@ Thread *new_thread(const std::string &name, const std::string &code) {
 // The Carried of the engine object +wrapper+ wraps, which a Ractor other
 // than the one that made +wrapper+ may hold. A released object raises
 // LÖVE's error, as luax_checktype raises for it.
-Carried *carry(ruby::Value wrapper) {
+Carried *carry(Rice::Object given) {
+  const Rice::Object object_given = std::move(given);
+  const ruby::Value wrapper = object_given.value();
   const EngineWrapper *engine = EngineWrapper::of(wrapper);
   if (engine == nullptr) {
-    ruby::raise_type_error("wrong argument type " + ruby::class_name(Rice::Object(wrapper)) +
+    ruby::raise_type_error("wrong argument type " + ruby::class_name(object_given) +
                            " (expected Lota::Native object)");
   }
   love::Object *object = engine->object();
@@ -473,9 +475,10 @@ love::uint64 channel_push(Channel &channel, Rice::Object given) {
   return channel.push(shareable(value));
 }
 
-bool channel_supply(Channel &channel, Rice::Object given, std::optional<double> timeout) {
+bool channel_supply(Channel &channel, Rice::Object given,
+                    std::optional<NumberOrText<double>> timeout) {
   const Rice::Object value = std::move(given);
-  return channel.supply(shareable(value), timeout);
+  return channel.supply(shareable(value), held(timeout));
 }
 
 } // namespace
@@ -503,7 +506,7 @@ ruby::Value Carried::object() const {
 
 namespace {
 
-void thread_finish(Thread &thread, std::optional<std::string> given) {
+void thread_finish(Thread &thread, std::optional<TextOrNumber> given) {
   const std::optional<std::string> error = std::move(given);
   thread.finish(error);
 }
@@ -513,51 +516,52 @@ void thread_finish(Thread &thread, std::optional<std::string> given) {
 bool close_thread_module() { return close(); }
 
 void define_thread(const Rice::Module &native) {
-  const Rice::Module thread_module =
-      Rice::define_module_under(native, "Thread")
-          .define_singleton_function("open", &open)
-          .define_singleton_function("open?", &is_open)
-          .define_singleton_function("close", &close)
-          .define_singleton_function("channel", &get_channel, Rice::Arg("name"))
-          .define_singleton_function("new_channel", &new_channel, Rice::Return().takeOwnership())
-          .define_singleton_function("new_thread", &new_thread, Rice::Return().takeOwnership(),
-                                     Rice::Arg("name"), Rice::Arg("code"))
-          .define_singleton_function("carry", &carry, Rice::Return().takeOwnership(),
-                                     Rice::Arg("object").setValue());
+  const Rice::Module thread_module = Rice::define_module_under(native, "Thread");
+  Methods(thread_module)
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("close", &close)
+      .function("channel", &get_channel, Rice::Arg("name"))
+      .function("new_channel", &new_channel, Rice::Return().takeOwnership())
+      .function("new_thread", &new_thread, Rice::Return().takeOwnership(), Rice::Arg("name"),
+                Rice::Arg("code"))
+      .function("carry", &carry, Rice::Return().takeOwnership(), Rice::Arg("object"));
 
-  Rice::define_class_under<Carried>(thread_module, "Carried")
-      .define_method("object", [](const Carried &self) { return Rice::Object(self.object()); });
+  Methods(Rice::define_class_under<Carried>(thread_module, "Carried"))
+      .method("object", [](const Carried &self) { return Rice::Object(self.object()); });
   Rice::Data_Type<Carried>::ruby_data_type()->flags |= RUBY_TYPED_FROZEN_SHAREABLE;
 
-  define_engine_class<Channel>(thread_module, "Channel")
-      .define_method("push", &channel_push, Rice::Arg("value"))
-      .define_method("supply", &channel_supply, Rice::Arg("value"),
-                     Rice::Arg("timeout") = std::optional<double>())
-      .define_method("pop", [](Channel &self) { return Rice::Object(self.pop()); })
-      .define_method(
+  Methods(define_engine_class<Channel>(thread_module, "Channel"))
+      .method("push", &channel_push, Rice::Arg("value"))
+      .method("supply", &channel_supply, Rice::Arg("value"),
+              Rice::Arg("timeout") = std::optional<NumberOrText<double>>())
+      .method("pop", [](Channel &self) { return Rice::Object(self.pop()); })
+      .method(
           "demand",
-          [](Channel &self, std::optional<double> timeout) {
-            return Rice::Object(self.demand(timeout));
+          [](Channel &self, std::optional<NumberOrText<double>> timeout) {
+            return Rice::Object(self.demand(held(timeout)));
           },
-          Rice::Arg("timeout") = std::optional<double>())
-      .define_method("peek", [](Channel &self) { return Rice::Object(self.peek()); })
-      .define_method("count", &Channel::count)
-      .define_method(
+          Rice::Arg("timeout") = std::optional<NumberOrText<double>>())
+      .method("peek", [](Channel &self) { return Rice::Object(self.peek()); })
+      .method("count", &Channel::count)
+      .method(
           "read?",
-          [](Channel &self, double id) { return self.has_read(static_cast<love::uint64>(id)); },
+          [](Channel &self, NumberOrText<double> id) {
+            return self.has_read(static_cast<love::uint64>(id.value));
+          },
           Rice::Arg("id"))
-      .define_method("clear", &Channel::clear)
-      .define_method("lock", &Channel::lock)
-      .define_method("unlock", &Channel::unlock);
+      .method("clear", &Channel::clear)
+      .method("lock", &Channel::lock)
+      .method("unlock", &Channel::unlock);
 
-  define_engine_class<Thread>(thread_module, "Thread")
-      .define_method("name", &Thread::name)
-      .define_method("code", &Thread::code)
-      .define_method("begin", &Thread::begin)
-      .define_method("finish", &thread_finish, Rice::Arg("error") = std::optional<std::string>())
-      .define_method("wait", &Thread::wait)
-      .define_method("running?", &Thread::running)
-      .define_method("error", &Thread::error);
+  Methods(define_engine_class<Thread>(thread_module, "Thread"))
+      .method("name", &Thread::name)
+      .method("code", &Thread::code)
+      .method("begin", &Thread::begin)
+      .method("finish", &thread_finish, Rice::Arg("error") = std::optional<TextOrNumber>())
+      .method("wait", &Thread::wait)
+      .method("running?", &Thread::running)
+      .method("error", &Thread::error);
 }
 
 } // namespace lota::native

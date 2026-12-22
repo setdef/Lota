@@ -5,6 +5,7 @@
 
 #include "native/binding.hpp"
 #include "native/global_position.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Module.h"
@@ -56,7 +57,7 @@ bool is_down(Rice::Array buttons) {
   std::vector<int> numbers;
   numbers.reserve(list.size());
   for (const auto item : list) {
-    numbers.push_back(Rice::detail::From_Ruby<int>().convert(item.value()));
+    numbers.push_back(ruby::read<NumberOrText<int>>(item));
   }
   const auto *instance = love::Module::getInstance<Mouse>(love::Module::M_MOUSE);
   if (instance == nullptr) {
@@ -88,18 +89,18 @@ std::string cursor_type(const Cursor &cursor) {
 // ImageData, which Lota::Mouse::Cursor.new reads from an image, a file,
 // or an Array of them, with its hot spot at +hotx+ and +hoty+. The
 // Cursor's one reference goes to the Ruby wrapper.
-Cursor *new_cursor(Rice::Array images, int hotx, int hoty) {
+Cursor *new_cursor(Rice::Array images, NumberOrText<int> hotx, NumberOrText<int> hoty) {
   const Rice::Array list = std::move(images);
   std::vector<love::image::ImageData *> data;
   data.reserve(list.size());
   for (const auto item : list) {
-    data.push_back(Rice::detail::From_Ruby<love::image::ImageData *>().convert(item.value()));
+    data.push_back(ruby::read<love::image::ImageData *>(item));
   }
   auto *instance = love::Module::getInstance<Mouse>(love::Module::M_MOUSE);
   if (instance == nullptr) {
     throw love::Exception("Lota::Mouse is not open.");
   }
-  return instance->newCursor(data, hotx, hoty);
+  return instance->newCursor(data, hotx.value, hoty.value);
 }
 
 // w_getGlobalPosition (wrap_Mouse.cpp:192-201) and the
@@ -147,14 +148,15 @@ Rice::Array global_position() {
 } // namespace
 
 void define_mouse(const Rice::Module &native) {
-  Rice::Module mouse = Rice::define_module_under(native, "Mouse");
-  define_engine_class<Cursor>(mouse, "Cursor").define_method("get_type", &cursor_type);
-  mouse.define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("down?", &is_down, Rice::Arg("buttons"))
-      .define_singleton_function("global_position", &global_position)
-      .define_singleton_function("new_cursor", &new_cursor, Rice::Arg("images"), Rice::Arg("hotx"),
-                                 Rice::Arg("hoty"), Rice::Return().takeOwnership());
+  const Rice::Module mouse = Rice::define_module_under(native, "Mouse");
+  Methods(define_engine_class<Cursor>(mouse, "Cursor")).method("get_type", &cursor_type);
+  Methods(mouse)
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("down?", &is_down, Rice::Arg("buttons"))
+      .function("global_position", &global_position)
+      .function("new_cursor", &new_cursor, Rice::Arg("images"), Rice::Arg("hotx"),
+                Rice::Arg("hoty"), Rice::Return().takeOwnership());
 }
 
 } // namespace lota::native

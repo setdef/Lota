@@ -263,10 +263,11 @@ extern "C" __attribute__((visibility("default"))) void Init_native() {
   compatibility.freeze();
   native.const_set("VERSION_COMPATIBILITY", compatibility);
 
-  native.define_singleton_function("drain_release_queue", &drain_release_queue)
-      .define_singleton_function("queued_releases", &queued_releases)
-      .define_singleton_function("close_modules", &close_modules)
-      .define_singleton_function("check_drop_events", &check_drop_events);
+  lota::native::Methods(native)
+      .function("drain_release_queue", &drain_release_queue)
+      .function("queued_releases", &queued_releases)
+      .function("close_modules", &close_modules)
+      .function("check_drop_events", &check_drop_events);
 
   // Last, once every function is bound.
   lota::native::install_engine_calls(native);

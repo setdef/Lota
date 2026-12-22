@@ -58,9 +58,13 @@ constexpr T value_or(const std::optional<NumberArgument<T, R>> &argument, Number
 }
 
 // What +argument+ holds, for code that takes an argument of any type: the
-// value of a number, and anything else as it is.
+// value of a number, given or left out, and anything else as it is.
 template <Number T, Reading R> constexpr T held(NumberArgument<T, R> argument) {
   return argument.value;
+}
+template <Number T, Reading R>
+constexpr std::optional<T> held(const std::optional<NumberArgument<T, R>> &argument) {
+  return argument.has_value() ? std::optional<T>(argument->value) : std::nullopt;
 }
 template <typename T> T held(T argument) { return argument; }
 

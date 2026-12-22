@@ -58,13 +58,13 @@ Sensor::SensorType sensor_type(const std::string &name) {
 }
 
 // w_hasSensor (lines 42-48): whether the device has a sensor of the type.
-bool has_sensor(const std::string &name) {
+bool has_sensor(const TextOrNumber &name) {
   const Sensor::SensorType type = sensor_type(name);
   return module().hasSensor(type);
 }
 
 // w_isEnabled (lines 50-56): whether the sensor of the type is on.
-bool is_enabled(const std::string &name) {
+bool is_enabled(const TextOrNumber &name) {
   const Sensor::SensorType type = sensor_type(name);
   return module().isEnabled(type);
 }
@@ -72,7 +72,7 @@ bool is_enabled(const std::string &name) {
 // w_setEnabled (lines 58-65): turns the sensor of the type on or off,
 // after it reads the type, with +enabled+ only true or false
 // (luax_checkboolean), rather than any value's truthiness.
-void set_enabled(const std::string &name, Rice::Object given) {
+void set_enabled(const TextOrNumber &name, Rice::Object given) {
   const Rice::Object enabled = std::move(given);
   const Sensor::SensorType type = sensor_type(name);
   if (!ruby::is_boolean(enabled)) {
@@ -83,7 +83,7 @@ void set_enabled(const std::string &name, Rice::Object given) {
 }
 
 // w_getData (lines 67-79): what the sensor of the type reads.
-Rice::Array data(const std::string &name) {
+Rice::Array data(const TextOrNumber &name) {
   const Sensor::SensorType type = sensor_type(name);
   Rice::Array values;
   for (const float value : module().getData(type)) {
@@ -93,7 +93,7 @@ Rice::Array data(const std::string &name) {
 }
 
 // w_getName (lines 81-89): the name SDL gives the sensor of the type.
-std::string sensor_name(const std::string &name) {
+std::string sensor_name(const TextOrNumber &name) {
   const Sensor::SensorType type = sensor_type(name);
   return module().getSensorName(type);
 }
@@ -103,15 +103,14 @@ std::string sensor_name(const std::string &name) {
 } // namespace
 
 void define_sensor(const Rice::Module &native) {
-  Rice::define_module_under(native, "Sensor")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("sensor?", &has_sensor, Rice::Arg("sensor_type"))
-      .define_singleton_function("enabled?", &is_enabled, Rice::Arg("sensor_type"))
-      .define_singleton_function("set_enabled", &set_enabled, Rice::Arg("sensor_type"),
-                                 Rice::Arg("enabled"))
-      .define_singleton_function("data", &data, Rice::Arg("sensor_type"))
-      .define_singleton_function("sensor_name", &sensor_name, Rice::Arg("sensor_type"));
+  Methods(Rice::define_module_under(native, "Sensor"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("sensor?", &has_sensor, Rice::Arg("sensor_type"))
+      .function("enabled?", &is_enabled, Rice::Arg("sensor_type"))
+      .function("set_enabled", &set_enabled, Rice::Arg("sensor_type"), Rice::Arg("enabled"))
+      .function("data", &data, Rice::Arg("sensor_type"))
+      .function("sensor_name", &sensor_name, Rice::Arg("sensor_type"));
 }
 
 } // namespace lota::native

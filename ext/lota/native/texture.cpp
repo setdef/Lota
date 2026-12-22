@@ -80,7 +80,7 @@ Rice::Object element(const std::vector<Rice::Object> &elements, std::size_t inde
 
 // luax_checktablefields (common/runtime.h:521-540) of a texture setting:
 // LÖVE refuses a name it does not know.
-void check_setting_name(const std::string &name) {
+void check_setting_name(const TextOrNumber &name) {
   Texture::SettingType setting = Texture::SETTING_MAX_ENUM;
   if (!Texture::getConstant(name.c_str(), setting)) {
     raise_enum_error("texture setting name", name);
@@ -88,14 +88,14 @@ void check_setting_name(const std::string &name) {
 }
 
 // The setting "format" (wrap_Graphics.cpp:801-808).
-void set_format(Texture::Settings &settings, const std::string &str) {
+void set_format(Texture::Settings &settings, const TextOrNumber &str) {
   if (!love::getConstant(str.c_str(), settings.format)) {
     raise_enum_error("pixel format", str);
   }
 }
 
 // The setting "type" (wrap_Graphics.cpp:810-820).
-void set_type(Texture::Settings &settings, const std::string &str) {
+void set_type(Texture::Settings &settings, const TextOrNumber &str) {
   if (!Texture::getConstant(str.c_str(), settings.type)) {
     raise_enum_error("texture type", Texture::getConstants(settings.type), str);
   }
@@ -112,14 +112,14 @@ std::string type(const Texture::Settings &settings) {
 // The setting "mipmaps" by its name (wrap_Graphics.cpp:837-848); a
 // boolean, which Lota::Graphics::TextureSettings reads as LÖVE does,
 // names "manual" or "none".
-void set_mipmaps(Texture::Settings &settings, const std::string &str) {
+void set_mipmaps(Texture::Settings &settings, const TextOrNumber &str) {
   if (!Texture::getConstant(str.c_str(), settings.mipmaps)) {
     raise_enum_error("Texture mipmap mode", Texture::getConstants(settings.mipmaps), str);
   }
 }
 
 // One format of the setting "viewformats" (wrap_Graphics.cpp:858-874).
-void add_view_format(Texture::Settings &settings, const std::string &str) {
+void add_view_format(Texture::Settings &settings, const TextOrNumber &str) {
   love::PixelFormat viewformat = love::PIXELFORMAT_UNKNOWN;
   if (!love::getConstant(str.c_str(), viewformat)) {
     raise_enum_error("pixel format", str);
@@ -133,8 +133,8 @@ void set_readable(Texture::Settings &settings, bool readable) { settings.readabl
 
 float dpi_scale(const Texture::Settings &settings) { return settings.dpiScale; }
 
-void set_dpi_scale(Texture::Settings &settings, double dpiscale) {
-  settings.dpiScale = static_cast<float>(dpiscale);
+void set_dpi_scale(Texture::Settings &settings, NumberOrText<double> dpiscale) {
+  settings.dpiScale = static_cast<float>(dpiscale.value);
 }
 
 // --- Making textures.
@@ -173,11 +173,11 @@ using ImagePair = std::pair<love::StrongRef<ImageData>, love::StrongRef<Compress
 ImagePair image_data_of(const Rice::Object &source, float *dpiscale) {
   ImagePair result;
   if (ruby::is_kind_of(source, Rice::Data_Type<ImageData>::klass())) {
-    result.first.set(Rice::detail::From_Ruby<ImageData *>().convert(source.value()));
+    result.first.set(ruby::read<ImageData *>(source));
     return result;
   }
   if (ruby::is_kind_of(source, Rice::Data_Type<CompressedImageData>::klass())) {
-    result.second.set(Rice::detail::From_Ruby<CompressedImageData *>().convert(source.value()));
+    result.second.set(ruby::read<CompressedImageData *>(source));
     return result;
   }
   if (!ruby::is_kind_of(source, Rice::Data_Type<love::Data>::klass())) {
@@ -188,7 +188,7 @@ ImagePair image_data_of(const Rice::Object &source, float *dpiscale) {
   if (imagemodule == nullptr) {
     throw love::Exception("Cannot load images without the love.image module.");
   }
-  love::Data *fdata = Rice::detail::From_Ruby<love::Data *>().convert(source.value());
+  love::Data *fdata = ruby::read<love::Data *>(source);
   parse_dpi_scale(fdata, dpiscale);
   if (imagemodule->isCompressed(fdata)) {
     result.second.set(imagemodule->newCompressedData(fdata), love::Acquire::NORETAIN);
@@ -472,7 +472,7 @@ bool none_or_nil(const std::vector<Rice::Object> &arguments, std::size_t index) 
 // luaL_checkinteger and luaL_optinteger of an argument in an Array:
 // Rice converts it as LÖVE truncates a number to an int.
 int integer_at(const std::vector<Rice::Object> &arguments, std::size_t index) {
-  return Rice::detail::From_Ruby<int>().convert(element(arguments, index).value());
+  return ruby::read<NumberOrText<int>>(element(arguments, index));
 }
 
 int optional_integer_at(const std::vector<Rice::Object> &arguments, std::size_t index,
@@ -496,29 +496,29 @@ int mipmap_of(const Texture &texture, std::optional<int> mipmap) {
 // Texture:getWidth, getHeight, getDepth, getPixelWidth, and
 // getPixelHeight (wrap_Texture.cpp:53-124), of the first mipmap or the one
 // given.
-int texture_width(const Texture &texture, std::optional<int> mipmap) {
+int texture_width(const Texture &texture, std::optional<NumberOrText<int>> mipmap) {
   require_main_thread(MODULE);
-  return texture.getWidth(mipmap_of(texture, mipmap));
+  return texture.getWidth(mipmap_of(texture, held(mipmap)));
 }
 
-int texture_height(const Texture &texture, std::optional<int> mipmap) {
+int texture_height(const Texture &texture, std::optional<NumberOrText<int>> mipmap) {
   require_main_thread(MODULE);
-  return texture.getHeight(mipmap_of(texture, mipmap));
+  return texture.getHeight(mipmap_of(texture, held(mipmap)));
 }
 
-int texture_depth(const Texture &texture, std::optional<int> mipmap) {
+int texture_depth(const Texture &texture, std::optional<NumberOrText<int>> mipmap) {
   require_main_thread(MODULE);
-  return texture.getDepth(mipmap_of(texture, mipmap));
+  return texture.getDepth(mipmap_of(texture, held(mipmap)));
 }
 
-int texture_pixel_width(const Texture &texture, std::optional<int> mipmap) {
+int texture_pixel_width(const Texture &texture, std::optional<NumberOrText<int>> mipmap) {
   require_main_thread(MODULE);
-  return texture.getPixelWidth(mipmap_of(texture, mipmap));
+  return texture.getPixelWidth(mipmap_of(texture, held(mipmap)));
 }
 
-int texture_pixel_height(const Texture &texture, std::optional<int> mipmap) {
+int texture_pixel_height(const Texture &texture, std::optional<NumberOrText<int>> mipmap) {
   require_main_thread(MODULE);
-  return texture.getPixelHeight(mipmap_of(texture, mipmap));
+  return texture.getPixelHeight(mipmap_of(texture, held(mipmap)));
 }
 
 // Graphics::readbackTexture (Graphics.cpp:506-517) into +dest+, an
@@ -613,7 +613,7 @@ Readback readback_of(const Texture *t, const std::vector<Rice::Object> &given) {
 
   constexpr std::size_t dest_index = 6;
   if (!none_or_nil(given, dest_index)) {
-    read.dest = Rice::detail::From_Ruby<ImageData *>().convert(element(given, dest_index).value());
+    read.dest = ruby::read<ImageData *>(element(given, dest_index));
     read.destx = optional_integer_at(given, dest_index + 1, 0);
     read.desty = optional_integer_at(given, dest_index + 2, 0);
   }
@@ -800,8 +800,7 @@ void texture_replace_pixels(Texture &t, Rice::Object source_given, Rice::Object 
   }
 
   if (ruby::is_kind_of(source, Rice::Data_Type<CompressedImageData>::klass())) {
-    CompressedImageData *cid =
-        Rice::detail::From_Ruby<CompressedImageData *>().convert(source.value());
+    CompressedImageData *cid = ruby::read<CompressedImageData *>(source);
     constexpr std::size_t srcmip_index = 5;
     int srcmip = 0;
     if (cid->getMipmapCount() > 1) {
@@ -814,8 +813,7 @@ void texture_replace_pixels(Texture &t, Rice::Object source_given, Rice::Object 
     return;
   }
 
-  t.replacePixels(Rice::detail::From_Ruby<ImageData *>().convert(source.value()), slice, dstmip, x,
-                  y, reloadmipmaps);
+  t.replacePixels(ruby::read<ImageData *>(source), slice, dstmip, x, y, reloadmipmaps);
 }
 
 // --- Drawing into textures.
@@ -827,7 +825,7 @@ Texture *texture_at(const Rice::Object &argument) {
     ruby::raise_type_error("wrong argument type " + ruby::class_name(argument) +
                            " (expected Lota::Graphics::Texture)");
   }
-  return Rice::detail::From_Ruby<Texture *>().convert(argument.value());
+  return ruby::read<Texture *>(argument);
 }
 
 // The render targets set, or the window when the first is none
@@ -864,7 +862,7 @@ void set_canvas(Rice::Array arguments) {
       targets.colors.push_back(target);
       break;
     }
-    if (type == love::graphics::TEXTURE_2D && ruby::is_numeric(element(given, i + 1))) {
+    if (type == love::graphics::TEXTURE_2D && ruby::reads_as_number(element(given, i + 1))) {
       target.mipmap = optional_integer_at(given, i + 1, 1) - 1;
       i++;
     }
@@ -889,7 +887,7 @@ constexpr std::size_t TARGET_FACE = 2;
 // Lota::Graphics.set_canvas passes it at +index+, or nil.
 int check_int_field(const std::vector<Rice::Object> &fields, std::size_t index,
                     const std::string &name) {
-  if (!ruby::is_numeric(element(fields, index))) {
+  if (!ruby::reads_as_number(element(fields, index))) {
     ruby::raise_argument_error("expected integer field '" + name + "' in table");
   }
   return integer_at(fields, index);
@@ -933,7 +931,7 @@ Graphics::RenderTarget render_target_of(const Rice::Object &target, bool shaderl
   } else {
     rt.slice = named_slice(type, fields);
   }
-  rt.mipmap = (ruby::is_numeric(element(fields, mipmap)) ? integer_at(fields, mipmap) : 1) - 1;
+  rt.mipmap = (ruby::reads_as_number(element(fields, mipmap)) ? integer_at(fields, mipmap) : 1) - 1;
   return rt;
 }
 
@@ -1042,7 +1040,7 @@ Rice::Array canvas() {
 // luaL_checkinteger and luaL_optinteger of an argument in an Array, as a
 // 64-bit number: a byte offset or size, which does not truncate to an int.
 long long long_at(const std::vector<Rice::Object> &arguments, std::size_t index) {
-  return Rice::detail::From_Ruby<long long>().convert(element(arguments, index).value());
+  return ruby::read<NumberOrText<long long>>(element(arguments, index));
 }
 
 long long optional_long_at(const std::vector<Rice::Object> &arguments, std::size_t index,
@@ -1169,82 +1167,76 @@ void define_texture(const Rice::Module &native) {
   // The settings luax_checktexturesettings reads from its table
   // (wrap_Graphics.cpp:780-892) start from Texture::Settings' own
   // defaults (graphics/Texture.h:187-204).
-  Rice::define_class_under<Texture::Settings>(native, "TextureSettings")
-      .define_constructor(Rice::Constructor<Texture::Settings>())
-      .define_singleton_function("check_name", &check_setting_name, Rice::Arg("name"))
-      .define_attr("width", &Texture::Settings::width)
-      .define_attr("height", &Texture::Settings::height)
-      .define_attr("layers", &Texture::Settings::layers)
-      .define_attr("mipmapcount", &Texture::Settings::mipmapCount)
-      .define_attr("linear", &Texture::Settings::linear)
-      .define_attr("msaa", &Texture::Settings::msaa)
-      .define_attr("canvas", &Texture::Settings::renderTarget)
-      .define_attr("computewrite", &Texture::Settings::computeWrite)
-      .define_attr("debugname", &Texture::Settings::debugName)
-      .define_method("dpiscale", &dpi_scale)
-      .define_method("dpiscale=", &set_dpi_scale, Rice::Arg("dpiscale"))
-      .define_method("readable=", &set_readable, Rice::Arg("readable"))
-      .define_method("set_format", &set_format, Rice::Arg("str"))
-      .define_method("set_type", &set_type, Rice::Arg("str"))
-      .define_method("type", &type)
-      .define_method("set_mipmaps", &set_mipmaps, Rice::Arg("str"))
-      .define_method("add_view_format", &add_view_format, Rice::Arg("str"));
+  Methods(Rice::define_class_under<Texture::Settings>(native, "TextureSettings"))
+      .constructor(Rice::Constructor<Texture::Settings>())
+      .function("check_name", &check_setting_name, Rice::Arg("name"))
+      .field("width", &Texture::Settings::width)
+      .field("height", &Texture::Settings::height)
+      .field("layers", &Texture::Settings::layers)
+      .field("mipmapcount", &Texture::Settings::mipmapCount)
+      .field("linear", &Texture::Settings::linear)
+      .field("msaa", &Texture::Settings::msaa)
+      .field("canvas", &Texture::Settings::renderTarget)
+      .field("computewrite", &Texture::Settings::computeWrite)
+      .field("debugname", &Texture::Settings::debugName)
+      .method("dpiscale", &dpi_scale)
+      .method("dpiscale=", &set_dpi_scale, Rice::Arg("dpiscale"))
+      .method("readable=", &set_readable, Rice::Arg("readable"))
+      .method("set_format", &set_format, Rice::Arg("str"))
+      .method("set_type", &set_type, Rice::Arg("str"))
+      .method("type", &type)
+      .method("set_mipmaps", &set_mipmaps, Rice::Arg("str"))
+      .method("add_view_format", &add_view_format, Rice::Arg("str"));
 
-  Rice::define_class_under<Texture>(native, "Texture")
-      .define_method("width", &texture_width, Rice::Arg("mipmap") = std::optional<int>())
-      .define_method("height", &texture_height, Rice::Arg("mipmap") = std::optional<int>())
-      .define_method("depth", &texture_depth, Rice::Arg("mipmap") = std::optional<int>())
-      .define_method("pixel_width", &texture_pixel_width,
-                     Rice::Arg("mipmap") = std::optional<int>())
-      .define_method("pixel_height", &texture_pixel_height,
-                     Rice::Arg("mipmap") = std::optional<int>())
-      .define_method("replace_pixels", &texture_replace_pixels, Rice::Arg("imagedata"),
-                     Rice::Arg("arguments"))
-      .define_method("view_formats", &texture_view_formats)
-      .define_method("new_image_data", &texture_new_image_data, Rice::Arg("arguments"),
-                     Rice::Return().takeOwnership());
+  Methods(Rice::define_class_under<Texture>(native, "Texture"))
+      .method("width", &texture_width, Rice::Arg("mipmap") = std::optional<NumberOrText<int>>())
+      .method("height", &texture_height, Rice::Arg("mipmap") = std::optional<NumberOrText<int>>())
+      .method("depth", &texture_depth, Rice::Arg("mipmap") = std::optional<NumberOrText<int>>())
+      .method("pixel_width", &texture_pixel_width,
+              Rice::Arg("mipmap") = std::optional<NumberOrText<int>>())
+      .method("pixel_height", &texture_pixel_height,
+              Rice::Arg("mipmap") = std::optional<NumberOrText<int>>())
+      .method("replace_pixels", &texture_replace_pixels, Rice::Arg("imagedata"),
+              Rice::Arg("arguments"))
+      .method("view_formats", &texture_view_formats)
+      .method("new_image_data", &texture_new_image_data, Rice::Arg("arguments"),
+              Rice::Return().takeOwnership());
 
   // Its other methods are generated (ext/lota/native/generated/graphics.cpp).
-  define_engine_class<love::graphics::GraphicsReadback>(native, "GraphicsReadback")
-      .define_method("buffer_data", &readback_buffer_data)
-      .define_method("image_data", &readback_image_data);
+  Methods(define_engine_class<love::graphics::GraphicsReadback>(native, "GraphicsReadback"))
+      .method("buffer_data", &readback_buffer_data)
+      .method("image_data", &readback_image_data);
 
-  Rice::define_module_under(native, "Graphics")
-      .define_singleton_function("canvas_size", &canvas_size)
-      .define_singleton_function("new_canvas", &new_canvas, Rice::Arg("settings"),
-                                 Rice::Arg("dpiscaleset"), Rice::Return().takeOwnership())
-      .define_singleton_function("new_empty_texture", &new_empty_texture, Rice::Arg("settings"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_texture", &new_texture, Rice::Arg("settings"),
-                                 Rice::Arg("dpiscaleset"), Rice::Arg("images"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_cube_texture", &new_cube_texture, Rice::Arg("settings"),
-                                 Rice::Arg("dpiscaleset"), Rice::Arg("images"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_array_texture", &new_array_texture, Rice::Arg("settings"),
-                                 Rice::Arg("dpiscaleset"), Rice::Arg("images"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_volume_texture", &new_volume_texture, Rice::Arg("settings"),
-                                 Rice::Arg("dpiscaleset"), Rice::Arg("images"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("readback_texture", &readback_texture, Rice::Arg("texture"),
-                                 Rice::Arg("arguments"), Rice::Return().takeOwnership())
-      .define_singleton_function("new_texture_view", &new_texture_view, Rice::Arg("base"),
-                                 Rice::Arg("settings"), Rice::Return().takeOwnership())
-      .define_singleton_function("readback_texture_async", &readback_texture_async,
-                                 Rice::Arg("texture"), Rice::Arg("arguments"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("copy_buffer", &copy_buffer, Rice::Arg("source"),
-                                 Rice::Arg("dest"), Rice::Arg("arguments"))
-      .define_singleton_function("copy_buffer_to_texture", &copy_buffer_to_texture,
-                                 Rice::Arg("source"), Rice::Arg("dest"), Rice::Arg("arguments"))
-      .define_singleton_function("copy_texture_to_buffer", &copy_texture_to_buffer,
-                                 Rice::Arg("source"), Rice::Arg("dest"), Rice::Arg("arguments"))
-      .define_singleton_function("reset_canvas", &reset_canvas)
-      .define_singleton_function("canvas", &canvas)
-      .define_singleton_function("set_canvas", &set_canvas, Rice::Arg("arguments"))
-      .define_singleton_function("set_canvas_with_options", &set_canvas_with_options,
-                                 Rice::Arg("arguments"));
+  Methods(Rice::define_module_under(native, "Graphics"))
+      .function("canvas_size", &canvas_size)
+      .function("new_canvas", &new_canvas, Rice::Arg("settings"), Rice::Arg("dpiscaleset"),
+                Rice::Return().takeOwnership())
+      .function("new_empty_texture", &new_empty_texture, Rice::Arg("settings"),
+                Rice::Return().takeOwnership())
+      .function("new_texture", &new_texture, Rice::Arg("settings"), Rice::Arg("dpiscaleset"),
+                Rice::Arg("images"), Rice::Return().takeOwnership())
+      .function("new_cube_texture", &new_cube_texture, Rice::Arg("settings"),
+                Rice::Arg("dpiscaleset"), Rice::Arg("images"), Rice::Return().takeOwnership())
+      .function("new_array_texture", &new_array_texture, Rice::Arg("settings"),
+                Rice::Arg("dpiscaleset"), Rice::Arg("images"), Rice::Return().takeOwnership())
+      .function("new_volume_texture", &new_volume_texture, Rice::Arg("settings"),
+                Rice::Arg("dpiscaleset"), Rice::Arg("images"), Rice::Return().takeOwnership())
+      .function("readback_texture", &readback_texture, Rice::Arg("texture"), Rice::Arg("arguments"),
+                Rice::Return().takeOwnership())
+      .function("new_texture_view", &new_texture_view, Rice::Arg("base"), Rice::Arg("settings"),
+                Rice::Return().takeOwnership())
+      .function("readback_texture_async", &readback_texture_async, Rice::Arg("texture"),
+                Rice::Arg("arguments"), Rice::Return().takeOwnership())
+      .function("copy_buffer", &copy_buffer, Rice::Arg("source"), Rice::Arg("dest"),
+                Rice::Arg("arguments"))
+      .function("copy_buffer_to_texture", &copy_buffer_to_texture, Rice::Arg("source"),
+                Rice::Arg("dest"), Rice::Arg("arguments"))
+      .function("copy_texture_to_buffer", &copy_texture_to_buffer, Rice::Arg("source"),
+                Rice::Arg("dest"), Rice::Arg("arguments"))
+      .function("reset_canvas", &reset_canvas)
+      .function("canvas", &canvas)
+      .function("set_canvas", &set_canvas, Rice::Arg("arguments"))
+      .function("set_canvas_with_options", &set_canvas_with_options, Rice::Arg("arguments"));
 }
 
 } // namespace lota::native

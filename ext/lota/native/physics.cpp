@@ -270,7 +270,7 @@ std::array<float, N> take(const std::vector<double> &values, std::size_t offset)
 std::vector<double> numbers(const Rice::Array &array) {
   std::vector<double> values;
   for (const auto item : array) {
-    values.push_back(Rice::detail::From_Ruby<double>().convert(item.value()));
+    values.push_back(ruby::read<NumberOrText<double>>(item));
   }
   return values;
 }
@@ -284,8 +284,7 @@ Rice::Object argument(const std::vector<Rice::Object> &values, std::size_t index
 // The argument at +index+ of +values+ as a float, read as
 // luaL_checknumber reads it, so nil or none is refused.
 float number_at(const std::vector<Rice::Object> &values, std::size_t index) {
-  return static_cast<float>(
-      Rice::detail::From_Ruby<double>().convert(argument(values, index).value()));
+  return static_cast<float>(ruby::read<NumberOrText<double>>(argument(values, index)));
 }
 
 Rice::Array floats(std::initializer_list<float> values) {
@@ -463,7 +462,8 @@ template <typename S> Rice::Array body_and_shape(Body *body, S *shape) {
 
 // w_newPolygonBody (wrap_Physics.cpp:135-187): a Body at the centroid of
 // the vertices, with a PolygonShape of them.
-Rice::Array new_polygon_body(World *world, const std::string &type, Rice::Array coordinates_given) {
+Rice::Array new_polygon_body(World *world, const TextOrNumber &type,
+                             Rice::Array coordinates_given) {
   const Rice::Array coordinates = std::move(coordinates_given);
   check(world);
   const Body::Type btype = body_type(type);
@@ -477,7 +477,7 @@ Rice::Array new_polygon_body(World *world, const std::string &type, Rice::Array 
 // w_newChainBody (wrap_Physics.cpp:226-280): a Body at the centroid of
 // the vertices, with a ChainShape of them, which reads loop before it
 // counts the coordinates.
-Rice::Array new_chain_body(World *world, const std::string &type, Rice::Object loop_given,
+Rice::Array new_chain_body(World *world, const TextOrNumber &type, Rice::Object loop_given,
                            Rice::Object coordinates_given) {
   const Rice::Object loop_value = std::move(loop_given);
   const Rice::Array coordinates(std::move(coordinates_given));
@@ -500,12 +500,12 @@ Rice::Array new_chain_body(World *world, const std::string &type, Rice::Object l
 // b2Shape left to copy, which LÖVE reads anyway, through a null pointer
 // (doc/contributors/upstream/020.md), so Lota refuses it first, as the
 // Shape's own methods do (Shape::throwIfShapeNotValid, Shape.cpp:171-175).
-Shape *new_fixture(Body *body, Shape *shape, double density) {
+Shape *new_fixture(Body *body, Shape *shape, NumberOrText<double> density) {
   check(body);
   if (!present(shape)->isShapeValid()) {
     throw love::Exception("Cannot call this method on a destroyed Shape.");
   }
-  return physics()->newAttachedShape(body, shape, static_cast<float>(density));
+  return physics()->newAttachedShape(body, shape, static_cast<float>(density.value));
 }
 
 // The joints' factories (wrap_Physics.cpp:492-775), each with its numbers
@@ -523,14 +523,14 @@ std::array<float, 4> anchors_of(const std::vector<double> &a) {
 
 box2d::RevoluteJoint *new_revolute_joint(Body *body1, Body *body2, Rice::Array anchors_given,
                                          bool collide_connected,
-                                         std::optional<double> reference_angle) {
+                                         std::optional<NumberOrText<double>> reference_angle) {
   const Rice::Array anchors = std::move(anchors_given);
   check(body1);
   check(body2);
   const auto [xA, yA, xB, yB] = anchors_of(numbers(anchors));
   if (reference_angle.has_value()) {
     return physics()->newRevoluteJoint(body1, body2, xA, yA, xB, yB, collide_connected,
-                                       static_cast<float>(*reference_angle));
+                                       static_cast<float>(reference_angle->value));
   }
   return physics()->newRevoluteJoint(body1, body2, xA, yA, xB, yB, collide_connected);
 }
@@ -545,14 +545,15 @@ box2d::FrictionJoint *new_friction_joint(Body *body1, Body *body2, Rice::Array a
 }
 
 box2d::WeldJoint *new_weld_joint(Body *body1, Body *body2, Rice::Array anchors_given,
-                                 bool collide_connected, std::optional<double> reference_angle) {
+                                 bool collide_connected,
+                                 std::optional<NumberOrText<double>> reference_angle) {
   const Rice::Array anchors = std::move(anchors_given);
   check(body1);
   check(body2);
   const auto [xA, yA, xB, yB] = anchors_of(numbers(anchors));
   if (reference_angle.has_value()) {
     return physics()->newWeldJoint(body1, body2, xA, yA, xB, yB, collide_connected,
-                                   static_cast<float>(*reference_angle));
+                                   static_cast<float>(reference_angle->value));
   }
   return physics()->newWeldJoint(body1, body2, xA, yA, xB, yB, collide_connected);
 }
@@ -570,14 +571,14 @@ std::array<float, 6> axis_anchors_of(const std::vector<double> &a) {
 
 box2d::PrismaticJoint *new_prismatic_joint(Body *body1, Body *body2, Rice::Array anchors_given,
                                            bool collide_connected,
-                                           std::optional<double> reference_angle) {
+                                           std::optional<NumberOrText<double>> reference_angle) {
   const Rice::Array anchors = std::move(anchors_given);
   check(body1);
   check(body2);
   const auto [xA, yA, xB, yB, ax, ay] = axis_anchors_of(numbers(anchors));
   if (reference_angle.has_value()) {
     return physics()->newPrismaticJoint(body1, body2, xA, yA, xB, yB, ax, ay, collide_connected,
-                                        static_cast<float>(*reference_angle));
+                                        static_cast<float>(reference_angle->value));
   }
   return physics()->newPrismaticJoint(body1, body2, xA, yA, xB, yB, ax, ay, collide_connected);
 }
@@ -654,8 +655,7 @@ Rice::Array points(Body &body, const Rice::Array &coordinates,
   std::vector<float> coords;
   coords.reserve(paired);
   for (std::size_t i = 0; i < paired; i++) {
-    coords.push_back(
-        static_cast<float>(Rice::detail::From_Ruby<double>().convert(given.at(i).value())));
+    coords.push_back(static_cast<float>(ruby::read<NumberOrText<double>>(given.at(i))));
   }
   (body.*transform)(coords);
   Rice::Array results = ruby::array_with_room(given.size());
@@ -741,27 +741,29 @@ void apply(Body &body, const Rice::Array &arguments, AtCenter at_center, AtPoint
   if (nargs <= 3 || (nargs == 4 && is_boolean(0))) {
     at_center(flag(0));
   } else if (constexpr std::size_t with_point = 5; nargs >= with_point) {
-    const double rx = Rice::detail::From_Ruby<double>().convert(rest.at(0).value());
-    const double ry = Rice::detail::From_Ruby<double>().convert(rest.at(1).value());
+    const double rx = ruby::read<NumberOrText<double>>(rest.at(0));
+    const double ry = ruby::read<NumberOrText<double>>(rest.at(1));
     at_point(static_cast<float>(rx), static_cast<float>(ry), flag(2));
   } else {
     throw love::Exception("Wrong number of parameters.");
   }
 }
 
-void apply_force(Body &body, double fx, double fy, Rice::Array rest_given) {
+void apply_force(Body &body, NumberOrText<double> fx, NumberOrText<double> fy,
+                 Rice::Array rest_given) {
   const Rice::Array rest = std::move(rest_given);
-  const auto x = static_cast<float>(fx);
-  const auto y = static_cast<float>(fy);
+  const auto x = static_cast<float>(fx.value);
+  const auto y = static_cast<float>(fy.value);
   apply(
       body, rest, [&](bool awake) { body.applyForce(x, y, awake); },
       [&](float rx, float ry, bool awake) { body.applyForce(x, y, rx, ry, awake); });
 }
 
-void apply_linear_impulse(Body &body, double jx, double jy, Rice::Array rest_given) {
+void apply_linear_impulse(Body &body, NumberOrText<double> jx, NumberOrText<double> jy,
+                          Rice::Array rest_given) {
   const Rice::Array rest = std::move(rest_given);
-  const auto x = static_cast<float>(jx);
-  const auto y = static_cast<float>(jy);
+  const auto x = static_cast<float>(jx.value);
+  const auto y = static_cast<float>(jy.value);
   apply(
       body, rest, [&](bool awake) { body.applyLinearImpulse(x, y, awake); },
       [&](float rx, float ry, bool awake) { body.applyLinearImpulse(x, y, rx, ry, awake); });
@@ -773,14 +775,15 @@ void apply_linear_impulse(Body &body, double jx, double jy, Rice::Array rest_giv
 // (World::setCallbacksL), which Ruby has no need of. A Ruby error a contact
 // callback raises leaves the step where it is raised, as a Lua error does,
 // and Rice raises it again here.
-void world_update(World &world, double dt, std::optional<int> velocityiterations,
-                  std::optional<int> positioniterations) {
+void world_update(World &world, NumberOrText<double> dt,
+                  std::optional<NumberOrText<int>> velocityiterations,
+                  std::optional<NumberOrText<int>> positioniterations) {
   check(world);
   if (!velocityiterations.has_value()) {
-    world.update(static_cast<float>(dt));
+    world.update(static_cast<float>(dt.value));
   } else {
-    world.update(static_cast<float>(dt), *velocityiterations,
-                 required(positioniterations, "positioniterations"));
+    world.update(static_cast<float>(dt.value), velocityiterations->value,
+                 required(positioniterations, "positioniterations").value);
   }
 }
 
@@ -860,12 +863,13 @@ Rice::Array world_gravity(const World &world) {
 // w_World_getShapesInArea (wrap_World.cpp:194-201): every Shape whose
 // bounding box overlaps the area, of the categories in +mask+, all by
 // default (0xFFFF).
-Rice::Array shapes_in_area(World &world, double lx, double ly, double ux, double uy,
-                           std::optional<long long> mask) {
+Rice::Array shapes_in_area(World &world, NumberOrText<double> lx, NumberOrText<double> ly,
+                           NumberOrText<double> ux, NumberOrText<double> uy,
+                           std::optional<NumberOrText<long long>> mask) {
   check(world);
-  return objects(world.getShapesInArea(static_cast<float>(lx), static_cast<float>(ly),
-                                       static_cast<float>(ux), static_cast<float>(uy),
-                                       static_cast<love::uint16>(mask.value_or(every_category))));
+  return objects(world.getShapesInArea(static_cast<float>(lx.value), static_cast<float>(ly.value),
+                                       static_cast<float>(ux.value), static_cast<float>(uy.value),
+                                       static_cast<love::uint16>(value_or(mask, every_category))));
 }
 
 // The block World:queryShapesInArea and World:rayCast call, as LÖVE calls
@@ -909,10 +913,10 @@ public:
       arguments.push(argument, false);
     }
     const Rice::Object result = block_.vcall("call", arguments);
-    if (!ruby::is_numeric(result)) {
+    if (!ruby::reads_as_number(result)) {
       throw love::Exception("Raycast callback didn't return a number!");
     }
-    return static_cast<float>(Rice::detail::From_Ruby<double>().convert(result.value()));
+    return static_cast<float>(ruby::read<NumberOrText<double>>(result));
   }
 
 private:
@@ -923,7 +927,8 @@ private:
 // w_World_queryShapesInArea (wrap_World.cpp:181-186), with +call+ the
 // block, as a Proc, and then the arguments to pass on to it, which
 // Lota::Physics::World#query_shapes_in_area gathers into one Array.
-void query_shapes_in_area(World &world, double lx, double ly, double ux, double uy,
+void query_shapes_in_area(World &world, NumberOrText<double> lx, NumberOrText<double> ly,
+                          NumberOrText<double> ux, NumberOrText<double> uy,
                           Rice::Array call_given) {
   const Rice::Array call = std::move(call_given);
   check(world);
@@ -934,13 +939,14 @@ void query_shapes_in_area(World &world, double lx, double ly, double ux, double 
   }
   arguments.erase(arguments.begin());
   BlockQuery query(block, std::move(arguments));
-  world.queryShapesInArea(static_cast<float>(lx), static_cast<float>(ly), static_cast<float>(ux),
-                          static_cast<float>(uy), &query);
+  world.queryShapesInArea(static_cast<float>(lx.value), static_cast<float>(ly.value),
+                          static_cast<float>(ux.value), static_cast<float>(uy.value), &query);
 }
 
 // w_World_rayCast (wrap_World.cpp:203-210), with +call+ as
 // query_shapes_in_area takes it.
-void ray_cast(World &world, double x1, double y1, double x2, double y2, Rice::Array call_given) {
+void ray_cast(World &world, NumberOrText<double> x1, NumberOrText<double> y1,
+              NumberOrText<double> x2, NumberOrText<double> y2, Rice::Array call_given) {
   const Rice::Array call = std::move(call_given);
   check(world);
   std::vector<Rice::Object> arguments = ruby::elements(call);
@@ -950,8 +956,8 @@ void ray_cast(World &world, double x1, double y1, double x2, double y2, Rice::Ar
   }
   arguments.erase(arguments.begin());
   BlockRayCast raycast(block, std::move(arguments));
-  world.rayCast(static_cast<float>(x1), static_cast<float>(y1), static_cast<float>(x2),
-                static_cast<float>(y2), &raycast);
+  world.rayCast(static_cast<float>(x1.value), static_cast<float>(y1.value),
+                static_cast<float>(x2.value), static_cast<float>(y2.value), &raycast);
 }
 
 // w_World_rayCastAny and w_World_rayCastClosest (wrap_World.cpp:212-228):
@@ -985,14 +991,16 @@ Rice::Array ray_cast_one(World &world, double x1, double y1, double x2, double y
   return results;
 }
 
-Rice::Array ray_cast_any(World &world, double x1, double y1, double x2, double y2,
-                         std::optional<long long> mask) {
-  return ray_cast_one(world, x1, y1, x2, y2, mask, true);
+Rice::Array ray_cast_any(World &world, NumberOrText<double> x1, NumberOrText<double> y1,
+                         NumberOrText<double> x2, NumberOrText<double> y2,
+                         std::optional<NumberOrText<long long>> mask) {
+  return ray_cast_one(world, x1.value, y1.value, x2.value, y2.value, held(mask), true);
 }
 
-Rice::Array ray_cast_closest(World &world, double x1, double y1, double x2, double y2,
-                             std::optional<long long> mask) {
-  return ray_cast_one(world, x1, y1, x2, y2, mask, false);
+Rice::Array ray_cast_closest(World &world, NumberOrText<double> x1, NumberOrText<double> y1,
+                             NumberOrText<double> x2, NumberOrText<double> y2,
+                             std::optional<NumberOrText<long long>> mask) {
+  return ray_cast_one(world, x1.value, y1.value, x2.value, y2.value, held(mask), false);
 }
 
 // w_Shape_setCategory, getCategory, setMask, and getMask
@@ -1006,7 +1014,7 @@ std::vector<int> bit_list(const Rice::Array &given) {
   std::vector<int> list;
   list.reserve(values.size());
   for (const Rice::Object &value : values) {
-    list.push_back(Rice::detail::From_Ruby<int>().convert(value.value()));
+    list.push_back(ruby::read<NumberOrText<int>>(value));
   }
   return list;
 }
@@ -1036,31 +1044,32 @@ Rice::Array mask(Shape &shape) { return integers(shape.getMask()); }
 // w_Shape_computeAABB, getBoundingBox, computeMass, and getMassData
 // (wrap_Shape.cpp:208-318), through the Shape's methods as the patch
 // leaves them; a child counts from 1.
-Rice::Array compute_aabb(const Shape &shape, double x, double y, double r, int child_index) {
+Rice::Array compute_aabb(const Shape &shape, NumberOrText<double> x, NumberOrText<double> y,
+                         NumberOrText<double> r, NumberOrText<int> child_index) {
   float lx = 0;
   float ly = 0;
   float ux = 0;
   float uy = 0;
-  shape.computeAABB(static_cast<float>(x), static_cast<float>(y), static_cast<float>(r),
-                    child_index, lx, ly, ux, uy);
+  shape.computeAABB(static_cast<float>(x.value), static_cast<float>(y.value),
+                    static_cast<float>(r.value), child_index.value, lx, ly, ux, uy);
   return floats({lx, ly, ux, uy});
 }
 
-Rice::Array bounding_box(const Shape &shape, int child_index) {
+Rice::Array bounding_box(const Shape &shape, NumberOrText<int> child_index) {
   float lx = 0;
   float ly = 0;
   float ux = 0;
   float uy = 0;
-  shape.getBoundingBox(child_index, lx, ly, ux, uy);
+  shape.getBoundingBox(child_index.value, lx, ly, ux, uy);
   return floats({lx, ly, ux, uy});
 }
 
-Rice::Array compute_mass(const Shape &shape, double density) {
+Rice::Array compute_mass(const Shape &shape, NumberOrText<double> density) {
   float x = 0;
   float y = 0;
   float mass = 0;
   float inertia = 0;
-  shape.computeMass(static_cast<float>(density), x, y, mass, inertia);
+  shape.computeMass(static_cast<float>(density.value), x, y, mass, inertia);
   return floats({x, y, mass, inertia});
 }
 
@@ -1075,7 +1084,7 @@ Rice::Array shape_mass_data(const Shape &shape) {
 
 // A child index read with luaL_optinteger, for which nil is 1.
 int optional_child(const Rice::Object &value) {
-  return ruby::is_nil(value) ? 1 : Rice::detail::From_Ruby<int>().convert(value.value());
+  return ruby::is_nil(value) ? 1 : ruby::read<NumberOrText<int>>(value);
 }
 
 // w_Shape_rayCast (wrap_Shape.cpp:199-206), through Shape::rayCast: the
@@ -1100,8 +1109,7 @@ Rice::Array shape_ray_cast(const Shape &shape, Rice::Array ray_given, Rice::Arra
   } else {
     std::array<float, 3> transform{};
     for (std::size_t i = 0; i < transform.size(); i++) {
-      transform.at(i) =
-          static_cast<float>(Rice::detail::From_Ruby<double>().convert(argument(more, i).value()));
+      transform.at(i) = static_cast<float>(ruby::read<NumberOrText<double>>(argument(more, i)));
     }
     const int child = optional_child(argument(more, 3));
     hit =
@@ -1121,11 +1129,11 @@ Rice::Array anchors(Joint &joint) {
   return floats({x1, y1, x2, y2});
 }
 
-Rice::Array reaction_force(Joint &joint, double dt) {
+Rice::Array reaction_force(Joint &joint, NumberOrText<double> dt) {
   check(joint);
   float x = 0;
   float y = 0;
-  joint.getReactionForce(static_cast<float>(dt), x, y);
+  joint.getReactionForce(static_cast<float>(dt.value), x, y);
   return floats({x, y});
 }
 
@@ -1260,135 +1268,127 @@ Rice::Array positions(Contact &contact) {
 
 void define_physics(const Rice::Module &native) {
   // Their other methods are generated (ext/lota/native/generated/physics.cpp).
-  define_engine_class<World>(native, "World")
-      .define_method("update", &world_update, Rice::Arg("dt"),
-                     Rice::Arg("velocityiterations") = std::optional<int>(),
-                     Rice::Arg("positioniterations") = std::optional<int>())
-      .define_method("set_callbacks", &set_callbacks, Rice::Arg("functions"))
-      .define_method("callbacks", &callbacks)
-      .define_method("set_contact_filter", &set_contact_filter, Rice::Arg("filter"))
-      .define_method("contact_filter", &contact_filter)
-      .define_method("bodies", &world_bodies)
-      .define_method("joints", &world_joints)
-      .define_method("contacts", &world_contacts)
-      .define_method("gravity", &world_gravity)
-      .define_method("shapes_in_area", &shapes_in_area, Rice::Arg("lx"), Rice::Arg("ly"),
-                     Rice::Arg("ux"), Rice::Arg("uy"),
-                     Rice::Arg("mask") = std::optional<long long>())
-      .define_method("query_shapes_in_area", &query_shapes_in_area, Rice::Arg("lx"),
-                     Rice::Arg("ly"), Rice::Arg("ux"), Rice::Arg("uy"), Rice::Arg("call"))
-      .define_method("ray_cast", &ray_cast, Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"),
-                     Rice::Arg("y2"), Rice::Arg("call"))
-      .define_method("ray_cast_any", &ray_cast_any, Rice::Arg("x1"), Rice::Arg("y1"),
-                     Rice::Arg("x2"), Rice::Arg("y2"),
-                     Rice::Arg("mask") = std::optional<long long>())
-      .define_method("ray_cast_closest", &ray_cast_closest, Rice::Arg("x1"), Rice::Arg("y1"),
-                     Rice::Arg("x2"), Rice::Arg("y2"),
-                     Rice::Arg("mask") = std::optional<long long>());
+  Methods(define_engine_class<World>(native, "World"))
+      .method("update", &world_update, Rice::Arg("dt"),
+              Rice::Arg("velocityiterations") = std::optional<NumberOrText<int>>(),
+              Rice::Arg("positioniterations") = std::optional<NumberOrText<int>>())
+      .method("set_callbacks", &set_callbacks, Rice::Arg("functions"))
+      .method("callbacks", &callbacks)
+      .method("set_contact_filter", &set_contact_filter, Rice::Arg("filter"))
+      .method("contact_filter", &contact_filter)
+      .method("bodies", &world_bodies)
+      .method("joints", &world_joints)
+      .method("contacts", &world_contacts)
+      .method("gravity", &world_gravity)
+      .method("shapes_in_area", &shapes_in_area, Rice::Arg("lx"), Rice::Arg("ly"), Rice::Arg("ux"),
+              Rice::Arg("uy"), Rice::Arg("mask") = std::optional<NumberOrText<long long>>())
+      .method("query_shapes_in_area", &query_shapes_in_area, Rice::Arg("lx"), Rice::Arg("ly"),
+              Rice::Arg("ux"), Rice::Arg("uy"), Rice::Arg("call"))
+      .method("ray_cast", &ray_cast, Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"),
+              Rice::Arg("y2"), Rice::Arg("call"))
+      .method("ray_cast_any", &ray_cast_any, Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"),
+              Rice::Arg("y2"), Rice::Arg("mask") = std::optional<NumberOrText<long long>>())
+      .method("ray_cast_closest", &ray_cast_closest, Rice::Arg("x1"), Rice::Arg("y1"),
+              Rice::Arg("x2"), Rice::Arg("y2"),
+              Rice::Arg("mask") = std::optional<NumberOrText<long long>>());
 
-  define_engine_class<Body>(native, "Body")
-      .define_method("shapes", &body_shapes)
-      .define_method("joints", &body_joints)
-      .define_method("contacts", &body_contacts)
-      .define_method("mass_data", &body_mass_data)
-      .define_method("world_points", &world_points, Rice::Arg("coordinates"))
-      .define_method("local_points", &local_points, Rice::Arg("coordinates"))
-      .define_method("set_user_data", &body_set_user_data, Rice::Arg("value"))
-      .define_method("user_data", &body_user_data)
-      .define_method("set_transform", &body_set_transform, Rice::Arg("transform"))
-      .define_method("apply_force", &apply_force, Rice::Arg("fx"), Rice::Arg("fy"),
-                     Rice::Arg("rest"))
-      .define_method("apply_linear_impulse", &apply_linear_impulse, Rice::Arg("jx"),
-                     Rice::Arg("jy"), Rice::Arg("rest"));
+  Methods(define_engine_class<Body>(native, "Body"))
+      .method("shapes", &body_shapes)
+      .method("joints", &body_joints)
+      .method("contacts", &body_contacts)
+      .method("mass_data", &body_mass_data)
+      .method("world_points", &world_points, Rice::Arg("coordinates"))
+      .method("local_points", &local_points, Rice::Arg("coordinates"))
+      .method("set_user_data", &body_set_user_data, Rice::Arg("value"))
+      .method("user_data", &body_user_data)
+      .method("set_transform", &body_set_transform, Rice::Arg("transform"))
+      .method("apply_force", &apply_force, Rice::Arg("fx"), Rice::Arg("fy"), Rice::Arg("rest"))
+      .method("apply_linear_impulse", &apply_linear_impulse, Rice::Arg("jx"), Rice::Arg("jy"),
+              Rice::Arg("rest"));
 
-  define_engine_class<Shape>(native, "Shape")
-      .define_method("set_category", &set_category, Rice::Arg("categories"))
-      .define_method("category", &category)
-      .define_method("set_mask", &set_mask, Rice::Arg("masks"))
-      .define_method("mask", &mask)
-      .define_method("compute_aabb", &compute_aabb, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("r"),
-                     Rice::Arg("child_index") = 1)
-      .define_method("bounding_box", &bounding_box, Rice::Arg("child_index") = 1)
-      .define_method("compute_mass", &compute_mass, Rice::Arg("density"))
-      .define_method("mass_data", &shape_mass_data)
-      .define_method("ray_cast", &shape_ray_cast, Rice::Arg("ray"), Rice::Arg("rest"))
-      .define_method("set_user_data", &shape_set_user_data, Rice::Arg("value"))
-      .define_method("user_data", &shape_user_data);
+  Methods(define_engine_class<Shape>(native, "Shape"))
+      .method("set_category", &set_category, Rice::Arg("categories"))
+      .method("category", &category)
+      .method("set_mask", &set_mask, Rice::Arg("masks"))
+      .method("mask", &mask)
+      .method("compute_aabb", &compute_aabb, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("r"),
+              Rice::Arg("child_index") = NumberOrText<int>{1})
+      .method("bounding_box", &bounding_box, Rice::Arg("child_index") = NumberOrText<int>{1})
+      .method("compute_mass", &compute_mass, Rice::Arg("density"))
+      .method("mass_data", &shape_mass_data)
+      .method("ray_cast", &shape_ray_cast, Rice::Arg("ray"), Rice::Arg("rest"))
+      .method("set_user_data", &shape_set_user_data, Rice::Arg("value"))
+      .method("user_data", &shape_user_data);
   define_engine_class<box2d::CircleShape, Shape>(native, "CircleShape");
-  define_engine_class<box2d::PolygonShape, Shape>(native, "PolygonShape")
-      .define_method("points", &polygon_points);
-  define_engine_class<box2d::EdgeShape, Shape>(native, "EdgeShape")
-      .define_method("points", &edge_points);
-  define_engine_class<box2d::ChainShape, Shape>(native, "ChainShape")
-      .define_method("points", &chain_points);
+  Methods(define_engine_class<box2d::PolygonShape, Shape>(native, "PolygonShape"))
+      .method("points", &polygon_points);
+  Methods(define_engine_class<box2d::EdgeShape, Shape>(native, "EdgeShape"))
+      .method("points", &edge_points);
+  Methods(define_engine_class<box2d::ChainShape, Shape>(native, "ChainShape"))
+      .method("points", &chain_points);
 
-  define_engine_class<Joint>(native, "Joint")
-      .define_method("anchors", &anchors)
-      .define_method("reaction_force", &reaction_force, Rice::Arg("dt"))
-      .define_method("set_user_data", &joint_set_user_data, Rice::Arg("value"))
-      .define_method("user_data", &joint_user_data);
+  Methods(define_engine_class<Joint>(native, "Joint"))
+      .method("anchors", &anchors)
+      .method("reaction_force", &reaction_force, Rice::Arg("dt"))
+      .method("set_user_data", &joint_set_user_data, Rice::Arg("value"))
+      .method("user_data", &joint_user_data);
   define_engine_class<box2d::DistanceJoint, Joint>(native, "DistanceJoint");
   define_engine_class<box2d::FrictionJoint, Joint>(native, "FrictionJoint");
   define_engine_class<box2d::GearJoint, Joint>(native, "GearJoint");
-  define_engine_class<box2d::MotorJoint, Joint>(native, "MotorJoint")
-      .define_method("linear_offset", &motor_linear_offset);
-  define_engine_class<box2d::MouseJoint, Joint>(native, "MouseJoint")
-      .define_method("target", &mouse_joint_target);
-  define_engine_class<box2d::PrismaticJoint, Joint>(native, "PrismaticJoint")
-      .define_method("limits", &prismatic_limits)
-      .define_method("axis", &prismatic_axis);
-  define_engine_class<box2d::PulleyJoint, Joint>(native, "PulleyJoint")
-      .define_method("ground_anchors", &pulley_ground_anchors);
-  define_engine_class<box2d::RevoluteJoint, Joint>(native, "RevoluteJoint")
-      .define_method("limits", &revolute_limits);
+  Methods(define_engine_class<box2d::MotorJoint, Joint>(native, "MotorJoint"))
+      .method("linear_offset", &motor_linear_offset);
+  Methods(define_engine_class<box2d::MouseJoint, Joint>(native, "MouseJoint"))
+      .method("target", &mouse_joint_target);
+  Methods(define_engine_class<box2d::PrismaticJoint, Joint>(native, "PrismaticJoint"))
+      .method("limits", &prismatic_limits)
+      .method("axis", &prismatic_axis);
+  Methods(define_engine_class<box2d::PulleyJoint, Joint>(native, "PulleyJoint"))
+      .method("ground_anchors", &pulley_ground_anchors);
+  Methods(define_engine_class<box2d::RevoluteJoint, Joint>(native, "RevoluteJoint"))
+      .method("limits", &revolute_limits);
   define_engine_class<box2d::RopeJoint, Joint>(native, "RopeJoint");
   define_engine_class<box2d::WeldJoint, Joint>(native, "WeldJoint");
-  define_engine_class<box2d::WheelJoint, Joint>(native, "WheelJoint")
-      .define_method("axis", &wheel_axis);
+  Methods(define_engine_class<box2d::WheelJoint, Joint>(native, "WheelJoint"))
+      .method("axis", &wheel_axis);
 
-  define_engine_class<Contact>(native, "Contact")
-      .define_method("normal", &normal)
-      .define_method("positions", &positions);
+  Methods(define_engine_class<Contact>(native, "Contact"))
+      .method("normal", &normal)
+      .method("positions", &positions);
 
   const Rice::Return owned = Rice::Return().takeOwnership();
-  Rice::define_module_under(native, "Physics")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("new_circle_shape", &new_circle_shape, Rice::Arg("body"),
-                                 Rice::Arg("arguments"), owned)
-      .define_singleton_function("new_rectangle_shape", &new_rectangle_shape, Rice::Arg("body"),
-                                 Rice::Arg("arguments"), owned)
-      .define_singleton_function("new_edge_shape", &new_edge_shape, Rice::Arg("body"),
-                                 Rice::Arg("coordinates"), owned)
-      .define_singleton_function("new_polygon_shape", &new_polygon_shape, Rice::Arg("body"),
-                                 Rice::Arg("coordinates"), owned)
-      .define_singleton_function("new_chain_shape", &new_chain_shape, Rice::Arg("body"),
-                                 Rice::Arg("loop"), Rice::Arg("coordinates"), owned)
-      .define_singleton_function("new_polygon_body", &new_polygon_body, Rice::Arg("world"),
-                                 Rice::Arg("type"), Rice::Arg("coordinates"))
-      .define_singleton_function("new_chain_body", &new_chain_body, Rice::Arg("world"),
-                                 Rice::Arg("type"), Rice::Arg("loop"), Rice::Arg("coordinates"))
-      .define_singleton_function("new_fixture", &new_fixture, Rice::Arg("body"), Rice::Arg("shape"),
-                                 Rice::Arg("density"), owned)
-      .define_singleton_function("new_revolute_joint", &new_revolute_joint, Rice::Arg("body1"),
-                                 Rice::Arg("body2"), Rice::Arg("anchors"),
-                                 Rice::Arg("collide_connected"),
-                                 Rice::Arg("reference_angle") = std::optional<double>(), owned)
-      .define_singleton_function("new_friction_joint", &new_friction_joint, Rice::Arg("body1"),
-                                 Rice::Arg("body2"), Rice::Arg("anchors"),
-                                 Rice::Arg("collide_connected"), owned)
-      .define_singleton_function("new_weld_joint", &new_weld_joint, Rice::Arg("body1"),
-                                 Rice::Arg("body2"), Rice::Arg("anchors"),
-                                 Rice::Arg("collide_connected"),
-                                 Rice::Arg("reference_angle") = std::optional<double>(), owned)
-      .define_singleton_function("new_prismatic_joint", &new_prismatic_joint, Rice::Arg("body1"),
-                                 Rice::Arg("body2"), Rice::Arg("anchors"),
-                                 Rice::Arg("collide_connected"),
-                                 Rice::Arg("reference_angle") = std::optional<double>(), owned)
-      .define_singleton_function("new_wheel_joint", &new_wheel_joint, Rice::Arg("body1"),
-                                 Rice::Arg("body2"), Rice::Arg("anchors"),
-                                 Rice::Arg("collide_connected"), owned)
-      .define_singleton_function("distance", &distance, Rice::Arg("shape_a"), Rice::Arg("shape_b"));
+  Methods(Rice::define_module_under(native, "Physics"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("new_circle_shape", &new_circle_shape, Rice::Arg("body"), Rice::Arg("arguments"),
+                owned)
+      .function("new_rectangle_shape", &new_rectangle_shape, Rice::Arg("body"),
+                Rice::Arg("arguments"), owned)
+      .function("new_edge_shape", &new_edge_shape, Rice::Arg("body"), Rice::Arg("coordinates"),
+                owned)
+      .function("new_polygon_shape", &new_polygon_shape, Rice::Arg("body"),
+                Rice::Arg("coordinates"), owned)
+      .function("new_chain_shape", &new_chain_shape, Rice::Arg("body"), Rice::Arg("loop"),
+                Rice::Arg("coordinates"), owned)
+      .function("new_polygon_body", &new_polygon_body, Rice::Arg("world"), Rice::Arg("type"),
+                Rice::Arg("coordinates"))
+      .function("new_chain_body", &new_chain_body, Rice::Arg("world"), Rice::Arg("type"),
+                Rice::Arg("loop"), Rice::Arg("coordinates"))
+      .function("new_fixture", &new_fixture, Rice::Arg("body"), Rice::Arg("shape"),
+                Rice::Arg("density"), owned)
+      .function("new_revolute_joint", &new_revolute_joint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("anchors"), Rice::Arg("collide_connected"),
+                Rice::Arg("reference_angle") = std::optional<NumberOrText<double>>(), owned)
+      .function("new_friction_joint", &new_friction_joint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("anchors"), Rice::Arg("collide_connected"), owned)
+      .function("new_weld_joint", &new_weld_joint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("anchors"), Rice::Arg("collide_connected"),
+                Rice::Arg("reference_angle") = std::optional<NumberOrText<double>>(), owned)
+      .function("new_prismatic_joint", &new_prismatic_joint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("anchors"), Rice::Arg("collide_connected"),
+                Rice::Arg("reference_angle") = std::optional<NumberOrText<double>>(), owned)
+      .function("new_wheel_joint", &new_wheel_joint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("anchors"), Rice::Arg("collide_connected"), owned)
+      .function("distance", &distance, Rice::Arg("shape_a"), Rice::Arg("shape_b"));
 }
 
 } // namespace lota::native

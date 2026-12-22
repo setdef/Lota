@@ -63,15 +63,15 @@ bool is_open() { return love::Module::getInstance<Window>(love::Module::M_WINDOW
 // w_setMode (wrap_Window.cpp:130-151): opens or changes the window, and
 // returns false when the system refuses the mode. nil settings are
 // LÖVE's setMode(width, height) with no table.
-bool set_mode(int width, int height, WindowSettings *settings) {
-  return window().setWindow(width, height, settings);
+bool set_mode(NumberOrText<int> width, NumberOrText<int> height, WindowSettings *settings) {
+  return window().setWindow(width.value, height.value, settings);
 }
 
 // readWindowSettings' fullscreentype (wrap_Window.cpp:60-66): false for a
 // name Window does not know, which Lota::Window.set_mode raises
 // ArgumentError for, with luax_enumerror's message and the names
 // fullscreen_types gives.
-bool set_fullscreen_type(WindowSettings &settings, const std::string &name) {
+bool set_fullscreen_type(WindowSettings &settings, const TextOrNumber &name) {
   return Window::getConstant(name.c_str(), settings.fstype);
 }
 
@@ -132,10 +132,10 @@ Rice::Array get_fullscreen() {
 // Lota::Window.fullscreen_modes makes frozen FullscreenModes (rule 28). The
 // display counts from 1, as the table's does, and is the window's own
 // when nil.
-Rice::Array get_fullscreen_modes(std::optional<int> display) {
+Rice::Array get_fullscreen_modes(std::optional<NumberOrText<int>> display) {
   int displayindex = 0;
   if (display.has_value()) {
-    displayindex = display.value() - 1;
+    displayindex = display.value().value - 1;
   } else {
     int x = 0;
     int y = 0;
@@ -156,7 +156,7 @@ Rice::Array get_fullscreen_modes(std::optional<int> display) {
 
 // w_setVSync (wrap_Window.cpp:434-443): the Ruby side has turned a
 // boolean into the 1 or 0 LÖVE makes of it.
-void set_vsync(int vsync) { window().setVSync(vsync); }
+void set_vsync(NumberOrText<int> vsync) { window().setVSync(vsync.value); }
 
 // w_close (wrap_Window.cpp:353-358), which LÖVE has deprecated without a
 // replacement; Lota::Window.close marks it so.
@@ -172,8 +172,8 @@ void set_high_dpi_allowed(bool enable) {
 // w_showMessageBox's simple form (wrap_Window.cpp:590-596 and 639-653), when its
 // third argument is not a table: shows +message+ in a box titled +title+,
 // of the kind +type+ names ("info" when nil), and returns whether it could.
-bool show_message_box(const std::string &title, const std::string &message,
-                      const std::optional<std::string> &type, bool attachtowindow) {
+bool show_message_box(const TextOrNumber &title, const TextOrNumber &message,
+                      const std::optional<TextOrNumber> &type, bool attachtowindow) {
   Window::MessageBoxType box_type = Window::MESSAGEBOX_INFO;
   if (type.has_value() && !Window::getConstant(type->c_str(), box_type)) {
     raise_enum_error("messagebox type", Window::getConstants(box_type), type.value());
@@ -186,10 +186,11 @@ bool show_message_box(const std::string &title, const std::string &message,
 // which the player pressed, counting from 1. +enterbutton+ and
 // +escapebutton+ count from 1, as the table's fields do; the first button
 // answers Return and the last Escape unless they say otherwise.
-int show_message_box_with_buttons(const std::string &title, const std::string &message,
-                                  Rice::Array button_list, std::optional<int> enterbutton,
-                                  std::optional<int> escapebutton,
-                                  const std::optional<std::string> &type, bool attachtowindow) {
+int show_message_box_with_buttons(const TextOrNumber &title, const TextOrNumber &message,
+                                  Rice::Array button_list,
+                                  std::optional<NumberOrText<int>> enterbutton,
+                                  std::optional<NumberOrText<int>> escapebutton,
+                                  const std::optional<TextOrNumber> &type, bool attachtowindow) {
   // A Rice::Array rather than a std::vector, whose Ruby class Rice would
   // define in each bundle that converts one, as LotaNativeTest does.
   const Rice::Array buttons = std::move(button_list);
@@ -198,13 +199,13 @@ int show_message_box_with_buttons(const std::string &title, const std::string &m
   data.title = title;
   data.message = message;
   for (const auto item : buttons) {
-    data.buttons.push_back(Rice::detail::From_Ruby<std::string>().convert(item.value()));
+    data.buttons.push_back(ruby::read<TextOrNumber>(item));
   }
   if (data.buttons.empty()) {
     throw love::Exception("Must have at least one messagebox button.");
   }
-  data.enterButtonIndex = enterbutton.has_value() ? enterbutton.value() - 1 : 0;
-  data.escapeButtonIndex = escapebutton.has_value() ? escapebutton.value() - 1
+  data.enterButtonIndex = enterbutton.has_value() ? enterbutton.value().value - 1 : 0;
+  data.escapeButtonIndex = escapebutton.has_value() ? escapebutton.value().value - 1
                                                     : static_cast<int>(data.buttons.size()) - 1;
   if (type.has_value() && !Window::getConstant(type->c_str(), data.type)) {
     raise_enum_error("messagebox type", Window::getConstants(data.type), type.value());
@@ -226,14 +227,14 @@ Rice::Array file_dialog_types() {
 
 // Sets +data+'s type to the one +name+ names, and returns whether one
 // does (wrap_Window.cpp:692-694).
-bool set_file_dialog_type(Window::FileDialogData &data, const std::string &name) {
+bool set_file_dialog_type(Window::FileDialogData &data, const TextOrNumber &name) {
   return Window::getConstant(name.c_str(), data.type);
 }
 
 // Adds a filter to +data+, as w_showFileDialog does for each entry of its
 // filters table (wrap_Window.cpp:722-739).
-void add_file_dialog_filter(Window::FileDialogData &data, const std::string &name,
-                            const std::string &pattern) {
+void add_file_dialog_filter(Window::FileDialogData &data, const TextOrNumber &name,
+                            const TextOrNumber &pattern) {
   data.filters.push_back(Window::FileDialogFilter{.name = name, .pattern = pattern});
 }
 
@@ -299,68 +300,67 @@ void define_window(const Rice::Module &native) {
   // wrap_Window.cpp:56-128) start from WindowSettings' own defaults
   // (window/Window.h:284-303). displayindex counts from 0 here, as in
   // C++; Lota::Window counts from 1, as LÖVE's Lua API does.
-  Rice::define_class_under<WindowSettings>(native, "WindowSettings")
-      .define_constructor(Rice::Constructor<WindowSettings>())
-      .define_attr("fullscreen", &WindowSettings::fullscreen)
-      .define_method("set_fullscreentype", &set_fullscreen_type, Rice::Arg("name"))
-      .define_method("fullscreentype", &fullscreen_type)
-      .define_attr("refreshrate", &WindowSettings::refreshrate, Rice::AttrAccess::Read)
-      .define_attr("vsync", &WindowSettings::vsync)
-      .define_attr("msaa", &WindowSettings::msaa)
-      .define_attr("stencil", &WindowSettings::stencil)
-      .define_attr("depth", &WindowSettings::depth)
-      .define_attr("resizable", &WindowSettings::resizable)
-      .define_attr("minwidth", &WindowSettings::minwidth)
-      .define_attr("minheight", &WindowSettings::minheight)
-      .define_attr("borderless", &WindowSettings::borderless)
-      .define_attr("centered", &WindowSettings::centered)
-      .define_attr("displayindex", &WindowSettings::displayindex)
-      .define_attr("usedpiscale", &WindowSettings::usedpiscale)
-      .define_attr("useposition", &WindowSettings::useposition)
-      .define_attr("x", &WindowSettings::x)
-      .define_attr("y", &WindowSettings::y);
+  Methods(Rice::define_class_under<WindowSettings>(native, "WindowSettings"))
+      .constructor(Rice::Constructor<WindowSettings>())
+      .field("fullscreen", &WindowSettings::fullscreen)
+      .method("set_fullscreentype", &set_fullscreen_type, Rice::Arg("name"))
+      .method("fullscreentype", &fullscreen_type)
+      .method("refreshrate", [](const WindowSettings &self) { return self.refreshrate; })
+      .field("vsync", &WindowSettings::vsync)
+      .field("msaa", &WindowSettings::msaa)
+      .field("stencil", &WindowSettings::stencil)
+      .field("depth", &WindowSettings::depth)
+      .field("resizable", &WindowSettings::resizable)
+      .field("minwidth", &WindowSettings::minwidth)
+      .field("minheight", &WindowSettings::minheight)
+      .field("borderless", &WindowSettings::borderless)
+      .field("centered", &WindowSettings::centered)
+      .field("displayindex", &WindowSettings::displayindex)
+      .field("usedpiscale", &WindowSettings::usedpiscale)
+      .field("useposition", &WindowSettings::useposition)
+      .field("x", &WindowSettings::x)
+      .field("y", &WindowSettings::y);
 
   // The settings w_showFileDialog reads from its table
   // (wrap_Window.cpp:688-750), which start zeroed, as LÖVE's
   // FileDialogData data = {} does: the first type, openfile, no strings,
   // no filters, and neither multiselect nor attachtowindow.
-  Rice::define_class_under<Window::FileDialogData>(native, "FileDialogData")
-      .define_constructor(Rice::Constructor<Window::FileDialogData>())
-      .define_method("set_type", &set_file_dialog_type, Rice::Arg("name"))
-      .define_attr("title", &Window::FileDialogData::title)
-      .define_attr("acceptlabel", &Window::FileDialogData::acceptLabel)
-      .define_attr("cancellabel", &Window::FileDialogData::cancelLabel)
-      .define_attr("defaultname", &Window::FileDialogData::defaultName)
-      .define_method("add_filter", &add_file_dialog_filter, Rice::Arg("name"), Rice::Arg("pattern"))
-      .define_attr("multiselect", &Window::FileDialogData::multiSelect)
-      .define_attr("attachtowindow", &Window::FileDialogData::attachToWindow);
+  Methods(Rice::define_class_under<Window::FileDialogData>(native, "FileDialogData"))
+      .constructor(Rice::Constructor<Window::FileDialogData>())
+      .method("set_type", &set_file_dialog_type, Rice::Arg("name"))
+      .field("title", &Window::FileDialogData::title)
+      .field("acceptlabel", &Window::FileDialogData::acceptLabel)
+      .field("cancellabel", &Window::FileDialogData::cancelLabel)
+      .field("defaultname", &Window::FileDialogData::defaultName)
+      .method("add_filter", &add_file_dialog_filter, Rice::Arg("name"), Rice::Arg("pattern"))
+      .field("multiselect", &Window::FileDialogData::multiSelect)
+      .field("attachtowindow", &Window::FileDialogData::attachToWindow);
 
-  Rice::define_module_under(native, "Window")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("set_mode", &set_mode, Rice::Arg("width"), Rice::Arg("height"),
-                                 Rice::Arg("settings"))
-      .define_singleton_function("get_window", &get_window, Rice::Arg("settings"))
-      .define_singleton_function("fullscreen_types", &fullscreen_types)
-      .define_singleton_function("fullscreen", &get_fullscreen)
-      .define_singleton_function("fullscreen_modes", &get_fullscreen_modes,
-                                 Rice::Arg("display") = std::optional<int>())
-      .define_singleton_function("set_vsync", &set_vsync, Rice::Arg("vsync"))
-      .define_singleton_function("close", &close_window)
-      .define_singleton_function("set_high_dpi_allowed", &set_high_dpi_allowed, Rice::Arg("enable"))
-      .define_singleton_function("pointer", &pointer)
-      .define_singleton_function(
-          "show_message_box", &show_message_box, Rice::Arg("title"), Rice::Arg("message"),
-          Rice::Arg("type") = std::optional<std::string>(), Rice::Arg("attachtowindow") = true)
-      .define_singleton_function("show_message_box_with_buttons", &show_message_box_with_buttons,
-                                 Rice::Arg("title"), Rice::Arg("message"), Rice::Arg("buttons"),
-                                 Rice::Arg("enterbutton") = std::optional<int>(),
-                                 Rice::Arg("escapebutton") = std::optional<int>(),
-                                 Rice::Arg("type") = std::optional<std::string>(),
-                                 Rice::Arg("attachtowindow") = true)
-      .define_singleton_function("file_dialog_types", &file_dialog_types)
-      .define_singleton_function("show_file_dialog", &show_file_dialog, Rice::Arg("data"),
-                                 Rice::Arg("callable"));
+  Methods(Rice::define_module_under(native, "Window"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("set_mode", &set_mode, Rice::Arg("width"), Rice::Arg("height"),
+                Rice::Arg("settings"))
+      .function("get_window", &get_window, Rice::Arg("settings"))
+      .function("fullscreen_types", &fullscreen_types)
+      .function("fullscreen", &get_fullscreen)
+      .function("fullscreen_modes", &get_fullscreen_modes,
+                Rice::Arg("display") = std::optional<NumberOrText<int>>())
+      .function("set_vsync", &set_vsync, Rice::Arg("vsync"))
+      .function("close", &close_window)
+      .function("set_high_dpi_allowed", &set_high_dpi_allowed, Rice::Arg("enable"))
+      .function("pointer", &pointer)
+      .function("show_message_box", &show_message_box, Rice::Arg("title"), Rice::Arg("message"),
+                Rice::Arg("type") = std::optional<TextOrNumber>(),
+                Rice::Arg("attachtowindow") = true)
+      .function("show_message_box_with_buttons", &show_message_box_with_buttons, Rice::Arg("title"),
+                Rice::Arg("message"), Rice::Arg("buttons"),
+                Rice::Arg("enterbutton") = std::optional<NumberOrText<int>>(),
+                Rice::Arg("escapebutton") = std::optional<NumberOrText<int>>(),
+                Rice::Arg("type") = std::optional<TextOrNumber>(),
+                Rice::Arg("attachtowindow") = true)
+      .function("file_dialog_types", &file_dialog_types)
+      .function("show_file_dialog", &show_file_dialog, Rice::Arg("data"), Rice::Arg("callable"));
 }
 
 } // namespace lota::native

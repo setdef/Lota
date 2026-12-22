@@ -6,6 +6,7 @@
 #include "native/binding.hpp"
 #include "native/errors.hpp"
 #include "native/luajit.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Data.h"
 #include "common/Exception.h"
@@ -98,8 +99,8 @@ Decoder::StreamSource stream_source(const std::optional<std::string> &type) {
 // 41-62), which opens the file by its path without opening it for
 // reading, as luax_getfile does (filesystem/wrap_Filesystem.cpp:308-330).
 // Its one reference goes to the Ruby wrapper.
-Decoder *new_decoder_from_file(const std::string &filename, int buffer_size,
-                               const std::optional<std::string> &type) {
+Decoder *new_decoder_from_file(const TextOrNumber &filename, NumberOrText<int> buffer_size,
+                               const std::optional<TextOrNumber> &type) {
   const Decoder::StreamSource source = stream_source(type);
   const auto *filesystem =
       love::Module::getInstance<love::filesystem::Filesystem>(love::Module::M_FILESYSTEM);
@@ -109,28 +110,29 @@ Decoder *new_decoder_from_file(const std::string &filename, int buffer_size,
   const love::StrongRef<love::filesystem::File> file(
       filesystem->openFile(filename.c_str(), love::filesystem::File::MODE_CLOSED),
       love::Acquire::NORETAIN);
-  return new_decoder(*file, buffer_size, source);
+  return new_decoder(*file, buffer_size.value, source);
 }
 
 // w_newDecoder with a File and the stream type (wrap_Sound.cpp:41-62).
 // Its one reference goes to the Ruby wrapper.
-Decoder *new_decoder_from_file_object(love::filesystem::File &file, int buffer_size,
-                                      const std::optional<std::string> &type) {
-  return new_decoder(file, buffer_size, stream_source(type));
+Decoder *new_decoder_from_file_object(love::filesystem::File &file, NumberOrText<int> buffer_size,
+                                      const std::optional<TextOrNumber> &type) {
+  return new_decoder(file, buffer_size.value, stream_source(type));
 }
 
 // w_newDecoder with Data (wrap_Sound.cpp:64-68): decodes from a
 // DataStream over it, as from a FileData.
-Decoder *new_decoder_from_data(love::Data *data, int buffer_size) {
+Decoder *new_decoder_from_data(love::Data *data, NumberOrText<int> buffer_size) {
   const love::StrongRef<love::Stream> stream(
       std::make_unique<love::data::DataStream>(data).release(), love::Acquire::NORETAIN);
-  return sound()->newDecoder(stream.get(), buffer_size);
+  return sound()->newDecoder(stream.get(), buffer_size.value);
 }
 
 // w_newSoundData with a sample count, a sample rate, a bit depth, and a
 // channel count (wrap_Sound.cpp:89-97): silence, which the caller fills.
-SoundData *new_sound_data(int samples, int sample_rate, int bit_depth, int channels) {
-  return sound()->newSoundData(samples, sample_rate, bit_depth, channels);
+SoundData *new_sound_data(NumberOrText<int> samples, NumberOrText<int> sample_rate,
+                          NumberOrText<int> bit_depth, NumberOrText<int> channels) {
+  return sound()->newSoundData(samples.value, sample_rate.value, bit_depth.value, channels.value);
 }
 
 // w_newSoundData with a Decoder (wrap_Sound.cpp:98-108), which decodes
@@ -154,14 +156,14 @@ SoundData *decode(Decoder &decoder) {
 // w_Decoder_seek (wrap_Decoder.cpp:96-107): moves the Decoder to
 // +offset+ seconds into the sound, rewinding it for 0, and refuses a
 // negative offset with ArgumentError, where LÖVE raises luaL_argerror.
-void decoder_seek(Decoder &decoder, double offset) {
-  if (offset < 0) {
+void decoder_seek(Decoder &decoder, NumberOrText<double> offset) {
+  if (offset.value < 0) {
     raise_argument_error("can't seek to a negative position");
   }
-  if (offset == 0) {
+  if (offset.value == 0) {
     decoder.rewind();
   } else {
-    decoder.seek(offset);
+    decoder.seek(offset.value);
   }
 }
 
@@ -199,8 +201,9 @@ std::size_t sample_position(const SoundData &data, double i, std::optional<doubl
 // counting every channel's samples, or sample +i+ of +channel+, from -1 to
 // 1, divided in double precision, where SoundData::getSample divides in a
 // float.
-double get_sample(const SoundData &data, double i, std::optional<double> channel) {
-  const std::size_t position = sample_position(data, i, channel, "get");
+double get_sample(const SoundData &data, NumberOnly<double> i,
+                  std::optional<NumberOnly<double>> channel) {
+  const std::size_t position = sample_position(data, i.value, held(channel), "get");
   const std::span<const std::byte> bytes(static_cast<const std::byte *>(data.getData()),
                                          data.getSize());
   if (data.getBitDepth() == sixteen_bits) {
@@ -229,7 +232,7 @@ void set_sample(SoundData &data, Rice::Array arguments) {
   const Rice::Array array = std::move(arguments);
   std::vector<double> given;
   for (const auto item : array) {
-    given.push_back(Rice::detail::From_Ruby<double>().convert(item.value()));
+    given.push_back(ruby::read<NumberOrText<double>>(item));
   }
   const auto number = [&given](std::size_t index) { return given.at(index); };
   const double i = number(0);
@@ -289,36 +292,34 @@ bool is_open() { return love::Module::getInstance<Sound>(love::Module::M_SOUND) 
 
 void define_sound(const Rice::Module &native) {
   // Their other methods are generated (ext/lota/native/generated/sound.cpp).
-  define_engine_class<Decoder>(native, "Decoder")
-      .define_method("decode", &decode, Rice::Return().takeOwnership())
-      .define_method("seek", &decoder_seek, Rice::Arg("offset"));
-  define_engine_class<SoundData, love::Data>(native, "SoundData")
-      .define_method("sample", &get_sample, Rice::Arg("i"),
-                     Rice::Arg("channel") = std::optional<double>())
-      .define_method("set_sample", &set_sample, Rice::Arg("arguments"))
-      .define_method("channel_count", &channel_count)
-      .define_method("bit_depth", &bit_depth)
-      .define_method("sample_rate", &sample_rate)
-      .define_method("sample_count", &sample_count)
-      .define_method("duration", &duration);
+  Methods(define_engine_class<Decoder>(native, "Decoder"))
+      .method("decode", &decode, Rice::Return().takeOwnership())
+      .method("seek", &decoder_seek, Rice::Arg("offset"));
+  Methods(define_engine_class<SoundData, love::Data>(native, "SoundData"))
+      .method("sample", &get_sample, Rice::Arg("i"),
+              Rice::Arg("channel") = std::optional<NumberOnly<double>>())
+      .method("set_sample", &set_sample, Rice::Arg("arguments"))
+      .method("channel_count", &channel_count)
+      .method("bit_depth", &bit_depth)
+      .method("sample_rate", &sample_rate)
+      .method("sample_count", &sample_count)
+      .method("duration", &duration);
 
-  Rice::define_module_under(native, "Sound")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function(
-          "new_decoder", &new_decoder_from_file, Rice::Arg("filename"), Rice::Arg("buffer_size"),
-          Rice::Arg("type") = std::optional<std::string>(), Rice::Return().takeOwnership())
-      .define_singleton_function("new_decoder_from_file_object", &new_decoder_from_file_object,
-                                 Rice::Arg("file"), Rice::Arg("buffer_size"),
-                                 Rice::Arg("type") = std::optional<std::string>(),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_decoder_from_data", &new_decoder_from_data, Rice::Arg("data"),
-                                 Rice::Arg("buffer_size"), Rice::Return().takeOwnership())
-      .define_singleton_function("new_sound_data", &new_sound_data, Rice::Arg("samples"),
-                                 Rice::Arg("sample_rate"), Rice::Arg("bit_depth"),
-                                 Rice::Arg("channels"), Rice::Return().takeOwnership())
-      .define_singleton_function("new_sound_data_from_decoder", &new_sound_data_from_decoder,
-                                 Rice::Arg("decoder"), Rice::Return().takeOwnership());
+  Methods(Rice::define_module_under(native, "Sound"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("new_decoder", &new_decoder_from_file, Rice::Arg("filename"),
+                Rice::Arg("buffer_size"), Rice::Arg("type") = std::optional<TextOrNumber>(),
+                Rice::Return().takeOwnership())
+      .function("new_decoder_from_file_object", &new_decoder_from_file_object, Rice::Arg("file"),
+                Rice::Arg("buffer_size"), Rice::Arg("type") = std::optional<TextOrNumber>(),
+                Rice::Return().takeOwnership())
+      .function("new_decoder_from_data", &new_decoder_from_data, Rice::Arg("data"),
+                Rice::Arg("buffer_size"), Rice::Return().takeOwnership())
+      .function("new_sound_data", &new_sound_data, Rice::Arg("samples"), Rice::Arg("sample_rate"),
+                Rice::Arg("bit_depth"), Rice::Arg("channels"), Rice::Return().takeOwnership())
+      .function("new_sound_data_from_decoder", &new_sound_data_from_decoder, Rice::Arg("decoder"),
+                Rice::Return().takeOwnership());
 }
 
 } // namespace lota::native

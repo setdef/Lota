@@ -85,7 +85,7 @@ VideoStream *new_stream(File &file) {
 // w_newVideoStream with a filename, which luax_getfile
 // (filesystem/wrap_Filesystem.cpp:308-330) makes a closed File of; the
 // stream keeps its own reference to it, so this one is released.
-VideoStream *new_video_stream(const std::string &filename) {
+VideoStream *new_video_stream(const TextOrNumber &filename) {
   const auto *filesystem =
       love::Module::getInstance<love::filesystem::Filesystem>(love::Module::M_FILESYSTEM);
   if (filesystem == nullptr) {
@@ -126,12 +126,12 @@ void set_sync_to_delta(VideoStream &stream) {
 // Video that draws its frames at +dpiscale+, once luax_checkgraphicscreated
 // (lines 56-61) finds a window. Its one reference goes to the Ruby
 // wrapper.
-love::graphics::Video *new_video(VideoStream &stream, double dpiscale) {
+love::graphics::Video *new_video(VideoStream &stream, NumberOrText<double> dpiscale) {
   love::graphics::Graphics &instance = graphics();
   if (!instance.isCreated()) {
     throw love::Exception("%s cannot function without a window.", GRAPHICS);
   }
-  return instance.newVideo(&stream, static_cast<float>(dpiscale));
+  return instance.newVideo(&stream, static_cast<float>(dpiscale.value));
 }
 
 // w_Video_setSource (graphics/wrap_Video.cpp:56-67), which LÖVE names
@@ -153,25 +153,26 @@ void set_source(love::graphics::Video &video, std::optional<love::audio::Source 
 void define_video(const Rice::Module &native) {
   // Their other methods are generated (ext/lota/native/generated/video.cpp
   // and graphics.cpp).
-  define_engine_class<VideoStream>(native, "VideoStream")
-      .define_method("set_sync_to_source", &set_sync_to_source, Rice::Arg("source"))
-      .define_method("set_sync_to_stream", &set_sync_to_stream, Rice::Arg("other"))
-      .define_method("set_sync_to_delta", &set_sync_to_delta);
+  Methods(define_engine_class<VideoStream>(native, "VideoStream"))
+      .method("set_sync_to_source", &set_sync_to_source, Rice::Arg("source"))
+      .method("set_sync_to_stream", &set_sync_to_stream, Rice::Arg("other"))
+      .method("set_sync_to_delta", &set_sync_to_delta);
 
-  Rice::define_module_under(native, "Video")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("new_video_stream", &new_video_stream, Rice::Arg("filename"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_video_stream_from_file", &new_video_stream_from_file,
-                                 Rice::Arg("file"), Rice::Return().takeOwnership());
+  Methods(Rice::define_module_under(native, "Video"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("new_video_stream", &new_video_stream, Rice::Arg("filename"),
+                Rice::Return().takeOwnership())
+      .function("new_video_stream_from_file", &new_video_stream_from_file, Rice::Arg("file"),
+                Rice::Return().takeOwnership());
 
-  define_engine_class<love::graphics::Video>(Rice::define_module_under(native, "Graphics"), "Video")
-      .define_method("set_source", &set_source,
-                     Rice::Arg("source") = std::optional<love::audio::Source *>());
-  Rice::define_module_under(native, "Graphics")
-      .define_singleton_function("new_video", &new_video, Rice::Arg("stream"),
-                                 Rice::Arg("dpiscale"), Rice::Return().takeOwnership());
+  Methods(define_engine_class<love::graphics::Video>(Rice::define_module_under(native, "Graphics"),
+                                                     "Video"))
+      .method("set_source", &set_source,
+              Rice::Arg("source") = std::optional<love::audio::Source *>());
+  Methods(Rice::define_module_under(native, "Graphics"))
+      .function("new_video", &new_video, Rice::Arg("stream"), Rice::Arg("dpiscale"),
+                Rice::Return().takeOwnership());
 }
 
 } // namespace lota::native

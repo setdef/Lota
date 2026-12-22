@@ -10,25 +10,25 @@ module Lota
     module Audio
       def self.active_source_count: () -> Integer
 
-      def self.set_volume: (Float | Integer v) -> nil
+      def self.set_volume: (number_or_text v) -> nil
 
       def self.volume: () -> Float
 
-      def self.set_position: (Float | Integer argument1, Float | Integer argument2, ?(Float | Integer) argument3) -> nil
+      def self.set_position: (number_or_text argument1, number_or_text argument2, ?number_or_text argument3) -> nil
 
       def self.position: () -> [Float, Float, Float]
 
-      def self.set_velocity: (Float | Integer argument1, Float | Integer argument2, ?(Float | Integer) argument3) -> nil
+      def self.set_velocity: (number_or_text argument1, number_or_text argument2, ?number_or_text argument3) -> nil
 
       def self.velocity: () -> [Float, Float, Float]
 
-      def self.set_doppler_scale: (Float | Integer scale) -> nil
+      def self.set_doppler_scale: (number_or_text scale) -> nil
 
       def self.doppler_scale: () -> Float
 
-      def self.set_distance_model: (String distance_model) -> nil
+      def self.set_distance_model: (text_or_number distance_model) -> nil
 
-      def self.new_queueable_source: (Integer samplerate, Integer bitdepth, Integer channels, ?Integer buffers) -> Source
+      def self.new_queueable_source: (number_or_text samplerate, number_or_text bitdepth, number_or_text channels, ?number_or_text buffers) -> Source
 
       def self.max_scene_effects: () -> Integer
 
@@ -40,9 +40,9 @@ module Lota
 
       def self.playback_device: () -> String
 
-      def self.set_playback_device: (?String? device) -> Array[bool | String]
+      def self.set_playback_device: (?text_or_number? device) -> Array[bool | String]
 
-      def self.set_output_spatialization: (bool enable, ?String? filter) -> bool
+      def self.set_output_spatialization: (bool enable, ?text_or_number? filter) -> bool
 
       def self.output_spatialization: () -> Array[bool | String | nil]
     end
@@ -72,11 +72,11 @@ module Lota
 
       def pause: () -> nil
 
-      def set_pitch: (Float | Integer p) -> nil
+      def set_pitch: (number_or_text p) -> nil
 
       def pitch: () -> Float
 
-      def set_volume: (Float | Integer p) -> nil
+      def set_volume: (number_or_text p) -> nil
 
       def volume: () -> Float
 
@@ -92,19 +92,19 @@ module Lota
 
       def clone: () -> Source
 
-      def set_position: (Float | Integer argument1, Float | Integer argument2, ?(Float | Integer) argument3) -> nil
+      def set_position: (number_or_text argument1, number_or_text argument2, ?number_or_text argument3) -> nil
 
       def position: () -> [Float, Float, Float]
 
-      def set_velocity: (Float | Integer argument1, Float | Integer argument2, ?(Float | Integer) argument3) -> nil
+      def set_velocity: (number_or_text argument1, number_or_text argument2, ?number_or_text argument3) -> nil
 
       def velocity: () -> [Float, Float, Float]
 
-      def set_direction: (Float | Integer argument1, Float | Integer argument2, ?(Float | Integer) argument3) -> nil
+      def set_direction: (number_or_text argument1, number_or_text argument2, ?number_or_text argument3) -> nil
 
       def direction: () -> [Float, Float, Float]
 
-      def set_cone: (Float | Integer inner_angle, Float | Integer outer_angle, ?(Float | Integer) outer_volume, ?(Float | Integer) outer_high_gain) -> nil
+      def set_cone: (number_or_text inner_angle, number_or_text outer_angle, ?number_or_text outer_volume, ?number_or_text outer_high_gain) -> nil
 
       def cone: () -> [Float, Float, Float, Float]
 
@@ -112,19 +112,19 @@ module Lota
 
       def relative?: () -> bool
 
-      def set_volume_limits: (Float | Integer vmin, Float | Integer vmax) -> nil
+      def set_volume_limits: (number_or_text vmin, number_or_text vmax) -> nil
 
       def volume_limits: () -> [Float, Float]
 
-      def set_attenuation_distances: (Float | Integer dref, Float | Integer dmax) -> nil
+      def set_attenuation_distances: (number_or_text dref, number_or_text dmax) -> nil
 
       def attenuation_distances: () -> [Float, Float]
 
-      def set_rolloff: (Float | Integer rolloff) -> nil
+      def set_rolloff: (number_or_text rolloff) -> nil
 
       def rolloff: () -> Float
 
-      def set_air_absorption: (Float | Integer factor) -> nil
+      def set_air_absorption: (number_or_text factor) -> nil
 
       def air_absorption: () -> Float
 
@@ -152,41 +152,41 @@ module Lota
     end
 
     module Event
-      def self.pump: (?(Float | Integer) wait_timeout) -> nil
+      def self.pump: (?number_or_text wait_timeout) -> nil
 
       def self.clear: () -> nil
     end
 
     module Filesystem
-      def self.init: (String arg0) -> nil
+      def self.init: (text_or_number arg0) -> nil
 
-      def self.set_source: (String arg) -> nil
+      def self.set_source: (text_or_number arg) -> nil
 
       def self.set_fused: (bool fused) -> nil
 
       def self.fused?: () -> bool
 
-      def self.set_identity: (String arg, ?bool? append) -> nil
+      def self.set_identity: (text_or_number arg, ?bool? append) -> nil
 
       def self.identity: () -> String
 
       def self.save_directory: () -> String
 
-      def self.create_directory: (String arg) -> bool
+      def self.create_directory: (text_or_number arg) -> bool
 
-      def self.remove: (String arg) -> bool
+      def self.remove: (text_or_number arg) -> bool
 
       def self.source: () -> String
 
-      def self.mount_full_path: (String fullpath, String mountpoint, ?String? permissions, ?bool? append) -> bool
+      def self.mount_full_path: (text_or_number fullpath, text_or_number mountpoint, ?text_or_number? permissions, ?bool? append) -> bool
 
-      def self.mount_common_path: (String commonpath, String mountpoint, ?String? permissions, ?bool? append) -> bool
+      def self.mount_common_path: (text_or_number commonpath, text_or_number mountpoint, ?text_or_number? permissions, ?bool? append) -> bool
 
-      def self.unmount_full_path: (String fullpath) -> bool
+      def self.unmount_full_path: (text_or_number fullpath) -> bool
 
-      def self.unmount_common_path: (String commonpath) -> bool
+      def self.unmount_common_path: (text_or_number commonpath) -> bool
 
-      def self.full_common_path: (String commonpath) -> String
+      def self.full_common_path: (text_or_number commonpath) -> String
 
       def self.working_directory: () -> String
 
@@ -196,27 +196,27 @@ module Lota
 
       def self.source_base_directory: () -> String
 
-      def self.real_directory: (String filename) -> Array[String | nil]
+      def self.real_directory: (text_or_number filename) -> Array[String | nil]
 
-      def self.canonicalize_real_path: (String path) -> String
+      def self.canonicalize_real_path: (text_or_number path) -> String
 
       def self.executable_path: () -> String
 
-      def self.exists: (String path) -> bool
+      def self.exists: (text_or_number path) -> bool
 
       def self.set_symlinks_enabled: (bool enable) -> nil
 
       def self.symlinks_enabled?: () -> bool
 
-      def self.open_file: (String filename, String mode) -> Array[File | nil | String]
+      def self.open_file: (text_or_number filename, text_or_number mode) -> Array[File | nil | String]
 
-      def self.open_native_file: (String path, String mode) -> Array[File | nil | String]
+      def self.open_native_file: (text_or_number path, text_or_number mode) -> Array[File | nil | String]
     end
 
     class File
       def close: () -> bool
 
-      def open: (String mode) -> Array[bool | nil | String]
+      def open: (text_or_number mode) -> Array[bool | nil | String]
 
       def open?: () -> bool
 
@@ -224,7 +224,7 @@ module Lota
 
       def eof?: () -> bool
 
-      def set_buffer: (String bufmode, ?(Float | Integer) size) -> Array[bool | nil | String]
+      def set_buffer: (text_or_number bufmode, ?number_or_text size) -> Array[bool | nil | String]
 
       def buffer: () -> Array[String | Integer | nil]
 
@@ -290,11 +290,11 @@ module Lota
 
       def self.pop: () -> nil
 
-      def self.translate: (Float | Integer x, Float | Integer y) -> nil
+      def self.translate: (number_or_text x, number_or_text y) -> nil
 
-      def self.scale: (?(Float | Integer) sx, ?(Float | Integer)? sy) -> nil
+      def self.scale: (?number_or_text sx, ?number_or_text? sy) -> nil
 
-      def self.shear: (Float | Integer kx, Float | Integer ky) -> nil
+      def self.shear: (number_or_text kx, number_or_text ky) -> nil
 
       def self.background_color: () -> [Float, Float, Float, Float]
 
@@ -306,29 +306,29 @@ module Lota
 
       def self.color: () -> [Float, Float, Float, Float]
 
-      def self.set_line_width: (Float | Integer width) -> nil
+      def self.set_line_width: (number_or_text width) -> nil
 
       def self.line_width: () -> Float
 
-      def self.set_line_style: (String style) -> nil
+      def self.set_line_style: (text_or_number style) -> nil
 
       def self.line_style: () -> String
 
-      def self.rectangle: (String mode, Float | Integer x, Float | Integer y, Float | Integer w, Float | Integer h, ?(Float | Integer)? rx, ?(Float | Integer)? ry, ?Integer? points) -> nil
+      def self.rectangle: (text_or_number mode, number_or_text x, number_or_text y, number_or_text w, number_or_text h, ?number_or_text? rx, ?number_or_text? ry, ?number_or_text? points) -> nil
 
-      def self.ellipse: (String mode, Float | Integer x, Float | Integer y, Float | Integer a, ?(Float | Integer)? b, ?Integer? points) -> nil
+      def self.ellipse: (text_or_number mode, number_or_text x, number_or_text y, number_or_text a, ?number_or_text? b, ?number_or_text? points) -> nil
 
-      def self.circle: (String mode, Float | Integer x, Float | Integer y, Float | Integer radius, ?Integer? points) -> nil
+      def self.circle: (text_or_number mode, number_or_text x, number_or_text y, number_or_text radius, ?number_or_text? points) -> nil
 
       def self.set_font: (Font font) -> nil
 
-      def self.set_default_filter: (String minstr, ?String? magstr, ?(Float | Integer) max_anisotropy) -> nil
+      def self.set_default_filter: (text_or_number minstr, ?text_or_number? magstr, ?number_or_text max_anisotropy) -> nil
 
       def self.font: () -> Font
 
       def self.default_filter: () -> [String, String, Integer]
 
-      def self.set_blend_mode: (String mode, ?String? alphamode) -> nil
+      def self.set_blend_mode: (text_or_number mode, ?text_or_number? alphamode) -> nil
 
       def self.blend_mode: () -> [String, String]
 
@@ -336,23 +336,23 @@ module Lota
 
       def self.color_mask: () -> [bool, bool, bool, bool]
 
-      def self.set_depth_mode: (?String? compare, ?bool? write) -> nil
+      def self.set_depth_mode: (?text_or_number? compare, ?bool? write) -> nil
 
       def self.depth_mode: () -> [String, bool]
 
-      def self.set_front_face_winding: (String winding) -> nil
+      def self.set_front_face_winding: (text_or_number winding) -> nil
 
       def self.front_face_winding: () -> String
 
-      def self.set_line_join: (String join) -> nil
+      def self.set_line_join: (text_or_number join) -> nil
 
       def self.line_join: () -> String
 
-      def self.set_mesh_cull_mode: (String mode) -> nil
+      def self.set_mesh_cull_mode: (text_or_number mode) -> nil
 
       def self.mesh_cull_mode: () -> String
 
-      def self.set_point_size: (Float | Integer size) -> nil
+      def self.set_point_size: (number_or_text size) -> nil
 
       def self.point_size: () -> Float
 
@@ -360,7 +360,7 @@ module Lota
 
       def self.stack_depth: () -> Integer
 
-      def self.set_stencil_state: (?String? actionstr, ?String? comparestr, ?Integer value, ?(Float | Integer)? read_mask, ?(Float | Integer)? write_mask) -> nil
+      def self.set_stencil_state: (?text_or_number? actionstr, ?text_or_number? comparestr, ?number_or_text value, ?number_or_text? read_mask, ?number_or_text? write_mask) -> nil
 
       def self.stencil_state: () -> [String, String, Integer, Integer, Integer]
 
@@ -372,7 +372,7 @@ module Lota
 
       def self.renderer_info: () -> [String, String, String, String]
 
-      def self.rotate: (Float | Integer angle) -> nil
+      def self.rotate: (number_or_text angle) -> nil
 
       def self.reset_projection: () -> nil
 
@@ -390,17 +390,17 @@ module Lota
 
       def self.shader: () -> Shader?
 
-      def self.readback_buffer: (Buffer b, ?Integer offset, ?Integer? size, ?ByteData? argument4, ?Integer argument5) -> ByteData
+      def self.readback_buffer: (Buffer b, ?number_or_text offset, ?number_or_text? size, ?ByteData? argument4, ?number_or_text argument5) -> ByteData
 
-      def self.readback_buffer_async: (Buffer b, ?Integer offset, ?Integer? size, ?ByteData? argument4, ?Integer argument5) -> GraphicsReadback
+      def self.readback_buffer_async: (Buffer b, ?number_or_text offset, ?number_or_text? size, ?ByteData? argument4, ?number_or_text argument5) -> GraphicsReadback
 
       def self.quad_index_buffer: () -> Buffer
 
-      def self.set_stencil_mode: (?String? mode, ?Integer? value) -> nil
+      def self.set_stencil_mode: (?text_or_number? mode, ?number_or_text? value) -> nil
 
       def self.stencil_mode: () -> [String, Integer]
 
-      def self.set_default_mipmap_filter: (?String? str, ?(Float | Integer) lod_bias) -> nil
+      def self.set_default_mipmap_filter: (?text_or_number? str, ?number_or_text lod_bias) -> nil
 
       def self.default_mipmap_filter: () -> Array[String | nil | Float]
 
@@ -423,7 +423,7 @@ module Lota
 
         def line_height: () -> Float
 
-        def set_line_height: (Float | Integer h) -> nil
+        def set_line_height: (number_or_text h) -> nil
 
         def ascent: () -> Integer
 
@@ -433,7 +433,7 @@ module Lota
 
         def dpi_scale: () -> Float
 
-        def set_filter: (String minstr, ?String? magstr, ?(Float | Integer) max_anisotropy) -> nil
+        def set_filter: (text_or_number minstr, ?text_or_number? magstr, ?number_or_text max_anisotropy) -> nil
 
         def filter: () -> [String, String, Integer]
       end
@@ -452,7 +452,7 @@ module Lota
     class Mesh
       def vertex_count: () -> Integer
 
-      def detach_attribute: (String name) -> bool
+      def detach_attribute: (text_or_number name) -> bool
 
       def vertex_buffer: () -> Buffer
 
@@ -466,11 +466,11 @@ module Lota
 
       def texture: () -> Texture?
 
-      def set_draw_mode: (String mode) -> nil
+      def set_draw_mode: (text_or_number mode) -> nil
 
       def draw_mode: () -> String
 
-      def set_draw_range: (?Integer? start, ?Integer? count) -> nil
+      def set_draw_range: (?number_or_text? start, ?number_or_text? count) -> nil
 
       def draw_range: () -> Array[Integer]
     end
@@ -484,75 +484,75 @@ module Lota
 
       def buffer_size: () -> Integer
 
-      def set_insert_mode: (String mode) -> nil
+      def set_insert_mode: (text_or_number mode) -> nil
 
       def insert_mode: () -> String
 
-      def set_emission_rate: (Float | Integer arg1) -> nil
+      def set_emission_rate: (number_or_text arg1) -> nil
 
       def emission_rate: () -> Float
 
-      def set_emitter_lifetime: (Float | Integer arg1) -> nil
+      def set_emitter_lifetime: (number_or_text arg1) -> nil
 
       def emitter_lifetime: () -> Float
 
-      def set_particle_lifetime: (Float | Integer arg1, ?(Float | Integer)? arg2) -> nil
+      def set_particle_lifetime: (number_or_text arg1, ?number_or_text? arg2) -> nil
 
       def particle_lifetime: () -> [Float, Float]
 
-      def set_position: (Float | Integer arg1, Float | Integer arg2) -> nil
+      def set_position: (number_or_text arg1, number_or_text arg2) -> nil
 
-      def move_to: (Float | Integer arg1, Float | Integer arg2) -> nil
+      def move_to: (number_or_text arg1, number_or_text arg2) -> nil
 
-      def set_emission_area: (?String? argument1, ?(Float | Integer)? argument2, ?(Float | Integer)? argument3, ?(Float | Integer) argument4, ?bool? argument5) -> nil
+      def set_emission_area: (?text_or_number? argument1, ?number_or_text? argument2, ?number_or_text? argument3, ?number_or_text argument4, ?bool? argument5) -> nil
 
       def emission_area: () -> [String, Float, Float, Float, bool]
 
-      def set_direction: (Float | Integer arg1) -> nil
+      def set_direction: (number_or_text arg1) -> nil
 
       def direction: () -> Float
 
-      def set_spread: (Float | Integer arg1) -> nil
+      def set_spread: (number_or_text arg1) -> nil
 
       def spread: () -> Float
 
-      def set_speed: (Float | Integer arg1, ?(Float | Integer)? arg2) -> nil
+      def set_speed: (number_or_text arg1, ?number_or_text? arg2) -> nil
 
       def speed: () -> [Float, Float]
 
-      def set_linear_acceleration: (Float | Integer xmin, Float | Integer ymin, ?(Float | Integer)? xmax, ?(Float | Integer)? ymax) -> nil
+      def set_linear_acceleration: (number_or_text xmin, number_or_text ymin, ?number_or_text? xmax, ?number_or_text? ymax) -> nil
 
       def linear_acceleration: () -> [Float, Float, Float, Float]
 
-      def set_radial_acceleration: (Float | Integer arg1, ?(Float | Integer)? arg2) -> nil
+      def set_radial_acceleration: (number_or_text arg1, ?number_or_text? arg2) -> nil
 
       def radial_acceleration: () -> [Float, Float]
 
-      def set_tangential_acceleration: (Float | Integer arg1, ?(Float | Integer)? arg2) -> nil
+      def set_tangential_acceleration: (number_or_text arg1, ?number_or_text? arg2) -> nil
 
       def tangential_acceleration: () -> [Float, Float]
 
-      def set_linear_damping: (Float | Integer arg1, ?(Float | Integer)? arg2) -> nil
+      def set_linear_damping: (number_or_text arg1, ?number_or_text? arg2) -> nil
 
       def linear_damping: () -> [Float, Float]
 
-      def set_size_variation: (Float | Integer arg1) -> nil
+      def set_size_variation: (number_or_text arg1) -> nil
 
       def size_variation: () -> Float
 
-      def set_rotation: (Float | Integer arg1, ?(Float | Integer)? arg2) -> nil
+      def set_rotation: (number_or_text arg1, ?number_or_text? arg2) -> nil
 
       def rotation: () -> [Float, Float]
 
-      def set_spin: (Float | Integer arg1, ?(Float | Integer)? arg2) -> nil
+      def set_spin: (number_or_text arg1, ?number_or_text? arg2) -> nil
 
       def spin: () -> [Float, Float]
 
-      def set_spin_variation: (Float | Integer arg1) -> nil
+      def set_spin_variation: (number_or_text arg1) -> nil
 
       def spin_variation: () -> Float
 
-      def set_offset: (Float | Integer x, Float | Integer y) -> nil
+      def set_offset: (number_or_text x, number_or_text y) -> nil
 
       def offset: () -> [Float, Float]
 
@@ -570,7 +570,7 @@ module Lota
 
       def reset: () -> nil
 
-      def emit: (Integer num) -> nil
+      def emit: (number_or_text num) -> nil
 
       def active?: () -> bool
 
@@ -578,7 +578,7 @@ module Lota
 
       def stopped?: () -> bool
 
-      def update: (Float | Integer dt) -> nil
+      def update: (number_or_text dt) -> nil
     end
 
     class Quad
@@ -586,7 +586,7 @@ module Lota
 
       def texture_dimensions: () -> [Float, Float]
 
-      def set_layer: (Integer layer) -> nil
+      def set_layer: (number_or_text layer) -> nil
 
       def layer: () -> Integer
     end
@@ -594,9 +594,9 @@ module Lota
     class Shader
       def warnings: () -> String
 
-      def uniform?: (String name) -> bool
+      def uniform?: (text_or_number name) -> bool
 
-      def stage?: (String stage) -> bool
+      def stage?: (text_or_number stage) -> bool
 
       def local_threadgroup_size: () -> Array[nil | Integer]
 
@@ -616,7 +616,7 @@ module Lota
 
       def buffer_size: () -> Integer
 
-      def set_draw_range: (?Integer? start, ?Integer? count) -> nil
+      def set_draw_range: (?number_or_text? start, ?number_or_text? count) -> nil
 
       def texture: () -> Texture
 
@@ -630,11 +630,11 @@ module Lota
 
       def font: () -> Graphics::Font
 
-      def width: (?Integer index) -> Float
+      def width: (?number_or_text index) -> Float
 
-      def height: (?Integer index) -> Float
+      def height: (?number_or_text index) -> Float
 
-      def dimensions: (?Integer index) -> [Float, Float]
+      def dimensions: (?number_or_text index) -> [Float, Float]
     end
 
     class Texture
@@ -654,15 +654,15 @@ module Lota
 
       def msaa: () -> Integer
 
-      def set_filter: (String minstr, ?String? magstr, ?(Float | Integer) max_anisotropy) -> nil
+      def set_filter: (text_or_number minstr, ?text_or_number? magstr, ?number_or_text max_anisotropy) -> nil
 
       def filter: () -> [String, String, Integer]
 
-      def set_mipmap_filter: (?String? mipmapstr, ?(Float | Integer) lod_bias) -> nil
+      def set_mipmap_filter: (?text_or_number? mipmapstr, ?number_or_text lod_bias) -> nil
 
       def mipmap_filter: () -> Array[String | nil | Float]
 
-      def set_wrap: (String sstr, ?String? tstr, ?String? rstr) -> nil
+      def set_wrap: (text_or_number sstr, ?text_or_number? tstr, ?text_or_number? rstr) -> nil
 
       def wrap: () -> [String, String, String]
 
@@ -676,7 +676,7 @@ module Lota
 
       def depth_sample_mode: () -> String?
 
-      def set_depth_sample_mode: (?String? str) -> nil
+      def set_depth_sample_mode: (?text_or_number? str) -> nil
 
       def generate_mipmaps: () -> nil
 
@@ -701,7 +701,7 @@ module Lota
 
         def pixel_dimensions: () -> [Integer, Integer]
 
-        def set_filter: (String minstr, ?String? magstr, ?(Float | Integer) max_anisotropy) -> nil
+        def set_filter: (text_or_number minstr, ?text_or_number? magstr, ?number_or_text max_anisotropy) -> nil
 
         def filter: () -> [String, String, Integer]
       end
@@ -710,11 +710,11 @@ module Lota
     class CompressedImageData
       def clone: () -> CompressedImageData
 
-      def width: (?Integer miplevel) -> Integer
+      def width: (?number_or_text miplevel) -> Integer
 
-      def height: (?Integer miplevel) -> Integer
+      def height: (?number_or_text miplevel) -> Integer
 
-      def dimensions: (?Integer miplevel) -> [Integer, Integer]
+      def dimensions: (?number_or_text miplevel) -> [Integer, Integer]
 
       def mipmap_count: () -> Integer
 
@@ -728,9 +728,9 @@ module Lota
     class ImageData
       def clone: () -> ImageData
 
-      def encode: (String format, ?String? argument2) -> FileData
+      def encode: (text_or_number format, ?text_or_number? argument2) -> FileData
 
-      def paste: (ImageData src, Integer dx, Integer dy, ?Integer sx, ?Integer sy, ?Integer? sw, ?Integer? sh) -> nil
+      def paste: (ImageData src, number_or_text dx, number_or_text dy, ?number_or_text sx, ?number_or_text sy, ?number_or_text? sw, ?number_or_text? sh) -> nil
 
       def linear?: () -> bool
 
@@ -744,7 +744,7 @@ module Lota
 
       def self.background_events?: () -> bool
 
-      def self.gamepad_mapping_string: (String guid) -> String?
+      def self.gamepad_mapping_string: (text_or_number guid) -> String?
     end
 
     module Joystick
@@ -771,17 +771,17 @@ module Lota
 
         def hat_count: () -> Integer
 
-        def axis: (Integer axisindex) -> Float
+        def axis: (number_or_text axisindex) -> Float
 
-        def hat: (Integer hatindex) -> String
+        def hat: (number_or_text hatindex) -> String
 
-        def set_player_index: (Integer index) -> nil
+        def set_player_index: (number_or_text index) -> nil
 
         def gamepad?: () -> bool
 
         def gamepad_type: () -> String
 
-        def gamepad_axis: (String axis) -> Float
+        def gamepad_axis: (text_or_number axis) -> Float
 
         def gamepad_mapping_string: () -> String?
 
@@ -789,11 +789,11 @@ module Lota
 
         def vibration: () -> [Float, Float]
 
-        def sensor?: (String type) -> bool
+        def sensor?: (text_or_number type) -> bool
 
-        def sensor_enabled?: (String type) -> bool
+        def sensor_enabled?: (text_or_number type) -> bool
 
-        def set_sensor_enabled: (String type, bool enabled) -> nil
+        def set_sensor_enabled: (text_or_number type, bool enabled) -> nil
 
         def connected_index: () -> Integer?
       end
@@ -804,7 +804,7 @@ module Lota
 
       def self.key_repeat?: () -> bool
 
-      def self.set_text_input: (bool enable, ?(Float | Integer)? x, ?(Float | Integer)? y, ?(Float | Integer)? w, ?(Float | Integer)? h) -> nil
+      def self.set_text_input: (bool enable, ?number_or_text? x, ?number_or_text? y, ?number_or_text? w, ?number_or_text? h) -> nil
 
       def self.text_input?: () -> bool
 
@@ -812,15 +812,15 @@ module Lota
 
       def self.screen_keyboard_visible?: () -> bool
 
-      def self.scancode_from_key: (String key) -> String
+      def self.scancode_from_key: (text_or_number key) -> String
 
-      def self.key_from_scancode: (String scancode) -> String
+      def self.key_from_scancode: (text_or_number scancode) -> String
 
-      def self.modifier_active?: (String key) -> bool
+      def self.modifier_active?: (text_or_number key) -> bool
     end
 
     module Math
-      def self.new_transform: (?(Float | Integer)? x, ?(Float | Integer)? y, ?(Float | Integer) a, ?(Float | Integer) sx, ?(Float | Integer)? sy, ?(Float | Integer) ox, ?(Float | Integer) oy, ?(Float | Integer) kx, ?(Float | Integer) ky) -> Transform
+      def self.new_transform: (?number_or_text? x, ?number_or_text? y, ?number_or_text a, ?number_or_text sx, ?number_or_text? sy, ?number_or_text ox, ?number_or_text oy, ?number_or_text kx, ?number_or_text ky) -> Transform
     end
 
     class BezierCurve
@@ -828,29 +828,29 @@ module Lota
 
       def derivative: () -> BezierCurve
 
-      def set_control_point: (Integer idx, Float | Integer vx, Float | Integer vy) -> nil
+      def set_control_point: (number_or_text idx, number_or_text vx, number_or_text vy) -> nil
 
-      def insert_control_point: (Float | Integer vx, Float | Integer vy, ?Integer idx) -> nil
+      def insert_control_point: (number_or_text vx, number_or_text vy, ?number_or_text idx) -> nil
 
-      def remove_control_point: (Integer idx) -> nil
+      def remove_control_point: (number_or_text idx) -> nil
 
       def control_point_count: () -> Integer
 
-      def translate: (Float | Integer dx, Float | Integer dy) -> nil
+      def translate: (number_or_text dx, number_or_text dy) -> nil
 
-      def rotate: (Float | Integer phi, ?(Float | Integer) ox, ?(Float | Integer) oy) -> nil
+      def rotate: (number_or_text phi, ?number_or_text ox, ?number_or_text oy) -> nil
 
-      def scale: (Float | Integer s, ?(Float | Integer) ox, ?(Float | Integer) oy) -> nil
+      def scale: (number_or_text s, ?number_or_text ox, ?number_or_text oy) -> nil
 
-      def evaluate: (Float | Integer t) -> [Float, Float]
+      def evaluate: (number_or_text t) -> [Float, Float]
 
-      def segment: (Float | Integer t1, Float | Integer t2) -> BezierCurve
+      def segment: (number_or_text t1, number_or_text t2) -> BezierCurve
     end
 
     class RandomGenerator
       def state: () -> String
 
-      def state=: (String statestr) -> String
+      def state=: (text_or_number statestr) -> text_or_number
     end
 
     class Transform
@@ -866,21 +866,21 @@ module Lota
 
       def *: (Transform t2) -> Transform
 
-      def translate: (Float | Integer x, Float | Integer y) -> nil
+      def translate: (number_or_text x, number_or_text y) -> nil
 
-      def rotate: (Float | Integer angle) -> nil
+      def rotate: (number_or_text angle) -> nil
 
-      def scale: (Float | Integer sx, ?(Float | Integer)? sy) -> nil
+      def scale: (number_or_text sx, ?number_or_text? sy) -> nil
 
-      def shear: (Float | Integer kx, Float | Integer ky) -> nil
+      def shear: (number_or_text kx, number_or_text ky) -> nil
 
       def reset: () -> nil
 
-      def set_transformation: (?(Float | Integer) x, ?(Float | Integer) y, ?(Float | Integer) a, ?(Float | Integer) sx, ?(Float | Integer)? sy, ?(Float | Integer) ox, ?(Float | Integer) oy, ?(Float | Integer) kx, ?(Float | Integer) ky) -> nil
+      def set_transformation: (?number_or_text x, ?number_or_text y, ?number_or_text a, ?number_or_text sx, ?number_or_text? sy, ?number_or_text ox, ?number_or_text oy, ?number_or_text kx, ?number_or_text ky) -> nil
     end
 
     module Mouse
-      def self.system_cursor: (String system_cursor) -> Cursor
+      def self.system_cursor: (text_or_number system_cursor) -> Cursor
 
       def self.set_cursor: (?Cursor? cursor) -> nil
 
@@ -890,11 +890,11 @@ module Lota
 
       def self.position: () -> [Float, Float]
 
-      def self.set_x: (Float | Integer argument1) -> nil
+      def self.set_x: (number_or_text argument1) -> nil
 
-      def self.set_y: (Float | Integer argument1) -> nil
+      def self.set_y: (number_or_text argument1) -> nil
 
-      def self.set_position: (Float | Integer x, Float | Integer y) -> nil
+      def self.set_position: (number_or_text x, number_or_text y) -> nil
 
       def self.set_visible: (bool b) -> nil
 
@@ -914,39 +914,39 @@ module Lota
     end
 
     module Physics
-      def self.set_meter: (Float | Integer arg1) -> nil
+      def self.set_meter: (number_or_text arg1) -> nil
 
-      def self.new_world: (?(Float | Integer) gx, ?(Float | Integer) gy, ?bool? sleep) -> World
+      def self.new_world: (?number_or_text gx, ?number_or_text gy, ?bool? sleep) -> World
 
-      def self.new_body: (World world, ?(Float | Integer) x, ?(Float | Integer) y, ?String? argument4) -> Body
+      def self.new_body: (World world, ?number_or_text x, ?number_or_text y, ?text_or_number? argument4) -> Body
 
-      def self.new_circle_body: (World world, String btype, Float | Integer x, Float | Integer y, Float | Integer radius) -> [Body, CircleShape]
+      def self.new_circle_body: (World world, text_or_number btype, number_or_text x, number_or_text y, number_or_text radius) -> [Body, CircleShape]
 
-      def self.new_rectangle_body: (World world, String btype, Float | Integer x, Float | Integer y, Float | Integer w, Float | Integer h, ?(Float | Integer) angle) -> [Body, PolygonShape]
+      def self.new_rectangle_body: (World world, text_or_number btype, number_or_text x, number_or_text y, number_or_text w, number_or_text h, ?number_or_text angle) -> [Body, PolygonShape]
 
-      def self.new_edge_body: (World world, String btype, Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, ?(Float | Integer)? prevx, ?(Float | Integer)? prevy, ?(Float | Integer)? nextx, ?(Float | Integer)? nexty) -> [Body, EdgeShape]
+      def self.new_edge_body: (World world, text_or_number btype, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text? prevx, ?number_or_text? prevy, ?number_or_text? nextx, ?number_or_text? nexty) -> [Body, EdgeShape]
 
-      def self.new_distance_joint: (Body body1, Body body2, Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, ?bool? collide_connected) -> DistanceJoint
+      def self.new_distance_joint: (Body body1, Body body2, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?bool? collide_connected) -> DistanceJoint
 
-      def self.new_gear_joint: (Joint joint1, Joint joint2, ?(Float | Integer) ratio, ?bool? collide_connected) -> GearJoint
+      def self.new_gear_joint: (Joint joint1, Joint joint2, ?number_or_text ratio, ?bool? collide_connected) -> GearJoint
 
-      def self.new_motor_joint: (Body body1, Body body2, ?(Float | Integer)? correction_factor, ?bool? collide_connected) -> MotorJoint
+      def self.new_motor_joint: (Body body1, Body body2, ?number_or_text? correction_factor, ?bool? collide_connected) -> MotorJoint
 
-      def self.new_mouse_joint: (Body body, Float | Integer x, Float | Integer y) -> MouseJoint
+      def self.new_mouse_joint: (Body body, number_or_text x, number_or_text y) -> MouseJoint
 
-      def self.new_pulley_joint: (Body body1, Body body2, Float | Integer gx1, Float | Integer gy1, Float | Integer gx2, Float | Integer gy2, Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, ?(Float | Integer) ratio, ?bool? collide_connected) -> PulleyJoint
+      def self.new_pulley_joint: (Body body1, Body body2, number_or_text gx1, number_or_text gy1, number_or_text gx2, number_or_text gy2, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text ratio, ?bool? collide_connected) -> PulleyJoint
 
-      def self.new_rope_joint: (Body body1, Body body2, Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, Float | Integer max_length, ?bool? collide_connected) -> RopeJoint
+      def self.new_rope_joint: (Body body1, Body body2, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, number_or_text max_length, ?bool? collide_connected) -> RopeJoint
 
       def self.meter: () -> Integer
 
-      def self.compute_linear_stiffness: (Float | Integer frequency, Float | Integer damping_ratio, Body body1, ?Body? argument4) -> [Float, Float]
+      def self.compute_linear_stiffness: (number_or_text frequency, number_or_text damping_ratio, Body body1, ?Body? argument4) -> [Float, Float]
 
-      def self.compute_linear_frequency: (Float | Integer stiffness, Float | Integer damping, Body body1, ?Body? argument4) -> [Float, Float]
+      def self.compute_linear_frequency: (number_or_text stiffness, number_or_text damping, Body body1, ?Body? argument4) -> [Float, Float]
 
-      def self.compute_angular_stiffness: (Float | Integer frequency, Float | Integer damping_ratio, Body body1, ?Body? argument4) -> [Float, Float]
+      def self.compute_angular_stiffness: (number_or_text frequency, number_or_text damping_ratio, Body body1, ?Body? argument4) -> [Float, Float]
 
-      def self.compute_angular_frequency: (Float | Integer stiffness, Float | Integer damping, Body body1, ?Body? argument4) -> [Float, Float]
+      def self.compute_angular_frequency: (number_or_text stiffness, number_or_text damping, Body body1, ?Body? argument4) -> [Float, Float]
     end
 
     class Body
@@ -954,17 +954,17 @@ module Lota
 
       def y: () -> Float
 
-      def set_x: (Float | Integer arg1) -> nil
+      def set_x: (number_or_text arg1) -> nil
 
-      def set_y: (Float | Integer arg1) -> nil
+      def set_y: (number_or_text arg1) -> nil
 
       def position: () -> [Float, Float]
 
-      def set_position: (Float | Integer arg1, Float | Integer arg2) -> nil
+      def set_position: (number_or_text arg1, number_or_text arg2) -> nil
 
       def angle: () -> Float
 
-      def set_angle: (Float | Integer arg1) -> nil
+      def set_angle: (number_or_text arg1) -> nil
 
       def active?: () -> bool
 
@@ -984,15 +984,15 @@ module Lota
 
       def get_type: () -> String
 
-      def set_type: (String type) -> nil
+      def set_type: (text_or_number type) -> nil
 
       def touching?: (Body other) -> bool
 
       def local_center: () -> [Float, Float]
 
-      def local_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def local_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
-      def world_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def world_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
       def angular_damping: () -> Float
 
@@ -1000,35 +1000,35 @@ module Lota
 
       def world_center: () -> [Float, Float]
 
-      def world_vector: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def world_vector: (number_or_text x, number_or_text y) -> [Float, Float]
 
       def inertia: () -> Float
 
       def gravity_scale: () -> Float
 
-      def set_gravity_scale: (Float | Integer arg1) -> nil
+      def set_gravity_scale: (number_or_text arg1) -> nil
 
       def linear_damping: () -> Float
 
-      def set_linear_damping: (Float | Integer arg1) -> nil
+      def set_linear_damping: (number_or_text arg1) -> nil
 
       def linear_velocity: () -> [Float, Float]
 
-      def set_linear_velocity: (Float | Integer arg1, Float | Integer arg2) -> nil
+      def set_linear_velocity: (number_or_text arg1, number_or_text arg2) -> nil
 
       def mass: () -> Float
 
-      def set_mass: (Float | Integer m) -> nil
+      def set_mass: (number_or_text m) -> nil
 
-      def set_mass_data: (Float | Integer x, Float | Integer y, Float | Integer m, Float | Integer i) -> nil
+      def set_mass_data: (number_or_text x, number_or_text y, number_or_text m, number_or_text i) -> nil
 
       def reset_mass_data: () -> nil
 
       def custom_mass_data?: () -> bool
 
-      def apply_angular_impulse: (Float | Integer i, ?bool? awake) -> nil
+      def apply_angular_impulse: (number_or_text i, ?bool? awake) -> nil
 
-      def apply_torque: (Float | Integer arg, ?bool? awake) -> nil
+      def apply_torque: (number_or_text arg, ?bool? awake) -> nil
 
       def destroyed?: () -> bool
 
@@ -1042,19 +1042,19 @@ module Lota
 
       def kinematic_state: () -> [Float, Float, Float, Float, Float, Float]
 
-      def set_kinematic_state: (Float | Integer x, Float | Integer y, Float | Integer a, Float | Integer dx, Float | Integer dy, Float | Integer da) -> nil
+      def set_kinematic_state: (number_or_text x, number_or_text y, number_or_text a, number_or_text dx, number_or_text dy, number_or_text da) -> nil
 
-      def set_angular_velocity: (Float | Integer arg1) -> nil
+      def set_angular_velocity: (number_or_text arg1) -> nil
 
-      def set_inertia: (Float | Integer i) -> nil
+      def set_inertia: (number_or_text i) -> nil
 
-      def set_angular_damping: (Float | Integer arg1) -> nil
+      def set_angular_damping: (number_or_text arg1) -> nil
 
-      def local_vector: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def local_vector: (number_or_text x, number_or_text y) -> [Float, Float]
 
-      def linear_velocity_from_world_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def linear_velocity_from_world_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
-      def linear_velocity_from_local_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def linear_velocity_from_local_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
       def set_active: (bool b) -> nil
 
@@ -1062,29 +1062,29 @@ module Lota
     end
 
     class ChainShape
-      def set_next_vertex: (Float | Integer x, Float | Integer y) -> nil
+      def set_next_vertex: (number_or_text x, number_or_text y) -> nil
 
-      def set_previous_vertex: (Float | Integer x, Float | Integer y) -> nil
+      def set_previous_vertex: (number_or_text x, number_or_text y) -> nil
 
       def next_vertex: () -> [Float, Float]
 
       def previous_vertex: () -> [Float, Float]
 
-      def child_edge: (Integer index) -> EdgeShape
+      def child_edge: (number_or_text index) -> EdgeShape
 
       def vertex_count: () -> Integer
 
-      def point: (Integer index) -> [Float, Float]
+      def point: (number_or_text index) -> [Float, Float]
     end
 
     class CircleShape
       def radius: () -> Float
 
-      def set_radius: (Float | Integer r) -> nil
+      def set_radius: (number_or_text r) -> nil
 
       def point: () -> [Float, Float]
 
-      def set_point: (Float | Integer x, Float | Integer y) -> nil
+      def set_point: (number_or_text x, number_or_text y) -> nil
     end
 
     class Contact
@@ -1098,19 +1098,19 @@ module Lota
 
       def friction: () -> Float
 
-      def set_friction: (Float | Integer f) -> nil
+      def set_friction: (number_or_text f) -> nil
 
       def reset_friction: () -> nil
 
       def restitution: () -> Float
 
-      def set_restitution: (Float | Integer r) -> nil
+      def set_restitution: (number_or_text r) -> nil
 
       def reset_restitution: () -> nil
 
       def shapes: () -> [Shape, Shape]
 
-      def set_tangent_speed: (Float | Integer speed) -> nil
+      def set_tangent_speed: (number_or_text speed) -> nil
 
       def tangent_speed: () -> Float
 
@@ -1118,23 +1118,23 @@ module Lota
     end
 
     class DistanceJoint
-      def set_length: (Float | Integer arg1) -> nil
+      def set_length: (number_or_text arg1) -> nil
 
       def length: () -> Float
 
-      def set_stiffness: (Float | Integer arg1) -> nil
+      def set_stiffness: (number_or_text arg1) -> nil
 
       def stiffness: () -> Float
 
-      def set_damping: (Float | Integer arg1) -> nil
+      def set_damping: (number_or_text arg1) -> nil
 
       def damping: () -> Float
     end
 
     class EdgeShape
-      def set_next_vertex: (Float | Integer x, Float | Integer y) -> nil
+      def set_next_vertex: (number_or_text x, number_or_text y) -> nil
 
-      def set_previous_vertex: (Float | Integer x, Float | Integer y) -> nil
+      def set_previous_vertex: (number_or_text x, number_or_text y) -> nil
 
       def next_vertex: () -> [Float, Float]
 
@@ -1142,17 +1142,17 @@ module Lota
     end
 
     class FrictionJoint
-      def set_max_force: (Float | Integer arg1) -> nil
+      def set_max_force: (number_or_text arg1) -> nil
 
       def max_force: () -> Float
 
-      def set_max_torque: (Float | Integer arg1) -> nil
+      def set_max_torque: (number_or_text arg1) -> nil
 
       def max_torque: () -> Float
     end
 
     class GearJoint
-      def set_ratio: (Float | Integer arg1) -> nil
+      def set_ratio: (number_or_text arg1) -> nil
 
       def ratio: () -> Float
 
@@ -1164,7 +1164,7 @@ module Lota
 
       def destroyed?: () -> bool
 
-      def reaction_torque: (Float | Integer inv_dt) -> Float
+      def reaction_torque: (number_or_text inv_dt) -> Float
 
       def collide_connected: () -> bool
 
@@ -1174,37 +1174,37 @@ module Lota
     end
 
     class MotorJoint
-      def set_linear_offset: (Float | Integer x, Float | Integer y) -> nil
+      def set_linear_offset: (number_or_text x, number_or_text y) -> nil
 
-      def set_angular_offset: (Float | Integer arg1) -> nil
+      def set_angular_offset: (number_or_text arg1) -> nil
 
       def angular_offset: () -> Float
 
-      def set_max_force: (Float | Integer arg1) -> nil
+      def set_max_force: (number_or_text arg1) -> nil
 
       def max_force: () -> Float
 
-      def set_max_torque: (Float | Integer arg1) -> nil
+      def set_max_torque: (number_or_text arg1) -> nil
 
       def max_torque: () -> Float
 
-      def set_correction_factor: (Float | Integer arg1) -> nil
+      def set_correction_factor: (number_or_text arg1) -> nil
 
       def correction_factor: () -> Float
     end
 
     class MouseJoint
-      def set_target: (Float | Integer x, Float | Integer y) -> nil
+      def set_target: (number_or_text x, number_or_text y) -> nil
 
-      def set_max_force: (Float | Integer f) -> nil
+      def set_max_force: (number_or_text f) -> nil
 
       def max_force: () -> Float
 
-      def set_stiffness: (Float | Integer arg1) -> nil
+      def set_stiffness: (number_or_text arg1) -> nil
 
       def stiffness: () -> Float
 
-      def set_damping: (Float | Integer arg1) -> nil
+      def set_damping: (number_or_text arg1) -> nil
 
       def damping: () -> Float
     end
@@ -1222,13 +1222,13 @@ module Lota
 
       def motor_enabled?: () -> bool
 
-      def set_max_motor_force: (Float | Integer arg1) -> nil
+      def set_max_motor_force: (number_or_text arg1) -> nil
 
-      def set_motor_speed: (Float | Integer arg1) -> nil
+      def set_motor_speed: (number_or_text arg1) -> nil
 
       def motor_speed: () -> Float
 
-      def motor_force: (Float | Integer inv_dt) -> Float
+      def motor_force: (number_or_text inv_dt) -> Float
 
       def max_motor_force: () -> Float
 
@@ -1236,11 +1236,11 @@ module Lota
 
       def limits_enabled?: () -> bool
 
-      def set_upper_limit: (Float | Integer arg1) -> nil
+      def set_upper_limit: (number_or_text arg1) -> nil
 
-      def set_lower_limit: (Float | Integer arg1) -> nil
+      def set_lower_limit: (number_or_text arg1) -> nil
 
-      def set_limits: (Float | Integer arg1, Float | Integer arg2) -> nil
+      def set_limits: (number_or_text arg1, number_or_text arg2) -> nil
 
       def lower_limit: () -> Float
 
@@ -1266,13 +1266,13 @@ module Lota
 
       def motor_enabled?: () -> bool
 
-      def set_max_motor_torque: (Float | Integer arg1) -> nil
+      def set_max_motor_torque: (number_or_text arg1) -> nil
 
-      def set_motor_speed: (Float | Integer arg1) -> nil
+      def set_motor_speed: (number_or_text arg1) -> nil
 
       def motor_speed: () -> Float
 
-      def motor_torque: (Float | Integer dt) -> Float
+      def motor_torque: (number_or_text dt) -> Float
 
       def max_motor_torque: () -> Float
 
@@ -1280,11 +1280,11 @@ module Lota
 
       def limits_enabled?: () -> bool
 
-      def set_upper_limit: (Float | Integer arg1) -> nil
+      def set_upper_limit: (number_or_text arg1) -> nil
 
-      def set_lower_limit: (Float | Integer arg1) -> nil
+      def set_lower_limit: (number_or_text arg1) -> nil
 
-      def set_limits: (Float | Integer arg1, Float | Integer arg2) -> nil
+      def set_limits: (number_or_text arg1, number_or_text arg2) -> nil
 
       def lower_limit: () -> Float
 
@@ -1296,7 +1296,7 @@ module Lota
     class RopeJoint
       def max_length: () -> Float
 
-      def set_max_length: (Float | Integer arg1) -> nil
+      def set_max_length: (number_or_text arg1) -> nil
     end
 
     class Shape
@@ -1314,21 +1314,21 @@ module Lota
 
       def density: () -> Float
 
-      def set_density: (Float | Integer arg1) -> nil
+      def set_density: (number_or_text arg1) -> nil
 
       def friction: () -> Float
 
-      def set_friction: (Float | Integer arg1) -> nil
+      def set_friction: (number_or_text arg1) -> nil
 
       def restitution: () -> Float
 
-      def set_restitution: (Float | Integer arg1) -> nil
+      def set_restitution: (number_or_text arg1) -> nil
 
-      def test_point: (Float | Integer x, Float | Integer y, ?(Float | Integer)? r, ?(Float | Integer)? px, ?(Float | Integer)? py) -> bool
+      def test_point: (number_or_text x, number_or_text y, ?number_or_text? r, ?number_or_text? px, ?number_or_text? py) -> bool
 
       def group_index: () -> Integer
 
-      def set_group_index: (Integer i) -> nil
+      def set_group_index: (number_or_text i) -> nil
 
       def destroy: () -> nil
 
@@ -1336,15 +1336,15 @@ module Lota
 
       def filter_data: () -> [Integer, Integer, Integer]
 
-      def set_filter_data: (Integer argument1, Integer argument2, Integer argument3) -> nil
+      def set_filter_data: (number_or_text argument1, number_or_text argument2, number_or_text argument3) -> nil
     end
 
     class WeldJoint
-      def set_stiffness: (Float | Integer arg1) -> nil
+      def set_stiffness: (number_or_text arg1) -> nil
 
       def stiffness: () -> Float
 
-      def set_damping: (Float | Integer arg1) -> nil
+      def set_damping: (number_or_text arg1) -> nil
 
       def damping: () -> Float
 
@@ -1360,29 +1360,29 @@ module Lota
 
       def motor_enabled?: () -> bool
 
-      def set_motor_speed: (Float | Integer arg1) -> nil
+      def set_motor_speed: (number_or_text arg1) -> nil
 
       def motor_speed: () -> Float
 
-      def set_max_motor_torque: (Float | Integer arg1) -> nil
+      def set_max_motor_torque: (number_or_text arg1) -> nil
 
       def max_motor_torque: () -> Float
 
-      def motor_torque: (Float | Integer dt) -> Float
+      def motor_torque: (number_or_text dt) -> Float
 
-      def set_spring_stiffness: (Float | Integer arg1) -> nil
+      def set_spring_stiffness: (number_or_text arg1) -> nil
 
       def spring_stiffness: () -> Float
 
-      def set_spring_damping: (Float | Integer arg1) -> nil
+      def set_spring_damping: (number_or_text arg1) -> nil
 
       def spring_damping: () -> Float
 
-      def set_stiffness: (Float | Integer arg1) -> nil
+      def set_stiffness: (number_or_text arg1) -> nil
 
       def stiffness: () -> Float
 
-      def set_damping: (Float | Integer arg1) -> nil
+      def set_damping: (number_or_text arg1) -> nil
 
       def damping: () -> Float
     end
@@ -1390,7 +1390,7 @@ module Lota
     class World
       def body_count: () -> Integer
 
-      def translate_origin: (Float | Integer arg1, Float | Integer arg2) -> nil
+      def translate_origin: (number_or_text arg1, number_or_text arg2) -> nil
 
       def locked?: () -> bool
 
@@ -1400,7 +1400,7 @@ module Lota
 
       def joint_count: () -> Integer
 
-      def set_gravity: (Float | Integer arg1, Float | Integer arg2) -> nil
+      def set_gravity: (number_or_text arg1, number_or_text arg2) -> nil
 
       def contact_count: () -> Integer
 
@@ -1424,13 +1424,13 @@ module Lota
     class SoundData
       def clone: () -> SoundData
 
-      def slice: (Integer start, ?Integer length) -> SoundData
+      def slice: (number_or_text start, ?number_or_text length) -> SoundData
 
-      def copy_from: (SoundData src, Integer src_start, Integer count, ?Integer dst_start) -> nil
+      def copy_from: (SoundData src, number_or_text src_start, number_or_text count, ?number_or_text dst_start) -> nil
     end
 
     module System
-      def self.set_clipboard_text: (String text) -> nil
+      def self.set_clipboard_text: (text_or_number text) -> nil
 
       def self.clipboard_text: () -> String
 
@@ -1442,9 +1442,9 @@ module Lota
 
       def self.power_info: () -> Array[String | Integer | nil]
 
-      def self.open_url: (String url) -> bool
+      def self.open_url: (text_or_number url) -> bool
 
-      def self.vibrate: (?(Float | Integer) seconds) -> nil
+      def self.vibrate: (?number_or_text seconds) -> nil
 
       def self.background_music?: () -> bool
     end
@@ -1478,7 +1478,7 @@ module Lota
 
       def pause: () -> nil
 
-      def seek: (Float | Integer offset) -> nil
+      def seek: (number_or_text offset) -> nil
 
       def rewind: () -> nil
 
@@ -1490,9 +1490,9 @@ module Lota
     module Window
       def self.safe_area: () -> [Integer, Integer, Integer, Integer]
 
-      def self.desktop_dimensions: (?Integer? argument1) -> [Integer, Integer]
+      def self.desktop_dimensions: (?number_or_text? argument1) -> [Integer, Integer]
 
-      def self.set_title: (String title) -> nil
+      def self.set_title: (text_or_number title) -> nil
 
       def self.title: () -> String
 
@@ -1502,13 +1502,13 @@ module Lota
 
       def self.display_count: () -> Integer
 
-      def self.display_name: (Integer index) -> String
+      def self.display_name: (number_or_text index) -> String
 
-      def self.display_orientation: (?Integer? argument1) -> String
+      def self.display_orientation: (?number_or_text? argument1) -> String
 
-      def self.set_fullscreen: (bool fullscreen, ?String? argument2) -> bool
+      def self.set_fullscreen: (bool fullscreen, ?text_or_number? argument2) -> bool
 
-      def self.set_position: (Integer x, Integer y, ?Integer? argument3, ?bool? wait_for_sync) -> nil
+      def self.set_position: (number_or_text x, number_or_text y, ?number_or_text? argument3, ?bool? wait_for_sync) -> nil
 
       def self.position: () -> [Integer, Integer, Integer]
 
@@ -1534,9 +1534,9 @@ module Lota
 
       def self.native_dpi_scale: () -> Float
 
-      def self.to_pixels: (Float | Integer wx, ?(Float | Integer)? wy) -> Array[Float]
+      def self.to_pixels: (number_or_text wx, ?number_or_text? wy) -> Array[Float]
 
-      def self.from_pixels: (Float | Integer px, ?(Float | Integer)? py) -> Array[Float]
+      def self.from_pixels: (number_or_text px, ?number_or_text? py) -> Array[Float]
 
       def self.minimize: () -> nil
 

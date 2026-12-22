@@ -305,8 +305,8 @@ class GeneratorTest < Minitest::Test
     assert_includes port.definition, "std::optional<NumberOrText<int>> points"
     assert_includes port.definition, "if (!points.has_value())"
     assert_includes port.registration, %(Rice::Arg("points") = std::optional<NumberOrText<int>>())
-    assert_equal "def native: (String mode, Float | Integer x, Float | Integer y, Float | Integer radius, " \
-      "?Integer? points) -> nil", port.rbs.sub("self.", "")
+    assert_equal "def native: (text_or_number mode, number_or_text x, number_or_text y, " \
+      "number_or_text radius, ?number_or_text? points) -> nil", port.rbs.sub("self.", "")
   end
 
   # w_setTextInput reads x, y, w, and h with checks, in four statements,
@@ -344,7 +344,7 @@ class GeneratorTest < Minitest::Test
       %(Rice::Arg("sh") = std::optional<NumberOrText<double>>())
     assert_includes port.definition, %(const double sw_value = required(sw, "sw").value;\nconst double sh_value = required(sh, "sh").value;\n) +
       "quad.refresh(v, sw_value, sh_value);"
-    assert_match(/\?\(Float \| Integer\)\? sw, \?\(Float \| Integer\)\? sh\) -> nil\z/, port.rbs)
+    assert_match(/\?number_or_text\? sw, \?number_or_text\? sh\) -> nil\z/, port.rbs)
   end
 
   def test_arguments_beyond_the_bound_form_are_pruned
@@ -540,7 +540,7 @@ class GeneratorTest < Minitest::Test
 
     assert_includes port.definition, "void w_Transform_translate(Transform &t, NumberOrText<double> x, NumberOrText<double> y) {\n" \
       "t.translate(static_cast<float>(x.value), static_cast<float>(y.value));\n}"
-    assert_equal "def native: (Float | Integer x, Float | Integer y) -> nil", port.rbs
+    assert_equal "def native: (number_or_text x, number_or_text y) -> nil", port.rbs
   end
 
   # w_Shape_getBody returns no value when the Shape has no Body, which a

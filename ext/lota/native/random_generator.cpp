@@ -54,14 +54,15 @@ template <typename T> T seed_part(double number) {
 // machine's order (RandomGenerator.h:46-59), so writing the halves is
 // writing the number whose high 32 bits are +high+ and low 32 bits +low+;
 // the seed is made from that number, without reaching into the union.
-void set_seed(RandomGenerator &rng, double low, std::optional<double> high) {
+void set_seed(RandomGenerator &rng, NumberOrText<double> low,
+              std::optional<NumberOrText<double>> high) {
   constexpr unsigned half = 32U;
   love::uint64 number = 0;
   if (high.has_value()) {
-    number = (static_cast<love::uint64>(seed_part<love::uint32>(high.value())) << half) |
-             seed_part<love::uint32>(low);
+    number = (static_cast<love::uint64>(seed_part<love::uint32>(high.value().value)) << half) |
+             seed_part<love::uint32>(low.value);
   } else {
-    number = seed_part<love::uint64>(low);
+    number = seed_part<love::uint64>(low.value);
   }
   rng.setSeed(std::bit_cast<RandomGenerator::Seed>(number));
 }
@@ -87,9 +88,9 @@ Rice::Array get_seed(const RandomGenerator &rng) {
 // (wrap_RandomGenerator.lua:82-93): a standard deviation of 1 and a mean
 // of 0 when either is nil, then the FFI function's
 // rng->randomNormal(stddev) + mean (wrap_RandomGenerator.cpp:133-137).
-double random_normal(RandomGenerator &rng, std::optional<double> stddev,
-                     std::optional<double> mean) {
-  return rng.randomNormal(stddev.value_or(1)) + mean.value_or(0);
+double random_normal(RandomGenerator &rng, std::optional<NumberOnly<double>> stddev,
+                     std::optional<NumberOnly<double>> mean) {
+  return rng.randomNormal(value_or(stddev, 1)) + value_or(mean, 0);
 }
 
 // SPDX-SnippetEnd
@@ -104,19 +105,20 @@ double random_normal(RandomGenerator &rng, std::optional<double> stddev,
 // (wrap_RandomGenerator.cpp:49-62 and 88-93), and getSeed pushes them from
 // its union (lines 95-102), so those are bound here.
 void define_random_generator(const Rice::Module &native) {
-  define_engine_class<RandomGenerator>(native, "RandomGenerator")
+  Methods(define_engine_class<RandomGenerator>(native, "RandomGenerator"))
       // love.math.newRandomGenerator() with no seed: Math::newRandomGenerator
       // is `new RandomGenerator()` (vendor/love/src/modules/math/
       // MathModule.cpp:216-219), and the wrapper adopts its reference.
-      .define_constructor(Rice::Constructor<RandomGenerator>())
+      .constructor(Rice::Constructor<RandomGenerator>())
       // LÖVE's _random, under the name of the Lua RandomGenerator:random
       // that wraps it (wrap_RandomGenerator.lua:46-49).
-      .define_method("random", unit_random())
-      .define_method("set_seed", &set_seed, Rice::Arg("low"),
-                     Rice::Arg("high") = std::optional<double>())
-      .define_method("seed", &get_seed)
-      .define_method("random_normal", &random_normal, Rice::Arg("stddev") = std::optional<double>(),
-                     Rice::Arg("mean") = std::optional<double>());
+      .method("random", unit_random())
+      .method("set_seed", &set_seed, Rice::Arg("low"),
+              Rice::Arg("high") = std::optional<NumberOrText<double>>())
+      .method("seed", &get_seed)
+      .method("random_normal", &random_normal,
+              Rice::Arg("stddev") = std::optional<NumberOnly<double>>(),
+              Rice::Arg("mean") = std::optional<NumberOnly<double>>());
 }
 
 } // namespace lota::native

@@ -81,20 +81,20 @@ bool is_transform(const Rice::Object &value) {
   return ruby::is_kind_of(value, Rice::Data_Type<Transform>::klass());
 }
 
-// luaL_checknumber, of what Lota::Graphics::Shader passes.
+// luaL_checknumber, which reads a number or text, of what Lota::Graphics::Shader passes.
 double check_number(const Rice::Object &value) {
-  if (!ruby::is_numeric(value)) {
+  if (!ruby::reads_as_text(value)) {
     raise_expected(value, "Float");
   }
-  return Rice::detail::From_Ruby<double>().convert(value.value());
+  return ruby::read<NumberOrText<double>>(value);
 }
 
 // luaL_checkinteger, which LÖVE then casts to the type it stores.
 long long check_integer(const Rice::Object &value) {
-  if (!ruby::is_numeric(value)) {
+  if (!ruby::reads_as_text(value)) {
     raise_expected(value, "Integer");
   }
-  return Rice::detail::From_Ruby<long long>().convert(value.value());
+  return ruby::read<NumberOrText<long long>>(value);
 }
 
 // luaL_checktype(L, idx, LUA_TTABLE), and the table's elements.
@@ -118,7 +118,7 @@ Texture *check_texture(const Rice::Object &value) {
   if (!ruby::is_kind_of(value, Rice::Data_Type<Texture>::klass())) {
     raise_expected(value, "Lota::Graphics::Texture");
   }
-  return Rice::detail::From_Ruby<Texture *>().convert(value.value());
+  return ruby::read<Texture *>(value);
 }
 
 // What a send reads of a uniform, out of the unions Shader::UniformInfo
@@ -272,7 +272,7 @@ std::size_t matrix_elements(const Uniform &uniform) {
 
 // A matrix layout's name (lines 164-171).
 Transform::MatrixLayout check_layout(const Rice::Object &value) {
-  const std::string name = Rice::detail::From_Ruby<std::string>().convert(value.value());
+  const std::string name = ruby::read<TextOrNumber>(value);
   Transform::MatrixLayout layout{};
   if (!Transform::getConstant(name.c_str(), layout)) {
     raise_enum_error("matrix layout", Transform::getConstants(layout), name);
@@ -329,7 +329,7 @@ void send_matrices(const Values &values, int start, Shader &shader, const Unifor
     const std::span<float> matrix = all.subspan(static_cast<std::size_t>(i) * elements, elements);
     const Rice::Object value = at(values, start + i);
     if (uniform.columns == MATRIX4_SIDE && uniform.rows == MATRIX4_SIDE && is_transform(value)) {
-      const Transform *transform = Rice::detail::From_Ruby<Transform *>().convert(value.value());
+      const Transform *transform = ruby::read<Transform *>(value);
       std::ranges::copy(std::span(transform->getMatrix().getElements(), MATRIX4_ELEMENTS),
                         matrix.begin());
       continue;
@@ -363,7 +363,7 @@ Buffer *check_buffer(const Rice::Object &value) {
   if (!ruby::is_kind_of(value, Rice::Data_Type<Buffer>::klass())) {
     raise_expected(value, "Lota::Graphics::Buffer");
   }
-  return Rice::detail::From_Ruby<Buffer *>().convert(value.value());
+  return ruby::read<Buffer *>(value);
 }
 
 // w_Shader_sendBuffers (lines 288-303).
@@ -506,7 +506,7 @@ void send_data(const Values &values, int start, Shader &shader, const Uniform &u
   if (!is_data(argument)) {
     raise_expected(argument, "Lota::Data");
   }
-  const love::Data *data = Rice::detail::From_Ruby<love::Data *>().convert(argument.value());
+  const love::Data *data = ruby::read<love::Data *>(argument);
 
   const long long offset = optional_integer(at(values, start + 1), 0);
   if (offset < 0) {
@@ -548,7 +548,7 @@ void send_data(const Values &values, int start, Shader &shader, const Uniform &u
 
 // w_Shader_send (lines 443-456): the uniform +name+ from a Data, or from
 // the values.
-void shader_send(Shader &shader, const std::string &name, Rice::Array values) {
+void shader_send(Shader &shader, const TextOrNumber &name, Rice::Array values) {
   require_main_thread(MODULE);
   const Rice::Array array = std::move(values);
   const Uniform uniform = uniform_of(uniform_info(shader, name));
@@ -562,7 +562,7 @@ void shader_send(Shader &shader, const std::string &name, Rice::Array values) {
 }
 
 // w_Shader_sendColors (lines 458-477), which returns true.
-bool shader_send_color(Shader &shader, const std::string &name, Rice::Array values) {
+bool shader_send_color(Shader &shader, const TextOrNumber &name, Rice::Array values) {
   require_main_thread(MODULE);
   const Rice::Array array = std::move(values);
   const Uniform uniform = uniform_of(uniform_info(shader, name));
@@ -606,8 +606,8 @@ Shader::CompileOptions compile_options(const Rice::Array &defines, const std::st
   Shader::CompileOptions options;
   for (const Rice::Object &pair : ruby::elements(defines)) {
     const Values define = ruby::elements(Rice::Array(pair.value()));
-    options.defines[Rice::detail::From_Ruby<std::string>().convert(define.at(0).value())] =
-        Rice::detail::From_Ruby<std::string>().convert(define.at(1).value());
+    options.defines[ruby::read<TextOrNumber>(define.at(0))] =
+        ruby::read<TextOrNumber>(define.at(1));
   }
   options.debugName = debugname;
   options.features[Shader::FEATURE_WRITE] = write;
@@ -617,7 +617,7 @@ Shader::CompileOptions compile_options(const Rice::Array &defines, const std::st
 std::vector<std::string> sources_of(const Rice::Array &stages) {
   std::vector<std::string> sources;
   for (const Rice::Object &stage : ruby::elements(stages)) {
-    sources.push_back(Rice::detail::From_Ruby<std::string>().convert(stage.value()));
+    sources.push_back(ruby::read<TextOrNumber>(stage));
   }
   return sources;
 }
@@ -626,7 +626,7 @@ std::vector<std::string> sources_of(const Rice::Array &stages) {
 // Ruby object; Lota::Graphics::Shader.new marks the deprecated uses
 // LÖVE marks, and rewrites the message of a shader that does not compile,
 // as LÖVE's _transformGLSLErrorMessages does.
-Shader *new_shader(Rice::Array stages, const std::string &debugname, Rice::Array defines,
+Shader *new_shader(Rice::Array stages, const TextOrNumber &debugname, Rice::Array defines,
                    bool write) {
   const Rice::Array sources = std::move(stages);
   const Rice::Array pairs = std::move(defines);
@@ -636,7 +636,7 @@ Shader *new_shader(Rice::Array stages, const std::string &debugname, Rice::Array
 
 // w_newComputeShader's shader (lines 1647-1683): the compute stage of the
 // first source, made as new_shader makes a shader.
-Shader *new_compute_shader(Rice::Array stages, const std::string &debugname, Rice::Array defines,
+Shader *new_compute_shader(Rice::Array stages, const TextOrNumber &debugname, Rice::Array defines,
                            bool write) {
   const Rice::Array sources = std::move(stages);
   const Rice::Array pairs = std::move(defines);
@@ -647,7 +647,7 @@ Shader *new_compute_shader(Rice::Array stages, const std::string &debugname, Ric
 
 // w_validateShader (lines 1685-1717): whether the sources compile for the
 // renderer +gles+ names, and the message they do not with.
-Rice::Array validate_shader(bool gles, Rice::Array stages, const std::string &debugname,
+Rice::Array validate_shader(bool gles, Rice::Array stages, const TextOrNumber &debugname,
                             Rice::Array defines, bool write) {
   const Rice::Array given = std::move(stages);
   const Rice::Array pairs = std::move(defines);
@@ -673,7 +673,7 @@ Rice::Array validate_shader(bool gles, Rice::Array stages, const std::string &de
 
 // w_Shader_getBufferFormat (wrap_Shader.cpp:517-550): the name, format, and
 // array length of each member of the buffer +name+ the shader declares.
-Rice::Array shader_buffer_format(Shader &shader, const std::string &name) {
+Rice::Array shader_buffer_format(Shader &shader, const TextOrNumber &name) {
   require_main_thread(MODULE);
   const std::vector<Buffer::DataDeclaration> *format = shader.getBufferFormat(name);
   if (format == nullptr) {
@@ -693,16 +693,19 @@ Rice::Array shader_buffer_format(Shader &shader, const std::string &name) {
 }
 
 // w_dispatchThreadgroups (wrap_Graphics.cpp:3815-3823).
-void dispatch_threadgroups(Shader *shader, long long x, std::optional<long long> y,
-                           std::optional<long long> z) {
-  graphics().dispatchThreadgroups(shader, static_cast<int>(x), static_cast<int>(y.value_or(1)),
-                                  static_cast<int>(z.value_or(1)));
+void dispatch_threadgroups(Shader *shader, NumberOrText<long long> x,
+                           std::optional<NumberOrText<long long>> y,
+                           std::optional<NumberOrText<long long>> z) {
+  graphics().dispatchThreadgroups(shader, static_cast<int>(x.value),
+                                  static_cast<int>(value_or(y, 1)),
+                                  static_cast<int>(value_or(z, 1)));
 }
 
 // w_dispatchIndirect (wrap_Graphics.cpp:3825-3832): the groups the
 // element +argsindex+, counting from 1, of +argsbuffer+ counts.
-void dispatch_indirect(Shader *shader, Buffer *argsbuffer, std::optional<long long> argsindex) {
-  graphics().dispatchIndirect(shader, argsbuffer, static_cast<int>(argsindex.value_or(1)) - 1);
+void dispatch_indirect(Shader *shader, Buffer *argsbuffer,
+                       std::optional<NumberOrText<long long>> argsindex) {
+  graphics().dispatchIndirect(shader, argsbuffer, static_cast<int>(value_or(argsindex, 1)) - 1);
 }
 
 // The primitive type +name+ (wrap_Graphics.cpp:3380-3383).
@@ -724,7 +727,7 @@ std::optional<int> optional_count(const Rice::Array &counts, long index) {
   if (ruby::is_nil(value)) {
     return std::nullopt;
   }
-  return Rice::detail::From_Ruby<int>().convert(value.value());
+  return ruby::read<NumberOrText<int>>(value);
 }
 
 // w_drawFromShader with an index Buffer (wrap_Graphics.cpp:3363-3377):
@@ -736,7 +739,7 @@ void draw_from_shader_indexed(Buffer *indexbuffer, Rice::Array counts, Texture *
   constexpr long indexstart_index = 2;
   const Rice::Array given = std::move(counts);
   Graphics &instance = graphics();
-  const int indexcount = Rice::detail::From_Ruby<int>().convert(ruby::entry(given, 0).value());
+  const int indexcount = ruby::read<NumberOrText<int>>(ruby::entry(given, 0));
   const int instancecount = optional_count(given, instancecount_index).value_or(1);
   const int indexstart = optional_count(given, indexstart_index).value_or(1) - 1;
   instance.drawFromShader(indexbuffer, indexcount, instancecount, indexstart, texture);
@@ -745,13 +748,13 @@ void draw_from_shader_indexed(Buffer *indexbuffer, Rice::Array counts, Texture *
 // w_drawFromShader with a primitive type (wrap_Graphics.cpp:3379-3393):
 // +counts+ holds the number of vertices, which it needs, and the number of
 // instances (1 by default).
-void draw_from_shader_primitive(const std::string &primitive, Rice::Array counts,
+void draw_from_shader_primitive(const TextOrNumber &primitive, Rice::Array counts,
                                 Texture *texture) {
   constexpr long instancecount_index = 1;
   const Rice::Array given = std::move(counts);
   Graphics &instance = graphics();
   const love::graphics::PrimitiveType type = primitive_type(primitive);
-  const int vertexcount = Rice::detail::From_Ruby<int>().convert(ruby::entry(given, 0).value());
+  const int vertexcount = ruby::read<NumberOrText<int>>(ruby::entry(given, 0));
   const int instancecount = optional_count(given, instancecount_index).value_or(1);
   instance.drawFromShader(type, vertexcount, instancecount, texture);
 }
@@ -760,16 +763,18 @@ void draw_from_shader_primitive(const std::string &primitive, Rice::Array counts
 // 3399-3412): the draw arguments are the element +argsindex+, counting from
 // 1, of +argsbuffer+.
 void draw_from_shader_indirect_indexed(Buffer *indexbuffer, Buffer *argsbuffer,
-                                       std::optional<long long> argsindex, Texture *texture) {
+                                       std::optional<NumberOrText<long long>> argsindex,
+                                       Texture *texture) {
   graphics().drawFromShaderIndirect(indexbuffer, argsbuffer,
-                                    static_cast<int>(argsindex.value_or(1)) - 1, texture);
+                                    static_cast<int>(value_or(argsindex, 1)) - 1, texture);
 }
 
 // w_drawFromShaderIndirect with a primitive type (wrap_Graphics.cpp:
 // 3414-3427): the primitive's name is read before the buffer.
-void draw_from_shader_indirect_primitive(const std::string &primitive,
+void draw_from_shader_indirect_primitive(const TextOrNumber &primitive,
                                          Rice::Object argsbuffer_given,
-                                         std::optional<long long> argsindex, Texture *texture) {
+                                         std::optional<NumberOrText<long long>> argsindex,
+                                         Texture *texture) {
   const Rice::Object argsbuffer = std::move(argsbuffer_given);
   Graphics &instance = graphics();
   const love::graphics::PrimitiveType type = primitive_type(primitive);
@@ -777,9 +782,8 @@ void draw_from_shader_indirect_primitive(const std::string &primitive,
     ruby::raise_type_error("wrong argument type " + ruby::class_name(argsbuffer) +
                            " for argsbuffer (expected Lota::Graphics::GraphicsBuffer)");
   }
-  instance.drawFromShaderIndirect(type,
-                                  Rice::detail::From_Ruby<Buffer *>().convert(argsbuffer.value()),
-                                  static_cast<int>(argsindex.value_or(1)) - 1, texture);
+  instance.drawFromShaderIndirect(type, ruby::read<Buffer *>(argsbuffer),
+                                  static_cast<int>(value_or(argsindex, 1)) - 1, texture);
 }
 
 // SPDX-SnippetEnd
@@ -788,49 +792,42 @@ void draw_from_shader_indirect_primitive(const std::string &primitive,
 
 void define_shader(const Rice::Module &native) {
   // Its other methods are generated (ext/lota/native/generated/graphics.cpp).
-  define_engine_class<Shader>(native, "Shader")
-      .define_method("send_values", &shader_send, Rice::Arg("name"), Rice::Arg("values"))
-      .define_method("send_color", &shader_send_color, Rice::Arg("name"), Rice::Arg("values"))
-      .define_method("buffer_format", &shader_buffer_format, Rice::Arg("name"))
-      .define_method(
-          "deprecated_texture_functions?",
-          [](const Shader &shader) { return shader.isUsingDeprecatedTextureFunctions(); })
-      .define_method("deprecated_texture_uniform?",
-                     [](const Shader &shader) { return shader.isUsingDeprecatedTextureUniform(); })
-      .define_method("unset_vertex_input_locations", [](const Shader &shader) {
-        return shader.getUnsetVertexInputLocationsString();
-      });
+  Methods(define_engine_class<Shader>(native, "Shader"))
+      .method("send_values", &shader_send, Rice::Arg("name"), Rice::Arg("values"))
+      .method("send_color", &shader_send_color, Rice::Arg("name"), Rice::Arg("values"))
+      .method("buffer_format", &shader_buffer_format, Rice::Arg("name"))
+      .method("deprecated_texture_functions?",
+              [](const Shader &shader) { return shader.isUsingDeprecatedTextureFunctions(); })
+      .method("deprecated_texture_uniform?",
+              [](const Shader &shader) { return shader.isUsingDeprecatedTextureUniform(); })
+      .method("unset_vertex_input_locations",
+              [](const Shader &shader) { return shader.getUnsetVertexInputLocationsString(); });
 
-  Rice::define_module_under(native, "Graphics")
-      .define_singleton_function("check_created", &check_graphics_created)
-      .define_singleton_function(
-          "dispatch_threadgroups", &dispatch_threadgroups, Rice::Arg("shader"), Rice::Arg("x"),
-          Rice::Arg("y") = std::optional<long long>(), Rice::Arg("z") = std::optional<long long>())
-      .define_singleton_function("dispatch_indirect", &dispatch_indirect, Rice::Arg("shader"),
-                                 Rice::Arg("argsbuffer"),
-                                 Rice::Arg("argsindex") = std::optional<long long>())
-      .define_singleton_function("draw_from_shader_indexed", &draw_from_shader_indexed,
-                                 Rice::Arg("indexbuffer"), Rice::Arg("counts"),
-                                 Rice::Arg("texture"))
-      .define_singleton_function("draw_from_shader_primitive", &draw_from_shader_primitive,
-                                 Rice::Arg("primitive"), Rice::Arg("counts"), Rice::Arg("texture"))
-      .define_singleton_function("draw_from_shader_indirect_indexed",
-                                 &draw_from_shader_indirect_indexed, Rice::Arg("indexbuffer"),
-                                 Rice::Arg("argsbuffer"), Rice::Arg("argsindex"),
-                                 Rice::Arg("texture"))
-      .define_singleton_function("draw_from_shader_indirect_primitive",
-                                 &draw_from_shader_indirect_primitive, Rice::Arg("primitive"),
-                                 Rice::Arg("argsbuffer"), Rice::Arg("argsindex"),
-                                 Rice::Arg("texture"))
-      .define_singleton_function("new_shader", &new_shader, Rice::Arg("stages"),
-                                 Rice::Arg("debugname"), Rice::Arg("defines"), Rice::Arg("write"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("new_compute_shader", &new_compute_shader, Rice::Arg("stages"),
-                                 Rice::Arg("debugname"), Rice::Arg("defines"), Rice::Arg("write"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("validate_shader", &validate_shader, Rice::Arg("gles"),
-                                 Rice::Arg("stages"), Rice::Arg("debugname"), Rice::Arg("defines"),
-                                 Rice::Arg("write"));
+  Methods(Rice::define_module_under(native, "Graphics"))
+      .function("check_created", &check_graphics_created)
+      .function("dispatch_threadgroups", &dispatch_threadgroups, Rice::Arg("shader"),
+                Rice::Arg("x"), Rice::Arg("y") = std::optional<NumberOrText<long long>>(),
+                Rice::Arg("z") = std::optional<NumberOrText<long long>>())
+      .function("dispatch_indirect", &dispatch_indirect, Rice::Arg("shader"),
+                Rice::Arg("argsbuffer"),
+                Rice::Arg("argsindex") = std::optional<NumberOrText<long long>>())
+      .function("draw_from_shader_indexed", &draw_from_shader_indexed, Rice::Arg("indexbuffer"),
+                Rice::Arg("counts"), Rice::Arg("texture"))
+      .function("draw_from_shader_primitive", &draw_from_shader_primitive, Rice::Arg("primitive"),
+                Rice::Arg("counts"), Rice::Arg("texture"))
+      .function("draw_from_shader_indirect_indexed", &draw_from_shader_indirect_indexed,
+                Rice::Arg("indexbuffer"), Rice::Arg("argsbuffer"), Rice::Arg("argsindex"),
+                Rice::Arg("texture"))
+      .function("draw_from_shader_indirect_primitive", &draw_from_shader_indirect_primitive,
+                Rice::Arg("primitive"), Rice::Arg("argsbuffer"), Rice::Arg("argsindex"),
+                Rice::Arg("texture"))
+      .function("new_shader", &new_shader, Rice::Arg("stages"), Rice::Arg("debugname"),
+                Rice::Arg("defines"), Rice::Arg("write"), Rice::Return().takeOwnership())
+      .function("new_compute_shader", &new_compute_shader, Rice::Arg("stages"),
+                Rice::Arg("debugname"), Rice::Arg("defines"), Rice::Arg("write"),
+                Rice::Return().takeOwnership())
+      .function("validate_shader", &validate_shader, Rice::Arg("gles"), Rice::Arg("stages"),
+                Rice::Arg("debugname"), Rice::Arg("defines"), Rice::Arg("write"));
 }
 
 } // namespace lota::native

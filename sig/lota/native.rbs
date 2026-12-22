@@ -30,7 +30,7 @@ module Lota
 
       def random: () -> Float
 
-      def set_seed: (Float | Integer low, ?(Float | Integer)? high) -> nil
+      def set_seed: (number_or_text low, ?(number_or_text)? high) -> nil
 
       def random_normal: (?(Float | Integer)? stddev, ?(Float | Integer)? mean) -> Float
 
@@ -38,7 +38,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -54,15 +54,15 @@ module Lota
 
       def self.random_generator: () -> RandomGenerator
 
-      def self.new_bezier_curve: (Array[Float | Integer] coordinates) -> BezierCurve
+      def self.new_bezier_curve: (Array[number_or_text] coordinates) -> BezierCurve
 
-      def self.triangulate: (Array[Float | Integer] coordinates) -> Array[Array[Float]]
+      def self.triangulate: (Array[number_or_text] coordinates) -> Array[Array[Float]]
 
-      def self.convex?: (Array[Float | Integer] coordinates) -> bool
+      def self.convex?: (Array[number_or_text] coordinates) -> bool
 
-      def self.gamma_to_linear: (Float | Integer c) -> Float
+      def self.gamma_to_linear: (number_or_text c) -> Float
 
-      def self.linear_to_gamma: (Float | Integer c) -> Float
+      def self.linear_to_gamma: (number_or_text c) -> Float
 
       def self.simplex_noise1: (Float | Integer x) -> Float
 
@@ -86,7 +86,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -94,11 +94,11 @@ module Lota
 
       def release: () -> bool
 
-      def control_point: (Integer idx) -> [Float, Float]
+      def control_point: (number_or_text idx) -> [Float, Float]
 
-      def render: (?Integer accuracy) -> Array[Float]
+      def render: (?number_or_text accuracy) -> Array[Float]
 
-      def render_segment: (Float | Integer start, Float | Integer end, ?Integer accuracy) -> Array[Float]
+      def render_segment: (number_or_text start, number_or_text end, ?number_or_text accuracy) -> Array[Float]
     end
 
     class Transform
@@ -106,7 +106,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -116,11 +116,11 @@ module Lota
 
       def matrix: () -> Array[Float]
 
-      def transform_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
-      def inverse_transform_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def inverse_transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
-      def set_matrix: (String? layout, Array[Float | Integer] elements) -> nil
+      def set_matrix: (text_or_number? layout, Array[number_or_text] elements) -> nil
     end
 
     module Data
@@ -128,38 +128,38 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.new_byte_data_of_data: (Data data, ?Integer? offset, ?Integer? size) -> ByteData
+      def self.new_byte_data_of_data: (Data data, ?number_or_text? offset, ?number_or_text? size) -> ByteData
 
-      def self.new_byte_data_of_string: (String bytes) -> ByteData
+      def self.new_byte_data_of_string: (text_or_number bytes) -> ByteData
 
-      def self.new_byte_data_of_size: (Integer size) -> ByteData
+      def self.new_byte_data_of_size: (number_or_text size) -> ByteData
 
-      def self.new_data_view: (Data data, Integer offset, ?Integer? size) -> DataView
+      def self.new_data_view: (Data data, number_or_text offset, ?number_or_text? size) -> DataView
 
-      def self.compress: (String format, Integer level, String container, (String | Data)? source) -> (String | CompressedData)
+      def self.compress: (text_or_number format, number_or_text level, text_or_number container, (text_or_number | Data)? source) -> (String | CompressedData)
 
-      def self.decompress_compressed_data: (String container, CompressedData data) -> (String | Data)
+      def self.decompress_compressed_data: (text_or_number container, CompressedData data) -> (String | Data)
 
-      def self.decompress: (String format, (String | Data)? source, String container) -> (String | Data)
+      def self.decompress: (text_or_number format, (text_or_number | Data)? source, text_or_number container) -> (String | Data)
 
-      def self.encode: (String format, Integer linelen, String container, (String | Data)? source) -> (String | Data)
+      def self.encode: (text_or_number format, number_or_text linelen, text_or_number container, (text_or_number | Data)? source) -> (String | Data)
 
-      def self.decode: (String format, (String | Data)? source, String container) -> (String | Data)
+      def self.decode: (text_or_number format, (text_or_number | Data)? source, text_or_number container) -> (String | Data)
 
-      def self.check_container: (String container) -> nil
+      def self.check_container: (text_or_number container) -> nil
 
-      def self.hash_bytes: (String container, ::Object? source, String function) -> (String | Data)
+      def self.hash_bytes: (text_or_number container, ::Object? source, text_or_number function) -> (String | Data)
 
-      def self.hash_function?: (String name) -> bool
+      def self.hash_function?: (text_or_number name) -> bool
 
-      def self.new_data_of_string: (String bytes) -> Data
+      def self.new_data_of_string: (text_or_number bytes) -> Data
 
       class Data
         def self.cpp_class: () -> String
 
         def object_type: () -> String
 
-        def type_of?: (String name) -> bool
+        def type_of?: (text_or_number name) -> bool
 
         def to_s: () -> String
 
@@ -167,27 +167,27 @@ module Lota
 
         def release: () -> bool
 
-        def string: (?(Float | Integer) offset, ?(Float | Integer)? size) -> String
+        def string: (?(number_or_text) offset, ?(number_or_text)? size) -> String
 
         def pointer: () -> Integer
 
         def perform_atomic: [T, R] (Array[(^(*T) -> R) | T | nil] call) -> R
 
-        def float: (Float | Integer offset, ?Integer? count) -> Array[Float]
+        def float: (number_or_text offset, ?number_or_text? count) -> Array[Float]
 
-        def double: (Float | Integer offset, ?Integer? count) -> Array[Float]
+        def double: (number_or_text offset, ?number_or_text? count) -> Array[Float]
 
-        def int8: (Float | Integer offset, ?Integer? count) -> Array[Integer]
+        def int8: (number_or_text offset, ?number_or_text? count) -> Array[Integer]
 
-        def int16: (Float | Integer offset, ?Integer? count) -> Array[Integer]
+        def int16: (number_or_text offset, ?number_or_text? count) -> Array[Integer]
 
-        def int32: (Float | Integer offset, ?Integer? count) -> Array[Integer]
+        def int32: (number_or_text offset, ?number_or_text? count) -> Array[Integer]
 
-        def uint8: (Float | Integer offset, ?Integer? count) -> Array[Integer]
+        def uint8: (number_or_text offset, ?number_or_text? count) -> Array[Integer]
 
-        def uint16: (Float | Integer offset, ?Integer? count) -> Array[Integer]
+        def uint16: (number_or_text offset, ?number_or_text? count) -> Array[Integer]
 
-        def uint32: (Float | Integer offset, ?Integer? count) -> Array[Integer]
+        def uint32: (number_or_text offset, ?number_or_text? count) -> Array[Integer]
       end
     end
 
@@ -196,7 +196,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -204,23 +204,23 @@ module Lota
 
       def release: () -> bool
 
-      def set_string: (String string, ?(Float | Integer) offset) -> nil
+      def set_string: (text_or_number string, ?(number_or_text) offset) -> nil
 
-      def set_float: (Float | Integer offset, Array[Float | Integer] values) -> nil
+      def set_float: (number_or_text offset, Array[number_or_text] values) -> nil
 
-      def set_double: (Float | Integer offset, Array[Float | Integer] values) -> nil
+      def set_double: (number_or_text offset, Array[number_or_text] values) -> nil
 
-      def set_int8: (Float | Integer offset, Array[Float | Integer] values) -> nil
+      def set_int8: (number_or_text offset, Array[number_or_text] values) -> nil
 
-      def set_uint8: (Float | Integer offset, Array[Float | Integer] values) -> nil
+      def set_uint8: (number_or_text offset, Array[number_or_text] values) -> nil
 
-      def set_int16: (Float | Integer offset, Array[Float | Integer] values) -> nil
+      def set_int16: (number_or_text offset, Array[number_or_text] values) -> nil
 
-      def set_uint16: (Float | Integer offset, Array[Float | Integer] values) -> nil
+      def set_uint16: (number_or_text offset, Array[number_or_text] values) -> nil
 
-      def set_int32: (Float | Integer offset, Array[Float | Integer] values) -> nil
+      def set_int32: (number_or_text offset, Array[number_or_text] values) -> nil
 
-      def set_uint32: (Float | Integer offset, Array[Float | Integer] values) -> nil
+      def set_uint32: (number_or_text offset, Array[number_or_text] values) -> nil
     end
 
     class CompressedData < Data::Data
@@ -228,7 +228,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -242,7 +242,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -256,7 +256,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -270,7 +270,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -282,13 +282,13 @@ module Lota
 
       def tell: () -> Array[Integer | nil | String]
 
-      def seek: (Float | Integer pos) -> bool
+      def seek: (number_or_text pos) -> bool
 
-      def read: (?String? container, ?(Float | Integer) size) -> Array[String | FileData | Integer | nil]
+      def read: (?text_or_number? container, ?(number_or_text) size) -> Array[String | FileData | Integer | nil]
 
-      def write_string: (String contents, ?Integer? size) -> Array[bool | nil | String]
+      def write_string: (text_or_number contents, ?number_or_text? size) -> Array[bool | nil | String]
 
-      def write_data: (Data::Data data, ?Integer? size) -> Array[bool | nil | String]
+      def write_data: (Data::Data data, ?number_or_text? size) -> Array[bool | nil | String]
     end
 
     class ImageData < Data::Data
@@ -296,7 +296,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -322,7 +322,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -336,7 +336,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -344,11 +344,11 @@ module Lota
 
       def release: () -> bool
 
-      def width: (?Integer? mipmap) -> Integer
+      def width: (?number_or_text? mipmap) -> Integer
 
-      def height: (?Integer? mipmap) -> Integer
+      def height: (?number_or_text? mipmap) -> Integer
 
-      def depth: (?Integer? mipmap) -> Integer
+      def depth: (?number_or_text? mipmap) -> Integer
 
       def pixel_width: (?Integer? mipmap) -> Integer
 
@@ -358,9 +358,9 @@ module Lota
 
       def view_formats: () -> Array[String]
 
-      def new_image_data: (Array[Integer?] arguments) -> ImageData
+      def new_image_data: (Array[number_or_text?] arguments) -> ImageData
 
-      def render_to: (Integer? slice, ^() -> void block) -> nil
+      def render_to: (number_or_text? slice, ^() -> void block) -> nil
     end
 
     class GraphicsReadback
@@ -368,7 +368,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -386,7 +386,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -394,7 +394,7 @@ module Lota
 
       def release: () -> bool
 
-      def set_viewport: (Array[Float | Integer] viewport, ?(Float | Integer)? sw, ?(Float | Integer)? sh) -> nil
+      def set_viewport: (Array[number_or_text] viewport, ?(number_or_text)? sw, ?(number_or_text)? sh) -> nil
     end
 
     class SpriteBatch
@@ -402,7 +402,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -410,17 +410,17 @@ module Lota
 
       def release: () -> bool
 
-      def add: (Quad? quad, Array[Float | Integer] | Transform placement) -> Integer
+      def add: (Quad? quad, Array[number_or_text] | Transform placement) -> Integer
 
-      def set: (Integer index, Quad? quad, Array[Float | Integer] | Transform placement) -> nil
+      def set: (number_or_text index, Quad? quad, Array[number_or_text] | Transform placement) -> nil
 
-      def add_layer: (Integer layer, Quad? quad, Array[Float | Integer] | Transform placement) -> Integer
+      def add_layer: (number_or_text layer, Quad? quad, Array[number_or_text] | Transform placement) -> Integer
 
-      def set_layer: (Integer index, Integer layer, Quad? quad, Array[Float | Integer] | Transform placement) -> nil
+      def set_layer: (number_or_text index, number_or_text layer, Quad? quad, Array[number_or_text] | Transform placement) -> nil
 
-      def set_color: (Float | Integer red, Float | Integer green, Float | Integer blue, Float | Integer alpha) -> nil
+      def set_color: (number_or_text red, number_or_text green, number_or_text blue, number_or_text alpha) -> nil
 
-      def attach_attribute: (String name, Buffer | Mesh source) -> nil
+      def attach_attribute: (text_or_number name, Buffer | Mesh source) -> nil
     end
 
     type colored_text = [String, Float | Integer, Float | Integer, Float | Integer, Float | Integer]
@@ -430,7 +430,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -440,15 +440,15 @@ module Lota
 
       def set: (Array[colored_text] text) -> nil
 
-      def setf: (Float | Integer wraplimit, String align, ^() -> Array[colored_text] text) -> nil
+      def setf: (number_or_text wraplimit, text_or_number align, ^() -> Array[colored_text] text) -> nil
 
-      def add: (Array[colored_text] text, Array[Float | Integer] placement) -> Integer
+      def add: (Array[colored_text] text, Array[number_or_text] placement) -> Integer
 
       def add_with_transform: (Array[colored_text] text, Transform transform) -> Integer
 
-      def addf: (Array[colored_text] text, Float | Integer wraplimit, String align, Array[Float | Integer] placement) -> Integer
+      def addf: (Array[colored_text] text, number_or_text wraplimit, text_or_number align, Array[number_or_text] placement) -> Integer
 
-      def addf_with_transform: (Array[colored_text] text, Float | Integer wraplimit, String align, Transform transform) -> Integer
+      def addf_with_transform: (Array[colored_text] text, number_or_text wraplimit, text_or_number align, Transform transform) -> Integer
     end
 
     class Shader
@@ -456,7 +456,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -466,11 +466,11 @@ module Lota
 
       type value = Float | Integer | bool | String | Texture | Buffer | Transform | Data::Data | Array[Float | Integer | bool | Array[Float | Integer]]
 
-      def send_values: (String name, Array[value] values) -> nil
+      def send_values: (text_or_number name, Array[value] values) -> nil
 
-      def send_color: (String name, Array[value] values) -> bool
+      def send_color: (text_or_number name, Array[value] values) -> bool
 
-      def buffer_format: (String name) -> Array[[String, String, Integer]]
+      def buffer_format: (text_or_number name) -> Array[[String, String, Integer]]
 
       def deprecated_texture_functions?: () -> bool
 
@@ -479,7 +479,7 @@ module Lota
       def unset_vertex_input_locations: () -> String
     end
 
-    type numbers = Array[Float | Integer | nil]
+    type numbers = Array[number_or_text?]
 
     type table = Array[Float | Integer | nil | numbers]
 
@@ -488,7 +488,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -500,7 +500,7 @@ module Lota
 
       def clear: (Array[::Object?] range) -> nil
 
-      def buffer_type?: (String usage) -> bool
+      def buffer_type?: (text_or_number usage) -> bool
 
       def format: () -> Array[[String, String, Integer, Integer, Integer, Integer]]
 
@@ -512,7 +512,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -536,11 +536,11 @@ module Lota
 
       def attribute_enabled?: (::Object attribute) -> bool
 
-      def attach_attribute: (::Object attribute, ::Object source, ?String? step, ?::Object? attach, ?::Object? startindex) -> nil
+      def attach_attribute: (::Object attribute, ::Object source, ?text_or_number? step, ?::Object? attach, ?::Object? startindex) -> nil
 
       def set_vertex_map: (::Object? indices) -> nil
 
-      def set_vertex_map_data: (::Object data, String type, ?::Object? count) -> nil
+      def set_vertex_map_data: (::Object data, text_or_number type, ?::Object? count) -> nil
 
       def clear_vertex_map: () -> nil
 
@@ -556,7 +556,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -564,15 +564,15 @@ module Lota
 
       def release: () -> bool
 
-      def set_buffer_size: (Float | Integer size) -> nil
+      def set_buffer_size: (number_or_text size) -> nil
 
       def position: () -> Array[Float]
 
-      def set_sizes: (Array[Float | Integer] sizes) -> nil
+      def set_sizes: (Array[number_or_text] sizes) -> nil
 
       def sizes: () -> Array[Float]
 
-      def set_colors: (Array[Float | Integer] | Array[Array[Float | Integer]] colors, bool tables) -> nil
+      def set_colors: (Array[number_or_text] | Array[Array[number_or_text]] colors, bool tables) -> nil
 
       def colors: () -> Array[Array[Float]]
 
@@ -584,7 +584,7 @@ module Lota
     class TextureSettings
       def self.cpp_class: () -> String
 
-      def self.check_name: (String name) -> nil
+      def self.check_name: (text_or_number name) -> nil
 
       def initialize: () -> void
 
@@ -608,19 +608,19 @@ module Lota
 
       def dpiscale: () -> Float
 
-      def dpiscale=: (Float | Integer dpiscale) -> void
+      def dpiscale=: (number_or_text dpiscale) -> void
 
       def readable=: (bool readable) -> void
 
-      def set_format: (String str) -> nil
+      def set_format: (text_or_number str) -> nil
 
-      def set_type: (String str) -> nil
+      def set_type: (text_or_number str) -> nil
 
       def type: () -> String
 
-      def set_mipmaps: (String str) -> nil
+      def set_mipmaps: (text_or_number str) -> nil
 
-      def add_view_format: (String str) -> nil
+      def add_view_format: (text_or_number str) -> nil
     end
 
     class WindowSettings
@@ -630,7 +630,7 @@ module Lota
 
       attr_accessor fullscreen: bool
 
-      def set_fullscreentype: (String name) -> bool
+      def set_fullscreentype: (text_or_number name) -> bool
 
       def fullscreentype: () -> String
 
@@ -670,7 +670,7 @@ module Lota
 
       def initialize: () -> void
 
-      def set_type: (String name) -> bool
+      def set_type: (text_or_number name) -> bool
 
       attr_accessor title: String
 
@@ -680,7 +680,7 @@ module Lota
 
       attr_accessor defaultname: String
 
-      def add_filter: (String name, String pattern) -> nil
+      def add_filter: (text_or_number name, text_or_number pattern) -> nil
 
       attr_accessor multiselect: bool
 
@@ -692,45 +692,45 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.new_file_data: (String contents, String filename) -> FileData
+      def self.new_file_data: (text_or_number contents, text_or_number filename) -> FileData
 
-      def self.file_data: (String filename) -> FileData
+      def self.file_data: (text_or_number filename) -> FileData
 
-      def self.new_file_data_of_file: (String filename) -> ([FileData] | [nil, String])
+      def self.new_file_data_of_file: (text_or_number filename) -> ([FileData] | [nil, String])
 
-      def self.info: (String filepath, ?String? filtertype) -> [String, bool, Integer?, Integer?]?
+      def self.info: (text_or_number filepath, ?text_or_number? filtertype) -> [String, bool, Integer?, Integer?]?
 
-      def self.read: (String filename, ?Integer size, ?String? container) -> ([String, Integer] | [FileData, Integer] | [nil, String])
+      def self.read: (text_or_number filename, ?number_or_text size, ?text_or_number? container) -> ([String, Integer] | [FileData, Integer] | [nil, String])
 
-      def self.load: (String filename, ?String? mode) -> ([String, String] | [nil, String])
+      def self.load: (text_or_number filename, ?text_or_number? mode) -> ([String, String] | [nil, String])
 
-      def self.write_string: (String filename, String contents, ?Integer? size) -> ([true] | [nil, String])
+      def self.write_string: (text_or_number filename, text_or_number contents, ?number_or_text? size) -> ([true] | [nil, String])
 
-      def self.write_data: (String filename, Data::Data data, ?Integer? size) -> ([true] | [nil, String])
+      def self.write_data: (text_or_number filename, Data::Data data, ?number_or_text? size) -> ([true] | [nil, String])
 
-      def self.append_string: (String filename, String contents, ?Integer? size) -> ([true] | [nil, String])
+      def self.append_string: (text_or_number filename, text_or_number contents, ?number_or_text? size) -> ([true] | [nil, String])
 
-      def self.append_data: (String filename, Data::Data data, ?Integer? size) -> ([true] | [nil, String])
+      def self.append_data: (text_or_number filename, Data::Data data, ?number_or_text? size) -> ([true] | [nil, String])
 
-      def self.directory_items: (String dir) -> Array[String]
+      def self.directory_items: (text_or_number dir) -> Array[String]
 
       def self.require_path: () -> String
 
-      def self.set_require_path: (String path) -> nil
+      def self.set_require_path: (text_or_number path) -> nil
 
       def self.c_require_path: () -> String
 
-      def self.set_c_require_path: (String path) -> nil
+      def self.set_c_require_path: (text_or_number path) -> nil
 
       def self.set_android_save_external: (?bool use_external) -> nil
 
-      def self.mount_archive: (String archive, String mountpoint, ?bool append) -> bool
+      def self.mount_archive: (text_or_number archive, text_or_number mountpoint, ?bool append) -> bool
 
-      def self.mount_data: (Data::Data data, String archive, String mountpoint, ?bool append) -> bool
+      def self.mount_data: (Data::Data data, text_or_number archive, text_or_number mountpoint, ?bool append) -> bool
 
       def self.native_file_name: (File file) -> String?
 
-      def self.unmount_archive: (String archive) -> bool
+      def self.unmount_archive: (text_or_number archive) -> bool
 
       def self.unmount_data: (Data::Data data) -> bool
 
@@ -739,7 +739,7 @@ module Lota
 
         def self.of_file: (File file) -> Lines
 
-        def initialize: (String filename) -> void
+        def initialize: (text_or_number filename) -> void
 
         def next_line: () -> String?
       end
@@ -750,7 +750,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -758,23 +758,23 @@ module Lota
 
       def release: () -> bool
 
-      def seek: (Float | Integer offset, ?String? unit) -> nil
+      def seek: (number_or_text offset, ?text_or_number? unit) -> nil
 
-      def tell: (?String? unit) -> Float
+      def tell: (?text_or_number? unit) -> Float
 
-      def duration: (?String? unit) -> Float
+      def duration: (?text_or_number? unit) -> Float
 
-      def set_filter: (Array[[String, Float | Integer | bool | String]]? settings) -> bool
+      def set_filter: (Array[[String, number_or_text | bool | String]]? settings) -> bool
 
       def filter: () -> Array[[String, Float | String]]?
 
-      def set_effect: (String name, bool enabled, Array[[String, Float | Integer | bool | String]]? settings) -> bool
+      def set_effect: (text_or_number name, bool enabled, Array[[String, number_or_text | bool | String]]? settings) -> bool
 
-      def effect: (String name) -> Array[bool | Array[[String, Float | String]]]
+      def effect: (text_or_number name) -> Array[bool | Array[[String, Float | String]]]
 
       def active_effects: () -> Array[String]
 
-      def queue: (SoundData data, Float | Integer offset, ?(Float | Integer)? length) -> bool
+      def queue: (SoundData data, number_or_text offset, ?(number_or_text)? length) -> bool
     end
 
     class RecordingDevice
@@ -782,7 +782,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -790,7 +790,7 @@ module Lota
 
       def release: () -> bool
 
-      def start: (?Integer? samples, ?Integer? samplerate, ?Integer? bitdepth, ?Integer? channels) -> bool
+      def start: (?number_or_text? samples, ?number_or_text? samplerate, ?number_or_text? bitdepth, ?number_or_text? channels) -> bool
     end
 
     class Decoder
@@ -798,7 +798,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -808,7 +808,7 @@ module Lota
 
       def decode: () -> SoundData?
 
-      def seek: (Float | Integer offset) -> nil
+      def seek: (number_or_text offset) -> nil
     end
 
     class SoundData < Data::Data
@@ -816,7 +816,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -844,13 +844,13 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.new_decoder: (String filename, Integer buffer_size, ?String? type) -> Decoder
+      def self.new_decoder: (text_or_number filename, number_or_text buffer_size, ?text_or_number? type) -> Decoder
 
-      def self.new_decoder_from_file_object: (File file, Integer buffer_size, ?String? type) -> Decoder
+      def self.new_decoder_from_file_object: (File file, number_or_text buffer_size, ?text_or_number? type) -> Decoder
 
-      def self.new_decoder_from_data: (Data::Data data, Integer buffer_size) -> Decoder
+      def self.new_decoder_from_data: (Data::Data data, number_or_text buffer_size) -> Decoder
 
-      def self.new_sound_data: (Integer samples, Integer sample_rate, Integer bit_depth, Integer channels) -> SoundData
+      def self.new_sound_data: (number_or_text samples, number_or_text sample_rate, number_or_text bit_depth, number_or_text channels) -> SoundData
 
       def self.new_sound_data_from_decoder: (Decoder decoder) -> SoundData
     end
@@ -860,7 +860,7 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.source_type: (String type) -> String
+      def self.source_type: (text_or_number type) -> String
 
       def self.new_source_from_sound_data: (SoundData data) -> Source
 
@@ -868,7 +868,7 @@ module Lota
 
       def self.distance_model: () -> String
 
-      def self.set_orientation: (Array[Float | Integer] orientation) -> nil
+      def self.set_orientation: (Array[number_or_text] orientation) -> nil
 
       def self.orientation: () -> [Float, Float, Float, Float, Float, Float]
 
@@ -898,9 +898,9 @@ module Lota
 
       def self.output_spatialization_filters: () -> Array[String]
 
-      def self.set_effect: (String name, Array[[String, Float | Integer | bool | String]]? settings) -> bool
+      def self.set_effect: (text_or_number name, Array[[String, number_or_text | bool | String]]? settings) -> bool
 
-      def self.effect: (String name) -> Array[[String, Float | bool | String]]?
+      def self.effect: (text_or_number name) -> Array[[String, Float | bool | String]]?
     end
 
     module Image
@@ -912,7 +912,7 @@ module Lota
 
       def self.new_cube_faces: (ImageData id) -> Array[ImageData]
 
-      def self.new_sized_image_data: (Integer w, Integer h, ?String? fstr, ?String? bytes) -> ImageData
+      def self.new_sized_image_data: (number_or_text w, number_or_text h, ?text_or_number? fstr, ?text_or_number? bytes) -> ImageData
 
       def self.new_compressed_data: (Data::Data data) -> CompressedImageData
 
@@ -926,19 +926,19 @@ module Lota
 
       def self.new_rasterizer: (FileData data) -> Rasterizer
 
-      def self.new_default_truetype_rasterizer: (Integer? size, String? hinting, (Float | Integer)? dpiscale, bool sdf) -> Rasterizer
+      def self.new_default_truetype_rasterizer: (number_or_text? size, text_or_number? hinting, (number_or_text)? dpiscale, bool sdf) -> Rasterizer
 
-      def self.check_truetype_hinting: (String hinting) -> nil
+      def self.check_truetype_hinting: (text_or_number hinting) -> nil
 
-      def self.new_truetype_rasterizer: (Data::Data data, Integer? size, String? hinting, (Float | Integer)? dpiscale, bool sdf) -> Rasterizer
+      def self.new_truetype_rasterizer: (Data::Data data, number_or_text? size, text_or_number? hinting, (number_or_text)? dpiscale, bool sdf) -> Rasterizer
 
-      def self.new_bmfont_rasterizer: (FileData definition, Array[ImageData] images, (Float | Integer)? dpiscale) -> Rasterizer
+      def self.new_bmfont_rasterizer: (FileData definition, Array[ImageData] images, (number_or_text)? dpiscale) -> Rasterizer
 
-      def self.new_image_rasterizer: (ImageData data, String glyphs, Integer? extraspacing, (Float | Integer)? dpiscale) -> Rasterizer
+      def self.new_image_rasterizer: (ImageData data, text_or_number glyphs, number_or_text? extraspacing, (number_or_text)? dpiscale) -> Rasterizer
 
-      def self.new_glyph_data_of_text: (Rasterizer rasterizer, String glyph) -> GlyphData
+      def self.new_glyph_data_of_text: (Rasterizer rasterizer, text_or_number glyph) -> GlyphData
 
-      def self.new_glyph_data: (Rasterizer rasterizer, Float | Integer glyph) -> GlyphData
+      def self.new_glyph_data: (Rasterizer rasterizer, number_or_text glyph) -> GlyphData
     end
 
     class Rasterizer
@@ -946,7 +946,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -954,13 +954,13 @@ module Lota
 
       def release: () -> bool
 
-      def glyph_data_of_text: (String glyph) -> GlyphData
+      def glyph_data_of_text: (text_or_number glyph) -> GlyphData
 
-      def glyph_data: (Float | Integer glyph) -> GlyphData
+      def glyph_data: (number_or_text glyph) -> GlyphData
 
-      def text_glyphs?: (String text) -> bool
+      def text_glyphs?: (text_or_number text) -> bool
 
-      def glyph?: (Float | Integer glyph) -> bool
+      def glyph?: (number_or_text glyph) -> bool
 
       def truetype?: () -> bool
 
@@ -974,7 +974,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -994,7 +994,7 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.sleep: (Float | Integer seconds) -> nil
+      def self.sleep: (number_or_text seconds) -> nil
     end
 
     module Thread
@@ -1004,11 +1004,11 @@ module Lota
 
       def self.close: () -> bool
 
-      def self.channel: (String name) -> Channel
+      def self.channel: (text_or_number name) -> Channel
 
       def self.new_channel: () -> Channel
 
-      def self.new_thread: (String name, String code) -> Thread
+      def self.new_thread: (text_or_number name, text_or_number code) -> Thread
 
       def self.carry: (::Object object) -> Carried
 
@@ -1017,7 +1017,7 @@ module Lota
 
         def object_type: () -> String
 
-        def type_of?: (String name) -> bool
+        def type_of?: (text_or_number name) -> bool
 
         def to_s: () -> String
 
@@ -1051,7 +1051,7 @@ module Lota
 
         def object_type: () -> String
 
-        def type_of?: (String name) -> bool
+        def type_of?: (text_or_number name) -> bool
 
         def to_s: () -> String
 
@@ -1065,7 +1065,7 @@ module Lota
 
         def begin: () -> bool
 
-        def finish: (?String? error) -> nil
+        def finish: (?text_or_number? error) -> nil
 
         def wait: () -> nil
 
@@ -1098,7 +1098,7 @@ module Lota
 
       def self.set_default_modal_draw_callback: (^() -> [Array[Lota::Variant::token], Array[Lota::Variant::token]] | nil callable) -> nil
 
-      def self.push: (String name, Array[Array[Lota::Variant::token]] arguments) -> bool
+      def self.push: (text_or_number name, Array[Array[Lota::Variant::token]] arguments) -> bool
     end
 
     module Joystick
@@ -1108,9 +1108,9 @@ module Lota
 
       def self.joysticks: () -> Array[Joystick]
 
-      def self.set_gamepad_mapping: (String guid, String button, String inputtype, Integer inputindex, ?String? hatdir) -> bool
+      def self.set_gamepad_mapping: (text_or_number guid, text_or_number button, text_or_number inputtype, number_or_text inputindex, ?text_or_number? hatdir) -> bool
 
-      def self.load_gamepad_mappings: (String mappings) -> nil
+      def self.load_gamepad_mappings: (text_or_number mappings) -> nil
 
       def self.save_gamepad_mappings: () -> String
 
@@ -1119,7 +1119,7 @@ module Lota
 
         def object_type: () -> String
 
-        def type_of?: (String name) -> bool
+        def type_of?: (text_or_number name) -> bool
 
         def to_s: () -> String
 
@@ -1129,17 +1129,17 @@ module Lota
 
         def axes: () -> Array[Float]
 
-        def down?: (Array[Integer | Array[Integer]] | Array[Integer] buttons) -> bool
+        def down?: (Array[number_or_text | Array[number_or_text]] | Array[number_or_text] buttons) -> bool
 
         def gamepad_down?: (Array[String] buttons) -> bool
 
         def player_index: () -> Integer
 
-        def gamepad_mapping: (String button) -> Array[String | Integer]
+        def gamepad_mapping: (text_or_number button) -> Array[String | Integer]
 
-        def sensor_data: (String sensor_type) -> Array[Float]
+        def sensor_data: (text_or_number sensor_type) -> Array[Float]
 
-        def set_vibration: (?(Float | Integer)? left, ?(Float | Integer)? right, ?(Float | Integer) duration) -> bool
+        def set_vibration: (?(number_or_text)? left, ?(number_or_text)? right, ?(number_or_text) duration) -> bool
       end
     end
 
@@ -1158,18 +1158,18 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.down?: (Array[Integer | Array[Integer]] | Array[Integer] buttons) -> bool
+      def self.down?: (Array[number_or_text | Array[number_or_text]] | Array[number_or_text] buttons) -> bool
 
       def self.global_position: () -> [Float, Float, Integer]
 
-      def self.new_cursor: (Array[ImageData] images, Integer hotx, Integer hoty) -> Cursor
+      def self.new_cursor: (Array[ImageData] images, number_or_text hotx, number_or_text hoty) -> Cursor
 
       class Cursor
         def self.cpp_class: () -> String
 
         def object_type: () -> String
 
-        def type_of?: (String name) -> bool
+        def type_of?: (text_or_number name) -> bool
 
         def to_s: () -> String
 
@@ -1186,15 +1186,15 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.sensor?: (String sensor_type) -> bool
+      def self.sensor?: (text_or_number sensor_type) -> bool
 
-      def self.enabled?: (String sensor_type) -> bool
+      def self.enabled?: (text_or_number sensor_type) -> bool
 
-      def self.set_enabled: (String sensor_type, bool enabled) -> nil
+      def self.set_enabled: (text_or_number sensor_type, bool enabled) -> nil
 
-      def self.data: (String sensor_type) -> Array[Float]
+      def self.data: (text_or_number sensor_type) -> Array[Float]
 
-      def self.sensor_name: (String sensor_type) -> String
+      def self.sensor_name: (text_or_number sensor_type) -> String
     end
 
     module System
@@ -1212,7 +1212,7 @@ module Lota
 
       def self.set_trackpad_touch: (bool enable) -> nil
 
-      def self.touches: (?String? filter) -> Array[Integer]
+      def self.touches: (?text_or_number? filter) -> Array[Integer]
     end
 
     class VideoStream
@@ -1220,7 +1220,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1240,7 +1240,7 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.new_video_stream: (String filename) -> VideoStream
+      def self.new_video_stream: (text_or_number filename) -> VideoStream
 
       def self.new_video_stream_from_file: (File file) -> VideoStream
     end
@@ -1250,7 +1250,7 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.set_mode: (Integer width, Integer height, WindowSettings? settings) -> bool
+      def self.set_mode: (number_or_text width, number_or_text height, WindowSettings? settings) -> bool
 
       def self.get_window: (WindowSettings settings) -> [Integer, Integer]
 
@@ -1258,9 +1258,9 @@ module Lota
 
       def self.fullscreen: () -> [bool, String]
 
-      def self.fullscreen_modes: (?Integer? display) -> Array[[Integer, Integer, Float]]
+      def self.fullscreen_modes: (?number_or_text? display) -> Array[[Integer, Integer, Float]]
 
-      def self.set_vsync: (Integer vsync) -> nil
+      def self.set_vsync: (number_or_text vsync) -> nil
 
       def self.close: () -> nil
 
@@ -1268,9 +1268,9 @@ module Lota
 
       def self.pointer: () -> Integer
 
-      def self.show_message_box: (String title, String message, ?String? type, ?bool attachtowindow) -> bool
+      def self.show_message_box: (text_or_number title, text_or_number message, ?text_or_number? type, ?bool attachtowindow) -> bool
 
-      def self.show_message_box_with_buttons: (String title, String message, Array[String] buttons, ?Integer? enterbutton, ?Integer? escapebutton, ?String? type, ?bool attachtowindow) -> Integer
+      def self.show_message_box_with_buttons: (text_or_number title, text_or_number message, Array[String] buttons, ?number_or_text? enterbutton, ?number_or_text? escapebutton, ?text_or_number? type, ?bool attachtowindow) -> Integer
 
       def self.file_dialog_types: () -> Array[String]
 
@@ -1282,59 +1282,59 @@ module Lota
 
       def self.new_buffer: (Array[::Object?] arguments) -> Buffer
 
-      def self.new_standard_mesh: (::Object? content, String mode, ?String? usage) -> Mesh
+      def self.new_standard_mesh: (::Object? content, text_or_number mode, ?text_or_number? usage) -> Mesh
 
       def self.new_custom_mesh: (Array[::Object?] arguments) -> Mesh
 
-      def self.new_particle_system: (Texture texture, ?(Float | Integer)? size) -> ParticleSystem
+      def self.new_particle_system: (Texture texture, ?(number_or_text)? size) -> ParticleSystem
 
-      def self.new_mesh_from_buffers: (Array[[Buffer, ::Object?, String?, String?, ::Object?, String?, ::Object?]] attributes, String mode) -> Mesh
+      def self.new_mesh_from_buffers: (Array[[Buffer, ::Object?, text_or_number?, text_or_number?, ::Object?, text_or_number?, ::Object?]] attributes, text_or_number mode) -> Mesh
 
-      def self.draw_mesh: (Mesh mesh, Array[Float | Integer] placement) -> nil
+      def self.draw_mesh: (Mesh mesh, Array[number_or_text] placement) -> nil
 
       def self.draw_mesh_with_transform: (Mesh mesh, Transform transform) -> nil
 
-      def self.draw_particle_system: (ParticleSystem system, Array[Float | Integer] placement) -> nil
+      def self.draw_particle_system: (ParticleSystem system, Array[number_or_text] placement) -> nil
 
       def self.draw_particle_system_with_transform: (ParticleSystem system, Transform transform) -> nil
 
-      def self.new_video: (VideoStream stream, Float | Integer dpiscale) -> Video
+      def self.new_video: (VideoStream stream, number_or_text dpiscale) -> Video
 
-      def self.draw_video: (Video video, Array[Float | Integer] placement) -> nil
+      def self.draw_video: (Video video, Array[number_or_text] placement) -> nil
 
       def self.draw_video_with_transform: (Video video, Transform transform) -> nil
 
-      def self.draw_instanced: (Mesh mesh, Integer instancecount, Array[Float | Integer] placement) -> nil
+      def self.draw_instanced: (Mesh mesh, number_or_text instancecount, Array[number_or_text] placement) -> nil
 
-      def self.draw_instanced_with_transform: (Mesh mesh, Integer instancecount, Transform transform) -> nil
+      def self.draw_instanced_with_transform: (Mesh mesh, number_or_text instancecount, Transform transform) -> nil
 
-      def self.draw_indirect: (Mesh mesh, Buffer argsbuffer, Integer argsindex, Array[Float | Integer] placement) -> nil
+      def self.draw_indirect: (Mesh mesh, Buffer argsbuffer, number_or_text argsindex, Array[number_or_text] placement) -> nil
 
-      def self.draw_indirect_with_transform: (Mesh mesh, Buffer argsbuffer, Integer argsindex, Transform transform) -> nil
+      def self.draw_indirect_with_transform: (Mesh mesh, Buffer argsbuffer, number_or_text argsindex, Transform transform) -> nil
 
-      def self.dispatch_threadgroups: (Shader shader, Integer x, ?Integer? y, ?Integer? z) -> nil
+      def self.dispatch_threadgroups: (Shader shader, number_or_text x, ?number_or_text? y, ?number_or_text? z) -> nil
 
-      def self.dispatch_indirect: (Shader shader, Buffer argsbuffer, ?Integer? argsindex) -> nil
+      def self.dispatch_indirect: (Shader shader, Buffer argsbuffer, ?number_or_text? argsindex) -> nil
 
-      def self.copy_buffer: (Buffer source, Buffer dest, Array[Integer?] arguments) -> nil
+      def self.copy_buffer: (Buffer source, Buffer dest, Array[number_or_text?] arguments) -> nil
 
-      def self.copy_buffer_to_texture: (Buffer source, Texture dest, Array[Integer?] arguments) -> nil
+      def self.copy_buffer_to_texture: (Buffer source, Texture dest, Array[number_or_text?] arguments) -> nil
 
-      def self.copy_texture_to_buffer: (Texture source, Buffer dest, Array[Integer?] arguments) -> nil
+      def self.copy_texture_to_buffer: (Texture source, Buffer dest, Array[number_or_text?] arguments) -> nil
 
       def self.draw_from_shader_indexed: (Buffer indexbuffer, Array[::Object?] counts, ::Object? texture) -> nil
 
-      def self.draw_from_shader_primitive: (String primitive, Array[::Object?] counts, ::Object? texture) -> nil
+      def self.draw_from_shader_primitive: (text_or_number primitive, Array[::Object?] counts, ::Object? texture) -> nil
 
-      def self.draw_from_shader_indirect_indexed: (Buffer indexbuffer, Buffer argsbuffer, Integer? argsindex, ::Object? texture) -> nil
+      def self.draw_from_shader_indirect_indexed: (Buffer indexbuffer, Buffer argsbuffer, number_or_text? argsindex, ::Object? texture) -> nil
 
-      def self.draw_from_shader_indirect_primitive: (String primitive, ::Object argsbuffer, Integer? argsindex, ::Object? texture) -> nil
+      def self.draw_from_shader_indirect_primitive: (text_or_number primitive, ::Object argsbuffer, number_or_text? argsindex, ::Object? texture) -> nil
 
-      def self.new_shader: (Array[String] stages, String debugname, Array[[String, String]] defines, bool write) -> Shader
+      def self.new_shader: (Array[String] stages, text_or_number debugname, Array[[String, text_or_number]] defines, bool write) -> Shader
 
-      def self.new_compute_shader: (Array[String] stages, String debugname, Array[[String, String]] defines, bool write) -> Shader
+      def self.new_compute_shader: (Array[String] stages, text_or_number debugname, Array[[String, text_or_number]] defines, bool write) -> Shader
 
-      def self.validate_shader: (bool gles, Array[String] stages, String debugname, Array[[String, String]] defines, bool write) -> ([true] | [false, String])
+      def self.validate_shader: (bool gles, Array[String] stages, text_or_number debugname, Array[[String, text_or_number]] defines, bool write) -> ([true] | [false, String])
 
       def self.open: () -> nil
 
@@ -1348,23 +1348,23 @@ module Lota
 
       def self.set_renderers: (Array[String] names) -> nil
 
-      def self.push: (?String? stack, ?Transform? transform) -> nil
+      def self.push: (?text_or_number? stack, ?Transform? transform) -> nil
 
       def self.apply_transform: (Transform transform) -> nil
 
-      def self.apply_placement: (Array[Float | Integer] placement) -> nil
+      def self.apply_placement: (Array[number_or_text] placement) -> nil
 
       def self.replace_transform: (Transform transform) -> nil
 
-      def self.replace_placement: (Array[Float | Integer] placement) -> nil
+      def self.replace_placement: (Array[number_or_text] placement) -> nil
 
-      def self.transform_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def self.transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
-      def self.inverse_transform_point: (Float | Integer x, Float | Integer y) -> [Float, Float]
+      def self.inverse_transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
       def self.set_projection: (Transform transform) -> nil
 
-      def self.set_projection_matrix: (String? layout, Array[Float | Integer] elements) -> nil
+      def self.set_projection_matrix: (text_or_number? layout, Array[number_or_text] elements) -> nil
 
       def self.present: () -> nil
 
@@ -1390,10 +1390,10 @@ module Lota
 
       def self.reset_canvas: () -> nil
 
-      def self.clear: (Float | Integer red, Float | Integer green, Float | Integer blue, Float | Integer alpha) -> nil
+      def self.clear: (number_or_text red, number_or_text green, number_or_text blue, number_or_text alpha) -> nil
 
-      def self.clear_buffers: ([Array[Float | Integer]?, ::Object?, ::Object?] arguments) -> nil
-      def self.clear_canvases: ([Array[Array[Float | Integer]?], ::Object?, ::Object?] arguments) -> nil
+      def self.clear_buffers: ([Array[number_or_text]?, ::Object?, ::Object?] arguments) -> nil
+      def self.clear_canvases: ([Array[Array[number_or_text]?], ::Object?, ::Object?] arguments) -> nil
 
       def self.discard: ([::Object?, ::Object?] arguments) -> nil
 
@@ -1401,17 +1401,17 @@ module Lota
 
       def self.blend_state: () -> Array[String?]
 
-      def self.readback_texture: (Texture texture, Array[(Float | Integer | ImageData)?] arguments) -> ImageData
+      def self.readback_texture: (Texture texture, Array[(number_or_text | ImageData)?] arguments) -> ImageData
 
-      def self.new_texture_view: (Texture base, Array[String | Integer | nil] settings) -> Texture
+      def self.new_texture_view: (Texture base, Array[String | number_or_text | nil] settings) -> Texture
 
-      def self.readback_texture_async: (Texture texture, Array[(Float | Integer | ImageData)?] arguments) -> GraphicsReadback
+      def self.readback_texture_async: (Texture texture, Array[(number_or_text | ImageData)?] arguments) -> GraphicsReadback
 
-      def self.set_color: (Float | Integer red, Float | Integer green, Float | Integer blue, Float | Integer alpha) -> nil
+      def self.set_color: (number_or_text red, number_or_text green, number_or_text blue, number_or_text alpha) -> nil
 
       def self.capture_screenshot: (^(ImageData) -> void callable) -> nil
 
-      def self.capture_screenshot_to_file: (String filename) -> nil
+      def self.capture_screenshot_to_file: (text_or_number filename) -> nil
 
       def self.stats: () -> Hash[String, Integer]
 
@@ -1427,37 +1427,37 @@ module Lota
 
       def self.image_formats: () -> Hash[String, bool]
 
-      def self.new_default_font: (Integer? size, String? hinting, (Float | Integer)? dpiscale, bool sdf) -> Font
+      def self.new_default_font: (number_or_text? size, text_or_number? hinting, (number_or_text)? dpiscale, bool sdf) -> Font
 
-      def self.new_truetype_font: (Data::Data data, Integer size, String? hinting, (Float | Integer)? dpiscale, bool sdf) -> Font
+      def self.new_truetype_font: (Data::Data data, number_or_text size, text_or_number? hinting, (number_or_text)? dpiscale, bool sdf) -> Font
 
       def self.new_font_from_file: (FileData data) -> Font
 
       def self.new_font_of_rasterizer: (Rasterizer rasterizer) -> Font
 
-      def self.new_image_font: (ImageData data, String glyphs, Integer? extraspacing, (Float | Integer)? dpiscale) -> Font
+      def self.new_image_font: (ImageData data, text_or_number glyphs, number_or_text? extraspacing, (number_or_text)? dpiscale) -> Font
 
-      def self.new_bmfont: (FileData definition, Array[ImageData] images, (Float | Integer)? dpiscale) -> Font
+      def self.new_bmfont: (FileData definition, Array[ImageData] images, (number_or_text)? dpiscale) -> Font
 
       def self.print_with_transform: (Array[colored_text] text, Font? font, Transform transform) -> nil
 
-      def self.printf_with_transform: (Array[colored_text] text, Font? font, Transform transform, Float | Integer limit, String? align) -> nil
+      def self.printf_with_transform: (Array[colored_text] text, Font? font, Transform transform, number_or_text limit, text_or_number? align) -> nil
 
       def self.new_text_batch: (Font font, Array[colored_text]? text) -> TextBatch
 
-      def self.draw_text_batch: (TextBatch batch, Array[Float | Integer] placement) -> nil
+      def self.draw_text_batch: (TextBatch batch, Array[number_or_text] placement) -> nil
 
       def self.draw_text_batch_with_transform: (TextBatch batch, Transform transform) -> nil
 
-      def self.print: (Array[[String, Float | Integer, Float | Integer, Float | Integer, Float | Integer]] text, Font? font, Array[Float | Integer] placement) -> nil
+      def self.print: (Array[[String, number_or_text, number_or_text, number_or_text, number_or_text]] text, Font? font, Array[number_or_text] placement) -> nil
 
-      def self.printf: (Array[[String, Float | Integer, Float | Integer, Float | Integer, Float | Integer]] text, Font? font, Array[Float | Integer] placement, Float | Integer limit, String? align) -> nil
+      def self.printf: (Array[[String, number_or_text, number_or_text, number_or_text, number_or_text]] text, Font? font, Array[number_or_text] placement, number_or_text limit, text_or_number? align) -> nil
 
-      def self.draw: (Texture texture, Array[Float | Integer] placement) -> nil
+      def self.draw: (Texture texture, Array[number_or_text] placement) -> nil
 
-      def self.draw_sprite_batch: (SpriteBatch batch, Array[Float | Integer] placement) -> nil
+      def self.draw_sprite_batch: (SpriteBatch batch, Array[number_or_text] placement) -> nil
 
-      def self.draw_quad: (Texture texture, Quad quad, Array[Float | Integer] placement) -> nil
+      def self.draw_quad: (Texture texture, Quad quad, Array[number_or_text] placement) -> nil
 
       def self.draw_with_transform: (Texture texture, Transform transform) -> nil
 
@@ -1465,33 +1465,33 @@ module Lota
 
       def self.draw_quad_with_transform: (Texture texture, Quad quad, Transform transform) -> nil
 
-      def self.draw_layer: (Texture texture, Integer layer, Quad? quad, Array[Float | Integer] placement) -> nil
+      def self.draw_layer: (Texture texture, number_or_text layer, Quad? quad, Array[number_or_text] placement) -> nil
 
-      def self.draw_layer_with_transform: (Texture texture, Integer layer, Quad? quad, Transform transform) -> nil
+      def self.draw_layer_with_transform: (Texture texture, number_or_text layer, Quad? quad, Transform transform) -> nil
 
-      def self.new_quad: (Float | Integer layer, Array[Float | Integer] viewport, Float | Integer sw, Float | Integer sh) -> Quad
+      def self.new_quad: (number_or_text layer, Array[number_or_text] viewport, number_or_text sw, number_or_text sh) -> Quad
 
-      def self.new_quad_of_texture: (Float | Integer layer, Array[Float | Integer] viewport, Texture texture) -> Quad
+      def self.new_quad_of_texture: (number_or_text layer, Array[number_or_text] viewport, Texture texture) -> Quad
 
-      def self.new_sprite_batch: (Texture texture, Integer? size, String? usage) -> SpriteBatch
+      def self.new_sprite_batch: (Texture texture, number_or_text? size, text_or_number? usage) -> SpriteBatch
 
-      def self.line: (Array[Float | Integer | Array[Float | Integer]] coordinates) -> nil
+      def self.line: (Array[number_or_text | Array[number_or_text]] coordinates) -> nil
 
-      def self.arc: (String drawstr, String? arcstr, Array[Symbol | String | Float | Integer | nil] arguments) -> nil
+      def self.arc: (text_or_number drawstr, text_or_number? arcstr, Array[Symbol | String | number_or_text | nil] arguments) -> nil
 
       def self.points: (Array[::Object?] coordinates) -> nil
 
       def self.points_with_colors: (Array[::Object?] rows) -> nil
 
-      def self.polygon: (String mode, Array[::Object?] coordinates) -> nil
+      def self.polygon: (text_or_number mode, Array[::Object?] coordinates) -> nil
 
-      def self.set_background_color: (Float | Integer red, Float | Integer green, Float | Integer blue, Float | Integer alpha) -> nil
+      def self.set_background_color: (number_or_text red, number_or_text green, number_or_text blue, number_or_text alpha) -> nil
 
-      def self.set_scissor: (Float | Integer x, Float | Integer y, Float | Integer width, Float | Integer height) -> nil
+      def self.set_scissor: (number_or_text x, number_or_text y, number_or_text width, number_or_text height) -> nil
 
       def self.reset_scissor: () -> nil
 
-      def self.intersect_scissor: (Float | Integer x, Float | Integer y, Float | Integer width, Float | Integer height) -> nil
+      def self.intersect_scissor: (number_or_text x, number_or_text y, number_or_text width, number_or_text height) -> nil
 
       type render_target_fields = [Texture, Integer?, Integer?, Integer]
 
@@ -1502,7 +1502,7 @@ module Lota
 
         def object_type: () -> String
 
-        def type_of?: (String name) -> bool
+        def type_of?: (text_or_number name) -> bool
 
         def to_s: () -> String
 
@@ -1518,7 +1518,7 @@ module Lota
 
         def object_type: () -> String
 
-        def type_of?: (String name) -> bool
+        def type_of?: (text_or_number name) -> bool
 
         def to_s: () -> String
 
@@ -1526,19 +1526,19 @@ module Lota
 
         def release: () -> bool
 
-        def text_width: (String text) -> Float
+        def text_width: (text_or_number text) -> Float
 
-        def glyph_width: (Integer | Float glyph) -> Float
+        def glyph_width: (number_or_text glyph) -> Float
 
-        def wrap: (Array[[String, Float | Integer, Float | Integer, Float | Integer, Float | Integer]] text, Float | Integer wraplimit) -> [Float, Array[String]]
+        def wrap: (Array[[String, number_or_text, number_or_text, number_or_text, number_or_text]] text, number_or_text wraplimit) -> [Float, Array[String]]
 
-        def text_glyphs?: (String text) -> bool
+        def text_glyphs?: (text_or_number text) -> bool
 
-        def glyph?: (Integer | Float glyph) -> bool
+        def glyph?: (number_or_text glyph) -> bool
 
-        def text_kerning: (String left, String right) -> Float
+        def text_kerning: (text_or_number left, text_or_number right) -> Float
 
-        def glyph_kerning: (Integer | Float left, Integer | Float right) -> Float
+        def glyph_kerning: (number_or_text left, number_or_text right) -> Float
 
         def set_fallbacks: (Array[Font] fallbacks) -> nil
       end
@@ -1549,7 +1549,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1557,7 +1557,7 @@ module Lota
 
       def release: () -> bool
 
-      def update: (Float | Integer dt, ?Integer? velocityiterations, ?Integer? positioniterations) -> nil
+      def update: (number_or_text dt, ?number_or_text? velocityiterations, ?number_or_text? positioniterations) -> nil
 
       def set_callbacks: (Array[::Lota::Physics::World::contact_function?] functions) -> nil
 
@@ -1575,15 +1575,15 @@ module Lota
 
       def gravity: () -> Array[Float]
 
-      def shapes_in_area: (Float | Integer lx, Float | Integer ly, Float | Integer ux, Float | Integer uy, ?Integer? mask) -> Array[Shape]
+      def shapes_in_area: (number_or_text lx, number_or_text ly, number_or_text ux, number_or_text uy, ?number_or_text? mask) -> Array[Shape]
 
       def query_shapes_in_area: [T] (Float | Integer lx, Float | Integer ly, Float | Integer ux, Float | Integer uy, Array[(^(Shape, *T) -> ::Object?) | T | nil] call) -> nil
 
       def ray_cast: [T] (Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, Array[(^(Shape, *(Float | T)) -> (Float | Integer)) | T | nil] call) -> nil
 
-      def ray_cast_any: (Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, ?Integer? mask) -> Array[Shape | Float]
+      def ray_cast_any: (number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text? mask) -> Array[Shape | Float]
 
-      def ray_cast_closest: (Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, ?Integer? mask) -> Array[Shape | Float]
+      def ray_cast_closest: (number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text? mask) -> Array[Shape | Float]
     end
 
     class Body
@@ -1591,7 +1591,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1607,19 +1607,19 @@ module Lota
 
       def mass_data: () -> Array[Float]
 
-      def world_points: (Array[Float | Integer] coordinates) -> Array[Float | Integer]
+      def world_points: (Array[number_or_text] coordinates) -> Array[Float | Integer]
 
-      def local_points: (Array[Float | Integer] coordinates) -> Array[Float | Integer]
+      def local_points: (Array[number_or_text] coordinates) -> Array[Float | Integer]
 
       def set_user_data: (::Object? value) -> nil
 
       def user_data: () -> ::Object?
 
-      def apply_force: (Float | Integer fx, Float | Integer fy, Array[Float | Integer | bool | nil] rest) -> nil
+      def apply_force: (number_or_text fx, number_or_text fy, Array[number_or_text | bool | nil] rest) -> nil
 
-      def apply_linear_impulse: (Float | Integer jx, Float | Integer jy, Array[Float | Integer | bool | nil] rest) -> nil
+      def apply_linear_impulse: (number_or_text jx, number_or_text jy, Array[number_or_text | bool | nil] rest) -> nil
 
-      def set_transform: (Array[Float | Integer] transform) -> nil
+      def set_transform: (Array[number_or_text] transform) -> nil
     end
 
     class Shape
@@ -1627,7 +1627,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1635,23 +1635,23 @@ module Lota
 
       def release: () -> bool
 
-      def set_category: (Array[Integer | Array[Integer]] categories) -> nil
+      def set_category: (Array[Integer | Array[number_or_text]] categories) -> nil
 
       def category: () -> Array[Integer]
 
-      def set_mask: (Array[Integer | Array[Integer]] masks) -> nil
+      def set_mask: (Array[Integer | Array[number_or_text]] masks) -> nil
 
       def mask: () -> Array[Integer]
 
-      def compute_aabb: (Float | Integer x, Float | Integer y, Float | Integer r, ?Integer child_index) -> Array[Float]
+      def compute_aabb: (number_or_text x, number_or_text y, number_or_text r, ?number_or_text child_index) -> Array[Float]
 
-      def bounding_box: (?Integer child_index) -> Array[Float]
+      def bounding_box: (?number_or_text child_index) -> Array[Float]
 
-      def compute_mass: (Float | Integer density) -> Array[Float]
+      def compute_mass: (number_or_text density) -> Array[Float]
 
       def mass_data: () -> Array[Float]
 
-      def ray_cast: (Array[Float | Integer] ray, Array[Float | Integer | nil] rest) -> Array[Float]
+      def ray_cast: (Array[number_or_text] ray, Array[number_or_text | nil] rest) -> Array[Float]
 
       def set_user_data: (::Object? value) -> nil
 
@@ -1663,7 +1663,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1677,7 +1677,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1693,7 +1693,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1709,7 +1709,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1725,7 +1725,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1735,7 +1735,7 @@ module Lota
 
       def anchors: () -> Array[Float]
 
-      def reaction_force: (Float | Integer dt) -> Array[Float]
+      def reaction_force: (number_or_text dt) -> Array[Float]
 
       def set_user_data: (::Object? value) -> nil
 
@@ -1747,7 +1747,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1761,7 +1761,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1775,7 +1775,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1789,7 +1789,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1805,7 +1805,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1821,7 +1821,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1839,7 +1839,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1855,7 +1855,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1871,7 +1871,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1885,7 +1885,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1899,7 +1899,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1915,7 +1915,7 @@ module Lota
 
       def object_type: () -> String
 
-      def type_of?: (String name) -> bool
+      def type_of?: (text_or_number name) -> bool
 
       def to_s: () -> String
 
@@ -1933,31 +1933,31 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.new_circle_shape: (Body? body, Array[Float | Integer] arguments) -> CircleShape
+      def self.new_circle_shape: (Body? body, Array[number_or_text] arguments) -> CircleShape
 
-      def self.new_rectangle_shape: (Body? body, Array[Float | Integer | nil] arguments) -> PolygonShape
+      def self.new_rectangle_shape: (Body? body, Array[number_or_text | nil] arguments) -> PolygonShape
 
-      def self.new_edge_shape: (Body? body, Array[Float | Integer | nil] coordinates) -> EdgeShape
+      def self.new_edge_shape: (Body? body, Array[number_or_text | nil] coordinates) -> EdgeShape
 
-      def self.new_polygon_shape: (Body? body, Array[Float | Integer] coordinates) -> PolygonShape
+      def self.new_polygon_shape: (Body? body, Array[number_or_text] coordinates) -> PolygonShape
 
-      def self.new_chain_shape: (Body? body, bool loop, Array[Float | Integer] coordinates) -> ChainShape
+      def self.new_chain_shape: (Body? body, bool loop, Array[number_or_text] coordinates) -> ChainShape
 
-      def self.new_polygon_body: (World world, String type, Array[Float | Integer] coordinates) -> [Body, PolygonShape]
+      def self.new_polygon_body: (World world, text_or_number type, Array[number_or_text] coordinates) -> [Body, PolygonShape]
 
-      def self.new_chain_body: (World world, String type, bool loop, Array[Float | Integer] coordinates) -> [Body, ChainShape]
+      def self.new_chain_body: (World world, text_or_number type, bool loop, Array[number_or_text] coordinates) -> [Body, ChainShape]
 
-      def self.new_fixture: (Body body, Shape shape, Float | Integer density) -> Shape
+      def self.new_fixture: (Body body, Shape shape, number_or_text density) -> Shape
 
-      def self.new_revolute_joint: (Body body1, Body body2, Array[Float | Integer] anchors, bool collide_connected, ?(Float | Integer)? reference_angle) -> RevoluteJoint
+      def self.new_revolute_joint: (Body body1, Body body2, Array[number_or_text] anchors, bool collide_connected, ?(number_or_text)? reference_angle) -> RevoluteJoint
 
-      def self.new_friction_joint: (Body body1, Body body2, Array[Float | Integer] anchors, bool collide_connected) -> FrictionJoint
+      def self.new_friction_joint: (Body body1, Body body2, Array[number_or_text] anchors, bool collide_connected) -> FrictionJoint
 
-      def self.new_weld_joint: (Body body1, Body body2, Array[Float | Integer] anchors, bool collide_connected, ?(Float | Integer)? reference_angle) -> WeldJoint
+      def self.new_weld_joint: (Body body1, Body body2, Array[number_or_text] anchors, bool collide_connected, ?(number_or_text)? reference_angle) -> WeldJoint
 
-      def self.new_prismatic_joint: (Body body1, Body body2, Array[Float | Integer] anchors, bool collide_connected, ?(Float | Integer)? reference_angle) -> PrismaticJoint
+      def self.new_prismatic_joint: (Body body1, Body body2, Array[number_or_text] anchors, bool collide_connected, ?(number_or_text)? reference_angle) -> PrismaticJoint
 
-      def self.new_wheel_joint: (Body body1, Body body2, Array[Float | Integer] anchors, bool collide_connected) -> WheelJoint
+      def self.new_wheel_joint: (Body body1, Body body2, Array[number_or_text] anchors, bool collide_connected) -> WheelJoint
 
       def self.distance: (Shape shape_a, Shape shape_b) -> Array[Float]
     end

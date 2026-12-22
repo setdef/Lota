@@ -35,12 +35,12 @@ bool is_open() { return love::Module::getInstance<Timer>(love::Module::M_TIMER) 
 // Ruby's collector, which waits for every Ractor that holds its GVL, so a
 // Ractor that sleeps holds up no other. SDL's delay cannot be cut short,
 // so an interrupt waits for the sleep to end, and Ruby then raises it.
-void w_sleep(double seconds) {
+void w_sleep(NumberOrText<double> seconds) {
   const auto *timer = love::Module::getInstance<Timer>(love::Module::M_TIMER);
   if (timer == nullptr) {
     throw love::Exception("Lota::Timer is not open.");
   }
-  auto sleep = [timer, seconds]() mutable { timer->sleep(seconds); };
+  auto sleep = [timer, seconds]() mutable { timer->sleep(seconds.value); };
   ruby::without_gvl(sleep);
 }
 
@@ -49,10 +49,10 @@ void w_sleep(double seconds) {
 } // namespace
 
 void define_timer(const Rice::Module &native) {
-  Rice::define_module_under(native, "Timer")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("sleep", &w_sleep, Rice::Arg("seconds"));
+  Methods(Rice::define_module_under(native, "Timer"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("sleep", &w_sleep, Rice::Arg("seconds"));
 }
 
 } // namespace lota::native

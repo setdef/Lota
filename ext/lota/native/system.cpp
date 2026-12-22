@@ -57,10 +57,10 @@ Rice::Array preferred_locales() {
 } // namespace
 
 void define_system(const Rice::Module &native) {
-  Rice::define_module_under(native, "System")
-      .define_singleton_function("open", &open)
-      .define_singleton_function("open?", &is_open)
-      .define_singleton_function("preferred_locales", &preferred_locales);
+  Methods(Rice::define_module_under(native, "System"))
+      .function("open", &open)
+      .function("open?", &is_open)
+      .function("preferred_locales", &preferred_locales);
 }
 
 } // namespace lota::native

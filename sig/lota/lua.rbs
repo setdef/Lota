@@ -2,6 +2,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
+  # A number, or text that Lua reads as one, such as "10", " 10 ", and
+  # "0x10". Lota takes either wherever LÖVE reads a number; text that reads as
+  # no number raises TypeError.
+  type number_or_text = Float | Integer | String
+
+  # Text, or a number, which Lota writes as Lua does: 42 as "42", 0.1 as
+  # "0.1", and 10.0 as "10".
+  type text_or_number = String | Float | Integer
+
   module Lua
     REFUSED: Regexp
     INFINITE: Regexp
@@ -17,9 +26,13 @@ module Lota
 
     def self.check_number: (::Object? value) -> (Integer | Float)
 
+    def self.check_integer: (::Object? value) -> Integer
+
     def self.text?: (::Object? value) -> bool
 
-    def self.text: (::Object? value) -> ::Object?
+    def self.text: (text_or_number value) -> String
+
+    def self.check_text: (::Object? value) -> String
 
     def self.type_name: (::Object? value) -> String
 
