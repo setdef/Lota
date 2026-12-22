@@ -58,7 +58,6 @@ bundle exec rake push_check
 
 `rake push_check` is what the pre-push hook (below) runs, over the commits you have not pushed, or over the commits of a range you name as `git rev-list` takes it, `rake "push_check[OLD..NEW]"`. Unless the commits change C++, it builds nothing, and runs the same checks on Linux, macOS, and Windows, in seconds, or in about a minute when RuboCop reads every file:
 
-- `rake provenance`, which refuses a commit, merges and reverts included, without one `Provenance:` trailer git reads (`written`, `wrought`, or `requested`, in the message's last paragraph, with no blank line before `Co-Authored-By:`), and says how to mend its message;
 - RuboCop over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or `Gemfile.lock`;
 - the unit tests;
 - the licensing check, `rake reuse:lint`, over every file git knows;
@@ -68,7 +67,7 @@ bundle exec rake push_check
 
 `rake cpp:changed` runs the gate's checks of Lota's C++ over what the commits change: `rake cpp:no_nolint`, clang-format over every file, and clang-tidy over the sources the commits change, every generated source when they change the generator, and every source when they change a header, clang-tidy's settings, or its task. clang-tidy reads the compilation database the engine's configure writes, so it first fetches the submodule and the sources that configure needs and configures the engine, which on Linux builds LÖVE's libraries once. Under the hook, it gets CMake, Ninja, clang-format, and clang-tidy from mise as it runs, so a push that changes no C++ waits for none of them. clang-tidy reads a Linux or macOS build, as the gate does, so on Windows it says how many sources it leaves to CI's gate, and the sources only one system compiles are checked only there, as with `rake cpp:tidy`.
 
-It prints each check and how long it took, and stops at the first that fails. The provenance check, the unit tests, and the licensing check always run, so it never passes having checked nothing. It shows that the commits broke nothing those checks reach, and no more: the build, the integration tests, the parity harness, and how Lota behaves on each system are CI's to check after you push.
+It prints each check and how long it took, and stops at the first that fails. The unit tests and the licensing check always run, so it never passes having checked nothing. It shows that the commits broke nothing those checks reach, and no more: the build, the integration tests, the parity harness, and how Lota behaves on each system are CI's to check after you push.
 
 ### CI's first verdict: `rake prepush`
 
@@ -126,7 +125,7 @@ It works in your checkout, which must be clean in those folders and in `test/`, 
 
 `rake red_before_green:unit` does the same for the unit tests alone, and builds nothing, since they load no native code: it checks a commit whatever its parent's engine, and marks `unchecked` every other test, which CI's pre-push tier checks with `rake red_before_green` after the push. The pre-push hook runs it. Both check every commit's trailers.
 
-A commit that changes no behavior, such as a refactor or tests of behavior already there, waives the check with a trailer above `Provenance:` that says why:
+A commit that changes no behavior, such as a refactor or tests of behavior already there, waives the check with a trailer that says why:
 
 ```
 Red-before-green: none (refactor)
@@ -176,7 +175,7 @@ Run `bundle install` in the game's folder, then `bundle exec lota .` there. Bund
 
 ## Read more
 
-- [AGENTS.md](../../AGENTS.md) holds the project's rules: design precedence, provenance, and how to commit.
+- [CONTRIBUTING.md](../../CONTRIBUTING.md) lists the project's rules.
 - The [ADRs](adr/) record the decisions that shape Lota, starting with [ADR 004](adr/004.md).
 - The [design documents](design/) say how Lota works: [translation.md](design/translation.md) for the naming rules, [engine.md](design/engine.md) for the engine, its patches, bindings, and threads, [game.md](design/game.md) for how a game runs, and [packaging.md](design/packaging.md) for gems and `lota fuse`. Each patch in `ext/lota/engine/` says in its header what it changes and why.
 - [parity.md](parity.md) covers Lövetest, the parity harness, and how tests share your desktop.

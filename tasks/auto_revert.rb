@@ -370,7 +370,6 @@ module AutoRevert
       "Red-run: #{run.url}",
       "Red-jobs: #{jobs.empty? ? 'none named' : jobs.join(', ')}",
       "Red-before-green: none (revert)",
-      "Provenance: requested",
 ]
     "#{subject}\n\n#{wrap(body)}\n\n#{trailers.join("\n")}\n"
   end

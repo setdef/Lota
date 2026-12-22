@@ -34,7 +34,7 @@ class RedBeforeGreen
   TRAILER = "Red-before-green"
   WAIVER = /\Anone \(\S.*\)\z/
   STRAY = "#{TRAILER} waiver is not in the trailer block (a blank line separates it from the last " \
-    "paragraph); put it with Provenance: and Co-Authored-By: in one paragraph"
+    "paragraph); put it in one paragraph with Co-Authored-By:"
 
   # What the parent's code is taken from; test/ comes from the commit.
   IMPLEMENTATION = %w[lib ext exe tasks bin].freeze

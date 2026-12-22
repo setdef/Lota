@@ -353,8 +353,6 @@ class TrunkWatch
       one between the last commit #{workflow} passed and the red one, so
       bin/trunk-watch reverted #{sha[0, 7]} automatically. Tell its author:
       fix it and land it again.
-
-      Provenance: requested
     MESSAGE
   end
 

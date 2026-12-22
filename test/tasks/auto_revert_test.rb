@@ -403,7 +403,6 @@ class AutoRevertTest < Minitest::Test
       "Red-run: https://github.com/setdef/Lota/actions/runs/42",
       "Red-jobs: Gate, Fuse",
       "Red-before-green: none (revert)",
-      "Provenance: requested",
 ], trailers.lines(chomp: true)
     assert AutoRevert.revert?(message)
   end

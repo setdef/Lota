@@ -1374,8 +1374,7 @@ jobs:
               printf '%s\n' \
                 "Release: $released" \
                 "Recorded-by: CI run $GITHUB_RUN_ID, job changelog" \
-                "Red-before-green: none (release bookkeeping)" \
-                "Provenance: requested"
+                "Red-before-green: none (release bookkeeping)"
             } > "$RUNNER_TEMP/message"
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit --quiet --file "$RUNNER_TEMP/message"

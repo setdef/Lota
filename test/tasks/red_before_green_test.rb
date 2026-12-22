@@ -202,7 +202,7 @@ class RedBeforeGreenTest < Minitest::Test
 
   def test_a_waiver_outside_the_trailer_block_is_reported_as_such
     in_repository do |root|
-      message = "refactor: rename\n\nRed-before-green: none (refactor)\nProvenance: requested\n\n" \
+      message = "refactor: rename\n\nRed-before-green: none (refactor)\n\n" \
         "Co-Authored-By: Sample <sample@example.com>"
       sha = commit(root, message, "test/calc_test.rb" => CALC_TEST.sub("def test_add", "def test_adds"))
 
@@ -210,7 +210,8 @@ class RedBeforeGreenTest < Minitest::Test
 
       refute_predicate report, :passed?
       assert_empty report.verdicts
-      assert_match(/Red-before-green waiver is not in the trailer block/, report.lines.join)
+      assert_match(/Red-before-green waiver is not in the trailer block.*put it in one paragraph with Co-Authored-By:/,
+        report.lines.join)
     end
   end
 
