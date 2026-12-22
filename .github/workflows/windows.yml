@@ -217,7 +217,7 @@ jobs:
             puts "ext/lota/engine/sources_windows.cmake matches vendor/love"'
 
       - name: Install Rice
-        run: ruby -S gem install rice -v 4.12.0 --no-document
+        run: ruby tasks/gem_command.rb install rice -v 4.12.0 --no-document
 
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -363,10 +363,11 @@ jobs:
       # desktop input lock, from its tag, as the Gemfile takes it.
       - name: Install the tests' gems
         run: |
-          ruby -S gem install minitest -v '~> 6.0' --no-document
-          ruby -S gem install rubocop -v "$(ruby -e 'print File.read("Gemfile.lock")[/^    rubocop \(([^)]+)\)/, 1]')" --no-document
+          ruby tasks/gem_command.rb install minitest -v '~> 6.0' --no-document
+          ruby tasks/gem_command.rb install rubocop -v "$(ruby -e 'print File.read("Gemfile.lock")[/^    rubocop \(([^)]+)\)/, 1]')" --no-document
           git clone --quiet --depth 1 --branch v0.2.0 https://github.com/setdef/DesktopInputLock.git "$RUNNER_TEMP/desktop_input_lock"
-          (cd "$RUNNER_TEMP/desktop_input_lock" && ruby -S gem build --quiet ./*.gemspec && ruby -S gem install --local --no-document ./*.gem)
+          gem_command=$(cygpath -m "$PWD/tasks/gem_command.rb")
+          (cd "$RUNNER_TEMP/desktop_input_lock" && ruby "$gem_command" build --quiet ./*.gemspec && ruby "$gem_command" install --local --no-document ./*.gem)
 
       # Lota's tests, each file in a Ruby of its own, as rake test runs
       # them, with a PATH of Ruby, Windows, Windows PowerShell, which the

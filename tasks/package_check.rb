@@ -11,6 +11,7 @@ require "rbconfig"
 require "digest"
 require "rubygems/package"
 require "tmpdir"
+require_relative "gem_command"
 require_relative "native_format"
 
 # Checks that each gem works once packaged, not just in the repository.
@@ -267,7 +268,7 @@ class PackageCheck
 
   private def build(gem, work)
     output = File.join(work, "#{gem.name}.gem")
-    printed = run!(UNBUNDLED, Gem.ruby, "-S", "gem", "build", gem.gemspec, "--output", output,
+    printed = run!(UNBUNDLED, *GemCommand.command, "build", gem.gemspec, "--output", output,
       chdir: File.join(@root, gem.dir))
     warnings = self.class.warnings(printed)
     raise Failure, "gem build #{gem.gemspec} warned:\n#{warnings.join("\n")}" if warnings.any?
@@ -313,7 +314,7 @@ class PackageCheck
     package = build(gem, work)
     verify_files(gem, unpack(package, work), gem.packaged)
     env = isolated_env(File.join(work, "source-gems"))
-    output, status = Open3.capture2e(env, Gem.ruby, "-S", "gem", "install", "--norc", "--local", "--no-document",
+    output, status = Open3.capture2e(env, *GemCommand.command, "install", "--norc", "--local", "--no-document",
       "--install-dir", env.fetch("GEM_HOME"), package, chdir: work)
     raise Failure, "#{gem.name}'s source gem installed; it ships no LÖVE sources to build from" if status.success?
     raise Failure, "#{gem.name}'s source gem did not stop with its message:\n#{output}" unless
@@ -324,7 +325,7 @@ class PackageCheck
 
   private def install(gem, package, env, work)
     @out.puts "Installing #{File.basename(package)} into an empty GEM_HOME..."
-    run!(env, Gem.ruby, "-S", "gem", "install", "--norc", "--local", "--no-document", "--install-dir",
+    run!(env, *GemCommand.command, "install", "--norc", "--local", "--no-document", "--install-dir",
       env.fetch("GEM_HOME"), package, chdir: work)
     @out.puts "✅ #{gem.name}: installed #{File.basename(package)}"
   end
@@ -496,7 +497,7 @@ class PackageCheck
     return if game.gems.empty?
 
     packages = dependency_packages(game.gems).values
-    run!(env, Gem.ruby, "-S", "gem", "install", "--norc", "--local", "--no-document", "--ignore-dependencies",
+    run!(env, *GemCommand.command, "install", "--norc", "--local", "--no-document", "--ignore-dependencies",
       "--install-dir", env.fetch("GEM_HOME"), *packages, chdir: work)
     @out.puts "✅ #{game.name}: installed #{packages.map { |package| File.basename(package) }.join(', ')}"
   end

@@ -19,8 +19,8 @@
 # (.githooks/pre-push) all take their Ruby from here.
 #
 # The caller puts the bin folder first on PATH. A shell script runs
-# RubyGems as ruby -S gem, since this Ruby's command for it is gem.cmd,
-# and a shell could find another Ruby's under the name gem.
+# RubyGems as ruby tasks/gem_command.rb, since this Ruby's command for it
+# is gem.cmd, and a shell could find another Ruby's under the name gem.
 set -euo pipefail
 arch=${1:?usage: windows_ruby.sh ARCH CACHE}
 cache=${2:?usage: windows_ruby.sh ARCH CACHE}

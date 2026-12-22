@@ -13,6 +13,7 @@ require "rbconfig"
 require "rubygems/package"
 require "tmpdir"
 require_relative "changelog"
+require_relative "gem_command"
 require_relative "../ext/lota/phone/extension"
 
 # A release of Lota: a tag on a commit CI proved, its notes, and one
@@ -465,7 +466,7 @@ class Release
 
     home = File.join(work, "gems")
     output, status = unbundled do
-      Open3.capture2e({ "GEM_HOME" => home, "GEM_PATH" => home }, RbConfig.ruby, "-S", "gem", "install", "--norc",
+      Open3.capture2e({ "GEM_HOME" => home, "GEM_PATH" => home }, *GemCommand.command, "install", "--norc",
         "--local", "--no-document", "--install-dir", home, path, chdir: work)
     end
     raise Refusal, "#{File.basename(path)} installed here; a source gem must stop and name the precompiled gems" if

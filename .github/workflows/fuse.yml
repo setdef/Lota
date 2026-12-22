@@ -265,8 +265,8 @@ jobs:
             gh release download "v$version" -R "$GITHUB_REPOSITORY" -D "$gems" -p "lota-$version-$PLATFORM.gem" -p SHA256SUMS
             (cd "$gems" && grep " lota-$version-$PLATFORM.gem\$" SHA256SUMS | sum --check -)
           fi
-          ruby -S gem install --local "$gems"/lota-*-"$PLATFORM".gem
-          ruby -S gem list lota
+          ruby tasks/gem_command.rb install --local "$gems"/lota-*-"$PLATFORM".gem
+          ruby tasks/gem_command.rb list lota
 
       # As the README's Installation has a game with a Gemfile take Lota:
       # its gem in the game's vendor/cache, then the bundle locked.
