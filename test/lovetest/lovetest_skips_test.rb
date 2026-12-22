@@ -84,10 +84,15 @@ class LovetestSkipsTest < Minitest::Test
     assert_raises(LovetestLua::Unreadable) { LovetestLua.parse("love.test.a.b = function(test)\n  if x\nend\n") }
   end
 
-  # Lövetest's 362 tests at the pinned commit, in 21 files.
+  # Each line of Lövetest's files that defines a test, counted by its text
+  # alone, so that a test the reader misses is noticed.
   def test_it_reads_every_test_of_lovetests
-    assert_equal 362, LovetestLua.tests.size
-    assert_equal 21, LovetestLua.tests.map(&:module_name).uniq.size
+    files = Dir[File.join(LovetestLua::FOLDER, "*.lua")]
+    defined = files.sum { |file| File.read(file).scan(/^love\.test\.\w+\.\w+ *=/).size }
+
+    assert_operator defined, :>, files.size
+    assert_equal defined, LovetestLua.tests.size
+    assert_equal files.size, LovetestLua.tests.map(&:module_name).uniq.size
   end
 
   # Each of Lövetest's files has a translation of the same name (love.lua's
