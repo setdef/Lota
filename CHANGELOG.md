@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** Drawing to a canvas raises RuntimeError unless the pixel shader writes every canvas that is set and every component of each canvas's format, as in LÖVE, where the outputs the shader left out were undefined. To draw to several canvases at once, set a shader that writes each of them, such as with `love_Canvases[0]` and `love_Canvases[1]` in a `void effect()`.
 - **Breaking:** `Lota::Keyboard.down?`, `Lota::Keyboard.scancode_down?`, and `Lota::Mouse.down?` raise ArgumentError when called with no arguments, as LÖVE does, where they returned `false`. An empty Array still returns `false`.
 - `down?` and `gamepad_down?` of a `Lota::Joystick::Joystick` return `false` for an empty Array, as LÖVE does, where they raised ArgumentError.
-- On Windows, a game without `t.highdpi = true` is scaled by Windows on a display set above 100%, as in LÖVE, where its window kept the size in pixels it asked for. `Lota::Window.dpi_scale` is then 1.0, and the display's sizes are in the same scaled units.
+- **Breaking:** On Windows, a game without `t.highdpi = true` is scaled by Windows on a display set above 100%, as in LÖVE, where its window kept the size in pixels it asked for. `Lota::Window.dpi_scale` is then 1.0, and the display's sizes are in the same scaled units.
 - On Linux, Lota runs on SDL 3.4.22, as LÖVE does, where it ran on 3.4.10.
 - On iPhone, iPad, and Android, Lota runs on SDL 3.4.22, where it ran on 3.4.10. SDL's fixes since then come with it: among them, on Android, mouse input is better, changing fullscreen style no longer waits half a second, and several rare crashes are gone. SDL's release notes list the rest.
 
