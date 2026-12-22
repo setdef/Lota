@@ -70,10 +70,11 @@ class PushCheck
 ]
   end
 
-  # The paths the commits of +range+ change, and leave in place, in the
-  # checkout at +root+.
+  # The paths the commits of +range+ change in the checkout at +root+,
+  # those they delete among them, since a file that is gone can break one
+  # that stays. A rename changes both its paths.
   def self.changes(root, range)
-    git(root, "diff", "--name-only", "-z", "--diff-filter=d", range).split("\0")
+    git(root, "diff", "--name-only", "-z", "--no-renames", range).split("\0")
   end
 
   # The paths of the files git knows in the checkout at +root+, tracked
@@ -88,7 +89,7 @@ class PushCheck
   end
 
   # [range] The commits, as git rev-list takes them.
-  # [changed] The paths they change and leave in place.
+  # [changed] The paths they change or delete.
   # [known] The paths git knows.
   def initialize(range:, changed:, known:)
     @range = range

@@ -37,7 +37,10 @@ class PrePushHookTest < Minitest::Test
     end
 
     namespace(:test) { task(:unit) { stand_in("test:unit") } }
-    namespace(:reuse) { task(:changed, [:range]) { stand_in("reuse:changed") } }
+    namespace(:reuse) do
+      task(:changed, [:range]) { stand_in("reuse:changed") }
+      task(:lint) { stand_in("reuse:lint") }
+    end
     task(:steep) { stand_in("steep") }
     namespace(:red_before_green) do
       task(:unit, [:range]) { |_task, args| stand_in("red_before_green:unit[\#{args[:range]}]") }
@@ -109,6 +112,24 @@ class PrePushHookTest < Minitest::Test
     assert_includes output, "push_check: rubocop (1 files)\n"
     assert_includes output, "push_check: rubocop passed"
     assert_equal ["test:unit", "reuse:changed", "steep", "red_before_green:unit[#{@base}..#{tip}]"], ran
+  end
+
+  # Steep reports a call to what a deleted file declared, and the REUSE
+  # tool a license whose text is gone, in files the push leaves alone.
+  def test_a_deleted_or_moved_file_brings_the_checks_of_what_it_leaves_behind
+    write(@repo, "sig/old.rbs", "class Old\nend\n")
+    write(@repo, "LICENSES/MIT.txt", "MIT License\n")
+    @base = commit("add")
+    FileUtils.rm(File.join(@repo, "sig/old.rbs"))
+    FileUtils.mkdir_p(File.join(@repo, "doc"))
+    FileUtils.mv(File.join(@repo, "LICENSES/MIT.txt"), File.join(@repo, "doc/mit.txt"))
+    tip = commit("remove")
+
+    output, status = push(tip)
+
+    assert status.success?, output
+    assert_includes ran, "steep"
+    assert_includes ran, "reuse:lint"
   end
 
   def test_a_commit_with_no_trailer_is_pushed

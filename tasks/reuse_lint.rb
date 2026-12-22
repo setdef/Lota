@@ -88,9 +88,6 @@ class ReuseLint
     end
   end
 
-  # The REUSE tool's report on +copy+, which holds +count+ files. git
-  # stops looking for a repository at +copy+'s folder, so a copy made
-  # inside another checkout is never read through that checkout's ignores.
   # The most files one reuse lint-file takes, which keeps its command
   # shorter than the 32,767 characters Windows allows.
   FILES = 200
@@ -109,6 +106,9 @@ class ReuseLint
     raise Failure, "reuse lint-file didn't run (#{e.message}); bin/setup installs reuse"
   end
 
+  # The REUSE tool's report on +copy+, which holds +count+ files. git
+  # stops looking for a repository at +copy+'s folder, so a copy made
+  # inside another checkout is never read through that checkout's ignores.
   private def report(copy, count)
     env = { "GIT_CEILING_DIRECTORIES" => File.dirname(copy) }
     output, error, = Open3.capture3(env, *@reuse, "lint", "--json", chdir: copy)
