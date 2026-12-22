@@ -6,7 +6,9 @@
 #++
 
 require "strscan"
-require_relative "../variant"
+# Not require_relative "../variant": RubyGems 4.1's gem build would warn
+# that it loads a compiled extension, as lib/lota/fuser/screen.rb says.
+require "lota/variant"
 
 module Lota
   module Restart
