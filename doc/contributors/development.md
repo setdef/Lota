@@ -62,10 +62,10 @@ bundle exec rake push_check
 - the unit tests;
 - the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml` or `LICENSES/`;
 - Steep, when they change `lib/`, `sig/`, `Steepfile`, `rbs_exceptions.rb`, or `Gemfile.lock`;
-- `rake red_before_green:unit` over the commits (below);
+- `rake red_before_green:apart` over the commits, which is `red_before_green:unit` (below) in a checkout of its own, since it puts each commit's parent's code where it runs;
 - `rake cpp:format` and `rake cpp:no_nolint`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, `cpp_exceptions.rb`, or the tasks that run those checks. clang-tidy takes minutes, so it's CI's to run, in the gate.
 
-The checks run at once, but for `red_before_green:unit`, which runs last, since it puts each commit's parent's code in your checkout. `rake push_check` prints what each one printed and how long it took as it ends, and when one fails, it ends the rest. The unit tests and the licensing check always run, so it never passes having checked nothing. It shows that the commits broke nothing those checks reach, and no more: the build, the integration tests, the parity harness, and how Lota behaves on each system are CI's to check after you push.
+The checks run at once. `rake push_check` prints what each one printed and how long it took as it ends, and when one fails, it ends the rest. The unit tests and the licensing check always run, so it never passes having checked nothing. It shows that the commits broke nothing those checks reach, and no more: the build, the integration tests, the parity harness, and how Lota behaves on each system are CI's to check after you push.
 
 ### CI's first verdict: `rake quick_gate`
 

@@ -21,17 +21,15 @@ require_relative "locked_gems"
 # licenses or their settings), Steep when they change typed code or its
 # signatures, and the gate's C++ checks that need no build, when they
 # change Lota's C++ or what writes or checks it. clang-tidy takes minutes
-# and is the gate's alone (rake cpp). Then red_before_green runs alone
-# over the unit tests they add or change, since it puts each commit's
-# parent's code in the checkout that the others read. The unit tests and
-# the licensing always run, so a push is never let through having checked
-# nothing.
+# and is the gate's alone (rake cpp). red_before_green, over the unit
+# tests they add or change, puts other commits' code in the checkout it
+# runs in, so it has one of its own. The unit tests and the licensing
+# always run, so a push is never let through having checked nothing.
 class PushCheck
-  # One check: the rake task by +name+, the +tools+ of mise.toml's it needs
-  # beyond the hook's own, and whether it has to run +alone+, after the
-  # checks that read the files it changes.
-  class Step < Data.define(:name, :tools, :alone)
-    def self.new(name:, tools: [], alone: false) = super
+  # One check: the rake task by +name+, and the +tools+ of mise.toml's it
+  # needs beyond the hook's own.
+  class Step < Data.define(:name, :tools)
+    def self.new(name:, tools: []) = super
   end
 
   # Seconds between two looks at the checks that are running.
@@ -126,7 +124,7 @@ class PushCheck
       Step.new(name: licensing),
       *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
       *(CPP_STEPS if @changed.any? { |path| path.match?(CPP) }),
-      Step.new(name: "red_before_green:unit[#{@range}]", alone: true),
+      Step.new(name: "red_before_green:apart[#{@range}]"),
     ]
   end
 
@@ -137,21 +135,15 @@ class PushCheck
     (@linter_changed || @changed.any? { |path| path.match?(LINT_SETTINGS) }) ? @known : @changed & @known
   end
 
-  # Starts each check with +start+, which answers a Gate::Child: those
-  # that can run at once, then each of the others alone. Writes to +out+
-  # what each printed and how long it took as it ends. When one fails, ends
-  # the others, starts no more, and answers false; answers true when every
+  # Starts every check with +start+, which answers a Gate::Child, and
+  # writes to +out+ what each printed and how long it took as it ends. When
+  # one fails, ends the others and answers false; answers true when every
   # check passed. +clock+ has the time in seconds as +now+, and +pause+
   # waits the seconds it is given.
   def run(out:, clock:, pause: Kernel.method(:sleep), &start)
-    together, alone = steps.partition { |step| !step.alone }
-    [together, *alone.map { |step| [step] }].all? { |batch| run_at_once(batch, out, clock, pause, start) }
-  end
-
-  private def run_at_once(batch, out, clock, pause, start)
-    out.puts "push_check: running #{batch.map(&:name).join(', ')}"
+    out.puts "push_check: running #{steps.map(&:name).join(', ')}"
     started = clock.now
-    running = batch.to_h { |step| [step, start.call(step)] }
+    running = steps.to_h { |step| [step, start.call(step)] }
     until running.empty?
       ended = running.reject { |_step, child| child.status.nil? || child.open? }
       ended.each do |step, child|

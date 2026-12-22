@@ -17,7 +17,7 @@ class PushCheckTest < Minitest::Test
 
   LICENSING = "reuse:changed[#{RANGE}]"
   RUBOCOP = "rubocop:changed[#{RANGE}]"
-  RED = "red_before_green:unit[#{RANGE}]"
+  RED = "red_before_green:apart[#{RANGE}]"
 
   def check(changed) = PushCheck.new(range: RANGE, changed:, known: KNOWN)
 
@@ -62,7 +62,7 @@ class PushCheckTest < Minitest::Test
   # RuboCop given no file inspects every file under the folder, untracked
   # ones too, so with nothing for it, it does not run; the rest still do.
   def test_a_change_to_no_file_git_knows_runs_no_rubocop_but_still_the_unit_tests_and_licensing
-    rest = ["test:unit", LICENSING, "red_before_green:unit[#{RANGE}]"]
+    rest = ["test:unit", LICENSING, "red_before_green:apart[#{RANGE}]"]
     assert_equal rest, names(%w[scratch/out.txt])
     assert_equal rest, names([])
   end
@@ -113,22 +113,13 @@ class PushCheckTest < Minitest::Test
     assert_includes out, "433 runs\npush_check: test:unit passed in 0.0s\n"
   end
 
-  # It puts other commits' code in the checkout the others read.
-  def test_red_before_green_starts_once_the_others_have_ended
-    unit = FakeChild.new(looks: 2)
-    _passed, out, started = run_checks("test:unit" => unit)
-
-    assert_equal RED, started.last
-    assert_operator out.index("test:unit passed"), :<, out.index("push_check: running #{RED}")
-  end
-
-  def test_a_check_that_fails_ends_those_still_running_and_starts_no_more
-    unit = FakeChild.new(looks: 1000)
-    passed, out, started = run_checks(LICENSING => FakeChild.new(passes: false), "test:unit" => unit)
+  def test_a_check_that_fails_ends_those_still_running
+    unit, red = Array.new(2) { FakeChild.new(looks: 1000) }
+    passed, out, = run_checks(LICENSING => FakeChild.new(passes: false), "test:unit" => unit, RED => red)
 
     refute passed
     assert_predicate unit, :ended?
-    refute_includes started, RED
+    assert_predicate red, :ended?
     assert_includes out, "push_check: #{LICENSING} failed"
   end
 

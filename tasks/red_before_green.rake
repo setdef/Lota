@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require_relative "checkout_apart"
 require_relative "red_before_green"
 
 # The test files whose tests red_before_green checks: test:ruby's, and the
@@ -43,6 +44,17 @@ namespace :red_before_green do
   # native code, so it builds nothing and runs alike on every system,
   # and the trailers of every commit are checked too. CI's quick gate
   # runs red_before_green over every commit pushed to trunk.
+  # What the pre-push hook runs, beside the checks that read this checkout.
+  desc "Run red_before_green:unit over HEAD in a checkout of its own, so that this one stays as it is"
+  task :apart, [:range] do |_task, args|
+    range = args[:range] || red_before_green_range
+    CheckoutApart.new(Dir.pwd).open do |checkout, environment|
+      # Not rake's sh, which prints the whole environment.
+      system(environment, "bundle", "exec", "rake", "red_before_green:unit[#{range}]", chdir: checkout, unsetenv_others: true) or
+        abort "❌ red_before_green:unit failed"
+    end
+  end
+
   desc "Check, as red_before_green does but building nothing, the unit tests the commits of RANGE add or change"
   task :unit, [:range] do |_task, args|
     red_before_green(RedBeforeGreen.new(root: Dir.pwd, suites: UNIT_TESTS, compile: nil, prelude: UNIT_PRELUDE,
