@@ -70,6 +70,18 @@ class BindingTest < Minitest::Test
     assert_includes output, "engine objects cross into Ruby by pointer, never by value"
   end
 
+  # Rice would take a bare number, which says nothing of whether text
+  # converts to it.
+  def test_a_binding_defined_with_rices_functions_does_not_compile
+    output, status = compile(<<~CPP)
+      double half(double number) { return number / 2; }
+      void probe() { Rice::define_module("Probe").define_singleton_function("half", &half); }
+    CPP
+
+    refute status.success?
+    assert_match(/poisoned.*define_singleton_function|define_singleton_function.*poisoned/m, output)
+  end
+
   def test_a_binding_that_returns_a_const_engine_object_does_not_compile
     output, status = compile(<<~CPP)
       const RandomGenerator *same(RandomGenerator *generator) { return generator; }

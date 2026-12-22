@@ -7,6 +7,7 @@
 #include "native/errors.hpp"
 #include "native/global_position.hpp"
 #include "native/luajit.hpp"
+#include "native/ruby.hpp"
 #include "native_test/dialogs.hpp"
 
 #include "filesystem/FileData.h"
@@ -100,6 +101,8 @@ using love::math::RandomGenerator;
 // What Methods refuses to define (native/arguments.hpp): a binding with a
 // bare number or std::string among its parameters, which says nothing of
 // whether it takes the other as Lua would convert it.
+using lota::native::Methods;
+namespace ruby = lota::native::ruby;
 using lota::native::NumberOnly;
 using lota::native::NumberOrText;
 using lota::native::Signature;
@@ -112,6 +115,8 @@ static_assert(!Signature<void (*)(bool, std::optional<int>)>::function);
 static_assert(!Signature<void (*)(const std::string &)>::function);
 static_assert(!Signature<void (*)(const std::optional<std::string> &)>::function);
 static_assert(!Signature<void (*)(VALUE)>::function);
+static_assert(Signature<void (*)(Rice::Object)>::function);
+static_assert(!Signature<void (*)(const Rice::Object &)>::function);
 static_assert(Signature<void (*)(VALUE, NumberOrText<double>)>::method);
 static_assert(!Signature<void (*)(VALUE, double)>::method);
 
@@ -264,6 +269,15 @@ template <typename T> void observe(VALUE value, const char *name) {
   observed().emplace_back(foreign<T>(value, name), love::Acquire::RETAIN);
 }
 
+// A binding that observes the object it's given, of Lota::Native's class
+// +name+.
+template <typename T> auto observer(const char *name) {
+  return [name](Rice::Object given) {
+    const Rice::Object object = std::move(given);
+    observe<T>(object, name);
+  };
+}
+
 // Each observed object's reference count, in the order they were observed.
 std::vector<int> observed_reference_counts() {
   std::vector<int> counts;
@@ -281,7 +295,8 @@ int held_reference_count() { return held() ? held()->getReferenceCount() : 0; }
 // never opened: ImageData's own constructor then raises LÖVE's error
 // (vendor/love/src/modules/image/ImageData.cpp:115-116), which this
 // bundle's handler translates as Lota::Native's does.
-void decode_without_the_image_module(VALUE file_data) {
+void decode_without_the_image_module(Rice::Object given) {
+  const Rice::Object file_data = std::move(given);
   const love::StrongRef<love::image::ImageData> decoded(
       new love::image::ImageData(foreign<love::filesystem::FileData>(file_data, "FileData")),
       love::Acquire::NORETAIN);
@@ -374,7 +389,7 @@ private:
 // standard input reads /dev/null, and its standard output and standard
 // error both write to the descriptor +output+. Returns its process ID for
 // Process.wait2.
-ProcessId spawn(const std::vector<std::string> &command, int output,
+ProcessId spawn(const std::vector<std::string> &command, NumberOnly<int> output,
                 const std::vector<std::string> &environment) {
   if (command.empty()) {
     throw std::invalid_argument("spawn needs a command");
@@ -382,9 +397,9 @@ ProcessId spawn(const std::vector<std::string> &command, int output,
   FileActions actions;
   check(posix_spawn_file_actions_addopen(actions.get(), STDIN_FILENO, "/dev/null", O_RDONLY, 0),
         "posix_spawn_file_actions_addopen");
-  check(posix_spawn_file_actions_adddup2(actions.get(), output, STDOUT_FILENO),
+  check(posix_spawn_file_actions_adddup2(actions.get(), output.value, STDOUT_FILENO),
         "posix_spawn_file_actions_adddup2");
-  check(posix_spawn_file_actions_adddup2(actions.get(), output, STDERR_FILENO),
+  check(posix_spawn_file_actions_adddup2(actions.get(), output.value, STDERR_FILENO),
         "posix_spawn_file_actions_adddup2");
   Attributes attributes;
   // The child inherits only the three descriptors the actions above set,
@@ -421,29 +436,31 @@ ProcessId spawn(const std::vector<std::string> &command, int output,
 // SDL_GetKeyboardState), as the parity harness's Lua side does
 // (test/parity/lua/conf.lua). The next key event SDL reads for that key
 // sets it again.
-void hold(int scancode, bool down) {
+void hold(NumberOnly<int> scancode, bool down) {
   int count = 0;
   const bool *state = SDL_GetKeyboardState(&count);
-  if (scancode <= SDL_SCANCODE_UNKNOWN || scancode >= count) {
-    throw std::out_of_range("no such scancode: " + std::to_string(scancode));
+  if (scancode.value <= SDL_SCANCODE_UNKNOWN || scancode.value >= count) {
+    throw std::out_of_range("no such scancode: " + std::to_string(scancode.value));
   }
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
   const std::span<bool> keys(const_cast<bool *>(state), static_cast<std::size_t>(count));
-  *std::next(keys.begin(), scancode) = down;
+  *std::next(keys.begin(), scancode.value) = down;
 }
 
 // The scancode of the key that types the character +codepoint+ on this
 // machine's keyboard layout, as love.keyboard.isDown finds the scancode of
 // a key (keyboard/sdl/Keyboard.cpp:65).
-int scancode(int codepoint) {
-  return static_cast<int>(SDL_GetScancodeFromKey(static_cast<SDL_Keycode>(codepoint), nullptr));
+int scancode(NumberOnly<int> codepoint) {
+  return static_cast<int>(
+      SDL_GetScancodeFromKey(static_cast<SDL_Keycode>(codepoint.value), nullptr));
 }
 
 // The bytes of +image_data+, a Lota::Native::ImageData, as LÖVE's
 // Data:getString returns them (vendor/love/src/modules/data/wrap_Data.cpp:40-59),
 // so the parity harness compares two frames in one comparison instead of
 // pixel by pixel.
-std::string image_data_bytes(VALUE image_data) {
+std::string image_data_bytes(Rice::Object given) {
+  const Rice::Object image_data = std::move(given);
   const love::image::ImageData *image = foreign<love::image::ImageData>(image_data, "ImageData");
   return {static_cast<const char *>(image->getData()), image->getSize()};
 }
@@ -465,12 +482,12 @@ void push(SDL_Event &event) {
 
 // A double click's second press of SDL mouse button +button+ (3 is the
 // right button, which LÖVE numbers 2), at (10.5, 20.25) in the window.
-void press_mouse(int button) {
+void press_mouse(NumberOnly<int> button) {
   constexpr float x = 10.5F;
   constexpr float y = 20.25F;
   SDL_Event event{};
   event.button.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
-  event.button.button = static_cast<Uint8>(button);
+  event.button.button = static_cast<Uint8>(button.value);
   event.button.down = true;
   event.button.clicks = 2;
   event.button.x = x;
@@ -489,16 +506,16 @@ void press_mouse(int button) {
 // pointer with love.mouse.setPosition, which updates SDL's mouse state;
 // its Lua side pushes the same event through LuaJIT's FFI
 // (test/parity/lua/conf.lua).
-void click_mouse(int button, bool down) {
+void click_mouse(NumberOnly<int> button, bool down) {
   constexpr int right = 2;
   constexpr int middle = 3;
   Uint8 sdl_button = SDL_BUTTON_LEFT;
-  if (button == right) {
+  if (button.value == right) {
     sdl_button = SDL_BUTTON_RIGHT;
-  } else if (button == middle) {
+  } else if (button.value == middle) {
     sdl_button = SDL_BUTTON_MIDDLE;
   } else {
-    sdl_button = static_cast<Uint8>(button);
+    sdl_button = static_cast<Uint8>(button.value);
   }
   SDL_Event event{};
   event.button.type = down ? SDL_EVENT_MOUSE_BUTTON_DOWN : SDL_EVENT_MOUSE_BUTTON_UP;
@@ -530,7 +547,7 @@ std::vector<float> floats(Rice::Array values) {
   const Rice::Array list = std::move(values);
   std::vector<float> numbers;
   for (const auto item : list) {
-    numbers.push_back(Rice::detail::From_Ruby<float>().convert(item.value()));
+    numbers.push_back(ruby::read<NumberOnly<float>>(item));
   }
   return numbers;
 }
@@ -548,7 +565,8 @@ std::vector<float> floats(Rice::Array values) {
 // pushed event leaves out what SDL_SendTouch does beside it: the mouse
 // events SDL makes of the first finger (push_touch_mouse stands for those)
 // and SDL's own list of fingers, which LÖVE does not read.
-void push_finger(const std::string &phase, SDL_FingerID finger, std::vector<float> numbers) {
+void push_finger(const TextOnly &phase, NumberOnly<SDL_FingerID> finger,
+                 std::vector<float> numbers) {
   const std::map<std::string, SDL_EventType> types{
       {"down", SDL_EVENT_FINGER_DOWN},
       {"motion", SDL_EVENT_FINGER_MOTION},
@@ -558,7 +576,7 @@ void push_finger(const std::string &phase, SDL_FingerID finger, std::vector<floa
   SDL_Event event{};
   event.tfinger.type = types.at(phase);
   event.tfinger.touchID = pushed_touch_device;
-  event.tfinger.fingerID = finger;
+  event.tfinger.fingerID = finger.value;
   event.tfinger.x = numbers.at(0);
   event.tfinger.y = numbers.at(1);
   event.tfinger.dx = numbers.at(2);
@@ -623,7 +641,7 @@ void push_mouse_click(bool down, Rice::Array position) {
 // (SDL 3.4.10, src/video/cocoa/SDL_cocoaevents.m, application:openFile:).
 // SDL frees only the strings it made itself, so the path is kept until
 // the next drop.
-void push_drop(const std::string &path) {
+void push_drop(const TextOnly &path) {
   constexpr float drop_x = 10.5F;
   constexpr float drop_y = 20.25F;
   static std::string dropped;
@@ -699,7 +717,7 @@ std::map<SDL_JoystickID, SDL_Joystick *> &virtual_joysticks() {
 // otherwise a joystick SDL knows no mapping for, with 2 axes, 4 buttons,
 // and a hat. Both have rumble motors that refuse every request, so that a
 // test sees the answer SDL gives LÖVE (SDL_RumbleJoystick) passed on.
-SDL_JoystickID attach_virtual_joystick(bool gamepad, const std::string &name) {
+SDL_JoystickID attach_virtual_joystick(bool gamepad, const TextOnly &name) {
   constexpr Uint16 gamepad_buttons = 15;
   constexpr Uint16 gamepad_axes = 6;
   constexpr Uint16 joystick_buttons = 4;
@@ -730,34 +748,36 @@ SDL_JoystickID attach_virtual_joystick(bool gamepad, const std::string &name) {
 SDL_Joystick *virtual_joystick(SDL_JoystickID id) { return virtual_joysticks().at(id); }
 
 // Unplugs the virtual joystick +id+.
-void detach_virtual_joystick(SDL_JoystickID id) {
-  SDL_CloseJoystick(virtual_joystick(id));
-  virtual_joysticks().erase(id);
-  if (!SDL_DetachVirtualJoystick(id)) {
+void detach_virtual_joystick(NumberOnly<SDL_JoystickID> id) {
+  SDL_CloseJoystick(virtual_joystick(id.value));
+  virtual_joysticks().erase(id.value);
+  if (!SDL_DetachVirtualJoystick(id.value)) {
     throw std::runtime_error(SDL_GetError());
   }
 }
 
 // Holds button +button+ of the virtual joystick +id+, counting from 0,
 // down or lets it up.
-void set_virtual_button(SDL_JoystickID id, int button, bool down) {
-  if (!SDL_SetJoystickVirtualButton(virtual_joystick(id), button, down)) {
+void set_virtual_button(NumberOnly<SDL_JoystickID> id, NumberOnly<int> button, bool down) {
+  if (!SDL_SetJoystickVirtualButton(virtual_joystick(id.value), button.value, down)) {
     throw std::runtime_error(SDL_GetError());
   }
 }
 
 // Moves axis +axis+ of the virtual joystick +id+, counting from 0, to
 // +value+, from -32768 to 32767.
-void set_virtual_axis(SDL_JoystickID id, int axis, int value) {
-  if (!SDL_SetJoystickVirtualAxis(virtual_joystick(id), axis, static_cast<Sint16>(value))) {
+void set_virtual_axis(NumberOnly<SDL_JoystickID> id, NumberOnly<int> axis, NumberOnly<int> value) {
+  if (!SDL_SetJoystickVirtualAxis(virtual_joystick(id.value), axis.value,
+                                  static_cast<Sint16>(value.value))) {
     throw std::runtime_error(SDL_GetError());
   }
 }
 
 // Points hat +hat+ of the virtual joystick +id+, counting from 0, at
 // +value+, SDL's SDL_HAT_ bits (1 is up).
-void set_virtual_hat(SDL_JoystickID id, int hat, int value) {
-  if (!SDL_SetJoystickVirtualHat(virtual_joystick(id), hat, static_cast<Uint8>(value))) {
+void set_virtual_hat(NumberOnly<SDL_JoystickID> id, NumberOnly<int> hat, NumberOnly<int> value) {
+  if (!SDL_SetJoystickVirtualHat(virtual_joystick(id.value), hat.value,
+                                 static_cast<Uint8>(value.value))) {
     throw std::runtime_error(SDL_GetError());
   }
 }
@@ -786,10 +806,10 @@ void edit_text() {
 // reads from the system, so the parity harness's presses reach a window
 // the player is not looking at; the harness's Lua side pushes the same
 // event through LuaJIT's FFI (test/parity/lua/conf.lua).
-void press_key(int scancode, bool down) {
+void press_key(NumberOnly<int> scancode, bool down) {
   SDL_Event event{};
   event.key.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
-  event.key.scancode = static_cast<SDL_Scancode>(scancode);
+  event.key.scancode = static_cast<SDL_Scancode>(scancode.value);
   event.key.key = SDL_GetKeyFromScancode(event.key.scancode, SDL_KMOD_NONE, true);
   event.key.down = down;
   push(event);
@@ -992,12 +1012,12 @@ int swap_interval() {
 // harness's Lua side does through LuaJIT's FFI (test/parity/lua/conf.lua).
 // How many sample frames it mixed; raises when the device is not loaded
 // into this process, or has not been opened or cannot write its file.
-long render_loopback(const std::string &path, double dt) {
+long render_loopback(const TextOnly &path, NumberOnly<double> dt) {
   if (lota_loopback_render == nullptr) {
     throw std::runtime_error(
         "liblota_loopback is not loaded (DYLD_INSERT_LIBRARIES or LD_PRELOAD)");
   }
-  const long count = lota_loopback_render(path.c_str(), dt);
+  const long count = lota_loopback_render(path.c_str(), dt.value);
   if (count < 0) {
     throw std::runtime_error("the loopback device is not open, or cannot write its file");
   }
@@ -1010,11 +1030,12 @@ long render_loopback(const std::string &path, double dt) {
 // code, as the parity harness's Metal watch does for one it saw end
 // (lota_metal_watch_check, metal_watch.mm), after a wait for it when
 // +waited+. Raises when the watch is not loaded into this process.
-void check_metal_command_buffer(bool waited, unsigned long status, long code) {
+void check_metal_command_buffer(bool waited, NumberOnly<unsigned long> status,
+                                NumberOnly<long> code) {
   if (lota_metal_watch_check == nullptr) {
     throw std::runtime_error("liblota_metal_watch is not loaded (DYLD_INSERT_LIBRARIES)");
   }
-  lota_metal_watch_check(waited ? 1 : 0, status, code);
+  lota_metal_watch_check(waited ? 1 : 0, status.value, code.value);
 }
 
 // Makes Metal's default device, as LÖVE's Metal graphics does
@@ -1052,8 +1073,8 @@ void create_metal_device_at_exit() {
 // Rice the same way, and does nothing with them, so rake bench can time a
 // call from Ruby into C++ apart from LÖVE's own drawing
 // (tasks/bench.rb).
-void noop_rectangle(const std::string & /*mode*/, double /*x*/, double /*y*/, double /*width*/,
-                    double /*height*/) {}
+void noop_rectangle(const TextOnly & /*mode*/, NumberOnly<double> /*x*/, NumberOnly<double> /*y*/,
+                    NumberOnly<double> /*width*/, NumberOnly<double> /*height*/) {}
 
 // lota::native::place_on_displays (native/global_position.hpp), the
 // arithmetic of Lota::Mouse.global_position, for the point at +globalx+
@@ -1061,12 +1082,13 @@ void noop_rectangle(const std::string & /*mode*/, double /*x*/, double /*y*/, do
 // each (x, y, width, height), so a test can lay out displays the computer
 // it runs on has not got. Returns the point's place and the display's
 // index, counting from 0, as the arithmetic does.
-Rice::Array place_on_displays(float globalx, float globaly, Rice::Array bounds) {
+Rice::Array place_on_displays(NumberOnly<float> globalx, NumberOnly<float> globaly,
+                              Rice::Array bounds) {
   const Rice::Array list = std::move(bounds);
   std::vector<int> numbers;
   numbers.reserve(list.size());
   for (const auto item : list) {
-    numbers.push_back(Rice::detail::From_Ruby<int>().convert(item.value()));
+    numbers.push_back(ruby::read<NumberOnly<int>>(item));
   }
   if (numbers.size() % 4 != 0) {
     throw std::invalid_argument("each display needs an x, a y, a width, and a height");
@@ -1080,8 +1102,8 @@ Rice::Array place_on_displays(float globalx, float globaly, Rice::Array bounds) 
         .h = *std::next(number, 3),
     });
   }
-  const lota::native::DisplayPlace place =
-      lota::native::place_on_displays(globalx, globaly, std::span<const SDL_Rect>(rects));
+  const lota::native::DisplayPlace place = lota::native::place_on_displays(
+      globalx.value, globaly.value, std::span<const SDL_Rect>(rects));
   Rice::Array result;
   result.push(place.x, false);
   result.push(place.y, false);
@@ -1099,24 +1121,24 @@ int use_after_free() {
 }
 
 // INT_MAX + 1 overflows.
-int add_one(int number) { return number + 1; }
+int add_one(NumberOnly<int> number) { return number.value + 1; }
 
 // Writes past the end of a local array of four ints, at +index+, which the
 // sanitizer tests make 4. The pointer is volatile, so the compiler cannot
 // see which object it points into, and leaves the write for ASan to check
 // rather than UBSan's object-size check.
-int stack_overflow(int index) {
+int stack_overflow(NumberOnly<int> index) {
   std::array<int, 4> numbers{};
   int *volatile element = numbers.data();
-  *std::next(element, index) = 1;
+  *std::next(element, index.value) = 1;
   return numbers.front();
 }
 
 // Writes past the end of a heap array of four ints, at +index+.
-int heap_overflow(int index) {
+int heap_overflow(NumberOnly<int> index) {
   std::vector<int> numbers(4);
   int *volatile element = numbers.data();
-  *std::next(element, index) = 1;
+  *std::next(element, index.value) = 1;
   return numbers.front();
 }
 
@@ -1196,186 +1218,166 @@ extern "C" __attribute__((visibility("default"))) void Init_lota_native_test() {
   // wrappers the collector found dead (lota::native::WrapperIdentities,
   // native/binding.hpp); Rice keeps the objects it adopts there by default.
   Rice::detail::Registries::instance.instances.mode = Rice::detail::InstanceRegistry::Mode::Off;
-  Rice::Module test = Rice::define_module("LotaNativeTest");
+  const Rice::Module test = Rice::define_module("LotaNativeTest");
 
-  Rice::define_class_under<Confined>(test, "Confined")
-      .define_constructor(Rice::Constructor<Confined>())
-      .define_method("generation", &Confined::made_in)
-      .define_singleton_function("off_main_thread_destructions",
-                                 [] { return off_main_thread_destructions().load(); })
-      .define_singleton_function("drain_release_queue",
-                                 [] { return lota::native::ReleaseQueue::instance().drain(); })
-      .define_singleton_function("queued_releases",
-                                 [] { return lota::native::ReleaseQueue::instance().size(); });
+  Methods(Rice::define_class_under<Confined>(test, "Confined"))
+      .constructor(Rice::Constructor<Confined>())
+      .method("generation", &Confined::made_in)
+      .function("off_main_thread_destructions",
+                [] { return off_main_thread_destructions().load(); })
+      .function("drain_release_queue",
+                [] { return lota::native::ReleaseQueue::instance().drain(); })
+      .function("queued_releases", [] { return lota::native::ReleaseQueue::instance().size(); });
 
-  Rice::define_class_under<Counted>(test, "Counted")
-      .define_constructor(Rice::Constructor<Counted>())
-      .define_method("reference_count", &Counted::getReferenceCount)
-      .define_method("generation", &Counted::made_in)
-      .define_singleton_function("constructions", [] { return constructions().load(); })
-      .define_singleton_function("destructions", [] { return destructions().load(); })
-      .define_singleton_function("begin_generation", &begin_generation);
+  Methods(Rice::define_class_under<Counted>(test, "Counted"))
+      .constructor(Rice::Constructor<Counted>())
+      .method("reference_count", &Counted::getReferenceCount)
+      .method("generation", &Counted::made_in)
+      .function("constructions", [] { return constructions().load(); })
+      .function("destructions", [] { return destructions().load(); })
+      .function("begin_generation", &begin_generation);
 
-  test.define_singleton_function("noop_rectangle", &noop_rectangle, Rice::Arg("mode"),
-                                 Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("width"),
-                                 Rice::Arg("height"));
+  Methods(test).function("noop_rectangle", &noop_rectangle, Rice::Arg("mode"), Rice::Arg("x"),
+                         Rice::Arg("y"), Rice::Arg("width"), Rice::Arg("height"));
 
-  test.define_module_function(
+  Methods(test)
+      .function(
           "hold", [](Counted *counted) { held().set(counted); }, Rice::Arg("counted"))
-      .define_module_function(
+      .function(
           "hold_random_generator",
-          [](VALUE generator) {
+          [](Rice::Object given) {
+            const Rice::Object generator = std::move(given);
             held().set(foreign<RandomGenerator>(generator, "RandomGenerator"));
           },
-          // Rice passes the Ruby object itself (docs/bindings/methods.md).
-          Rice::Arg("generator").setValue())
-      .define_module_function(
-          "observe_texture",
-          [](VALUE texture) { observe<love::graphics::Texture>(texture, "Texture"); },
-          Rice::Arg("texture").setValue())
-      .define_module_function(
-          "observe_font", [](VALUE font) { observe<love::graphics::Font>(font, "Graphics::Font"); },
-          Rice::Arg("font").setValue())
-      .define_module_function(
-          "observe_text_batch",
-          [](VALUE batch) { observe<love::graphics::TextBatch>(batch, "TextBatch"); },
-          Rice::Arg("text_batch").setValue())
-      .define_module_function(
-          "observe_mesh", [](VALUE mesh) { observe<love::graphics::Mesh>(mesh, "Mesh"); },
-          Rice::Arg("mesh").setValue())
-      .define_module_function(
-          "observe_image_data",
-          [](VALUE image_data) { observe<love::image::ImageData>(image_data, "ImageData"); },
-          Rice::Arg("image_data").setValue())
-      .define_module_function(
-          "observe_file_data",
-          [](VALUE file_data) { observe<love::filesystem::FileData>(file_data, "FileData"); },
-          Rice::Arg("file_data").setValue())
-      .define_module_function("observed_reference_counts",
-                              [] {
-                                const std::vector<int> counts = observed_reference_counts();
-                                Rice::Array array;
-                                for (const int count : counts) {
-                                  array.push(count, false);
-                                }
-                                return array;
-                              })
-      .define_module_function(
-          "decode_without_the_image_module",
-          [](VALUE file_data) { decode_without_the_image_module(file_data); },
-          Rice::Arg("file_data").setValue())
-      .define_module_function(
+          Rice::Arg("generator"))
+      .function("observe_texture", observer<love::graphics::Texture>("Texture"),
+                Rice::Arg("texture"))
+      .function("observe_font", observer<love::graphics::Font>("Graphics::Font"), Rice::Arg("font"))
+      .function("observe_text_batch", observer<love::graphics::TextBatch>("TextBatch"),
+                Rice::Arg("text_batch"))
+      .function("observe_mesh", observer<love::graphics::Mesh>("Mesh"), Rice::Arg("mesh"))
+      .function("observe_image_data", observer<love::image::ImageData>("ImageData"),
+                Rice::Arg("image_data"))
+      .function("observe_file_data", observer<love::filesystem::FileData>("FileData"),
+                Rice::Arg("file_data"))
+      .function("observed_reference_counts",
+                [] {
+                  const std::vector<int> counts = observed_reference_counts();
+                  Rice::Array array;
+                  for (const int count : counts) {
+                    array.push(count, false);
+                  }
+                  return array;
+                })
+      .function("decode_without_the_image_module", &decode_without_the_image_module,
+                Rice::Arg("file_data"))
+      .function(
           "translate_love_names",
-          [](const std::string &message) { return lota::native::translate_love_names(message); },
+          [](const TextOnly &message) { return lota::native::translate_love_names(message); },
           Rice::Arg("message"))
       // How LuaJIT's %p writes +address+ (lota::native::luajit::pointer).
-      .define_module_function(
+      .function(
           "luajit_pointer",
-          [](unsigned long long address) {
+          [](NumberOnly<unsigned long long> address) {
             return lota::native::luajit::pointer(
-                std::bit_cast<const void *>(static_cast<std::uintptr_t>(address)));
+                std::bit_cast<const void *>(static_cast<std::uintptr_t>(address.value)));
           },
           Rice::Arg("address"))
       // The address of the engine object a Lota::Native object wraps, as
       // LÖVE's Proxy holds it, or 0 once released.
-      .define_module_function(
+      .function(
           "engine_address",
-          [](VALUE native) -> unsigned long long {
+          [](Rice::Object given) -> unsigned long long {
+            const Rice::Object native = std::move(given);
             // Lota::Native's engine types are another bundle's, which
             // EngineWrapper::of does not know.
             const auto *wrapper =
                 dynamic_cast<lota::native::EngineWrapper *>(Rice::detail::getWrapper(native));
             return wrapper == nullptr ? 0 : std::bit_cast<std::uintptr_t>(wrapper->object());
           },
-          Rice::Arg("native").setValue())
+          Rice::Arg("native"))
       // The key Lota::Native's wrapper identity map files the engine
       // object at +address+ under (lota::native::WrapperIdentities::key),
       // which reads only the address.
-      .define_module_function(
+      .function(
           "identity_key",
-          [](unsigned long long address) {
+          [](NumberOnly<unsigned long long> address) {
             return lota::native::WrapperIdentities::key(
-                std::bit_cast<love::Object *>(static_cast<std::uintptr_t>(address)));
+                std::bit_cast<love::Object *>(static_cast<std::uintptr_t>(address.value)));
           },
           Rice::Arg("address"))
-      .define_module_function("forget_observed", [] { observed().clear(); })
-      .define_module_function("drop", [] { held().set(nullptr); })
-      .define_module_function("held_reference_count", &held_reference_count)
+      .function("forget_observed", [] { observed().clear(); })
+      .function("drop", [] { held().set(nullptr); })
+      .function("held_reference_count", &held_reference_count)
       // A pointer C++ keeps: Ruby retains it.
-      .define_module_function("held", &held_counted)
+      .function("held", &held_counted)
       // A reference C++ keeps: Ruby retains it too.
-      .define_module_function("held_reference", []() -> Counted & { return *held_counted(); })
+      .function("held_reference", []() -> Counted & { return *held_counted(); })
       // A bug: claims the held Counted's reference without being given one,
       // so collecting the wrapper releases a reference C++ still counts on.
-      .define_module_function("mistakenly_adopted", &held_counted, Rice::Return().takeOwnership())
-      .define_module_function("use_after_free", &use_after_free)
-      .define_module_function("add_one", &add_one, Rice::Arg("number"))
-      .define_module_function("forget_a_block", &forget_a_block)
-      .define_module_function("sanitized?", &sanitized)
-      .define_module_function("gc_wall_time", &gc_wall_time)
-      .define_module_function("hold", &hold, Rice::Arg("scancode"), Rice::Arg("down"))
-      .define_module_function("scancode", &scancode, Rice::Arg("codepoint"))
-      .define_module_function("press_mouse", &press_mouse, Rice::Arg("button"))
-      .define_module_function("press_key", &press_key, Rice::Arg("scancode"), Rice::Arg("down"))
-      .define_module_function("push_finger", &push_finger, Rice::Arg("phase"), Rice::Arg("finger"),
-                              Rice::Arg("values"))
-      .define_module_function("push_touch_mouse", &push_touch_mouse, Rice::Arg("down"),
-                              Rice::Arg("position"))
-      .define_module_function("push_mouse_click", &push_mouse_click, Rice::Arg("down"),
-                              Rice::Arg("position"))
-      .define_module_function("push_drop", &push_drop, Rice::Arg("path"))
-      .define_module_function("touch_devices", &touch_devices)
-      .define_module_function("attach_virtual_joystick", &attach_virtual_joystick,
-                              Rice::Arg("gamepad"), Rice::Arg("name"))
-      .define_module_function("detach_virtual_joystick", &detach_virtual_joystick, Rice::Arg("id"))
-      .define_module_function("set_virtual_button", &set_virtual_button, Rice::Arg("id"),
-                              Rice::Arg("button"), Rice::Arg("down"))
-      .define_module_function("set_virtual_axis", &set_virtual_axis, Rice::Arg("id"),
-                              Rice::Arg("axis"), Rice::Arg("value"))
-      .define_module_function("set_virtual_hat", &set_virtual_hat, Rice::Arg("id"),
-                              Rice::Arg("hat"), Rice::Arg("value"))
-      .define_module_function("window_size", &window_size)
-      .define_module_function("window_address", &window_address)
-      .define_module_function("click_mouse", &click_mouse, Rice::Arg("button"), Rice::Arg("down"))
-      .define_module_function("render_loopback", &render_loopback, Rice::Arg("path"),
-                              Rice::Arg("dt"))
+      .function("mistakenly_adopted", &held_counted, Rice::Return().takeOwnership())
+      .function("use_after_free", &use_after_free)
+      .function("add_one", &add_one, Rice::Arg("number"))
+      .function("forget_a_block", &forget_a_block)
+      .function("sanitized?", &sanitized)
+      .function("gc_wall_time", &gc_wall_time)
+      .function("hold", &hold, Rice::Arg("scancode"), Rice::Arg("down"))
+      .function("scancode", &scancode, Rice::Arg("codepoint"))
+      .function("press_mouse", &press_mouse, Rice::Arg("button"))
+      .function("press_key", &press_key, Rice::Arg("scancode"), Rice::Arg("down"))
+      .function("push_finger", &push_finger, Rice::Arg("phase"), Rice::Arg("finger"),
+                Rice::Arg("values"))
+      .function("push_touch_mouse", &push_touch_mouse, Rice::Arg("down"), Rice::Arg("position"))
+      .function("push_mouse_click", &push_mouse_click, Rice::Arg("down"), Rice::Arg("position"))
+      .function("push_drop", &push_drop, Rice::Arg("path"))
+      .function("touch_devices", &touch_devices)
+      .function("attach_virtual_joystick", &attach_virtual_joystick, Rice::Arg("gamepad"),
+                Rice::Arg("name"))
+      .function("detach_virtual_joystick", &detach_virtual_joystick, Rice::Arg("id"))
+      .function("set_virtual_button", &set_virtual_button, Rice::Arg("id"), Rice::Arg("button"),
+                Rice::Arg("down"))
+      .function("set_virtual_axis", &set_virtual_axis, Rice::Arg("id"), Rice::Arg("axis"),
+                Rice::Arg("value"))
+      .function("set_virtual_hat", &set_virtual_hat, Rice::Arg("id"), Rice::Arg("hat"),
+                Rice::Arg("value"))
+      .function("window_size", &window_size)
+      .function("window_address", &window_address)
+      .function("click_mouse", &click_mouse, Rice::Arg("button"), Rice::Arg("down"))
+      .function("render_loopback", &render_loopback, Rice::Arg("path"), Rice::Arg("dt"))
 #ifdef __APPLE__
-      .define_module_function("check_metal_command_buffer", &check_metal_command_buffer,
-                              Rice::Arg("waited"), Rice::Arg("status"), Rice::Arg("code"))
-      .define_module_function("create_metal_device", &create_metal_device)
-      .define_module_function("create_metal_device_at_exit", &create_metal_device_at_exit)
+      .function("check_metal_command_buffer", &check_metal_command_buffer, Rice::Arg("waited"),
+                Rice::Arg("status"), Rice::Arg("code"))
+      .function("create_metal_device", &create_metal_device)
+      .function("create_metal_device_at_exit", &create_metal_device_at_exit)
 #endif
-      .define_module_function("press_return_on_dialogs",
-                              &lota::native_test::press_return_on_dialogs)
-      .define_module_function("dialogs_answered", &lota::native_test::dialogs_answered)
+      .function("press_return_on_dialogs", &lota::native_test::press_return_on_dialogs)
+      .function("dialogs_answered", &lota::native_test::dialogs_answered)
 #if defined(__APPLE__) || defined(_WIN32)
-      .define_module_function("refusing_dialogs?", &lota::native_test::refusing_dialogs)
+      .function("refusing_dialogs?", &lota::native_test::refusing_dialogs)
 #endif
-      .define_module_function("focus_window", &focus_window)
-      .define_module_function("unfocus_window", &unfocus_window)
-      .define_module_function("stay_in_background", &lota::native_test::stay_in_background)
-      .define_module_function("window_state", &lota::native_test::window_state)
-      .define_module_function("ignore_mouse_events", &lota::native_test::ignore_mouse_events,
-                              Rice::Arg("ignore"))
-      .define_module_function("edit_text", &edit_text)
-      .define_module_function("resize_window", &resize_window)
-      .define_module_function("request_modal_draw", &request_modal_draw)
-      .define_module_function("rotate_display", &rotate_display)
-      .define_module_function("sdl_error", &sdl_error)
-      .define_module_function("clear_sdl_error", &clear_sdl_error)
-      .define_module_function("swap_interval", &swap_interval)
-      .define_module_function("text_input_area", &text_input_area)
-      .define_module_function("image_data_bytes", &image_data_bytes,
-                              Rice::Arg("image_data").setValue());
+      .function("focus_window", &focus_window)
+      .function("unfocus_window", &unfocus_window)
+      .function("stay_in_background", &lota::native_test::stay_in_background)
+      .function("window_state", &lota::native_test::window_state)
+      .function("ignore_mouse_events", &lota::native_test::ignore_mouse_events, Rice::Arg("ignore"))
+      .function("edit_text", &edit_text)
+      .function("resize_window", &resize_window)
+      .function("request_modal_draw", &request_modal_draw)
+      .function("rotate_display", &rotate_display)
+      .function("sdl_error", &sdl_error)
+      .function("clear_sdl_error", &clear_sdl_error)
+      .function("swap_interval", &swap_interval)
+      .function("text_input_area", &text_input_area)
+      .function("image_data_bytes", &image_data_bytes, Rice::Arg("image_data"));
   // Windows has no fork, and Ruby starts a process there with
   // CreateProcess, so the tests start theirs with Process.spawn
   // (NativeHelper.spawn).
 #ifndef _WIN32
-  test.define_module_function("spawn", &spawn, Rice::Arg("command"), Rice::Arg("output"),
-                              Rice::Arg("environment"));
+  Methods(test).function("spawn", &spawn, Rice::Arg("command"), Rice::Arg("output"),
+                         Rice::Arg("environment"));
 #endif
-  test.define_module_function("place_on_displays", &place_on_displays, Rice::Arg("globalx"),
-                              Rice::Arg("globaly"), Rice::Arg("bounds"));
+  Methods(test).function("place_on_displays", &place_on_displays, Rice::Arg("globalx"),
+                         Rice::Arg("globaly"), Rice::Arg("bounds"));
 
   // The overflows run in a Ractor other than the main one too, whose
   // threads the sanitized Ruby runs 1:1 (tasks/sanitized_build.rb,
@@ -1383,8 +1385,9 @@ extern "C" __attribute__((visibility("default"))) void Init_lota_native_test() {
   // that only they are.
   {
     const lota::native::RactorSafety safety(true);
-    test.define_module_function("stack_overflow", &stack_overflow, Rice::Arg("index"))
-        .define_module_function("heap_overflow", &heap_overflow, Rice::Arg("index"));
+    Methods(test)
+        .function("stack_overflow", &stack_overflow, Rice::Arg("index"))
+        .function("heap_overflow", &heap_overflow, Rice::Arg("index"));
   }
 
   // Its functions stay found after a test compacts the heap, as

@@ -1152,4 +1152,10 @@ public:
 
 } // namespace Rice::detail
 
+// From here on, a binding is defined through Methods (native/arguments.hpp),
+// which refuses one whose number or text parameters don't say which values
+// they take. The compiler refuses Rice's names for the same, which wouldn't.
+#pragma GCC poison define_attr define_constructor define_function define_method
+#pragma GCC poison define_module_function define_singleton_function define_singleton_method
+
 #endif // LOTA_NATIVE_BINDING_HPP

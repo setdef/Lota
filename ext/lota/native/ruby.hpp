@@ -337,4 +337,8 @@ private:
 
 } // namespace lota::native::ruby
 
+// From here on, a Ruby value is read through ruby::read, which refuses a
+// bare number or std::string, as Methods does for a parameter.
+#pragma GCC poison From_Ruby
+
 #endif // LOTA_NATIVE_RUBY_HPP
