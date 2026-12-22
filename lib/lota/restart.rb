@@ -5,9 +5,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-require "strscan"
-require_relative "variant"
 require_relative "restart/snapshot"
+require_relative "restart/text"
 
 module Lota
   # Starts the game again after it asks to restart, as LÖVE's main loop
@@ -85,16 +84,6 @@ module Lota
       attr_reader :value
       private :value
 
-      # The value +text+ holds, which written wrote. :nodoc:
-      private def parse(text)
-        scanner = StringScanner.new(text.b)
-        tokens = [] #: Array[Variant::token]
-        read(scanner, 0, tokens)
-        raise ArgumentError, "not a restart value" unless scanner.eos?
-
-        Variant.read(tokens)
-      end
-
       # Keeps +value+ for the run that starts next, as love.cpp keeps its
       # Variant (src/love.cpp, runlove), copied as the event queue carries
       # it. Raises TypeError, before the game ends, for a value that cannot
@@ -103,7 +92,7 @@ module Lota
       # table"</tt>, as luax_checkvariant raises, src/common/runtime.cpp:768-774),
       # and tables nested deeper than MAXIMUM_DEPTH. :nodoc:
       private def keep(value)
-        @kept = [parse(written(value, []))]
+        @kept = [Text.parse(Text.write(value))]
       end
 
       # The exit procs the run in progress has registered, or +nil+ when
@@ -150,70 +139,6 @@ module Lota
         rescue StandardError, ScriptError => e
           warn e.full_message
         end
-      end
-
-      # The text keep writes for +value+, inside the tables +outer+.
-      private def written(value, outer)
-        case value
-        when nil then "nil:"
-        when true, false then "boolean:#{value}"
-        when Integer, Float then "number:#{[value.to_f].pack('G').unpack1('H*')}"
-        when String then "string:#{value.b.unpack1('H*')}"
-        when Symbol then "string:#{value.name.b.unpack1('H*')}"
-        when Array then table(value.each.with_index(1).map { |element, key| [key, element] }, value, outer)
-        when Hash then table(value.to_a, value, outer)
-        else raise Unsupported, "can't restart with a #{value.class}: only nil, booleans, numbers, strings and tables cross"
-        end
-      end
-
-      # The text of the table +value+, whose +pairs+ are its keys and
-      # values, inside the tables +outer+.
-      private def table(pairs, value, outer)
-        raise Unsupported, "Cycle detected in table" if outer.any? { |table| table.equal?(value) }
-        raise Unsupported, "can't restart with tables nested more than #{MAXIMUM_DEPTH} deep" if outer.size >= MAXIMUM_DEPTH
-
-        inside = [*outer, value]
-        "table:(#{pairs.map { |key, element| "#{written(key, inside)},#{written(element, inside)}" }.join(';')})"
-      end
-
-      # Appends to +tokens+ those of the value at +scanner+'s position,
-      # +depth+ tables deep, as Lota::Variant reads them, with a String's
-      # bytes as they are.
-      private def read(scanner, depth, tokens)
-        if scanner.skip(/nil:/) then tokens << nil
-        elsif scanner.skip(/boolean:true/) then tokens << true
-        elsif scanner.skip(/boolean:false/) then tokens << false
-        elsif scanner.scan(/number:(\h{16})/) then tokens << [scanner[1].to_s].pack("H*").unpack1("G")
-        elsif scanner.scan(/string:((?:\h\h)*)/) then tokens << [scanner[1].to_s].pack("H*")
-        elsif depth < MAXIMUM_DEPTH && scanner.skip(/table:\(/) then pairs(scanner, depth + 1, tokens)
-        else raise ArgumentError, "not a restart value"
-        end
-      end
-
-      # Appends to +tokens+ those of the table whose opening parenthesis
-      # +scanner+ has read, +depth+ tables deep, up to and with its closing
-      # one: Variant::TABLE, the number of its pairs, and each key and
-      # value.
-      private def pairs(scanner, depth, tokens)
-        tokens.push(Variant::TABLE, 0)
-        count_at = tokens.size - 1
-        return if scanner.skip(/\)/)
-
-        count = 0
-        loop do
-          read(scanner, depth, tokens)
-          expect(scanner, /,/)
-          read(scanner, depth, tokens)
-          tokens[count_at] = (count += 1)
-          return if scanner.skip(/\)/)
-
-          expect(scanner, /;/)
-        end
-      end
-
-      # Reads +delimiter+, or raises ArgumentError.
-      private def expect(scanner, delimiter)
-        raise ArgumentError, "not a restart value" unless scanner.skip(delimiter)
       end
     end
   end

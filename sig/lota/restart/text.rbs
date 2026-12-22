@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Restart
+    module Text
+      def self.write: (Variant::carried value) -> String
+
+      def self.parse: (String text) -> value
+
+      class Writer
+        type table = Array[Variant::carried] | Hash[Variant::carried, Variant::carried]
+
+        @outer: Array[table]
+
+        def initialize: () -> void
+
+        def text_of: (Variant::carried value) -> String
+
+        private def table: (table table, Array[[Variant::carried, Variant::carried]] pairs) -> String
+
+        private def inside: (table table) { () -> String } -> String
+      end
+
+      class Reader
+        @scanner: StringScanner
+
+        @tokens: Array[Variant::token]
+
+        @depth: Integer
+
+        def initialize: (String text) -> void
+
+        def value: () -> Restart::value
+
+        private def read: () -> void
+
+        private def captured_bytes: () -> String
+
+        private def table: () -> void
+
+        private def pairs: () -> Integer
+
+        private def pair: () -> void
+
+        private def expect: (Regexp delimiter) -> void
+
+        private def refuse: () -> bot
+      end
+    end
+  end
+end

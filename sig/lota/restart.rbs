@@ -22,8 +22,6 @@ module Lota
 
     private def self.value: () -> value
 
-    private def self.parse: (String text) -> value
-
     private def self.keep: (Variant::carried value) -> [value]
 
     private def self.exit_procs: () -> Array[Proc]?
@@ -31,15 +29,5 @@ module Lota
     private def self.in_process: (^() -> String? directory) { () -> Integer } -> Integer
 
     private def self.catching_exit_procs: [T] () { () -> T } -> T
-
-    private def self.written: (Variant::carried value, Array[Array[Variant::carried] | Hash[Variant::carried, Variant::carried]] outer) -> String
-
-    private def self.table: (Array[[Variant::carried, Variant::carried]] pairs, Array[Variant::carried] | Hash[Variant::carried, Variant::carried] value, Array[Array[Variant::carried] | Hash[Variant::carried, Variant::carried]] outer) -> String
-
-    private def self.read: (StringScanner scanner, Integer depth, Array[Variant::token] tokens) -> void
-
-    private def self.pairs: (StringScanner scanner, Integer depth, Array[Variant::token] tokens) -> void
-
-    private def self.expect: (StringScanner scanner, Regexp delimiter) -> void
   end
 end
