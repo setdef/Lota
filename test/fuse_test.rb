@@ -1138,7 +1138,9 @@ class FuseFromAnyFolderTest < Minitest::Test
     @log = File.join(@root, "other-bundler.log")
     @game = File.join(@root, "sample.game")
     @elsewhere = File.join(@root, "elsewhere")
+    @home = File.join(@root, "home")
     install_other_bundler
+    write_home
     write_game
     write_elsewhere
   end
@@ -1167,6 +1169,15 @@ class FuseFromAnyFolderTest < Minitest::Test
       gem.files = ["exe/bundle"]
     end
     File.write(File.join(@gems, "specifications", "bundler-#{OTHER_BUNDLER}.gemspec"), spec.to_ruby)
+  end
+
+  # Writes a home whose settings have Bundler try each fetch once. Fetching
+  # Fledge always fails here, and Bundler waits longer before each of its
+  # tries, a minute in all. lota fuse passes on none of Bundler's settings
+  # from the environment.
+  def write_home
+    FileUtils.mkdir_p(File.join(@home, ".bundle"))
+    File.write(File.join(@home, ".bundle", "config"), %(---\nBUNDLE_RETRY: "0"\n))
   end
 
   # Writes a game whose Gemfile asks for Lota, from its vendor/cache, and
@@ -1208,13 +1219,13 @@ class FuseFromAnyFolderTest < Minitest::Test
 
   # The environment of a terminal outside the bundle these tests run in,
   # with the gem folder of the Bundler that stands in first in GEM_PATH,
-  # and with Git refusing to fetch from GitHub.
+  # the home of these tests, and Git refusing to fetch from GitHub.
   def environment
     original = defined?(Bundler) ? Bundler.original_env : ENV.to_h
     terminal = ENV.keys.to_h { |key| [key, nil] }.merge(original)
     terminal = terminal.to_h { |key, value| [key, key.match?(/\ABUNDLER?_|\ARUBYOPT\z/) ? nil : value] }
     path = [@gems, original["GEM_PATH"]].compact.join(File::PATH_SEPARATOR)
-    terminal.merge("GEM_PATH" => original["GEM_PATH"] ? path : "#{path}#{File::PATH_SEPARATOR}", "GIT_ALLOW_PROTOCOL" => "file")
+    terminal.merge("GEM_PATH" => original["GEM_PATH"] ? path : "#{path}#{File::PATH_SEPARATOR}", "HOME" => @home, "GIT_ALLOW_PROTOCOL" => "file")
   end
 
   # The folder that holds the lota/native extension this process loaded.
