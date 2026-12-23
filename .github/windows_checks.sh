@@ -55,19 +55,7 @@ started=$(date +%s)
 step() { echo "== $1 ($(( $(date +%s) - started ))s)"; }
 
 step "the tests' gems"
-# This Ruby's RubyGems (tasks/gem_command.rb), from any folder.
-gem_command=$(cygpath -m "$PWD/tasks/gem_command.rb")
-ruby "$gem_command" list --installed rice --version 4.12.0 > /dev/null || ruby "$gem_command" install rice --version 4.12.0 --no-document
-ruby "$gem_command" list --installed minitest --version '~> 6.0' > /dev/null || ruby "$gem_command" install minitest --version '~> 6.0' --no-document
-# RuboCop at the version Gemfile.lock locks, for lib/lota/rubocop.rb's tests.
-rubocop=$(ruby -e 'print File.read("Gemfile.lock")[/^    rubocop \(([^)]+)\)/, 1]')
-ruby "$gem_command" list --installed rubocop --version "$rubocop" > /dev/null || ruby "$gem_command" install rubocop --version "$rubocop" --no-document
-if ! ruby "$gem_command" list --installed desktop_input_lock --version 0.2.0 > /dev/null; then
-  lock=$(mktemp -d)
-  git clone --quiet --depth 1 --branch v0.2.0 https://github.com/setdef/DesktopInputLock.git "$lock"
-  (cd "$lock" && ruby "$gem_command" build --quiet ./*.gemspec && ruby "$gem_command" install --local --no-document ./*.gem)
-  rm -rf "$lock"
-fi
+bash .github/windows_gems.sh rice minitest rubocop desktop_input_lock
 
 step "LÖVE's dependencies"
 CMAKE_C_COMPILER_LAUNCHER="" CMAKE_CXX_COMPILER_LAUNCHER="" ruby -e 'require "./tasks/windows_build"
