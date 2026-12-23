@@ -89,12 +89,18 @@ class CloseModulesTest < Minitest::Test
   # A running thread holds the thread module, and its named channels, as
   # each of LÖVE's threads holds love.thread, until it ends. The thread's
   # object stays alive for the thread, which holds it, though this
-  # Ractor's wrapper of it is released.
+  # Ractor's wrapper of it is released, and can't say how the thread ended.
+  # So the thread prints its own error, which the test's failure shows.
   def test_a_running_thread_keeps_the_thread_module_and_its_channels_until_it_ends
     output = run_script(<<~RUBY)
       thread = Lota::Thread::Thread.new(<<~CODE)
-        Lota::Thread.channel("go").demand
-        Lota::Thread.channel("done").push(true)
+        begin
+          Lota::Thread.channel("go").demand
+          Lota::Thread.channel("done").push(true)
+        rescue => e
+          warn e.full_message(highlight: false)
+          raise
+        end
       CODE
       thread.start
       Lota::Thread.channel("kept").push(1)
