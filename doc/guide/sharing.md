@@ -176,10 +176,7 @@ The program takes `--build`, then the `.lota`, the folder to write to if it isn'
 | `--notarize PROFILE` | On macOS, Apple's ticket for the app that `--sign` signed. |
 | `--deb` | On Linux, a `.deb` too. It takes `dpkg-deb`, which Debian and Ubuntu have. |
 
-It prints each path it wrote on standard output, and exits with 1, saying why, when it can't make the app. Signing a Linux app is refused, since Linux checks no signature.
-
-> [!WARNING]
-> A fuser from an earlier release ignores every option and makes an unsigned app under the placeholder identifier, with exit status 0. To tell which you have, run the program with `--build` alone: a fuser that takes the options lists `--identifier` in what it prints. The CI job checks this before it builds.
+It prints each path it wrote on standard output, and exits with 1, saying why, when it can't make the app. Signing a Linux app is refused, since Linux checks no signature. Lota 0.9.0 is the first release whose fuser takes the options.
 
 | Runner | What the fuser writes | The installer |
 | --- | --- | --- |
@@ -222,6 +219,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:
+      LOTA_VERSION: "0.9.0"
       NAME: "Sample Game"
       IDENTIFIER: com.example.SampleGame
       APP_VERSION: "1.0.0"
@@ -236,7 +234,7 @@ jobs:
       - name: Download the fuser and check it
         run: |
           archive="Lota.Fuser-${{ matrix.platform }}.${{ matrix.archive }}"
-          release="https://github.com/setdef/Lota/releases/latest/download"
+          release="https://github.com/setdef/Lota/releases/download/v$LOTA_VERSION"
           curl --fail --location --silent --show-error --retry 5 --max-time 600 \
             --remote-name "$release/$archive" --remote-name "$release/SHA256SUMS"
           grep "  $archive\$" SHA256SUMS | sha256sum --check -
@@ -303,13 +301,6 @@ jobs:
             Windows) fuser="$folder/Lota Fuser.exe" ;;
             *) fuser="$folder/Lota Fuser" ;;
           esac
-          # A fuser that takes no options ignores them, so stop rather than
-          # ship an unsigned app under a placeholder identifier.
-          usage=$("$fuser" --build 2>&1 || true)
-          case "$usage" in
-            *--identifier*) ;;
-            *) echo "this release's fuser takes no options; use a later release of Lota" >&2; exit 1 ;;
-          esac
           options=(--identifier "$IDENTIFIER" --app-version "$APP_VERSION")
           [ -z "${IDENTITY:-}" ] || options+=(--sign "$IDENTITY")
           [ -z "${NOTARY_PROFILE:-}" ] || options+=(--notarize "$NOTARY_PROFILE")
@@ -328,8 +319,6 @@ jobs:
           if-no-files-found: error
 ```
 <!-- SPDX-SnippetEnd -->
-
-The job downloads Lota's newest release. To stay on one, put `download/` and the release's tag in place of `latest/download`.
 
 Run it from the Actions tab, or push a tag such as `v1.0.0`. Each job keeps its platform's archives and installers as an artifact to download.
 
