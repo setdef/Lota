@@ -1120,6 +1120,20 @@ int use_after_free() {
   return counted->marker();
 }
 
+// What each type of parameter makes of a Ruby value (native/arguments.hpp).
+double read_number(NumberOrText<double> number) { return number.value; }
+int read_whole_number(NumberOrText<int> number) { return number.value; }
+double read_only_a_number(NumberOnly<double> number) { return number.value; }
+std::string read_text(const TextOrNumber &text) { return text; }
+std::string read_only_text(const TextOnly &text) { return text; }
+
+// Defines a binding whose default is a double where its parameter is a
+// NumberOrText<double>.
+void define_a_wrong_default() {
+  Methods(Rice::define_module("LotaNativeTest"))
+      .function("wrong_default", &read_number, Rice::Arg("number") = 1.0);
+}
+
 // INT_MAX + 1 overflows.
 int add_one(NumberOnly<int> number) { return number.value + 1; }
 
@@ -1318,6 +1332,12 @@ extern "C" __attribute__((visibility("default"))) void Init_lota_native_test() {
       .function("mistakenly_adopted", &held_counted, Rice::Return().takeOwnership())
       .function("use_after_free", &use_after_free)
       .function("add_one", &add_one, Rice::Arg("number"))
+      .function("read_number", &read_number, Rice::Arg("number"))
+      .function("read_whole_number", &read_whole_number, Rice::Arg("number"))
+      .function("read_only_a_number", &read_only_a_number, Rice::Arg("number"))
+      .function("read_text", &read_text, Rice::Arg("text"))
+      .function("read_only_text", &read_only_text, Rice::Arg("text"))
+      .function("define_a_wrong_default", &define_a_wrong_default)
       .function("forget_a_block", &forget_a_block)
       .function("sanitized?", &sanitized)
       .function("gc_wall_time", &gc_wall_time)

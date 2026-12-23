@@ -23,9 +23,13 @@
 
 #include "native/rice.hpp"
 
+#include <any>
 #include <concepts>
+#include <cstddef>
 #include <optional>
+#include <stdexcept>
 #include <string>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
@@ -113,10 +117,12 @@ inline constexpr bool all_say_what_they_take =
 template <typename T>
 struct Signature : Signature<decltype(&std::remove_cvref_t<T>::operator())> {};
 template <typename Result, typename... Parameters> struct Signature<Result (*)(Parameters...)> {
+  using Types = std::tuple<std::decay_t<Parameters>...>;
   static constexpr bool function = all_say_what_they_take<Parameters...>;
   static constexpr bool method = function;
 };
 template <typename Result, typename... Rest> struct Signature<Result (*)(VALUE, Rest...)> {
+  using Types = std::tuple<VALUE, std::decay_t<Rest>...>;
   static constexpr bool function = false;
   static constexpr bool method = all_say_what_they_take<Rest...>;
 };
@@ -124,6 +130,40 @@ template <typename Class, typename Result, typename... Parameters>
 struct Signature<Result (Class::*)(Parameters...)> : Signature<Result (*)(Parameters...)> {};
 template <typename Class, typename Result, typename... Parameters>
 struct Signature<Result (Class::*)(Parameters...) const> : Signature<Result (*)(Parameters...)> {};
+
+// Raises unless the default of +argument+, if it has one, is a T, the type of
+// its parameter in the binding +name+. Rice keeps a default in a std::any, so
+// the compiler can't tell, and Rice raises "bad any_cast" only for a call that
+// leaves the argument out.
+template <typename T> void check_default(const std::string &name, Rice::Arg argument) {
+  // A std::any can't hold a type that can't be copied, such as an engine
+  // object taken by reference, so its parameter can't have a default.
+  if constexpr (std::is_copy_constructible_v<T>) {
+    if (!argument.hasDefaultValue()) {
+      return;
+    }
+    try {
+      static_cast<void>(argument.defaultValue<T>());
+    } catch (const std::bad_any_cast &) {
+      throw std::logic_error("The default of " + argument.name + " in " + name +
+                             " has another type than the parameter.");
+    }
+  }
+}
+
+inline std::tuple<Rice::Arg> only_arguments(const Rice::Arg &argument) { return {argument}; }
+template <typename Other> std::tuple<> only_arguments(const Other & /*other*/) { return {}; }
+
+// check_default of each Rice::Arg among +arguments+, whose parameters have
+// the types +Types+ after the first +Skipped+.
+template <typename Types, std::size_t Skipped, typename... Arguments>
+void check_defaults(const std::string &name, const Arguments &...arguments) {
+  const auto given = std::tuple_cat(only_arguments(arguments)...);
+  [&]<std::size_t... Index>(std::index_sequence<Index...>) {
+    (check_default<std::tuple_element_t<Index + Skipped, Types>>(name, std::get<Index>(given)),
+     ...);
+  }(std::make_index_sequence<std::tuple_size_v<decltype(given)>>{});
+}
 
 // Defines bindings on +Bound+, a Rice::Module or a Rice::Data_Type, as
 // Rice's define_method and define_singleton_function do.
@@ -136,6 +176,7 @@ public:
     static_assert(Signature<Binding>::method,
                   "a number or text parameter has a type from native/arguments.hpp that says which "
                   "values it takes, and Rice takes a Rice::Object only by value");
+    check_defaults<typename Signature<Binding>::Types, 1>(name, arguments...);
     bound_.define_method(name, std::move(binding), arguments...);
     return *this;
   }
@@ -145,6 +186,7 @@ public:
     static_assert(Signature<Binding>::function,
                   "a number or text parameter has a type from native/arguments.hpp that says which "
                   "values it takes, and Rice takes a Rice::Object only by value");
+    check_defaults<typename Signature<Binding>::Types, 0>(name, arguments...);
     bound_.define_singleton_function(name, std::move(binding), arguments...);
     return *this;
   }
