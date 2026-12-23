@@ -7,7 +7,7 @@
 
 A game that depends on Lota installs it as a gem, and Lota's gem compiles nothing at install, so each platform gets a precompiled gem of its own ([packaging.md](design/packaging.md)). Building those gems by hand on five machines, and checking each one, is slow and easy to get wrong. A release that waits for someone to remember it waits too long, and one that waits for trunk to stand still never comes. So nobody makes a release: when a full run passes on trunk and [CHANGELOG.md](../../CHANGELOG.md) lists something new, [Cutter](https://github.com/setdef/Cutter) releases that run's commit, from the files that run built and tested, however far trunk has moved on since. To release a change, land it with its changelog entry.
 
-Cutter is setdef's set of reusable workflows for this, and its other repositories release the same way. This page says what is Lota's own. [Cutter's reference](https://github.com/setdef/Cutter/blob/v0.10.19/docs/reference/release.md) has the rest, message by message.
+Cutter is setdef's set of reusable workflows for this, and its other repositories release the same way. This page says what is Lota's own. [Cutter's reference](https://github.com/setdef/Cutter/blob/v0.10.21/docs/reference/release.md) has the rest, message by message.
 
 Lota takes Cutter's workflows by the SHA of a release's commit, and its command line, in `mise.toml`, by the same release's version. To move to a newer one, change every `setdef/Cutter` line in `.github/workflows`, the schema's address in `.config/cutter.yml`, and the version in `mise.toml` together, and run `mise lock` ([development.md](development.md), "Moving Ruby's pin").
 
@@ -19,7 +19,7 @@ Publishing to RubyGems.org is the maintainer's alone, and never part of a releas
 
 ## The version
 
-Cutter works out each version from the last release's tag and from what `[Unreleased]` lists since ([How Cutter picks a version](https://github.com/setdef/Cutter/blob/v0.10.19/docs/explanation/versions.md)). Before 1.0.0, a breaking change raises MINOR (0.1.0 to 0.2.0) and anything else raises PATCH (0.1.0 to 0.1.1). An entry is breaking when it starts with `**Breaking:**`, in bold with the colon inside, or stands under `### Removed`.
+Cutter works out each version from the last release's tag and from what `[Unreleased]` lists since ([How Cutter picks a version](https://github.com/setdef/Cutter/blob/v0.10.21/docs/explanation/versions.md)). Before 1.0.0, a breaking change raises MINOR (0.1.0 to 0.2.0) and anything else raises PATCH (0.1.0 to 0.1.1). An entry is breaking when it starts with `**Breaking:**`, in bold with the colon inside, or stands under `### Removed`.
 
 An entry is easy to write without the mark, so `rake api:check` looks for one, in the pre-push hook, in each push's quick gate, and in the full run. It compares the API that sig/ declares under `Lota`, the signatures of lib/ and of the extension, with the API at the last release's tag (`tasks/api_diff.rb`). When something was removed or changed and no new entry is breaking, it fails, and prints each method, attribute, constant, class, module, or type, as it was and as it is now.
 
@@ -42,7 +42,7 @@ bundle exec rake "release:ruby[1.0.0,SHA]"
 > [!WARNING]
 > Nobody can move or delete a version's tag, and Cutter releases nothing else until the tag `v1.0.0` has its release. A tag on a commit that can't release uses 1.0.0 up.
 
-Then follow Cutter's [Release 1.0.0](https://github.com/setdef/Cutter/blob/v0.10.19/docs/how-to/release-1.0.md#release-100). `v1.0.0` is the only tag whose push starts a run here.
+Then follow Cutter's [Release 1.0.0](https://github.com/setdef/Cutter/blob/v0.10.21/docs/how-to/release-1.0.md#release-100). `v1.0.0` is the only tag whose push starts a run here.
 
 ## What a release carries
 

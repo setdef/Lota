@@ -129,7 +129,7 @@ jobs:
   # this run tests those pushes.
   proven:
     name: Proven already
-    uses: setdef/Cutter/.github/workflows/proven.yml@9063e7072823e9f2fa79b4eef13fb619a3df4899 # v0.10.19
+    uses: setdef/Cutter/.github/workflows/proven.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
     permissions:
       contents: read
       actions: read
@@ -139,7 +139,7 @@ jobs:
   # releases nothing from a run without this job's record.
   next-version:
     name: Next version
-    uses: setdef/Cutter/.github/workflows/version.yml@9063e7072823e9f2fa79b4eef13fb619a3df4899 # v0.10.19
+    uses: setdef/Cutter/.github/workflows/version.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
     permissions:
       contents: read
 
@@ -1040,7 +1040,7 @@ jobs:
     if: >-
       ${{ !cancelled() && github.repository == 'setdef/Lota' && (github.ref == 'refs/heads/trunk'
       || startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/tags/v1.0.0') }}
-    uses: setdef/Cutter/.github/workflows/release.yml@9063e7072823e9f2fa79b4eef13fb619a3df4899 # v0.10.19
+    uses: setdef/Cutter/.github/workflows/release.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
     permissions:
       contents: write
       actions: write

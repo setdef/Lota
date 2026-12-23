@@ -27,7 +27,7 @@ jobs:
   build-cop:
     name: Build cop
     if: github.repository == 'setdef/Lota' && github.ref == 'refs/heads/trunk'
-    uses: setdef/Cutter/.github/workflows/build-cop.yml@9063e7072823e9f2fa79b4eef13fb619a3df4899 # v0.10.19
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
     # Enough to read runs, jobs, and commits.
     permissions:
       contents: read

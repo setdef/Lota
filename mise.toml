@@ -56,4 +56,4 @@ ccache = { version = "4.14.4", os = ["linux", "macos"] }
 # whose workflows .github/workflows calls: move them together. Cutter
 # publishes none for Windows on ARM64. Its program is at the root of the
 # archive, whose bin folder holds a Ruby that would hide Lota's.
-"github:setdef/Cutter" = { version = "0.10.19", strip_components = 1, bin_path = ".", os = ["linux", "macos", "windows/x64"] }
+"github:setdef/Cutter" = { version = "0.10.21", strip_components = 1, bin_path = ".", os = ["linux", "macos", "windows/x64"] }
