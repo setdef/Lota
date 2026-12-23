@@ -118,6 +118,15 @@ class ArchiveTest < Minitest::Test
     assert_includes message, "its entry \"ext.so\""
   end
 
+  # The save directory's files are listed with the archive's, and are not
+  # unpacked. On Android, PhysFS has another name for the archive than its
+  # source.
+  def test_the_archives_files_are_told_from_the_save_directorys
+    assert archive.__send__(:in_archive?, "/games/sample.lota", "/games/sample.lota")
+    assert archive.__send__(:in_archive?, "LOVE.FD", "/games/sample.lota")
+    refute archive.__send__(:in_archive?, "/home/you/.local/share/lota/sample", "/games/sample.lota")
+  end
+
   def test_the_cache_is_in_each_systems_folder_for_caches
     assert_equal "/home/you/.cache/lota/games", Lota::Archive.cache_directory("Linux", {}, "/home/you/")
     assert_equal "/xdg/lota/games", Lota::Archive.cache_directory("Linux", { "XDG_CACHE_HOME" => "/xdg" }, "/home/you")

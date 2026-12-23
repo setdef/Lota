@@ -22,6 +22,8 @@ module Lota
 
     RECORD_HEADER: String
 
+    ANDROID_SOURCE: String
+
     attr_reader path: String
 
     self.@unpacked: Hash[String, String]
@@ -47,6 +49,8 @@ module Lota
     private def long_paths?: (String folder) -> bool
 
     private def walk: (String folder) -> Array[entry]
+
+    private def in_archive?: (String? directory, String source) -> bool
 
     private def write: (Array[entry] entries, String destination) -> void
 

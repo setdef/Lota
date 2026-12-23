@@ -75,6 +75,11 @@ module Lota
     # written before the folder is renamed into place.
     RECORD = "unpacked"
 
+    # The name PhysFS has for the game's source on Android, where LÖVE
+    # mounts a game in one file from a stream under this name, not its
+    # path (physfs/Filesystem.cpp:302-311).
+    ANDROID_SOURCE = "LOVE.FD"
+
     # What the record's first line starts with.
     RECORD_HEADER = "lota-archive 1"
 
@@ -250,12 +255,19 @@ module Lota
         entry = folder.empty? ? name : "#{folder}/#{name}"
         type = Filesystem.info(entry)&.type
         next entries << [entry, nil] if type.nil?
-        next unless Filesystem.real_directory(entry).first == Filesystem.source
+        next unless in_archive?(Filesystem.real_directory(entry).first, Filesystem.source)
 
         entries << [entry, type]
         entries.concat(walk(entry)) if type == :directory
       end
       entries
+    end
+
+    # Whether a file found in +directory+, as
+    # Lota::Filesystem.real_directory names it, is one of the archive the
+    # filesystem names +source+, and not one of the save directory's.
+    private def in_archive?(directory, source)
+      directory == source || directory == ANDROID_SOURCE
     end
 
     # Writes +entries+ into the folder +destination+, reading each file
