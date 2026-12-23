@@ -15,9 +15,15 @@ require_relative "native_helper"
 class HungProcessTest < Minitest::Test
   include NativeHelper
 
+  # How long the test waits for the process to be reported and killed.
+  # Listing and sampling take as long as the computer makes them, so this
+  # is far past what they are given (HungProcess::TOOL_TIMEOUT).
+  DEADLINE = 300
+
   # How long the grandchild sleeps. While it lives it holds the output
-  # open, so a test that killed only the child would wait this long.
-  SLEEP = 30
+  # open, so a kill that missed it leaves the output open past DEADLINE. It
+  # ends by itself, should the test be ended before it can kill it.
+  SLEEP = 2 * DEADLINE
 
   # A Ruby that starts a grandchild, Ruby sleeping, writing to its own
   # output, prints both their ids, and sleeps.
@@ -34,12 +40,19 @@ class HungProcessTest < Minitest::Test
   def test_a_process_past_its_time_says_where_it_hung_and_is_killed_with_what_it_started
     skip "Windows has no ps, and no stack sampler" if TestHome::WINDOWS
 
-    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     test_extension = File.dirname(loaded("lota_native_test"))
-    output, status = ruby_of_its_own("-I#{test_extension}", "-e", HANGS, timeout: 2)
-    took = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    ids = []
+    run = Thread.new do
+      # The process has all the time it takes to start, and is past its
+      # time only once it has said what it started.
+      ruby_of_its_own("-I#{test_extension}", "-e", HANGS, timeout: 2) do |reader|
+        2.times { ids << Integer(reader.gets) }
+      end
+    end
+    assert run.join(DEADLINE), "the process and what it started are killed, so the output closes"
+    output, status = run.value
 
-    child, grandchild = output.lines.first(2).map { |line| Integer(line) }
+    child, grandchild = ids
     assert_match(/^--- processes \(ps\) ---\n.*PID/, output)
     assert_match(/^ *#{child} .*-e/, output, "ps lists the child")
     assert_match(/^ *#{grandchild} .*hung-grandchild/, output, "ps lists what it started")
@@ -47,6 +60,16 @@ class HungProcessTest < Minitest::Test
     assert_match(/Call graph:/, output, "sample's report") unless TestHome::LINUX
     assert_match(/\(killed after 2 seconds\)\n\z/, output)
     assert_equal "KILL", Signal.signame(status.termsig)
-    assert_operator took, :<, SLEEP, "the grandchild is killed too, so the output closes"
+  ensure
+    kill(ids) if run&.alive?
+  end
+
+  # Ends what a failed test left running.
+  private def kill(ids)
+    ids.each do |id|
+      Process.kill(:KILL, id)
+    rescue Errno::ESRCH
+      nil
+    end
   end
 end

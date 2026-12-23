@@ -73,7 +73,10 @@ module NativeHelper
   # A test that makes a Ractor makes it there: once a process has made
   # one, ObjectSpace no longer finds the objects other tests count
   # (physics_callbacks_test.rb). A process that has not ended after
-  # +timeout+ seconds, as one that deadlocks never does, is killed.
+  # +timeout+ seconds, as one that deadlocks never does, is killed. A
+  # block is given the process's output to read from first, and the
+  # +timeout+ starts when it returns, so a test can wait for the process to
+  # get somewhere, however long a slow computer takes to start it.
   #
   # Under AddressSanitizer, Ruby raising in a Ractor's thread can make ASan
   # print, once, that it ignores __asan_handle_no_return for a stack it
@@ -91,6 +94,7 @@ module NativeHelper
     ensure
       writer.close
     end
+    yield reader if block_given?
     [read_with_timeout(reader, pid, timeout), Process.wait2(pid).last]
   ensure
     reader&.close
