@@ -137,9 +137,9 @@ class LinuxBuildTest < Minitest::Test
     [love, run!(love, "git", "rev-parse", "HEAD").strip]
   end
 
-  def build(dir, out: StringIO.new)
+  def build(dir, out: StringIO.new, pause: -> (_) {})
     LinuxBuild.new(makefile: File.join(dir, "appimage/Makefile"), sources: File.join(dir, "sources"),
-      root: File.join(dir, "root"), out:)
+      root: File.join(dir, "root"), out:, pause:)
   end
 
   def log(dir, where)
@@ -246,16 +246,19 @@ class LinuxBuildTest < Minitest::Test
     end
   end
 
-  # A download that fails is tried again, from nothing, and gives up after
-  # LinuxBuild::ATTEMPTS.
-  def test_failed_downloads_are_retried_and_then_give_up
+  # A download that fails is tried again, from nothing, after waits long
+  # enough to outlast a server's outage of a few minutes.
+  def test_failed_downloads_are_retried_after_each_wait_and_then_give_up
     in_tree do |dir|
       fake_makefile(dir, fail: :download)
       out = StringIO.new
-      failure = assert_raises(LinuxBuild::Failure) { build(dir, out:).fetch }
+      waits = []
+      linux = build(dir, out:, pause: -> (seconds) { waits << seconds })
+      failure = assert_raises(LinuxBuild::Failure) { linux.fetch }
 
       assert_includes failure.message, "failed; the end of"
-      assert_equal LinuxBuild::ATTEMPTS - 1, out.string.scan("Retrying the downloads").size
+      assert_equal [5, 15, 60, 180], waits
+      assert_equal 4, out.string.scan("Retrying the downloads").size
     end
   end
 end

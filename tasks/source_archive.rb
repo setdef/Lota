@@ -26,9 +26,10 @@ class SourceArchive
   REDIRECTS = 5
 
   # How long a download waits before each new try, in seconds. Its length
-  # is how many times a download is tried again: hosts drop a connection
-  # now and then, and a release's host is back within seconds.
-  BACKOFF = [2, 5, 15].freeze
+  # is how many times a download is tried again. The first waits are
+  # short, for a connection a host drops, and all of them last more than
+  # four minutes, so that a host down for a few minutes fails no job.
+  BACKOFF = [5, 15, 60, 180].freeze
 
   # What a download that fails for the network's sake raises, which is
   # worth trying again. A host that answers 404 is not.

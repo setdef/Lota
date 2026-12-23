@@ -10,6 +10,7 @@ require "fileutils"
 require "open3"
 require "tmpdir"
 require_relative "jobs"
+require_relative "source_archive"
 
 # LÖVE's Linux build, as LÖVE's own Linux CI runs it
 # (vendor/love/.github/workflows/main.yml, the Linux job):
@@ -120,12 +121,15 @@ class LinuxBuild
   # [out] Where progress goes; +nil+ means wherever $stdout points.
   # [jobs] How many jobs its builds run at once; +nil+ means Jobs.count
   #   at the time.
-  def initialize(makefile:, sources:, root:, out: nil, jobs: nil)
+  # [pause] Called with the seconds to wait before #fetch tries again;
+  #   tests pass a recorder.
+  def initialize(makefile:, sources:, root:, out: nil, jobs: nil, pause: -> (seconds) { sleep(seconds) })
     @makefile = File.expand_path(makefile)
     @sources = File.expand_path(sources)
     @root = File.expand_path(root)
     @out = out
     @jobs = jobs
+    @pause = pause
   end
 
   # love-appimage-source's Makefile.
@@ -155,11 +159,6 @@ class LinuxBuild
     values = variables(*DOWNLOADS.keys)
     DOWNLOADS.map { |name, rule| rule.include?("%s") ? format(rule, values.fetch(name)) : rule }
   end
-
-  # How many times #fetch tries the downloads: their hosts, such as
-  # SourceForge, fail now and then, which LÖVE's CI rides out by running
-  # them again (its "Get Dependencies for AppImage" step).
-  ATTEMPTS = 5
 
   # Downloads what the Makefile builds from into +sources+, unless it is
   # there for this Makefile.
@@ -266,19 +265,21 @@ class LinuxBuild
     ["make", "-f", @makefile, "-f", overrides, "NUMBER_OF_PROCESSORS=#{@jobs || Jobs.count}", *targets]
   end
 
-  # Runs the block until it does not fail, ATTEMPTS times at most. A
-  # download the Makefile left half made, such as a clone, is made again,
-  # since make removes nothing it failed to make, so each attempt starts
-  # without what the last one left.
+  # Runs the block until it does not fail, waiting before each new try as
+  # SourceArchive does: the downloads' hosts, such as SourceForge, fail now
+  # and then, which LÖVE's CI rides out by running them again (its "Get
+  # Dependencies for AppImage" step). A download the Makefile left half
+  # made, such as a clone, is made again, since make removes nothing it
+  # failed to make, so each attempt starts without what the last one left.
   private def attempt
     tries = 0
     begin
       yield
     rescue Failure
+      wait = SourceArchive::BACKOFF[tries] or raise
       tries += 1
-      raise if tries >= ATTEMPTS
-
-      say "Retrying the downloads (#{tries} of #{ATTEMPTS - 1})"
+      say "Retrying the downloads in #{wait} seconds (#{tries} of #{SourceArchive::BACKOFF.size})"
+      @pause.call(wait)
       Dir.children(@sources).each { |name| FileUtils.rm_rf(File.join(@sources, name)) unless name.end_with?(".log") }
       retry
     end

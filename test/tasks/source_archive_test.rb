@@ -112,7 +112,7 @@ class SourceArchiveTest < Minitest::Test
 
         archive.verify!
         assert_equal SourceArchive::BACKOFF.first(2), waits
-        assert_includes out.string, "Retrying http://127.0.0.1:#{port}/x-1.0.tar.bz2 in 2 seconds (1 of 3): " \
+        assert_includes out.string, "Retrying http://127.0.0.1:#{port}/x-1.0.tar.bz2 in 5 seconds (1 of 4): " \
           "SourceArchive::Transient: http://127.0.0.1:#{port}/x-1.0.tar.bz2 answered 503"
       end
     end
@@ -127,11 +127,16 @@ class SourceArchiveTest < Minitest::Test
         error = assert_raises(SourceArchive::Failure) { archive.fetch }
 
         assert_equal SourceArchive::BACKOFF, waits
-        assert_includes error.message, "did not download in 4 tries, waiting 2, 5, 15 seconds between them"
-        assert_equal 4, error.message.scan("answered 503 Service Unavailable").size
+        assert_includes error.message, "did not download in 5 tries, waiting 5, 15, 60, 180 seconds between them"
+        assert_equal 5, error.message.scan("answered 503 Service Unavailable").size
         refute File.exist?("#{archive.path}.part")
       end
     end
+  end
+
+  # A download server that fails for a few minutes fails no job.
+  def test_the_waits_outlast_an_outage_of_four_minutes
+    assert_operator SourceArchive::BACKOFF.sum, :>=, 240
   end
 
   def test_fetch_does_not_try_again_after_a_404

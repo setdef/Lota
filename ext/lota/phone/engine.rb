@@ -92,8 +92,10 @@ module Lota
     # to the host that stores it.
     REDIRECTS = 5
 
-    # How long a download waits before each new try, in seconds.
-    BACKOFF = [2, 5, 15].freeze
+    # How long a download waits before each new try, in seconds: more than
+    # four minutes in all, so that a host down for a few minutes fails no
+    # build.
+    BACKOFF = [5, 15, 60, 180].freeze
 
     # The errors of a connection that drops, is refused, or times out.
     NETWORK_ERRORS = [IOError, SystemCallError, SocketError, Timeout::Error, OpenSSL::SSL::SSLError].freeze

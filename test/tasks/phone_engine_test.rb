@@ -173,7 +173,7 @@ class PhoneEngineTest < Minitest::Test
       engine(ext, pin: pin(body), transport: -> (_) { answers.shift }, pause: -> (seconds) { waits << seconds })
         .fetch(cache: File.join(root, "cache"))
 
-      assert_equal [2], waits
+      assert_equal [5], waits
 
       missing, = host({})
       error = assert_raises(Lota::PhoneEngine::Failure) do
@@ -181,6 +181,22 @@ class PhoneEngineTest < Minitest::Test
           .fetch(cache: File.join(root, "other"))
       end
       assert_match(/answered 404/, error.message)
+    end
+  end
+
+  def test_a_server_down_for_four_minutes_is_waited_out
+    in_tree do |root|
+      ext = ext(root)
+      body = bundle(digest: Lota::PhoneEngine.digest(ext))
+      waited = 0
+      transport = lambda do |_|
+        Answer.new(status: (waited < 240) ? 503 : 200, location: nil, body: (waited < 240) ? "" : body)
+      end
+
+      engine(ext, pin: pin(body), transport:, pause: -> (seconds) { waited += seconds })
+        .fetch(cache: File.join(root, "cache"))
+
+      assert_operator waited, :>=, 240
     end
   end
 
