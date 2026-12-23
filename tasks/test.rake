@@ -71,6 +71,7 @@ UNIT_TESTS = %w[
   test/tasks/release_apps_test.rb
   test/tasks/release_engines_test.rb
   test/tasks/release_version_test.rb
+  test/tasks/same_binary_test.rb
   test/tasks/test_files_test.rb
   test/tasks/tool_stamp_test.rb
   test/tasks/windows_desktop_test.rb

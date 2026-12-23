@@ -19,9 +19,10 @@
 # It writes OUT/SHA256SUMS for the engines and the extensions together,
 # checks that the second build fetched every extension, and compares the
 # two generated projects file by file, as engine_match.sh does, forgiving
-# too the records each extension's build leaves in an Android project. The
-# second build's project is left in WORK/dist-prebuilt for the Simulator or
-# the emulator.
+# what two builds never share: the records each extension's build leaves in
+# an Android project, and, in an iOS framework's binary, what the linker
+# writes anew on each link (tasks/same_binary.rb). The second build's project is
+# left in WORK/dist-prebuilt for the Simulator or the emulator.
 #
 # Run from the checkout, after bundle install, with ANDROID_NDK_ROOT for
 # Android, and after making tmp/phone/lota, the folder of the gem's files,
@@ -225,6 +226,13 @@ while IFS= read -r line; do
         # Makefile built is compared on its own, as the .so it is.
         "$app-android/fledge/.fledge-abi/"*/ext/*/Makefile | "$app-android/fledge/.fledge-abi/"*/ext/*/mkmf.log)
           echo "$path: a record of the build, which the app never reads" ;;
+        "$app-ios/Frameworks/fledgeext."*.xcframework/*.framework/fledgeext.*)
+          if same=$(ruby "$repo/tasks/same_binary.rb" "$work/dist-compiled/$path" "$work/dist-prebuilt/$path"); then
+            echo "$path: $same, apart from the debug map, UUID, and signature"
+          else
+            echo "$path: $same"; status=1
+          fi
+          ;;
         *) echo "$path differs"; status=1 ;;
       esac
       ;;
