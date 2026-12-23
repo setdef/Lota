@@ -73,6 +73,7 @@ module ExtraArguments
 
   # Each method's name to a call of it with one argument too many.
   CALLS = {
+    "Lota.version_compatible?" => -> { Lota.version_compatible?("12.0", 0) },
     "Lota::Audio.set_effect" => -> { Lota::Audio.set_effect("cave", false, type: :reverb) },
     "Lota::Audio.play" => -> { Lota::Audio.play([source], source) },
     "Lota::Audio.stop" => -> { Lota::Audio.stop([source], source) },

@@ -61,8 +61,9 @@ module Lota
     #
     #   Lota.version_compatible?("12.0") # => true
     #   Lota.version_compatible?(11, 4)  # => false
-    def version_compatible?(major, minor = nil, revision = 0)
+    def version_compatible?(major, minor = (alone = true) && nil, revision = 0)
       version = if major.is_a?(String)
+        ArgumentCount.none_after(1, alone)
         written(major)
       else
         [major, minor, revision || 0].map { |number| Lua.check_integer(number) }.join(".")
