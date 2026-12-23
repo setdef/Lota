@@ -58,6 +58,8 @@ on:
   push:
     branches:
       - "**"
+      # The build cop makes these to try a commit, and starts CI on each.
+      - "!bisect/**"
     # The one release a person tags. Cutter tags every other in trunk's run,
     # some with the token of setdef's GitHub App, whose pushes start
     # workflows, and each such tag would run all of this again.

@@ -10,8 +10,8 @@ require "yaml"
 
 # Which of CI's runs wait, which GitHub cancels, which ask for a macOS
 # runner, of which GitHub's free plan gives five at once
-# (doc/contributors/ci.md, "What runs on a push"), and which may release
-# (doc/contributors/releasing.md).
+# (doc/contributors/ci.md, "What runs on a push"), which may release
+# (doc/contributors/releasing.md), and which the build cop follows.
 class WorkflowRunsTest < Minitest::Test
   include TreeHelper
 
@@ -176,9 +176,20 @@ class WorkflowRunsTest < Minitest::Test
 
   # The key of setdef's GitHub App stands in where GitHub refuses a run's
   # token, and no token of a person's is stored.
-  def test_only_the_release_reads_a_secret_and_it_is_the_apps_key
+  def test_only_the_release_and_the_build_cop_read_a_secret_and_it_is_the_apps_key
     read = jobs.flat_map { |file, job| YAML.dump(job).scan(/secrets\.(\w+)/).flatten.map { |name| [file, job["name"], name] } }
 
-    assert_equal [["ci.yml", "Release", "RELEASE_APP_PRIVATE_KEY"]], read.uniq
+    assert_equal [["build-cop.yml", "Build cop"], ["ci.yml", "Release"]].map { |job| [*job, "RELEASE_APP_PRIVATE_KEY"] },
+      read.uniq.sort
+  end
+
+  # GitHub starts the build cop by the names of the workflows it follows,
+  # and Cutter reads their runs by their files.
+  def test_the_build_cop_starts_after_each_workflow_it_follows
+    settings = YAML.safe_load_file(File.join(ROOT, ".config/cutter.yml"))
+    followed = ["ci.yml", settings.dig("build-cop", "per-push-workflow")].map { |file| workflow(file).fetch("name") }
+
+    # YAML 1.1 reads the key "on" as true.
+    assert_equal followed, workflow("build-cop.yml").dig(true, "workflow_run", "workflows")
   end
 end

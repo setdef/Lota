@@ -118,6 +118,10 @@ Run by hand, with the id of a run on any branch, it does the same for that run. 
 gh workflow run revert.yml --ref experiment/revert -f run_id=RUN_ID -f dry_run=true
 ```
 
+### The build cop's reports
+
+`.github/workflows/build-cop.yml` runs [Cutter](https://github.com/setdef/Cutter)'s build cop after each run of CI and of the quick gate on trunk. It reads the same red runs as the automatic revert and changes nothing: its run's summary says what it would run again, bisect, or revert, by [Cutter's rules](https://github.com/setdef/Cutter/blob/v0.10.19/docs/reference/build-cop.md). Only the automatic revert acts. To compare the two on a red run, open the newest runs of **Build cop** and of **Revert a red trunk** in the Actions tab.
+
 ### What counts as an outage
 
 An outage is a download or a runner breaking, such as a curl failure, an HTTP 5xx, or a lost runner. `JobLogs::OUTAGE` in `tasks/job_logs.rb` lists the error lines that show one. A job GitHub cancelled before any of its steps ran has no log, so its check run's failure annotations stand in for one. When GitHub is short of macOS runners, it cancels a job that no runner took within 15 minutes ("The job was not acquired by Runner of type hosted even after multiple attempts"), and that is an outage. A job cancelled for any other reason, or with no reason given, is not. An Android system image that arrived as a zip `sdkmanager` cannot open (`JobLogs::BROKEN_DOWNLOAD`) leaves only its step's exit status as an error, so in that job's log the exit status counts as the outage's too.

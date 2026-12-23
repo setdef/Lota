@@ -10,3 +10,9 @@ title: Lota
 # builds them, and commits nothing. Without this, Cutter would look for
 # files that state the last release's.
 version-files: []
+# The build cop guards trunk alone, since Lota has no release branch before
+# 1.0.0, and judges each push by its quick gate before it judges a full run
+# (doc/contributors/ci.md).
+build-cop:
+  branches: [trunk]
+  per-push-workflow: quick-gate.yml

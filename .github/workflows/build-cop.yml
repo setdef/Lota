@@ -1,0 +1,43 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Cutter's build cop, which finds the commit that turned trunk red
+# (doc/contributors/ci.md). With revert off, it changes nothing: each run
+# only says in its summary what it would run again, bisect, or revert, and
+# revert.yml does the reverting. It follows CI, and the quick gate, which
+# gives each push a run of its own (.config/cutter.yml).
+#
+# It runs when either ends on trunk, and every half hour besides, since
+# GitHub sends no event when a run that a workflow's token started ends.
+
+name: Build cop
+
+on:
+  workflow_run:
+    workflows: [CI, Quick gate]
+    types: [completed]
+    branches: [trunk]
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build-cop:
+    name: Build cop
+    if: github.repository == 'setdef/Lota' && github.ref == 'refs/heads/trunk'
+    uses: setdef/Cutter/.github/workflows/build-cop.yml@9063e7072823e9f2fa79b4eef13fb619a3df4899 # v0.10.19
+    # Enough to read runs, jobs, and commits.
+    permissions:
+      contents: read
+      actions: read
+    with:
+      revert: false
+      # With setdef's GitHub App, it says of a commit that changes a workflow
+      # file what it says of any other. With revert off, it asks for no token
+      # of the App's.
+      app-id: ${{ vars.RELEASE_APP_ID }}
+      app-environment: release
+    secrets:
+      app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
