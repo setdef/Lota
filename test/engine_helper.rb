@@ -51,6 +51,15 @@ module EngineHelper
     end
   end
 
+  # Forgets every deprecated name used, so that a test can expect a name's
+  # notice: a process prints it once, on the name's first use, and the tests
+  # that share a process run in any order. Call it before the use whose
+  # notice the test expects, and before turning output on, which prints the
+  # notice of each name used once.
+  def self.forget_deprecations
+    Lota::Deprecation.instance_variable_get(:@deprecated).clear
+  end
+
   private_class_method def self.booted?
     Lota::Native::Graphics.open? && Lota::Graphics.active?
   end

@@ -395,6 +395,7 @@ class BufferTest < Minitest::Test
 
   def test_older_vertex_formats_of_arrays_are_read_and_marked_deprecated
     output = Lota::Deprecation.output?
+    EngineHelper.forget_deprecations
     Lota::Deprecation.output = true
     mesh = nil
     out, = capture_io do

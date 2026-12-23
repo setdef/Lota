@@ -180,6 +180,7 @@ class PhysicsBodyTest < Minitest::Test
   # first use prints LÖVE's notice (wrap_Body.cpp:630-634).
   def test_fixtures_is_shapes_with_a_deprecation_notice
     output = Lota::Deprecation.output?
+    EngineHelper.forget_deprecations
     Lota::Deprecation.output = true
     fixtures = nil
     out, = capture_io { fixtures = @body.fixtures }

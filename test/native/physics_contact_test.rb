@@ -72,6 +72,7 @@ class PhysicsContactTest < Minitest::Test
 
   private def with_deprecation_output
     output = Lota::Deprecation.output?
+    EngineHelper.forget_deprecations
     Lota::Deprecation.output = true
     out, = capture_io { yield }
     out

@@ -56,7 +56,6 @@ class PhysicsFixtureTest < Minitest::Test
   # the line that called it (luax_markdeprecated, runtime.cpp:1084-1101).
   def test_each_form_without_a_body_prints_lovees_notice
     names = %w[CircleShape RectangleShape PolygonShape EdgeShape ChainShape].map { |kind| "Lota::Physics::#{kind}.new" }
-    names.each { |name| Lota::Deprecation.instance_variable_get(:@deprecated).delete(name) }
     out = with_deprecation_output do
       Physics::CircleShape.new(5)
       Physics::RectangleShape.new(10, 20)
@@ -117,7 +116,6 @@ class PhysicsFixtureTest < Minitest::Test
   # newFixture is deprecated, replaced by the shapes' factories with a
   # Body (wrap_Physics.cpp:284).
   def test_fixture_prints_lovees_notice
-    Lota::Deprecation.instance_variable_get(:@deprecated).delete("Lota::Physics::Fixture.new")
     prototype = Physics::EdgeShape.new(0, 0, 30, 0)
     out = with_deprecation_output { Physics::Fixture.new(@body, prototype) }
 
@@ -160,6 +158,7 @@ class PhysicsFixtureTest < Minitest::Test
 
   private def with_deprecation_output
     output = Lota::Deprecation.output?
+    EngineHelper.forget_deprecations
     capture_io { Lota::Deprecation.output = true }
     out, = capture_io { yield }
     out

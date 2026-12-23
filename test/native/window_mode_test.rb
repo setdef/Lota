@@ -71,11 +71,10 @@ class WindowModeTest < Minitest::Test
   # forms of three settings, marking each deprecated: depth as a number,
   # display for displayindex, and highdpi, which sets whether high DPI is
   # allowed only while no window is open. The first use of each prints
-  # LÖVE's notice, with where set_mode was called, as luaL_where gives it;
-  # Lota::Deprecation records names for the whole process, as LÖVE does,
-  # so one test uses them all.
+  # LÖVE's notice, with where set_mode was called, as luaL_where gives it.
   def test_the_deprecated_settings_still_work_and_say_what_replaced_them
     allowed = Lota::Window.high_dpi_allowed?
+    EngineHelper.forget_deprecations
     line = __LINE__ + 2
     out, = capture_io do
       Lota::Window.set_mode(360, 240, depth: 0, display: 1, highdpi: !allowed)

@@ -117,10 +117,10 @@ class MathFunctionsTest < Minitest::Test
 
   # The deprecated noise prints LÖVE's notice the first time it is used,
   # and takes simplex noise for one and two dimensions and Perlin noise
-  # for three and four (wrap_Math.lua:115-127). No other test calls it,
-  # so the notice is this test's to see.
+  # for three and four (wrap_Math.lua:115-127).
   def test_noise_is_deprecated_and_mixes_the_two_noises
     output = Lota::Deprecation.output?
+    EngineHelper.forget_deprecations
     Lota::Deprecation.output = true
     out, = capture_io { Lota::Math.noise(1) }
 

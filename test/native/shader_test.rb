@@ -178,6 +178,7 @@ class ShaderTest < Minitest::Test
 
   def test_texture2d_is_marked_deprecated_where_the_shader_was_made
     output = Lota::Deprecation.output?
+    EngineHelper.forget_deprecations
     Lota::Deprecation.output = true
     out, = capture_io do
       Lota::Graphics::Shader.new("vec4 effect(vec4 c, Image t, vec2 tc, vec2 pc) { return texture2D(t, tc); }\n")

@@ -57,7 +57,7 @@ class EventQueueTest < Minitest::Test
   # may hold a message of the system's first, as a mouse the person moves,
   # so this waits until the key arrives.
   def test_wait_returns_the_next_message_as_one_array_and_says_it_is_deprecated
-    Lota::Deprecation.instance_variable_get(:@deprecated).delete("Lota::Event.wait")
+    EngineHelper.forget_deprecations
     LotaNativeTest.press_key(SPACE, true)
     message = nil
     printed, = capture_io do

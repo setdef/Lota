@@ -276,9 +276,10 @@ class DataModuleFunctionsTest < Minitest::Test
 
   # love.data.hash's deprecated form names the function first, returns a
   # String, and marks the variant deprecated (wrap_DataModule.cpp:
-  # 311-320). No other test calls it, so the notice is this test's to see.
+  # 311-320).
   def test_hash_with_the_function_first_is_deprecated
     output = Lota::Deprecation.output?
+    EngineHelper.forget_deprecations
     Lota::Deprecation.output = true
     out, = capture_io { Lota::Data.hash(:md5, "helloworld") }
 

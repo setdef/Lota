@@ -317,6 +317,7 @@ class TextBatchTest < Minitest::Test
   # called it, and prints once.
   def test_text_new_makes_a_text_batch_and_prints_loves_deprecation_notice
     output = Lota::Deprecation.output?
+    EngineHelper.forget_deprecations
     Lota::Deprecation.output = true
     text = nil
     first, = capture_io { text = Lota::Graphics::Text.new(Lovetest.font, "test") }
