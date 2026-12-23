@@ -76,9 +76,9 @@ class PackageCheck
   # [folder] The game's folder, relative to the repository, or nil for one
   #   the check writes from +files+.
   # [files] Each file's name to its source, when +folder+ is nil.
-  # [gems] The gems the game requires besides Lota, which the check
-  #   installs beside it from the .gem files this machine installed them
-  #   from, with what they depend on.
+  # [gems] The gems the game requires besides Lota, which the check copies
+  #   beside it from where this machine has them installed, with what they
+  #   depend on.
   # [arguments] What the lota program passes the game.
   # [output] What the game prints, matched against everything but what
   #   the run reports of the libraries it loaded: a Regexp, or something
@@ -221,6 +221,18 @@ class PackageCheck
   # for a game that ran none.
   def self.summary(printed)
     printed[SUMMARY]
+  end
+
+  # Copies the installed gem +spec+ describes into the GEM_HOME +home+: its
+  # files, its specification, and the extensions built for it.
+  def self.copy_gem(spec, home)
+    [spec.full_gem_path, spec.loaded_from, spec.extension_dir].each do |path|
+      next unless File.exist?(path)
+
+      copy = File.join(home, path.delete_prefix("#{spec.base_dir}/"))
+      FileUtils.mkdir_p(File.dirname(copy))
+      FileUtils.cp_r(path, copy)
+    end
   end
 
   # Packaged paths that fall outside +allowed+.
@@ -466,9 +478,9 @@ class PackageCheck
   # (the desktop_input_lock gem), since the gate's other checks may be running
   # windows of their own, and asks the person at the computer to step
   # away, since what they type would go to it. The lock's gem is loaded
-  # only then, so a check whose games all stay in the background, as
-  # Windows' delivery check runs without the bundle, needs no gem but
-  # Ruby's own.
+  # only then, so a check whose games all stay in the background needs no
+  # gem but Ruby's own, and one without the bundle, as Windows' delivery
+  # check is, needs that gem installed.
   private def with_focus(game, &)
     return yield if game.background
 
@@ -491,37 +503,32 @@ class PackageCheck
     path
   end
 
-  # Installs the gems +game+ requires, and what they depend on, into the
-  # GEM_HOME Lota went into. gem install's resolver does not see Ruby's
-  # default gems from an isolated GEM_PATH, though require does, so each
-  # package installs without resolving, and a dependency a default gem
-  # satisfies is left to the default gem; the game's run proves the set
-  # loads.
+  # Gives the GEM_HOME Lota went into the gems +game+ requires, and what
+  # they depend on, as copies of the installed ones. Installing one with a C
+  # extension again would build it, and a delivery runner may have no
+  # compiler: prism, which Minitest depends on, comes with Ruby as a bundled
+  # gem, which the isolated GEM_PATH hides. A dependency a default gem
+  # satisfies is left to the default gem, which require sees from there. The
+  # game's run proves the set loads.
   private def install_dependencies(game, env, work)
     return if game.gems.empty?
 
-    packages = dependency_packages(game.gems).values
-    run!(env, *GemCommand.command, "install", "--norc", "--local", "--no-document", "--ignore-dependencies",
-      "--install-dir", env.fetch("GEM_HOME"), *packages, chdir: work)
-    @out.puts "✅ #{game.name}: installed #{packages.map { |package| File.basename(package) }.join(', ')}"
+    specs = dependency_specs(game.gems).values
+    specs.each { |spec| self.class.copy_gem(spec, env.fetch("GEM_HOME")) }
+    @out.puts "✅ #{game.name}: copied #{specs.map(&:full_name).join(', ')}"
   end
 
-  # Each gem +names+ needs, and each it depends on that no default gem of
-  # this Ruby satisfies, by name, with the .gem file this machine installed
-  # it from.
-  private def dependency_packages(names, packages = {})
+  # The installed specification of each gem +names+ needs, and of each it
+  # depends on that no default gem of this Ruby satisfies, by name.
+  private def dependency_specs(names, specs = {})
     names.each do |name|
-      next if packages.key?(name)
+      next if specs.key?(name)
 
-      spec = Gem::Specification.find_by_name(name)
-      raise Failure, "#{spec.full_name} is installed without its .gem file, #{spec.cache_file}" unless
-        File.file?(spec.cache_file)
-
-      packages[name] = spec.cache_file
+      spec = specs[name] = Gem::Specification.find_by_name(name)
       needed = spec.runtime_dependencies.reject { |dependency| default_gem?(dependency) }
-      dependency_packages(needed.map(&:name), packages)
+      dependency_specs(needed.map(&:name), specs)
     end
-    packages
+    specs
   end
 
   # Whether a gem that comes with this Ruby satisfies +dependency+, so
