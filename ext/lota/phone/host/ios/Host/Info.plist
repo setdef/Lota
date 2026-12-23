@@ -16,13 +16,15 @@
     in your Info.plist for mouse support" without it).
   - NSPrincipalClass, LotaApplication from Host/main.m, which reads the
     window scene's orientation where iOS 27 no longer reports it to SDL.
-  - UIStatusBarHidden, with UIViewControllerBasedStatusBarAppearance
-    false, so the status bar stays hidden, as a game's usually is.
   - LotaAudioSessionCategory, which Host/main.m reads: the audio session's
     category, set before SDL and OpenAL open the audio device. ambient
     mixes with other apps' audio and the silent switch mutes it;
     soloAmbient and playback stop other apps' audio, and playback plays
     through the switch.
+
+  It says nothing of the status bar, as LÖVE's iOS app says nothing, so
+  SDL hides it for a fullscreen or borderless window and shows it
+  otherwise.
 
   The name under the icon is the target's name; change CFBundleDisplayName
   for another. The orientations are Fledge's: an iPhone turns to portrait
@@ -56,10 +58,6 @@
 	<true/>
 	<key>UILaunchScreen</key>
 	<dict/>
-	<key>UIStatusBarHidden</key>
-	<true/>
-	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<false/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>LotaAudioSessionCategory</key>

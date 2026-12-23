@@ -59,6 +59,7 @@ UNIT_TESTS = %w[
   test/tasks/changelog_test.rb
   test/tasks/executable_test.rb
   test/tasks/ios_build_test.rb
+  test/tasks/ios_kit_test.rb
   test/tasks/job_logs_test.rb
   test/tasks/jobs_test.rb
   test/tasks/licensing_test.rb

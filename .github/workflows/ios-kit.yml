@@ -74,7 +74,7 @@ on:
       hide_status_bar:
         description: Hide the status bar
         type: boolean
-        default: true
+        default: false
       smoke_env:
         description: NAME=VALUE pairs, space-separated, for the Simulator's normal launches (CI only)
         type: string
@@ -157,7 +157,7 @@ on:
       hide_status_bar:
         description: Hide the status bar
         type: boolean
-        default: true
+        default: false
       smoke_env:
         description: NAME=VALUE pairs, space-separated, for the Simulator's normal launches (CI only)
         type: string

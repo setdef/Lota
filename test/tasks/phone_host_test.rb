@@ -116,6 +116,17 @@ class PhoneHostTest < Minitest::Test
     assert_includes File.read(File.join(HOST, "ios/Host/main.m")), "SDL_RunApp(argc, argv, run_ruby, NULL)"
   end
 
+  # LÖVE's iOS app leaves the status bar to SDL, which hides it for a
+  # fullscreen or borderless window. Either key here would take it from
+  # SDL, at launch or for good.
+  def test_the_ios_app_leaves_the_status_bar_to_the_window_as_loves_does
+    love, host = [File.join(ROOT, "vendor/love/platform/xcode/ios/love-ios.plist"), File.join(HOST, "ios/Host/Info.plist")]
+      .map { |file| File.read(file).gsub(/<!--.*?-->/m, "").scan(%r{<key>(UI\w*StatusBar(?:Hidden|Appearance))</key>}).flatten }
+
+    assert_empty love
+    assert_empty host
+  end
+
   # Built against an SDK older than iOS 27's, SDL 3.4.22 reads the
   # screen's orientation from statusBarOrientation alone, which iOS 27
   # answers with Unknown (doc/contributors/upstream/019.md). SDL_RunApp passes UIApplicationMain

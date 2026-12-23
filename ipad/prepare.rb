@@ -42,6 +42,9 @@ module KitPrepare
   # desktop's Ruby and gems give way to the kit's.
   REPLACED = %w[Gemfile Gemfile.lock gems.rb gems.locked fledge.kdl .ruby-version mise.toml .tool-versions].freeze
   KIT_FOLDER = ".lota-ios"
+  # Info.plist's keys for an app that hides the status bar: at launch, and
+  # then whatever SDL asks of the window's view controller.
+  STATUS_BAR_HIDDEN = "\t<key>UIStatusBarHidden</key>\n\t<true/>\n\t<key>UIViewControllerBasedStatusBarAppearance</key>\n\t<false/>\n"
   ORIENTATIONS = {
     "portrait" => %w[UIInterfaceOrientationPortrait],
     "upside-down" => %w[UIInterfaceOrientationPortraitUpsideDown],
@@ -56,6 +59,11 @@ module KitPrepare
 ],
   }.freeze
   DEFAULT_ORIENTATIONS = { "iphone" => "portrait landscape", "ipad" => "all" }.freeze
+  # What README.txt says of the status bar, by hide_status_bar.
+  STATUS_BAR_PROSE = {
+    true => "The app hides the status bar, though a game whose window is not fullscreen (`t.window.fullscreen`) may still show it.",
+    false => "The status bar is hidden while the game's window is fullscreen (`t.window.fullscreen`) or borderless.",
+  }.freeze
   AUDIO = { "ambient" => "ambient", "solo-ambient" => "soloAmbient", "playback" => "playback", "default" => "" }.freeze
   AUDIO_PROSE = {
     "ambient" => "ambient: it mixes with other apps' audio, and the silent switch mutes it",
@@ -175,9 +183,8 @@ module KitPrepare
   module_function def kit_plist(text, file, hide_status_bar:, audio:, iphone:, ipad:)
     text = replace_once(text, %r{(<key>CFBundleDisplayName</key>\s*<string>)\$\(PRODUCT_NAME\)(</string>)},
       -> (m) { "#{m[1]}$(APP_DISPLAY_NAME)#{m[2]}" }, file)
-    unless hide_status_bar
-      text = replace_once(text, %r{\t<key>UIStatusBarHidden</key>\n\t<true/>\n\t<key>UIViewControllerBasedStatusBarAppearance</key>\n\t<false/>\n},
-        -> (_) { "" }, file)
+    if hide_status_bar
+      text = replace_once(text, %r{\t<key>UILaunchScreen</key>\n\t<dict/>\n}, -> (m) { "#{m[0]}#{STATUS_BAR_HIDDEN}" }, file)
     end
     text = replace_once(text, %r{(<key>LotaAudioSessionCategory</key>\s*<string>)ambient(</string>)},
       -> (m) { "#{m[1]}#{audio}#{m[2]}" }, file)
@@ -217,7 +224,7 @@ module KitPrepare
     chosen = orientations(env("KIT_ORIENTATIONS"))
     audio = env("KIT_AUDIO_CATEGORY", "ambient")
     fail!("audio_category #{audio.inspect} is not one of #{AUDIO.keys.join(', ')}") unless AUDIO.key?(audio)
-    hide_status_bar = env("KIT_HIDE_STATUS_BAR", "true") == "true"
+    hide_status_bar = env("KIT_HIDE_STATUS_BAR") == "true"
     program = env("KIT_PROGRAM")
 
     if program.empty?
@@ -393,7 +400,7 @@ module KitPrepare
       "IPHONE_ORIENTATIONS" => orientation_prose(settings["orientations"]["iphone"]),
       "IPAD_ORIENTATIONS" => orientation_prose(settings["orientations"]["ipad"]),
       "AUDIO" => AUDIO_PROSE.fetch(settings["audio_category"]),
-      "STATUS_BAR" => settings["hide_status_bar"] ? "with no status bar" : "with the status bar showing",
+      "STATUS_BAR" => STATUS_BAR_PROSE.fetch(settings["hide_status_bar"]),
       "QUESTIONS" => questions.chomp,
     }
     readme = File.join(HERE, "README.txt")
