@@ -70,6 +70,11 @@ class Changelog
     @lines.any? { |line| line.match(DATED)&.[](:version) == version }
   end
 
+  # The highest version that has its dated section, or nil when none has.
+  def latest_release
+    @lines.filter_map { |line| line.match(DATED)&.[](:version) }.max_by { |version| Gem::Version.new(version) }
+  end
+
   private def unreleased_heading
     @lines.index { |line| line.chomp == UNRELEASED } or raise Malformed, "the changelog has no #{UNRELEASED} section"
   end

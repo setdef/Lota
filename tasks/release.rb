@@ -12,6 +12,7 @@ require "rbconfig"
 require "rubygems/package"
 require "tmpdir"
 require_relative "changelog"
+require_relative "gate"
 require_relative "gem_command"
 require_relative "../ext/lota/phone/extension"
 
@@ -24,6 +25,12 @@ require_relative "../ext/lota/phone/extension"
 class Release
   # Raised when a release cannot be made as asked.
   class Refusal < StandardError; end
+
+  # Where every release's tag is.
+  REPOSITORY = "https://github.com/setdef/Lota.git"
+
+  # The seconds the fetch of a release's tag may take.
+  FETCH_LIMIT = 30
 
   # The file that holds Lota::VERSION.
   VERSION_FILE = "lib/lota/version.rb"
@@ -305,6 +312,18 @@ class Release
     sorted(git("tag", "--list", "v*", "--merged", sha).split).reject { |tag| tagged(tag) == sha }.last
   end
 
+  # Fetches from +url+ the tag of the highest release CHANGELOG.md dates at
+  # +sha+, when this clone lacks it, as one made without tags does, or a
+  # fork's copy from before that release. Says so on +err+ first, and gives
+  # up after +limit+ seconds.
+  def fetch_released_tag(sha, url: REPOSITORY, err: $stderr, limit: FETCH_LIMIT)
+    version = changelog(sha).latest_release
+    return if version.nil? || tagged("v#{version}")
+
+    err.puts "release: this clone lacks v#{version}, the newest release #{CHANGELOG} dates; fetching that tag from #{url}"
+    fetch_tag("v#{version}", url, limit)
+  end
+
   # The file at +path+ as commit +ref+ has it, or nil when it has none.
   def show(ref, path)
     output, status = Open3.capture2("git", "show", "#{ref}:#{path}", chdir: @root, binmode: true)
@@ -353,6 +372,20 @@ class Release
   private def changelog(ref)
     text = show(ref, CHANGELOG) or raise Refusal, "#{ref} has no #{CHANGELOG}"
     Changelog.new(text)
+  end
+
+  # Fetches the tag +name+ from +url+, never asking for a password.
+  private def fetch_tag(name, url, limit)
+    ref = "refs/tags/#{name}"
+    child = Gate::Child.new(["git", "fetch", "--quiet", "--no-tags", url, "#{ref}:#{ref}"],
+      environment: { "GIT_TERMINAL_PROMPT" => "0" }, chdir: @root)
+    finished = child.finish_by(Gate.now + limit)
+    return if finished && child.status.success?
+
+    said = finished ? child.output.strip : "it took more than #{limit} seconds"
+    raise Refusal, "#{name} could not be fetched from #{url} (#{said}); run git fetch --tags #{url}"
+  ensure
+    child&.end_group unless finished
   end
 
   # The release tags among +names+, oldest version first.

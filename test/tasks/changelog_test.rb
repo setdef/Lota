@@ -60,6 +60,13 @@ class ChangelogTest < Minitest::Test
     refute log.released?("Unreleased")
   end
 
+  def test_the_latest_release_is_the_highest_version_with_a_dated_section
+    text = "## [Unreleased]\n\n## [0.10.0] - 2026-11-12\n\n## [0.9.0] - 2026-11-11\n"
+
+    assert_equal "0.10.0", Changelog.new(text).latest_release
+    assert_nil Changelog.new("## [Unreleased]\n").latest_release
+  end
+
   def test_a_changelog_without_unreleased_is_malformed
     assert_raises(Changelog::Malformed) { Changelog.new("# Changelog\n").unreleased }
   end

@@ -156,6 +156,13 @@ class PushCheckTest < Minitest::Test
     assert_includes out, "push_check: ended test:unit, still running after 60 seconds"
   end
 
+  # The API is what sig/ declares, and CHANGELOG.md marks what breaks it, at
+  # the commit the push ends at.
+  def test_a_change_to_the_signatures_or_the_changelog_checks_the_api_of_the_commit_pushed
+    %w[sig/lota.rbs CHANGELOG.md].each { |path| assert_includes names([path]), "api:check[bbb]", path }
+    refute names(%w[lib/lota.rb]).any? { |name| name.start_with?("api:check") }
+  end
+
   CPP = %w[cpp:format cpp:no_nolint].freeze
 
   # clang-format and the NOLINT check refuse what the push brings to

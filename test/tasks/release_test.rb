@@ -10,6 +10,7 @@ require_relative "../../tasks/release"
 require "digest"
 require "open3"
 require "rubygems/package"
+require "stringio"
 
 # Release reads what a release's checks need from the commits and tags of a
 # real git repository, stamps a version into a working tree, and assembles
@@ -186,6 +187,38 @@ class ReleaseTest < Minitest::Test
 
   # The commit a release picks may come before the last release's dated
   # section reached trunk, so its [Unreleased] still lists that release.
+  # A clone made without tags, and the repository it was made from.
+  def without_tags(root)
+    origin = File.join(root, "origin")
+    repository(origin)
+    clone = File.join(root, "clone")
+    run!(root, "git", "clone", "--quiet", "--no-tags", origin, clone)
+    [origin, Release.new(root: clone)]
+  end
+
+  def test_a_clone_without_tags_fetches_the_newest_release_the_changelog_dates_and_says_so
+    in_tree do |root|
+      origin, release = without_tags(root)
+      said = StringIO.new
+      release.fetch_released_tag("HEAD", url: origin, err: said)
+      release.fetch_released_tag("HEAD", url: origin, err: said)
+
+      assert_equal run!(origin, "git", "rev-parse", "v0.1.0^{commit}").chomp, release.tagged("v0.1.0")
+      assert_equal 1, said.string.lines.size
+      assert_includes said.string, "fetching that tag from #{origin}"
+    end
+  end
+
+  def test_a_release_tag_that_cannot_be_fetched_is_refused_with_the_command_that_fetches_it
+    in_tree do |root|
+      _, release = without_tags(root)
+      gone = File.join(root, "gone")
+      error = assert_raises(Release::Refusal) { release.fetch_released_tag("HEAD", url: gone, err: StringIO.new) }
+
+      assert_includes error.message, "git fetch --tags #{gone}"
+    end
+  end
+
   def test_added_is_what_unreleased_lists_that_the_release_before_did_not
     in_tree do |root|
       repository(root)

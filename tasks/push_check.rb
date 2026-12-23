@@ -20,7 +20,8 @@ require_relative "locked_gems"
 # files they change (or of every file git knows, when they change the
 # licenses or their settings), Steep when they change typed code or its
 # signatures, Cutter's check of the changelog when they change it or
-# Cutter's settings, and the gate's C++ checks that need no build, when they
+# Cutter's settings, api:check when they change sig/ or the changelog, and
+# the gate's C++ checks that need no build, when they
 # change Lota's C++ or what writes or checks it. clang-tidy takes minutes
 # and is the gate's alone (rake cpp). red_before_green, over the unit
 # tests they add or change, puts other commits' code in the checkout it
@@ -59,6 +60,10 @@ class PushCheck
   # did not change: the REUSE tool's settings, the texts of the licenses, or
   # how a Ruby file's header is laid out.
   LICENSING = %r{\A(?:REUSE\.toml\z|LICENSES/|tasks/ruby_header\.rb\z)}
+
+  # A change that can break Lota's API, which sig/ declares, or take away
+  # the entry that marks a break.
+  API = %r{\A(?:sig/|CHANGELOG\.md\z)}
 
   # A change that can stop or spoil a release: what Cutter takes each
   # release's version and notes from, or its settings.
@@ -137,6 +142,7 @@ class PushCheck
       Step.new(name: licensing),
       *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
       *(CHANGELOG_STEP if @changed.any? { |path| path.match?(RELEASING) }),
+      *api_check,
       *(CPP_STEPS if @changed.any? { |path| path.match?(CPP) }),
       Step.new(name: "red_before_green:apart[#{@range}]"),
     ]
@@ -181,6 +187,14 @@ class PushCheck
     out.puts "push_check: ended #{steps.map(&:name).join(', ')}, still running after #{LIMIT} seconds, the most the checks " \
       "may take together. On a computer busy with other work, push again; otherwise make the check faster."
     false
+  end
+
+  # The check that CHANGELOG.md marks each break of the API, at the commit
+  # the range ends at.
+  private def api_check
+    return [] unless @changed.any? { |path| path.match?(API) }
+
+    [Step.new(name: "api:check[#{@range.split('..').last}]")]
   end
 
   # The licensing check, of what the REUSE tool finds and of the headers

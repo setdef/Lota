@@ -38,6 +38,7 @@ namespace :api do
   task :check, [:sha] do |_task, args|
     release_task do |release|
       sha = release.commit(args[:sha].to_s.empty? ? "HEAD" : args[:sha])
+      release.fetch_released_tag(sha)
       previous = release.previous(sha)
       breaks = previous ? api_breaks(release, previous, sha) : []
       puts "✅ #{ApiCheck.verdict(previous: previous&.delete_prefix('v'), entries: release.added(sha), breaks:)}"
