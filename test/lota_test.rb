@@ -78,6 +78,7 @@ class LotaTest < Minitest::Test
       Lota::ArgumentCount
       Lota::ListArgument
       Lota::ErrorMessage
+      Lota::EngineClasses
       Lota::Restart
       Lota::Variant
       Lota::Pointer
