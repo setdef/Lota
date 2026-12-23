@@ -24,7 +24,7 @@ require_relative "locked_gems"
 # check of a generated file when they change it or what writes it, and
 # the gate's C++ checks that need no build, when they
 # change Lota's C++ or what writes or checks it. clang-tidy takes minutes
-# and is the gate's alone (rake cpp). red_before_green, over the unit
+# and is CI's to run (rake cpp). red_before_green, over the unit
 # tests they add or change, puts other commits' code in the checkout it
 # runs in, so it has one of its own. The unit tests and the licensing
 # always run, so a push is never let through having checked nothing.
