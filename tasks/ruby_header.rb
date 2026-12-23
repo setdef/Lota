@@ -21,6 +21,19 @@ module RubyHeader
     File.fnmatch?(FILES, path, File::FNM_PATHNAME | File::FNM_EXTGLOB) && !path.match?(LEFT)
   end
 
+  # What rake reuse:normalize_ruby would rewrite among +paths+, the files of
+  # the repository at +root+ by their paths from it, as a line for each; a
+  # file that is gone, or not one it writes, gets none.
+  def self.problems(root, paths)
+    paths.select { |path| covers?(path) && File.file?(File.join(root, path)) }.filter_map do |path|
+      content = File.read(File.join(root, path), encoding: Encoding::UTF_8)
+      next if normalize(content) == content
+
+      "#{path}: its header is not between #-- and #++ as rake reuse:normalize_ruby writes it; run " \
+        "bundle exec rake reuse:normalize_ruby"
+    end
+  end
+
   # +content+ with its top written that way, or +content+ itself when it has
   # no SPDX header.
   def self.normalize(content)

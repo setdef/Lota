@@ -73,7 +73,7 @@ bundle exec rake push_check
 
 - RuboCop, `rake rubocop:changed`, over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or the gems RuboCop runs on;
 - the unit tests;
-- the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml` or `LICENSES/`;
+- the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml`, `LICENSES/`, or `tasks/ruby_header.rb`. It also fails a Ruby file whose header `rake reuse:normalize_ruby` would rewrite;
 - Steep, when they change `lib/`, `sig/`, `Steepfile`, `rbs_exceptions.rb`, or `Gemfile.lock`;
 - `rake lint:changelog`, when they change `CHANGELOG.md` or `.config/cutter.yml`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over both, by the rules each release's version and notes are made by ([releasing.md](releasing.md));
 - `rake red_before_green:apart` over the commits, which is `red_before_green:unit` (below) in a checkout of its own, since it puts each commit's parent's code where it runs;

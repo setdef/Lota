@@ -23,15 +23,24 @@ Inch::Rake::Suggest.new("doc:suggest", "exe/**/*.rb", "lib/**/*.rb", "sig/**/*.r
   suggest.args << ""
 end
 
+# Aborts if rake reuse:normalize_ruby would rewrite any of +paths+, which
+# CI's quick gate runs and then fails for.
+def refuse_unnormalized(paths)
+  problems = RubyHeader.problems(Dir.pwd, paths)
+  abort "❌ reuse: Ruby headers need rewriting:\n  #{problems.join("\n  ")}" unless problems.empty?
+end
+
 namespace :reuse do
   desc "Run the REUSE Tool over the files git knows, tracked or staged, to confirm REUSE compliance"
   task :lint do
-    report = ReuseLint.new(Dir.pwd).check
+    reuse = ReuseLint.new(Dir.pwd)
+    refuse_unnormalized(reuse.known)
+    report = reuse.check
     next puts("reuse: the #{report.files} files git knows comply with REUSE") if report.compliant?
 
     problems = report.problems.map { |problem| "  #{problem}" }
     abort "❌ reuse: the files git knows do not comply with REUSE:\n#{problems.join("\n")}\n" \
-      "  (reuse lint in the checkout says more, and reads untracked files too)"
+      "  (bundle exec rake reuse:fix adds missing headers; reuse lint in the checkout says more, and reads untracked files too)"
   rescue ReuseLint::Failure => e
     abort "❌ reuse: #{e.message}"
   end
@@ -39,8 +48,12 @@ namespace :reuse do
   desc "Run the REUSE Tool over the files the commits of RANGE (default: the unpushed ones) change"
   task :changed, [:range] do |_task, args|
     changed = PushCheck.changes(Dir.pwd, args[:range] || red_before_green_range)
+    refuse_unnormalized(changed)
     problems = ReuseLint.new(Dir.pwd).check_files(changed)
-    abort "❌ reuse: files the commits change do not comply with REUSE:\n  #{problems.join("\n  ")}" unless problems.empty?
+    unless problems.empty?
+      abort "❌ reuse: files the commits change do not comply with REUSE (bundle exec rake reuse:fix adds missing " \
+        "headers):\n  #{problems.join("\n  ")}"
+    end
 
     puts "reuse: the files the commits change comply with REUSE"
   rescue ReuseLint::Failure => e

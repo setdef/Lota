@@ -59,6 +59,12 @@ class PushCheckTest < Minitest::Test
     refute_includes names(%w[lib/lota.rb]), "reuse:lint"
   end
 
+  # The licensing check reads each file's header as reuse:normalize_ruby
+  # writes it, so a change to that layout reads every file.
+  def test_a_change_to_the_headers_layout_checks_every_file
+    assert_includes names(%w[tasks/ruby_header.rb]), "reuse:lint"
+  end
+
   # RuboCop given no file inspects every file under the folder, untracked
   # ones too, so with nothing for it, it does not run; the rest still do.
   # A mistake there stops every release, or gives one the wrong version.

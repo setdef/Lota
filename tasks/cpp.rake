@@ -33,9 +33,10 @@ def cpp_tidy_platform(files = CPP_FILES)
   cpp_tidy(files, sources: files.own_sources)
 end
 
-# Prints a gate's Result, and aborts the run if it failed.
-def cpp_gate!(name, result)
-  abort "❌ #{name} failed:\n#{result.problems.join("\n")}" unless result.ok?
+# Prints a gate's Result, and aborts the run if it failed, with +hint+, the
+# command that puts it right, where there is one.
+def cpp_gate!(name, result, hint: nil)
+  abort "❌ #{name} failed:\n#{result.problems.join("\n")}#{"\n#{hint}" if hint}" unless result.ok?
 
   puts "✅ #{name}: #{result.checked} files, no problems"
 end
@@ -43,7 +44,7 @@ end
 namespace :cpp do
   desc "Check Lota's own C++ layout with clang-format"
   task :format do
-    cpp_gate!("cpp:format", cpp_format.check)
+    cpp_gate!("cpp:format", cpp_format.check, hint: "bundle exec rake cpp:format:fix rewrites the layout")
   end
 
   namespace :format do

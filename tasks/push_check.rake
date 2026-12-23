@@ -42,6 +42,6 @@ namespace :rubocop do
       children.each { |child| puts child.output }
       next if children.all? { |child| child.status.success? }
     end
-    abort "❌ rubocop failed"
+    abort "❌ rubocop failed; bundle exec rake lint:fix:rubocop rewrites what is marked [Correctable], as CI's quick gate does"
   end
 end

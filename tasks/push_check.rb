@@ -55,9 +55,10 @@ class PushCheck
   CPP = %r{\A(?:ext/.+\.(?:c|cc|cpp|cxx|m|mm|h|hh|hpp|hxx)\z|ext/\.clang-(?:format|tidy)\z|tasks/bindings/|
     tasks/(?:cpp_gates\.rb|cpp\.rake|lint\.rb)\z|cpp_exceptions\.rb\z)}x
 
-  # A change that can change what the REUSE tool finds in a file that did
-  # not change: its settings, or the texts of the licenses.
-  LICENSING = %r{\A(?:REUSE\.toml\z|LICENSES/)}
+  # A change that can change what the licensing check finds in a file that
+  # did not change: the REUSE tool's settings, the texts of the licenses, or
+  # how a Ruby file's header is laid out.
+  LICENSING = %r{\A(?:REUSE\.toml\z|LICENSES/|tasks/ruby_header\.rb\z)}
 
   # A change that can stop or spoil a release: what Cutter takes each
   # release's version and notes from, or its settings.
@@ -182,8 +183,9 @@ class PushCheck
     false
   end
 
-  # The licensing check, which reads the whole project only when the
-  # commits change what it judges every file by.
+  # The licensing check, of what the REUSE tool finds and of the headers
+  # rake reuse:normalize_ruby would rewrite, which reads the whole project
+  # only when the commits change what it judges every file by.
   private def licensing
     (@changed.any? { |path| path.match?(LICENSING) }) ? "reuse:lint" : "reuse:changed[#{@range}]"
   end

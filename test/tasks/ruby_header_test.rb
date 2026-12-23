@@ -7,6 +7,7 @@
 
 require_relative "../test_helper"
 require_relative "../../tasks/ruby_header"
+require "tmpdir"
 
 # RubyHeader says how a Ruby file with an SPDX header begins.
 class RubyHeaderTest < Minitest::Test
@@ -25,6 +26,17 @@ class RubyHeaderTest < Minitest::Test
 
   def test_a_file_with_no_header_stays_as_it_is
     assert_equal "A = 1\n", RubyHeader.normalize("A = 1\n")
+  end
+
+  def test_it_reports_each_file_the_task_would_rewrite_and_the_command_that_does
+    Dir.mktmpdir("lota-header") do |root|
+      File.binwrite(File.join(root, "stray.rb"), "# frozen_string_literal: true\n\n#{SPDX}\nA = 1\n")
+      File.binwrite(File.join(root, "kept.rb"), NORMAL)
+      File.binwrite(File.join(root, "notes.md"), SPDX)
+
+      assert_equal ["stray.rb: its header is not between #-- and #++ as rake reuse:normalize_ruby writes it; run " \
+        "bundle exec rake reuse:normalize_ruby"], RubyHeader.problems(root, %w[stray.rb kept.rb notes.md gone.rb])
+    end
   end
 
   def test_it_covers_lotas_ruby_files_but_no_one_elses_nor_scratch
