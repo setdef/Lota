@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Lua
+    REFUSED: Regexp
+    INFINITE: Regexp
+    NOT_A_NUMBER: Regexp
+    BINARY: Regexp
+    EXPONENT_FROM: Integer
+    TYPE_NAMES: Hash[Class, String]
+    LIBRARY: String
+
+    def self.number?: (::Object? value) -> bool
+
+    def self.number: (::Object? value) -> (Integer | Float)?
+
+    def self.check_number: (::Object? value) -> (Integer | Float)
+
+    def self.text?: (::Object? value) -> bool
+
+    def self.text: (::Object? value) -> ::Object?
+
+    def self.type_name: (::Object? value) -> String
+
+    private
+
+    def self.read: (String text) -> Float?
+
+    def self.read_infinite: (String text) -> Float?
+
+    def self.read_binary: (String text) -> Float?
+
+    def self.write: (Numeric number) -> String
+
+    def self.bad_argument: (String problem) -> String
+
+    def self.called_method: () -> String?
+  end
+end
