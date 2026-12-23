@@ -67,7 +67,7 @@ class PhoneGemTest < Minitest::Test
     run!(root, *GIT, "commit", "--quiet", "-m", message)
   end
 
-  # Tags HEAD as the release job does, with an annotated tag.
+  # Tags HEAD as Cutter does, with an annotated tag.
   def release(root, tag)
     run!(root, *GIT, "tag", "--annotate", tag, "-m", "Lota #{tag}")
   end

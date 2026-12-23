@@ -34,7 +34,7 @@ class ReleaseAppsTest < Minitest::Test
     }.fetch(platform)
   end
 
-  # The folder the release job downloads the artifacts into, one folder
+  # The folder the release-files job downloads the artifacts into, one folder
   # for each, as download-artifact leaves them without merge-multiple:
   # each app's files holding their own names, beside the lockfile of the
   # project it was built from. +skip+ leaves a file out.

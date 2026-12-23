@@ -5,7 +5,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-require "date"
 require "digest"
 require "fileutils"
 require "open3"
@@ -16,16 +15,12 @@ require_relative "changelog"
 require_relative "gem_command"
 require_relative "../ext/lota/phone/extension"
 
-# A release of Lota: a tag on a commit CI proved, its notes, and one
-# precompiled gem for each platform, published on GitHub
-# (doc/contributors/releasing.md).
-#
-# A release picks a commit and writes nothing back first: the version is
-# decided from the tags and the commit's CHANGELOG.md, stamped into the
-# gems as CI builds them (#stamp), and the dated section reaches trunk
-# afterward (#record). Everything a release needs is read from git at the
-# commits and tags it names, never from the working tree's state, so a
-# commit tagged after trunk moved on releases what it holds.
+# The files of a release of Lota, which CI builds and Cutter publishes
+# (doc/contributors/releasing.md): the version stamped into them (#stamp),
+# the folder that gathers them (#assemble), and the pin of the phone
+# engines a release published (#pin_engines). It also reads what the
+# checks of a release ask of git, at the commits and tags they name, never
+# from the working tree's state.
 class Release
   # Raised when a release cannot be made as asked.
   class Refusal < StandardError; end
@@ -191,7 +186,7 @@ class Release
     add_bundles(dir, from, Lota::PhoneEngine::TARGETS.map { |target| Lota::PhoneExtension.asset(target) })
   end
 
-  # Checks that +from+, the folder the release job downloads fuse.yml's
+  # Checks that +from+, the folder ci.yml's release-files job downloads fuse.yml's
   # app artifacts into, one folder each, holds an artifact of each of
   # APPS for each of +platforms+, each holding exactly the archive and the
   # installer Fledge writes for that app there (APP_FILES), beside
@@ -286,11 +281,6 @@ class Release
     raise Refusal, e.message
   end
 
-  # The repository's release tags, oldest version first.
-  def tags
-    sorted(git("tag", "--list", "v*").split)
-  end
-
   # The commit +tag+ points at, or nil when there is no such tag.
   def tagged(tag)
     output, status = Open3.capture2("git", "rev-parse", "--quiet", "--verify", "refs/tags/#{tag}^{commit}", chdir: @root)
@@ -305,12 +295,6 @@ class Release
   # The release tags on the commit +ref+ names itself, oldest first.
   def on(ref)
     sorted(git("tag", "--list", "v*", "--points-at", ref).split)
-  end
-
-  # The release tags on +sha+ or on a commit after it, oldest first: the
-  # releases that already hold it.
-  def covering(sha)
-    sorted(git("tag", "--list", "v*", "--contains", sha).split)
   end
 
   # The newest release tag on a commit before +sha+, or nil: the release
@@ -333,67 +317,15 @@ class Release
   def added(sha)
     log = changelog(sha)
     previous = previous(sha)
-    return log.unreleased if previous.nil? || log.released(previous.delete_prefix("v"))
+    return log.unreleased if previous.nil? || log.released?(previous.delete_prefix("v"))
 
     Changelog.added(log.unreleased, changelog(previous).unreleased)
-  end
-
-  # The notes of a release of +sha+: what it adds, as a section's body.
-  def notes(sha)
-    entries = added(sha)
-    raise Refusal, "#{CHANGELOG} at #{sha[0, 12]} lists nothing new since #{previous(sha) || 'the start'}" if entries.empty?
-
-    Changelog.body(entries)
   end
 
   # The versions of Ruby LOCKED_TOOLS names at +ref+, each once: none when
   # it is missing, and more than one when the platforms' downloads differ.
   def rubies(ref)
     show(ref, LOCKED_TOOLS).to_s.scan(RUBY).flatten.uniq.sort
-  end
-
-  # The day +tag+ was made, in UTC.
-  def date(tag)
-    seconds = git("for-each-ref", "--format=%(creatordate:unix)", "refs/tags/#{tag}").strip
-    raise Refusal, "there is no tag #{tag}" if seconds.empty?
-
-    Time.at(Integer(seconds)).utc.to_date
-  end
-
-  # The working tree's CHANGELOG.md with a dated section for each release
-  # tag it has none for, oldest first, each listing what its commit added
-  # and taking exactly that out of [Unreleased]. Returns the text and the
-  # versions recorded. It reads only the tags, so it gives the same text
-  # however often it runs, and puts back any section a failed push left
-  # out.
-  def record
-    log = Changelog.new(read(CHANGELOG))
-    recorded = tags.filter_map do |tag|
-      number = tag.delete_prefix("v")
-      next if log.released(number)
-
-      log = log.record(number, date(tag), added(tag), changelog(tag).unreleased)
-      number
-    end
-    [log.to_s, recorded]
-  end
-
-  # How the working tree's CHANGELOG.md disagrees with the tags: for each
-  # release tag, a missing dated section, or one that lists other than
-  # what the release added. A section CI did not write, from before
-  # releases were recorded, must match the tag's own section word for
-  # word.
-  def check_changelog
-    log = Changelog.new(read(CHANGELOG))
-    tags.filter_map do |tag|
-      number = tag.delete_prefix("v")
-      own = changelog(tag).released_text(number)
-      if !log.released(number)
-        "#{CHANGELOG} has no section for #{number}, which #{tag} released"
-      elsif own ? log.released_text(number) != own : sorted_entries(log.released(number)) != sorted_entries(added(tag))
-        "#{CHANGELOG}'s section for #{number} lists other than #{tag} released"
-      end
-    end
   end
 
   # Checks that +dir+ holds exactly one gem of +number+ for each of
@@ -421,10 +353,6 @@ class Release
   private def changelog(ref)
     text = show(ref, CHANGELOG) or raise Refusal, "#{ref} has no #{CHANGELOG}"
     Changelog.new(text)
-  end
-
-  private def sorted_entries(entries)
-    entries.sort_by { |entry| [entry.heading.to_s, entry.text] }
   end
 
   # The release tags among +names+, oldest version first.

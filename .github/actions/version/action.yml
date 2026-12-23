@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# The version a run's gems carry. ci.yml's version job decides, before any
-# gem is built, what this commit would release as, and every job that
+# The version a run's gems carry. ci.yml's version job decides it before any
+# gem is built, and every job that
 # builds a gem or fuses with one writes it into lib/lota/version.rb and
 # Gemfile.lock first (Release#stamp), so the gems a release publishes are
 # the ones the run built and verified, and Lota::VERSION in them is the

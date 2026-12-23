@@ -9,9 +9,8 @@
 # CI names Lota's workflow by a release's tag,
 # setdef/Lota/.github/workflows/ios-kit.yml@vX.Y.Z with lota_ref vX.Y.Z;
 # Lota's own calls the workflow of the same commit. CI (ci.yml) calls this
-# by hand, on a tag among others, and on a push to trunk that releases,
-# which the release needs, and not for any other push, where the kit's
-# check for test/games/winkit has just run; this
+# in each run that builds a release's files, which the release needs, and in
+# no other, where the kit's check for test/games/winkit has just run; this
 # workflow also runs daily on trunk, and by hand.
 name: iOS kit, called as a game's CI calls it
 

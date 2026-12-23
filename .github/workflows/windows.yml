@@ -72,10 +72,6 @@ on:
         description: The version the gem carries, as ci.yml's version job decides it (empty for the repository's 0.0.1.dev)
         type: string
         default: ""
-      ignore_failures:
-        description: Go on past failing tests (ci.yml's ignore_gate_failures, never on a tag)
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -378,15 +374,12 @@ jobs:
       # last, MSYS2's, for the compiler and the tools some tests run.
       # Lota loads its DLLs from its own directory, so none on the PATH
       # answers for one of them ("Load Lota's DLLs" above). GALLIUM_DRIVER
-      # chooses llvmpipe, as Fledge's Windows trial drew with it. A dry run
-      # may go on past a failing test, but never on a tag (the
-      # ignore_failures input, from ci.yml's ignore_gate_failures). The
+      # chooses llvmpipe, as Fledge's Windows trial drew with it. The
       # runner's desktop is the job's alone, so it runs every test, those
       # that need the desktop to themselves among them, which the checks
       # before a push leave out (tasks/windows_desktop.rb).
       - name: Run the tests
         timeout-minutes: 100
-        continue-on-error: ${{ inputs.ignore_failures }}
         env:
           GALLIUM_DRIVER: llvmpipe
           # llvmpipe's linear rasterizer, from Mesa 25, reads the wrong uniform array and matrix elements.

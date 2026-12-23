@@ -8,12 +8,12 @@
 require "tmpdir"
 require_relative "api_check"
 require_relative "release"
-require_relative "release_plan"
+require_relative "release_version"
 
-# Releasing (doc/contributors/releasing.md): CI's release job runs these,
-# and anyone may run them to see what it would do. Bundler's own release
-# task, which pushes to RubyGems, is not one of these; publishing to
-# RubyGems is the maintainer's alone.
+# Releasing (doc/contributors/releasing.md): CI runs these to build and
+# check what Cutter publishes. Bundler's own release task, which pushes to
+# RubyGems, is not one of these; publishing to RubyGems is the maintainer's
+# alone.
 
 # Runs the block with a Release of this repository, and aborts with its
 # refusal, if it refuses.
@@ -33,19 +33,6 @@ def api_breaks(release, tag, sha)
   end
 end
 
-# What #decide and #check_tag take, read from the repository at +sha+.
-def release_facts(release, sha)
-  previous = release.previous(sha)
-  entries = release.added(sha)
-  breaks = (previous && !entries.empty?) ? api_breaks(release, previous, sha) : []
-  { previous: previous&.delete_prefix("v"), entries:, breaks:, rubies: release.rubies(sha) }
-end
-
-# The version +sha+ releases as, and why, when CI picks it on its own.
-def release_decision(release, sha)
-  ReleasePlan.decide(covering: release.covering(sha), **release_facts(release, sha))
-end
-
 namespace :api do
   desc "Check that CHANGELOG.md marks each break of Lota's API, as sig/ declares it, since the last release (a commit, or HEAD)"
   task :check, [:sha] do |_task, args|
@@ -59,42 +46,13 @@ namespace :api do
 end
 
 namespace :release do
-  desc "Print the version a commit (HEAD) would release as, or nothing, and why on standard error; " \
-    "with a tag, check it as a release of its commit (refuses an API break with no Breaking: entry)"
-  task :version, [:sha, :tag] do |_task, args|
+  desc "Check that a commit (HEAD) pins a released Ruby, as a release of VERSION needs from 1.0.0 on"
+  task :ruby, [:version, :sha] do |_task, args|
     release_task do |release|
       sha = release.commit(args[:sha].to_s.empty? ? "HEAD" : args[:sha])
-      tag = args[:tag].to_s
-      if tag.empty?
-        decision = release_decision(release, sha)
-        warn decision.reason
-        puts decision.version if decision.version
-      else
-        warn "#{tag} releases #{sha}"
-        puts ReleasePlan.check_tag(tag:, **release_facts(release, sha))
-      end
+      ReleaseVersion.check_ruby(args.fetch(:version), release.rubies(sha))
+      puts "✅ #{sha} may release as #{args.fetch(:version)}"
     end
-  end
-
-  desc "Print the version HEAD would release as next, or nothing, and why on standard error"
-  task next: :version
-
-  desc "Print what the release job does for a commit whose gems carry a version: tag_and_publish, publish, done, or skip"
-  task :plan, [:sha, :version, :released] do |_task, args|
-    release_task do |release|
-      sha = release.commit(args.fetch(:sha))
-      built = args[:version].to_s.empty? ? nil : args[:version]
-      tagged = built && release.tagged("v#{built}")
-      action = ReleasePlan.publish(built:, sha:, tagged:, released: args[:released] == "true",
-        decision: tagged ? nil : release_decision(release, sha))
-      warn action.reason
-      puts action.name
-    end
-  end
-
-  desc "Write a commit's release notes, what its [Unreleased] adds since the release before it, to a file"
-  task :notes, [:sha, :file] do |_task, args|
-    release_task { |release| File.write(args.fetch(:file), release.notes(release.commit(args.fetch(:sha)))) }
   end
 
   desc "Set a version in lib/lota/version.rb and Gemfile.lock, as a release's gems are built (commits nothing)"
@@ -150,36 +108,16 @@ namespace :release do
   end
 end
 
-namespace :changelog do
-  desc "Write a dated section into CHANGELOG.md for each release tag it lacks, moving that release's entries out of [Unreleased]"
-  task :record do
-    release_task do |release|
-      text, recorded = release.record
-      File.write(Release::CHANGELOG, text)
-      puts recorded.empty? ? "✅ #{Release::CHANGELOG} has a section for every release tag" : "✅ Recorded #{recorded.join(', ')}"
-    end
-  end
-
-  desc "Check CHANGELOG.md has a dated section for each release tag, listing what that release added"
-  task :check do
-    release_task do |release|
-      problems = release.check_changelog
-      abort "❌ #{problems.join("\n❌ ")}" unless problems.empty?
-      puts "✅ #{Release::CHANGELOG} has the section each of #{release.tags.size} release tags released"
-    end
-  end
-end
-
 # Bundler's gem_tasks, which the Rakefile requires, also defines `release`,
 # which builds the gem, tags the commit, pushes it, and pushes the gem to
-# RubyGems. Lota is released by tagging (doc/contributors/releasing.md), and
+# RubyGems. Cutter releases Lota (doc/contributors/releasing.md), and
 # publishing to RubyGems is the maintainer's alone, so `release` and the
 # tasks it runs refuse here, where `rake -T` shows them beside the real ones.
 BUNDLER_RELEASE_TASKS = %w[release release:guard_clean release:source_control_push release:rubygem_push].freeze
 BUNDLER_RELEASE_TASKS.each { |name| Rake::Task[name].clear if Rake::Task.task_defined?(name) }
 
-desc "Refused: CI releases the commits it proves, or you push a tag (doc/contributors/releasing.md)"
+desc "Refused: CI releases the commits it proves (doc/contributors/releasing.md)"
 task :release do
   abort "❌ rake release would push to RubyGems, which only the maintainer does. " \
-    "CI releases a commit it proves, or you push a release tag; see doc/contributors/releasing.md"
+    "CI releases each commit it proves; see doc/contributors/releasing.md"
 end

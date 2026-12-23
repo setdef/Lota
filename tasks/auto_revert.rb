@@ -73,14 +73,14 @@ module AutoRevert
   # commits, so nothing waits on its verdict and it hands nothing on.
   RERUN_ONLY = %w[ios-kit-caller.yml].freeze
 
-  # A commit CI wrote to record a release in the changelog, or a release
-  # commit from before releases were recorded that way.
-  BOOKKEEPING = /^(?:Recorded-by|Released-by): CI run |\Achore: release \d/
+  # A commit CI wrote after a release: Cutter's, which dates the release in
+  # the changelog, or the one that pins its phone engines.
+  BOOKKEEPING = /\Achore: (?:record v[\d.]+ in the changelog|pin v[\d.]+'s phone engines)$/
 
-  # The jobs of CI's release (doc/contributors/releasing.md): when only
-  # they fail, the release did not go out, or its bookkeeping did not
-  # reach trunk, and that says nothing about the commits the run proved.
-  RELEASE_JOBS = ["Release", "Record the releases in CHANGELOG.md"].freeze
+  # The jobs of CI's release (doc/contributors/releasing.md), Cutter's and
+  # the one that pins the phone engines: when only they fail, that says
+  # nothing about the commits the run proved.
+  RELEASE_JOBS = ["Release / release", "Pin the phone engines"].freeze
 
   # A revert, by its subject or its body: git's or this one's.
   REVERT = /\A(?:Revert "|revert(?:\([^)]*\))?:)|^This reverts commit \h+|^Reverts: \h/

@@ -9,9 +9,9 @@
 # the newest Xcode there, the Android ABIs on ubuntu-24.04 with the NDK
 # Fledge's runtime is built with. The phone-engines artifact holds the
 # four bundles and their SHA256SUMS, which is what a release publishes
-# beside its gems (ci.yml's release job, rake release:engines), and whose
-# checksums CI's bookkeeping pins on trunk after the release (ci.yml's
-# changelog job, Release#pin_published_engines). ci.yml calls it with the
+# beside its gems (ci.yml's release-files job, rake release:engines), and
+# whose checksums ci.yml's pin job pins on trunk after the release
+# (Release#pin_published_engines). ci.yml calls it with the
 # version its run releases as, which each bundle's manifest records.
 #
 # With extensions, each job then builds Lota's extension for its targets

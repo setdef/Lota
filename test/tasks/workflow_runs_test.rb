@@ -8,27 +8,32 @@
 require_relative "tree_helper"
 require "yaml"
 
-# Which of CI's runs wait, which GitHub cancels, and which ask for a macOS
+# Which of CI's runs wait, which GitHub cancels, which ask for a macOS
 # runner, of which GitHub's free plan gives five at once
-# (doc/contributors/ci.md, "What runs on a push").
+# (doc/contributors/ci.md, "What runs on a push"), and which may release
+# (doc/contributors/releasing.md).
 class WorkflowRunsTest < Minitest::Test
   include TreeHelper
 
   # A run as the +github+ context of a workflow's expressions gives it. The
   # operators the concurrency expressions use mean the same in Ruby, but for
   # an empty string, which is false to GitHub.
-  GitHub = Data.define(:workflow, :ref, :ref_type, :event_name, :run_id, :run_attempt, :sha) do
+  GitHub = Data.define(:workflow, :ref, :ref_type, :event_name, :run_id, :run_attempt, :sha, :repository) do
     def value(expression) = instance_eval(expression.gsub("github.", ""), __FILE__, __LINE__)
 
     def text(template) = template.gsub(/\$\{\{(.*?)\}\}/m) { value(Regexp.last_match(1)).to_s }
+
+    def cancelled = false
+
+    def startsWith(text, prefix) = text.start_with?(prefix)
 
     def format(template, *values) = template.gsub(/\{(\d)\}/) { values.fetch(Integer(Regexp.last_match(1))) }
   end
 
   def workflow(name) = YAML.safe_load_file(File.join(ROOT, ".github/workflows", name), aliases: true)
 
-  def run_of(ref: "refs/heads/trunk", ref_type: "branch", event_name: "push", run_id: 1, run_attempt: "1")
-    GitHub.new(workflow: "CI", ref:, ref_type:, event_name:, run_id:, run_attempt:, sha: "abc#{run_id}")
+  def run_of(ref: "refs/heads/trunk", ref_type: "branch", event_name: "push", run_id: 1, run_attempt: "1", repository: "setdef/Lota")
+    GitHub.new(workflow: "CI", ref:, ref_type:, event_name:, run_id:, run_attempt:, sha: "abc#{run_id}", repository:)
   end
 
   def group(name, run) = run.text(workflow(name).dig("concurrency", "group"))
@@ -82,5 +87,62 @@ class WorkflowRunsTest < Minitest::Test
 
     refute_empty runners("quick-gate.yml")
     assert_empty runners("quick-gate.yml").grep(/macos/)
+  end
+
+  def releases?(run) = run.text(workflow("ci.yml").dig("jobs", "release", "if")) == "true"
+
+  def test_only_a_run_for_trunk_or_a_version_releases
+    [
+      run_of,
+      run_of(event_name: "workflow_dispatch"),
+      run_of(ref: "refs/heads/release/1.0"),
+      run_of(ref: "refs/tags/v1.0.0", ref_type: "tag"),
+    ].each { |run| assert releases?(run), run.ref }
+    [
+      run_of(ref: "refs/heads/spike", event_name: "workflow_dispatch"),
+      run_of(ref: "refs/pull/1/merge", event_name: "pull_request"),
+      run_of(repository: "someone/Lota"),
+    ].each { |run| refute releases?(run), run.ref }
+  end
+
+  # A run started on a branch builds every file of a release and releases
+  # none, so it needs a version though Cutter names none for it.
+  def test_only_a_run_started_on_another_branch_is_a_rehearsal
+    decide = workflow("ci.yml").dig("jobs", "version", "steps").find { |step| step["id"] == "decide" }
+    rehearsal = -> (run) { run.text(decide.dig("env", "REHEARSAL")) }
+
+    assert_equal "true", rehearsal.call(run_of(ref: "refs/heads/spike", event_name: "workflow_dispatch"))
+    [
+      run_of(ref: "refs/heads/spike"),
+      run_of(event_name: "workflow_dispatch"),
+      run_of(ref: "refs/heads/release/1.0", event_name: "workflow_dispatch"),
+      run_of(ref: "refs/tags/v1.0.0", ref_type: "tag"),
+    ].each { |run| assert_equal "false", rehearsal.call(run), run.ref }
+  end
+
+  # The jobs of every workflow here, as pairs of the workflow's file and the
+  # job.
+  def jobs
+    Dir[File.join(ROOT, ".github/workflows/*.yml")].flat_map do |path|
+      workflow(File.basename(path)).fetch("jobs").values.map { |job| [File.basename(path), job] }
+    end
+  end
+
+  # Cutter releases nothing from a run whose version and release jobs pin
+  # two commits of it, and whoever moves a tag of Cutter's could change what
+  # a tag's name runs here.
+  def test_every_job_pins_cutter_at_one_commit
+    pins = jobs.filter_map { |_, job| job["uses"].to_s[%r{\Asetdef/Cutter/.+@(.+)\z}, 1] }.uniq
+
+    assert_equal 1, pins.size, pins
+    assert_match(/\A\h{40}\z/, pins.first)
+  end
+
+  # The key of setdef's GitHub App stands in where GitHub refuses a run's
+  # token, and no token of a person's is stored.
+  def test_only_the_release_reads_a_secret_and_it_is_the_apps_key
+    read = jobs.flat_map { |file, job| YAML.dump(job).scan(/secrets\.(\w+)/).flatten.map { |name| [file, job["name"], name] } }
+
+    assert_equal [["ci.yml", "Release", "RELEASE_APP_PRIVATE_KEY"]], read.uniq
   end
 end

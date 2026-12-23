@@ -69,12 +69,12 @@ class AutoRevertTest < Minitest::Test
     assert_equal :nothing, AutoRevert.triage(run_of(event: "pull_request"), outage: false).action
   end
 
-  # A release that cannot tag or publish, or a changelog commit that
-  # cannot be pushed, says nothing about the commits the run proved, so
+  # A release that cannot tag or publish, or a pin that cannot be pushed,
+  # says nothing about the commits the run proved, so
   # it is reported, not rerun or reverted; a release job failing beside
   # any other job leaves the commits to decide as before.
   def test_a_run_where_only_the_release_jobs_failed_is_reported_and_reverts_nothing
-    %w[Release Record\ the\ releases\ in\ CHANGELOG.md].each do |job|
+    ["Release / release", "Pin the phone engines"].each do |job|
       [1, 2].each do |attempt|
         plan = AutoRevert.triage(run_of(attempt:), outage: false, jobs: [job])
 
@@ -82,21 +82,21 @@ class AutoRevertTest < Minitest::Test
         assert_match(/only CI's release jobs failed \(#{Regexp.escape(job)}\)/, plan.reason)
       end
     end
-    assert_equal :report, AutoRevert.triage(run_of, outage: false, jobs: ["Release", "Record the releases in CHANGELOG.md"]).action
-    assert_nil AutoRevert.triage(run_of, outage: false, jobs: %w[Release Gate])
+    assert_equal :report, AutoRevert.triage(run_of, outage: false, jobs: ["Release / release", "Pin the phone engines"]).action
+    assert_nil AutoRevert.triage(run_of, outage: false, jobs: ["Release / release", "Gate"])
     assert_nil AutoRevert.triage(run_of, outage: false, jobs: [])
   end
 
   def test_the_bot_reports_a_run_where_only_the_release_failed_and_pushes_nothing
     gh = Fake.new(gh_answers.merge(
-      /\Arun view 42/ => JSON.generate(jobs: [{ databaseId: 7, name: "Release", conclusion: "failure" }]),
+      /\Arun view 42/ => JSON.generate(jobs: [{ databaseId: 7, name: "Release / release", conclusion: "failure" }]),
       %r{actions/jobs/7/logs} => "gh: Resource not accessible by integration (HTTP 403)\n",
     ))
     git = Fake.new(git_answers)
     status, out = bot(gh, git)
 
     assert_equal 1, status
-    assert_match(/RED: ci\.yml run 42 .* failed in Release; reverted nothing: only CI's release jobs failed/, out)
+    assert_match(%r{RED: ci\.yml run 42 .* failed in Release / release; reverted nothing: only CI's release jobs failed}, out)
     refute gh.called?(/\Arun rerun/)
     refute git.called?(/\A(?:revert|push)/)
   end
@@ -233,16 +233,17 @@ class AutoRevertTest < Minitest::Test
     AutoRevert::Plan.new(action: :revert, reason: nil, green: GREEN, commits:, skipped: [])
   end
 
-  BOOKKEEPING = "chore: record v0.4.0 in the changelog\n\nRelease: v0.4.0\nRecorded-by: CI run 7, job changelog\n"
+  BOOKKEEPING = ["chore: record v0.4.0 in the changelog\n", "chore: pin v0.4.0's phone engines\n"].freeze
 
   def test_ci_bookkeeping_is_never_reverted
-    screened = AutoRevert.screen(plan(SECOND, FIRST), SECOND => "feat: a change\n", FIRST => BOOKKEEPING)
+    BOOKKEEPING.each do |message|
+      screened = AutoRevert.screen(plan(SECOND, FIRST), SECOND => "feat: a change\n", FIRST => message)
 
-    assert_equal :revert, screened.action
-    assert_equal [SECOND], screened.commits
-    assert_equal [FIRST], screened.skipped
-    assert_equal :report, AutoRevert.screen(plan(FIRST), FIRST => BOOKKEEPING).action
-    assert_equal [FIRST], AutoRevert.screen(plan(SECOND, FIRST), SECOND => "x\n", FIRST => "chore: release 0.3.1\n").skipped
+      assert_equal :revert, screened.action
+      assert_equal [SECOND], screened.commits
+      assert_equal [FIRST], screened.skipped
+      assert_equal :report, AutoRevert.screen(plan(FIRST), FIRST => message).action
+    end
   end
 
   # A revert in the batch could put back what broke trunk, and its own

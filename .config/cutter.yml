@@ -1,0 +1,12 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/9063e7072823e9f2fa79b4eef13fb619a3df4899/schema/cutter.schema.json
+#
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Cutter's settings, which its workflows read at the commit each run is for
+# (doc/contributors/releasing.md).
+title: Lota
+# No file states a release's version: CI stamps it into the gems as it
+# builds them, and commits nothing. Without this, Cutter would look for
+# files that state the last release's.
+version-files: []

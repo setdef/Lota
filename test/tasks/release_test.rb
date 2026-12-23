@@ -7,14 +7,13 @@
 
 require_relative "tree_helper"
 require_relative "../../tasks/release"
-require "date"
 require "digest"
 require "open3"
 require "rubygems/package"
 
-# Release reads what a release needs from the commits and tags of a real
-# git repository, stamps a version into a working tree, records dated
-# sections, and assembles real gems built by RubyGems.
+# Release reads what a release's checks need from the commits and tags of a
+# real git repository, stamps a version into a working tree, and assembles
+# real gems built by RubyGems.
 class ReleaseTest < Minitest::Test
   include TreeHelper
 
@@ -87,7 +86,7 @@ class ReleaseTest < Minitest::Test
     run!(root, "git", "rev-parse", "HEAD").chomp
   end
 
-  # Tags HEAD as the release job does, with an annotated tag made at +date+.
+  # Tags HEAD as Cutter does, with an annotated tag made at +date+.
   def tag(root, name, date: "2026-11-12T23:30:00Z")
     _, status = Open3.capture2e({ "GIT_COMMITTER_DATE" => date }, *GIT, "tag", "--annotate", name, "-m", "Lota #{name}", chdir: root)
     assert_predicate status, :success?
@@ -144,17 +143,13 @@ class ReleaseTest < Minitest::Test
     end
   end
 
-  def test_tags_are_the_release_tags_by_version_and_tagged_is_the_commit_one_names
+  def test_tagged_is_the_commit_a_tag_names
     in_tree do |root|
       repository(root)
       commit(root, "feat: more")
-      tag(root, "v0.10.0")
       tag(root, "v0.2.0")
-      run!(root, "git", "tag", "other")
-      run!(root, "git", "tag", "v1.0.0-rc1")
       release = Release.new(root:)
 
-      assert_equal %w[v0.1.0 v0.2.0 v0.10.0], release.tags
       assert_equal run!(root, "git", "rev-parse", "HEAD").chomp, release.tagged("v0.2.0")
       assert_nil release.tagged("v9.9.9")
     end
@@ -174,21 +169,6 @@ class ReleaseTest < Minitest::Test
 
       assert_equal %w[v0.2.0 v0.10.0], release.on("HEAD")
       assert_equal ["v0.1.0"], release.on("HEAD~1")
-    end
-  end
-
-  def test_covering_is_the_release_tags_on_a_commit_or_after_it
-    in_tree do |root|
-      repository(root)
-      picked = commit(root, "feat: picked")
-      commit(root, "feat: later")
-      tag(root, "v0.2.0")
-      release = Release.new(root:)
-
-      assert_equal ["v0.2.0"], release.covering(picked)
-      assert_equal %w[v0.1.0 v0.2.0], release.covering(release.tagged("v0.1.0"))
-      write(root, "new.txt", "x")
-      assert_empty release.covering(commit(root, "feat: newer"))
     end
   end
 
@@ -217,7 +197,6 @@ class ReleaseTest < Minitest::Test
       release = Release.new(root:)
 
       assert_equal [Changelog::Entry.new("### Added", "- Second.")], release.added(before_recording)
-      assert_equal "### Added\n\n- Second.\n", release.notes(before_recording)
       assert_equal [Changelog::Entry.new("### Added", "- First.")], release.added("v0.1.1")
     end
   end
@@ -234,16 +213,6 @@ class ReleaseTest < Minitest::Test
       again = commit(root, "feat: second")
 
       assert_equal [Changelog::Entry.new("### Added", "- Updates.")], Release.new(root:).added(again)
-    end
-  end
-
-  def test_notes_refuse_a_commit_that_adds_nothing
-    in_tree do |root|
-      repository(root)
-      empty = commit(root, "docs: nothing to note")
-
-      error = assert_raises(Release::Refusal) { Release.new(root:).notes(empty) }
-      assert_match(/lists nothing new since v0\.1\.0/, error.message)
     end
   end
 
@@ -272,81 +241,6 @@ class ReleaseTest < Minitest::Test
       assert_equal ["4.1.0-preview2"], release.rubies(one)
       assert_equal ["4.1.0", "4.1.1"], release.rubies(two)
       assert_empty release.rubies("v0.1.0")
-    end
-  end
-
-  def test_date_is_the_day_the_tag_was_made_in_utc
-    in_tree do |root|
-      repository(root)
-
-      assert_equal Date.new(2026, 11, 12), Release.new(root:).date("v0.1.0")
-    end
-  end
-
-  # Two releases tagged before either dated section reached trunk: the
-  # record writes both, each with what it added, and leaves what came
-  # after them in [Unreleased].
-  def test_record_writes_a_section_for_each_tag_without_one_and_moves_its_entries
-    in_tree do |root|
-      repository(root)
-      write(root, "CHANGELOG.md", unreleased("First."))
-      commit(root, "feat: first")
-      tag(root, "v0.1.1", date: "2026-11-12T10:00:00Z")
-      write(root, "CHANGELOG.md", unreleased("First.", "Second."))
-      commit(root, "feat: second")
-      tag(root, "v0.1.2", date: "2026-11-13T10:00:00Z")
-      write(root, "CHANGELOG.md", unreleased("First.", "Second.", "Third."))
-      commit(root, "feat: third")
-      text, recorded = Release.new(root:).record
-
-      assert_equal %w[0.1.1 0.1.2], recorded
-      assert_equal <<~MARKDOWN, text
-        # Changelog
-
-        ## [Unreleased]
-
-        ### Added
-
-        - Third.
-
-        ## [0.1.2] - 2026-11-13
-
-        ### Added
-
-        - Second.
-
-        ## [0.1.1] - 2026-11-12
-
-        ### Added
-
-        - First.
-
-        ## [0.1.0] - 2026-11-03
-
-        ### Added
-
-        - A precompiled gem.
-      MARKDOWN
-      write(root, "CHANGELOG.md", text)
-      assert_equal [text, []], Release.new(root:).record
-      assert_empty Release.new(root:).check_changelog
-    end
-  end
-
-  def test_check_changelog_names_a_missing_section_and_one_that_lists_other_entries
-    in_tree do |root|
-      repository(root)
-      write(root, "CHANGELOG.md", unreleased("First."))
-      commit(root, "feat: first")
-      tag(root, "v0.1.1")
-      release = Release.new(root:)
-
-      assert_equal ["CHANGELOG.md has no section for 0.1.1, which v0.1.1 released"], release.check_changelog
-      write(root, "CHANGELOG.md", "## [Unreleased]\n\n## [0.1.1] - 2026-11-12\n\n- Other.\n\n## [0.1.0] - 2026-11-03\n\n### Added\n\n- Changed.\n")
-      assert_equal [
-        "CHANGELOG.md's section for 0.1.0 lists other than v0.1.0 released",
-        "CHANGELOG.md's section for 0.1.1 lists other than v0.1.1 released",
-      ], release.check_changelog
     end
   end
 
