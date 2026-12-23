@@ -196,8 +196,9 @@ template <typename Binding> auto owning_arguments(Binding binding) {
 // Raises unless the default of +argument+, if it has one, is a T, the type of
 // its parameter in the binding +name+. Rice keeps a default in a std::any, so
 // the compiler can't tell, and Rice raises "bad any_cast" only for a call that
-// leaves the argument out.
-template <typename T> void check_default(const std::string &name, Rice::Arg argument) {
+// leaves the argument out. Rice::Arg::defaultValue isn't const, so neither is
+// +argument+.
+template <typename T> void check_default(const std::string &name, Rice::Arg &argument) {
   // A std::any can't hold a type that can't be copied, such as an engine
   // object taken by reference, so its parameter can't have a default.
   if constexpr (std::is_copy_constructible_v<T>) {
@@ -220,7 +221,7 @@ template <typename Other> std::tuple<> only_arguments(const Other & /*other*/) {
 // the types +Types+ after the first +Skipped+.
 template <typename Types, std::size_t Skipped, typename... Arguments>
 void check_defaults(const std::string &name, const Arguments &...arguments) {
-  const auto given = std::tuple_cat(only_arguments(arguments)...);
+  auto given = std::tuple_cat(only_arguments(arguments)...);
   [&]<std::size_t... Index>(std::index_sequence<Index...>) {
     (check_default<std::tuple_element_t<Index + Skipped, Types>>(name, std::get<Index>(given)),
      ...);
