@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Lota's app for Android plays a `.lota` opened from a file manager, a download, or a message, or shared to it, and shows the no-game screen opened by itself, as LÖVE's app does with a `.love`. `rake android:player` builds it from a clone of Lota; no release carries it yet.
+
 - `Lota::Graphics.set_canvas` takes `shaderlayer: true`, which draws to every layer of an array texture, or every face of a cube, at once, with the vertex shader choosing each triangle's layer by writing `gl_Layer`, in GLSL 4, as LÖVE's `shaderlayer` does. `Lota::Graphics.supported.shaderlayer` is whether the system can, and `Lota::Graphics.canvas` ends in a Hash with `shaderlayer: true` while it's on.
 
 - Lota takes a number wherever LÖVE takes text and Lua would convert it, and text that reads as a number wherever LÖVE takes a number: `Lota::Graphics.print(42, 10, 10)` prints 42, and `Lota::Graphics.print("Score", "10", 10)` prints at 10. Both raised TypeError. A number reads as LÖVE writes it, so `10.0` is `10`.

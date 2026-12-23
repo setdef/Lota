@@ -89,12 +89,15 @@ public class MainActivity extends SDLActivity {
         // SPDX-SnippetEnd
     }
 
+    // The program's ARGV is getArguments(), which SDL leaves empty: a game
+    // has none, and Lota's app's activity (tasks/player_android) gives the
+    // path of the game it was opened with.
     @Override
     protected void main() {
         // The tag fledge android run reads the status from, apart from the app's identifier, under which the game's output is logged.
         String tag = getPackageName() + ".host";
         CharSequence name = getApplicationInfo().loadLabel(getPackageManager());
-        Thread ruby = FledgeRuby.startApp(this, "fledge.zip", new String[0], status -> Log.i(tag, name + " exited with status " + status));
+        Thread ruby = FledgeRuby.startApp(this, "fledge.zip", getArguments(), status -> Log.i(tag, name + " exited with status " + status));
         try {
             ruby.join();
         } catch (InterruptedException e) {

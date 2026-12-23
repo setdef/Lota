@@ -126,6 +126,16 @@ $ "Lota-x86_64-linux/Lota" "Sample Game.lota"
 
 A game's folder opens the same way. Started with nothing, the app shows its "no game" screen; drop a `.lota` or a game's folder on its window, and the game starts in its place, as on LÖVE's. On Windows, dropping a game on the window has not been tried yet. The app plays a game as `lota` does, from the same cache folder, unfused, and saving where `lota` saves it, and it holds Lota, Ruby, and Ruby's standard library, and no other gems. It is `Lota.app` on macOS, `Lota.exe` on Windows, and `Lota` on Linux, in their archives and installers, as `lota fuse` writes a game's, and it carries the version of the Lota it holds. Each release of Lota since 0.8.0 carries the app for each desktop, as `Lota-arm64-darwin.dmg`, `Lota-x64-mingw-ucrt-setup.exe`, and the like, each with its line in the release's `SHA256SUMS`. From a clone of Lota, `bundle exec rake player` builds it into `dist/player`, as `lota fuse` builds a game, shipping the Lota gem RubyGems installed for your platform.
 
+On Android, Lota's app plays a `.lota` that you tap in a file manager, a browser's downloads, or a message, or that you share to it, and opened by itself shows its "no game" screen. A `.lota` opened while a game runs reaches that game as `Lota.filedropped`, as LÖVE's app passes on a file. Android knows no type for `.lota`, so it offers Lota's app for other files of unknown type too, and the app shows that it can't load them. No release carries the Android app yet. Build it from a clone of Lota, set up as [the phone guide](phones.md#what-you-need) says for Android, and install it on a phone with USB debugging on, or on an emulator:
+
+```sh
+bundle exec rake android:deps
+bundle exec rake android:player
+adb install -r dist/android-player/project/dist/Lota-android/build/outputs/apk/debug/*.apk
+```
+
+That APK is signed with your Android SDK's debug key. The task also writes a release APK, which is unsigned, for you to sign as [the phone guide](phones.md#android) shows.
+
 ## Making an app with no terminal
 
 The fuser is an app that makes a `.lota` into an app of its own, with no Ruby, Git, compiler, or network on the computer. Open the `.lota` with the fuser: on macOS choose Lota Fuser in Finder's Open With, or run `open -a "Lota Fuser" "Sample Game.lota"`; on Windows and Linux, open it with the fuser as the desktop opens a file with an app, or on Windows drop it on `Lota Fuser.exe`, either of which hands the file to the fuser's program. Or drop the `.lota` on the fuser's window. The window shows what the fuser made: the app goes beside the `.lota`, as the files `lota fuse` writes in `dist` for that platform (see [What a player gets](#what-a-player-gets)), but for the Windows `-setup.exe`, which the fuser can't write. Games dropped while one is made wait their turn. The fuser refuses what `lota` refuses in a `.lota`, before it writes anything, and says why.

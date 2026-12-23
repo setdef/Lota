@@ -77,6 +77,33 @@ class PlayerApp < Lota::Fuse
     RUBY
   }.freeze
 
+  # The app's program, on a desktop and on Android
+  # (tasks/android_player_app.rb).
+  ENTRY_SCRIPT = <<~RUBY
+    # frozen_string_literal: true
+
+    # Written by PlayerApp (tasks/player_app.rb), which writes it again on
+    # every build. Plays the game the arguments this program is given
+    # name, a .lota or a folder, as the lota program does, or shows the
+    # no-game screen, which starts a game dropped on it, when they name
+    # none. The game is not fused, as LÖVE's app plays a .love unfused,
+    # and it restarts as the lota program restarts it (Lota::Restart).
+    #
+    # On macOS a file opened with the app arrives as an Apple event, not
+    # as an argument, so unless the program runs in a terminal it asks
+    # for one first and puts it ahead of the arguments, as LÖVE's main
+    # does (src/love.cpp:105-120); the game it names then starts again
+    # with it when it restarts, as LÖVE keeps it.
+    RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
+    require "lota"
+    argv = ARGV.dup
+    unless $stdin.tty?
+      dropped = Lota::Native.check_drop_events
+      argv.unshift(dropped) unless dropped.empty?
+    end
+    exit Lota::Boot.new(nil, argv).call
+  RUBY
+
   # Prepares to build the app into the folder +out+, shipping the Lota gem
   # at +gem_file+, or, for +nil+, the one RubyGems installed for this
   # platform (Lota::Fuse.installed_gem), and writes its folder there. The
@@ -106,29 +133,6 @@ class PlayerApp < Lota::Fuse
   # The entry script: the game at the path the program is given, with the
   # arguments after it, or the no-game screen when it is given none.
   private def entry_script(_folder)
-    <<~RUBY
-      # frozen_string_literal: true
-
-      # Written by PlayerApp (tasks/player_app.rb), which writes it again on
-      # every build. Plays the game the arguments this program is given
-      # name, a .lota or a folder, as the lota program does, or shows the
-      # no-game screen, which starts a game dropped on it, when they name
-      # none. The game is not fused, as LÖVE's app plays a .love unfused,
-      # and it restarts as the lota program restarts it (Lota::Restart).
-      #
-      # On macOS a file opened with the app arrives as an Apple event, not
-      # as an argument, so unless the program runs in a terminal it asks
-      # for one first and puts it ahead of the arguments, as LÖVE's main
-      # does (src/love.cpp:105-120); the game it names then starts again
-      # with it when it restarts, as LÖVE keeps it.
-      RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
-      require "lota"
-      argv = ARGV.dup
-      unless $stdin.tty?
-        dropped = Lota::Native.check_drop_events
-        argv.unshift(dropped) unless dropped.empty?
-      end
-      exit Lota::Boot.new(nil, argv).call
-    RUBY
+    ENTRY_SCRIPT
   end
 end

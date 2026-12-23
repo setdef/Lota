@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+  SPDX-License-Identifier: AGPL-3.0-or-later
+
+  What Lota's app opens, which AndroidPlayerApp (tasks/android_player_app.rb)
+  adds to the activity of the game host's manifest.
+
+  Android knows no type for the extension .lota, so a file manager, a
+  download, or a message gives such a file as application/octet-stream. A
+  content:// URI often holds no file name either, so no pattern of a path
+  tells a .lota from another file of that type: the app is offered for
+  them all. The second filter is love-android's, which takes a file of any
+  type shared to it (app/src/main/AndroidManifest.xml at 1c89bb0b2e).
+-->
+<filters>
+    <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <category android:name="android.intent.category.BROWSABLE" />
+        <data android:scheme="content" />
+        <data android:scheme="file" />
+        <data android:mimeType="application/x-lota-game" />
+        <data android:mimeType="application/octet-stream" />
+    </intent-filter>
+    <intent-filter>
+        <action android:name="android.intent.action.SEND" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="*/*" />
+    </intent-filter>
+</filters>
