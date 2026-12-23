@@ -813,17 +813,16 @@ jobs:
       version: ${{ needs.version.outputs.version }}
 
   # The Windows gem the build job built, on a runner that never built it,
-  # as the macOS and Linux delivery jobs do: the Ruby mise.toml pins
-  # and the repository's tasks, without the dependencies, the engine,
-  # or an MSYS2 set up, and with a PATH of only Ruby, Windows,
-  # Windows PowerShell, which the guard asks for the modules a run
-  # loaded, and Git, with which the check lists the repository's files.
-  # It installs the gem into an empty
-  # GEM_HOME and runs lota from it (tasks/package_check.rb): lota
-  # --version, every Ruby file loaded from the installed gem, and a game
-  # that opens no window and plays a sound through the gem's OpenAL32.dll
-  # (WINDOWLESS_GAME in tasks/package.rake), with Lota, the bundle, the
-  # preloader, and OpenAL32.dll loaded from the installed gem.
+  # as the macOS and Linux delivery jobs do: the Ruby mise.toml pins,
+  # the repository's tasks, and LÖVE's expected images, without the
+  # dependencies, the engine, or an MSYS2 set up. A runner has no GPU, so
+  # Mesa's OpenGL, as the build job gathered it, goes beside Ruby's
+  # program, and the check's desktop input lock into the runner's gems.
+  # Then, with a PATH of only Ruby, Windows,
+  # Windows PowerShell, which the guard asks for the modules a run loaded,
+  # and Git, with which the check lists the repository's files, it installs
+  # the gem into an empty GEM_HOME and runs lota --version and the games
+  # macOS and Linux run, Lövetest among them (tasks/package_check.rb).
   windows-delivery:
     name: Delivery (${{ matrix.platform }})
     needs: windows-build
@@ -833,14 +832,29 @@ jobs:
         include:
           - runner: windows-2025
             platform: x64-mingw-ucrt
+            foreground_held: ""
           - runner: windows-11-arm
             platform: aarch64-mingw-ucrt
+            # A window of the shell's holds this runner's foreground
+            # (test/lovetest/held_foreground.rb).
+            foreground_held: "1"
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 50
     steps:
+      # The runner's Git converts line endings, which would change the
+      # files Lövetest reads.
+      - name: Keep line endings
+        timeout-minutes: 5
+        shell: pwsh
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Fetch LÖVE's tests and expected images
+        timeout-minutes: 20
+        run: bin/retry git submodule update --init --depth 1 vendor/love
 
       - uses: ./.github/actions/mise
         timeout-minutes: 20
@@ -857,8 +871,31 @@ jobs:
         working-directory: ${{ runner.temp }}/gem
         run: sha256sum --check ./*.sha256
 
-      - name: Install the gem and run a game from it
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mesa-${{ matrix.platform }}
+          path: ${{ runner.temp }}/mesa
+
+      - name: Put Mesa's OpenGL beside Ruby
+        timeout-minutes: 5
+        run: |
+          bin=$(dirname "$(which ruby)")
+          for dll in "$(cygpath -u "$RUNNER_TEMP")"/mesa/*.dll; do
+            [ -e "$bin/${dll##*/}" ] || cp "$dll" "$bin"
+          done
+
+      - name: Install the check's gems
+        timeout-minutes: 20
+        run: bin/retry bash .github/windows_gems.sh desktop_input_lock
+
+      # GALLIUM_DRIVER and LP_PERF as the build job's tests draw
+      # (windows.yml).
+      - name: Install the gem and run Lövetest from it
         timeout-minutes: 15
+        env:
+          GALLIUM_DRIVER: llvmpipe
+          LP_PERF: no_rast_linear
+          LOTA_FOREGROUND_HELD: ${{ matrix.foreground_held }}
         run: |
           clean="$(dirname "$(which ruby)"):/c/Windows/system32:/c/Windows:/c/Windows/System32/WindowsPowerShell/v1.0:/c/Program Files/Git/cmd"
           gems=("$RUNNER_TEMP"/gem/*.gem)

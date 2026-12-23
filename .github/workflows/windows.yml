@@ -357,7 +357,9 @@ jobs:
       # program, where Windows finds it before System32's for the
       # opengl32.dll SDL loads by name (windows_checks.rb mesa), rather than
       # into System32, as LÖVE's does, and only after the gem is built, so
-      # nothing of it reaches the gem.
+      # nothing of it reaches the gem. What Mesa needs is gathered in
+      # tmp/mesa first, and kept beside the gem, so that ci.yml's delivery
+      # job draws with the same Mesa without building or installing it.
       - name: Put Mesa's OpenGL beside Ruby
         timeout-minutes: 20
         env:
@@ -365,14 +367,25 @@ jobs:
           MESA_SHA256: e3919de795bee231edc88e9c996f2c1851250dff3bc9b51b9121760ae2250db0
         run: |
           if [ "$MSYSTEM" = CLANGARM64 ]; then
-            ruby .github/windows_checks.rb mesa "$(cygpath -m "$MINGW_PREFIX/bin")"
+            bin="$(cygpath -m "$MINGW_PREFIX/bin")"
           else
             bin/retry curl --fail --location --silent --show-error --retry 5 -o "$RUNNER_TEMP/mesa.7z" "$MESA_DIST_WIN"
             (cd "$RUNNER_TEMP" && echo "$MESA_SHA256  mesa.7z" | sha256sum --check -)
             7z x -y -o"$(cygpath -w "$RUNNER_TEMP/mesa")" "$(cygpath -w "$RUNNER_TEMP/mesa.7z")" > /dev/null
             ls "$RUNNER_TEMP/mesa/x64"
-            ruby .github/windows_checks.rb mesa "$(cygpath -m "$RUNNER_TEMP/mesa/x64")"
+            bin="$(cygpath -m "$RUNNER_TEMP/mesa/x64")"
           fi
+          mkdir -p tmp/mesa
+          ruby .github/windows_checks.rb mesa "$bin" "$(cygpath -m "$PWD/tmp/mesa")"
+          ruby .github/windows_checks.rb mesa "$(cygpath -m "$PWD/tmp/mesa")"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.upload_gem
+        with:
+          name: mesa-${{ inputs.platform }}
+          path: tmp/mesa
+          if-no-files-found: error
+          retention-days: 14
 
       # What the tests need beside Ruby's own gems (windows_gems.sh).
       - name: Install the tests' gems
