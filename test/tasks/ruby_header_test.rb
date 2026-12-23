@@ -11,8 +11,9 @@ require "tmpdir"
 
 # RubyHeader says how a Ruby file with an SPDX header begins.
 class RubyHeaderTest < Minitest::Test
-  # Built in pieces, so that the REUSE tool doesn't read it as this file's.
-  SPDX = "# SPDX-FileCopyright#{'Text'}: 2026 A\n# SPDX-License-#{'Identifier'}: MIT\n"
+  # REUSE-IgnoreStart
+  SPDX = "# SPDX-FileCopyrightText: 2026 A\n# SPDX-License-Identifier: MIT\n"
+  # REUSE-IgnoreEnd
   NORMAL = "# frozen_string_literal: true\n\n#--\n#{SPDX}#++\n\nA = 1\n".freeze
 
   def test_a_header_outside_the_markers_is_put_between_them
