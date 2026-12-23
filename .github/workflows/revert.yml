@@ -7,9 +7,7 @@
 # since the run before it, and on the quick gate, which runs each
 # commit once, so a commit the quick gate finds broken is reverted alone within
 # minutes. A red run has its failed jobs run again once, to rule out a
-# flaky test, unless it is a full run and a newer one is already going,
-# behind which the rerun would wait to be cancelled; when they fail
-# again, or the newer run would have cancelled the rerun, every commit
+# flaky test; when they fail again, every commit
 # since the last one whose run passed is reverted in one commit, pushed
 # to trunk without force. A red quick gate run waits for the verdict of the
 # commit before it that has a run of its own, and when that run passes

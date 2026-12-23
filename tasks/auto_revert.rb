@@ -15,12 +15,10 @@ require_relative "job_logs"
 # red run may hold several commits, and the commit that broke trunk is not
 # named by the run alone. Waiting for someone to bisect leaves trunk red
 # for everyone in the meantime. So when a run on trunk fails, its failed
-# jobs run once more, which rules out a flaky test, unless a newer run is
-# going already, which would leave the rerun waiting until a push cancels
-# it; when they fail again, or no rerun could be judged, every commit
-# since the last commit whose run passed is reverted in one commit pushed
-# to trunk, never forced, whose message names the run, the jobs, and each
-# commit with its author, which is how they are told. Each lands again
+# jobs run once more, which rules out a flaky test; when they fail again,
+# every commit since the last commit whose run passed is reverted in one
+# commit pushed to trunk, never forced, whose message names the run, the
+# jobs, and each commit with its author, which is how they are told. Each lands again
 # once fixed.
 #
 # The decisions are pure functions of what +gh+ and +git+ report (triage,
@@ -98,22 +96,10 @@ module AutoRevert
   # +outage+ (JobLogs.outage?) and attempts remain; a report
   # when outages outlast them. Otherwise nil: the commits decide.
   #
-  # +newer+ is the id of a newer run of the workflow on the branch that
-  # has not finished, or nil. A rerun joins the branch's concurrency group
-  # behind it, and the next push cancels the rerun before it starts, so
-  # on a busy branch a rerun is never judged and trunk stays red unseen.
-  # With a newer run there, the first failed attempt goes to the commits
-  # as it is, unless it may be a flake no rerun has ruled out: an outage,
-  # or a +hang+, where every failed job hung or ran out of time (HANG), as
-  # a test that waits on a slow runner does on an innocent commit, and
-  # +hang+ is the first such line. Those are left to the newer run, which
-  # holds the same commits; a hang is reported, naming its line, so a hang
-  # a commit caused shows in every run it repeats in.
-  #
   # +tests_only+ says every failed job failed only in TESTS_ONLY_STEPS,
   # which judge how the commits were tested, not what they do: that is
   # reported, and nothing runs again.
-  def self.triage(run, outage:, jobs: [], newer: nil, hang: nil, tests_only: false)
+  def self.triage(run, outage:, jobs: [], tests_only: false)
     return Plan.of(:nothing, "run #{run.id} is #{run.status}") unless run.status == "completed"
     return Plan.of(:nothing, "run #{run.id} concluded #{run.conclusion.empty? ? 'nothing' : run.conclusion}") unless run.conclusion == "failure"
     return rerun_only(run, outage) if RERUN_ONLY.include?(run.workflow)
@@ -124,12 +110,7 @@ module AutoRevert
       return Plan.of(:report, "only the check that each new test failed before its commit failed, which says how the commits " \
         "were tested, not what they do, and leaves the next push's run green")
     end
-    return Plan.of(:nothing, "every error of run #{run.id} was an outage, and run #{newer}, newer, holds the same commits") if outage && newer
-    if hang && newer && run.attempt == 1
-      return Plan.of(:report, "every failed job hung or ran out of time (#{hang}), as a flake does too, so it is left to " \
-        "run #{newer}, newer, which holds the same commits; if it hangs there as well, a commit may be the cause")
-    end
-    return Plan.of(:rerun, "attempt 1 of run #{run.id} failed; running its failed jobs again rules out a flaky test") if run.attempt == 1 && !newer
+    return Plan.of(:rerun, "attempt 1 of run #{run.id} failed; running its failed jobs again rules out a flaky test") if run.attempt == 1
     return Plan.of(:rerun, "every error of run #{run.id} was an outage") if outage && run.attempt < ATTEMPTS
     return Plan.of(:report, "every error of run #{run.id} was an outage, through #{run.attempt} attempts") if outage
 
@@ -148,10 +129,9 @@ module AutoRevert
   private_class_method :rerun_only
 
   # The workflows that run once for each commit pushed to trunk, never
-  # cancelled (doc/contributors/ci.md): the quick gate. A rerun of
-  # theirs waits behind no newer run, so a newer run changes nothing in
-  # triage; and a commit's own run judges it, so a red run waits for the
-  # verdict of the commit before it (AutoRevert.ahead).
+  # canceled (doc/contributors/ci.md): the quick gate. A commit's own run
+  # judges it, so a red run waits for the verdict of the commit before it
+  # (AutoRevert.ahead).
   PER_COMMIT = %w[quick-gate.yml].freeze
 
   # The steps whose failure judges how a commit was tested, not what it
@@ -217,35 +197,8 @@ module AutoRevert
     id if state == :red
   end
 
-  # A line of a job's log that says the job hung or ran out of time rather
-  # than failed a check: the gate's own end of a lane past its budget, the
-  # parity harness's stop of an engine that showed no new frame, and
-  # GitHub's end of a job past its timeout-minutes.
-  HANG = Regexp.union(
-    /TIMED OUT/,
-    /showed no new frame for \d+ seconds/,
-    /has exceeded the maximum execution time/
-  )
-
-  # The first line that shows a HANG in +logs+, the failed jobs' logs,
-  # when every one of them shows one; otherwise nil.
-  def self.hang(logs)
-    lines = logs.map { |log| JobLogs.strip_ansi(log).lines.find { |line| line.match?(HANG) } }
-    lines.first&.strip unless lines.empty? || lines.any?(&:nil?)
-  end
-
-  # The states of a run that has not finished, and so holds or waits for
-  # the branch's concurrency group.
+  # The states of a run that has not finished.
   UNFINISHED = %w[queued in_progress pending waiting requested].freeze
-
-  # The id of the newest run after +id+ that has not finished, in the JSON
-  # of gh run list --json databaseId,status, or nil.
-  def self.newer(json, id)
-    JSON.parse(json.to_s).select { |run| run["databaseId"].to_i > id && UNFINISHED.include?(run["status"]) }
-      .map { |run| run["databaseId"] }.max
-  rescue JSON::ParserError
-    nil
-  end
 
   # The commits a red run on +head+ brought in, from +graph+ (git
   # rev-list --parents of +head+, newest first) and +green+, the commits
@@ -356,13 +309,8 @@ module AutoRevert
       "so it brought in #{count} that it alone proved, and nothing tells which of them broke the branch. " \
         "This reverts all of them together: #{named}.#{left} Land each again once it is fixed."
     end
-    again = if run.attempt == 1
-      "and a newer run, already going, would have cancelled a rerun before it started, so this attempt is judged as it is"
-    else
-      "and those jobs failed again when run again, so this is no flaky test"
-    end
     body = "#{run.workflow} run #{run.id} failed on #{run.sha[0, 7]} in #{jobs.empty? ? 'jobs it did not name' : jobs.join(', ')}, " \
-      "#{again}. The run was the first to finish since #{green[0, 7]}, the last commit whose run passed, #{batch}"
+      "and those jobs failed again when run again, so this is no flaky test. The run was the first to finish since #{green[0, 7]}, the last commit whose run passed, #{batch}"
     trailers = [
       "Reverts: #{commits.map(&:first).join(' ')}",
       "Red-run: #{run.url}",
@@ -438,8 +386,7 @@ module AutoRevert
       red = run.status == "completed" && run.conclusion == "failure"
       logs = red ? logs(jobs) + unstarted_logs(JobLogs.unstarted_job_ids(json)) : []
       plan = AutoRevert.triage(run, outage: !logs.empty? && logs.all? { |log| JobLogs.outage?(log) },
-        jobs: jobs.map(&:last), newer: per_commit?(run) ? nil : newer_run(run), hang: AutoRevert.hang(logs),
-        tests_only: AutoRevert.tests_only?(json) && JobLogs.unstarted_job_ids(json).empty?)
+        jobs: jobs.map(&:last), tests_only: AutoRevert.tests_only?(json) && JobLogs.unstarted_job_ids(json).empty?)
       return act(run, jobs.map(&:last), Plan.of(:nothing, "run #{run.id}'s own verdict saw to it: #{plan.reason}")) if handed && plan
 
       plan ||= plan_for(run)
@@ -483,16 +430,9 @@ module AutoRevert
       end
     end
 
-    # A newer run of the workflow on the run's branch that has not
-    # finished, or nil (AutoRevert.newer).
-    private def newer_run(run)
-      AutoRevert.newer(@gh.call("run", "list", "--repo", @repository, "--workflow", run.workflow, "--branch", run.branch,
-        "--limit", "20", "--json", "databaseId,status"), run.id)
-    end
-
     # Each failed job's log, which JobLogs tells outages from the
-    # code's failures in, and AutoRevert.hang hangs. A log that cannot be
-    # read counts as the code's failure, and as no hang.
+    # code's failures in. A log that cannot be read counts as the code's
+    # failure.
     private def logs(jobs)
       jobs.map do |id, name|
         @gh.call("api", "--allow-escape-sequences", "repos/#{@repository}/actions/jobs/#{id}/logs") ||

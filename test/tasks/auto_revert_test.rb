@@ -33,17 +33,17 @@ class AutoRevertTest < Minitest::Test
 
   # The scheduled iOS kit, as a game's CI calls it, is run again after an
   # outage and otherwise reported: its batch is a day of commits or more.
-  # Neither a newer run, a hang, nor a failure only in the check of how
-  # commits were tested changes that, and nothing goes on to the commits.
+  # A failure only in the check of how commits were tested doesn't change
+  # that, and nothing goes on to the commits.
   def test_a_run_of_the_scheduled_ios_kit_is_rerun_after_an_outage_and_otherwise_only_reported
     %w[schedule workflow_dispatch].each do |event|
       kit = -> (attempt) { run_of(attempt:, event:, workflow: "ios-kit-caller.yml") }
 
-      assert_equal :rerun, AutoRevert.triage(kit.(1), outage: true, newer: 43).action, event
+      assert_equal :rerun, AutoRevert.triage(kit.(1), outage: true).action, event
       assert_equal :rerun, AutoRevert.triage(kit.(2), outage: true).action, event
       assert_equal :report, AutoRevert.triage(kit.(3), outage: true).action, event
       [1, 2].each do |attempt|
-        [{}, { newer: 43, hang: "TIMED OUT" }, { tests_only: true }].each do |also|
+        [{}, { tests_only: true }].each do |also|
           plan = AutoRevert.triage(kit.(attempt), outage: false, **also)
 
           assert_equal :report, plan.action, "#{event} attempt #{attempt} #{also}"
@@ -99,18 +99,6 @@ class AutoRevertTest < Minitest::Test
     assert_match(/RED: ci\.yml run 42 .* failed in Release; reverted nothing: only CI's release jobs failed/, out)
     refute gh.called?(/\Arun rerun/)
     refute git.called?(/\A(?:revert|push)/)
-  end
-
-  # A rerun joins the branch's concurrency group behind a newer run already
-  # running there, and the next push cancels it before it starts, so on a
-  # busy trunk a rerun is never judged. With a newer run in the group, the
-  # first failed attempt is judged as it is, and an outage is left to the
-  # newer run, which holds the same commits.
-  def test_a_run_a_newer_run_has_overtaken_is_judged_without_a_rerun
-    assert_nil AutoRevert.triage(run_of(attempt: 1), outage: false, newer: 43)
-    assert_equal :nothing, AutoRevert.triage(run_of(attempt: 1), outage: true, newer: 43).action
-    assert_match(/run 43, newer, holds the same commits/, AutoRevert.triage(run_of(attempt: 2), outage: true, newer: 43).reason)
-    assert_equal :report, AutoRevert.triage(run_of(attempt: 1), outage: false, jobs: ["Release"], newer: 43).action
   end
 
   # The quick gate's check that each new test failed before its commit
@@ -180,68 +168,11 @@ class AutoRevertTest < Minitest::Test
     assert_nil AutoRevert.next_red([], {})
   end
 
-  # A job that hung or ran out of time fails on an innocent commit too,
-  # when a runner is slow, so with no rerun to rule that out it is left
-  # to the newer run, and reported with its hang, so that a hang a commit
-  # caused shows in every run it repeats in; a hang on a rerun, or beside
-  # a real failure, still goes to the commits.
-  def test_a_hang_a_newer_run_has_overtaken_is_reported_and_left_to_the_newer_run
-    line = "gate: lane 1 TIMED OUT: test:shard:rake_tasks ran past the lane's budget of 2820 s"
-    plan = AutoRevert.triage(run_of(attempt: 1), outage: false, newer: 43, hang: line)
-
-    assert_equal :report, plan.action
-    assert_includes plan.reason, "every failed job hung or ran out of time (#{line})"
-    assert_includes plan.reason, "left to run 43, newer, which holds the same commits"
-    assert_equal :rerun, AutoRevert.triage(run_of(attempt: 1), outage: false, hang: line).action
-    assert_nil AutoRevert.triage(run_of(attempt: 2), outage: false, newer: 43, hang: line)
-  end
-
-  def test_hang_is_the_first_hang_line_when_every_failed_job_hung
-    timed_out = "gate: lane 1 TIMED OUT: test:shard:rake_tasks ran past the lane's budget of 2820 s\n"
-    frozen = "Lota showed no new frame for 60 seconds, after starting, and was stopped.\n"
-    expired = "##[error]The job running on runner GitHub Actions 12 has exceeded the maximum execution time of 60 minutes.\n"
-    failed = "Failure:\nGameTest#test_draw [test/game_test.rb:12]\n"
-
-    assert_equal timed_out.strip, AutoRevert.hang([timed_out, frozen, expired])
-    assert_equal frozen.strip, AutoRevert.hang([frozen, timed_out])
-    assert_equal timed_out.strip, AutoRevert.hang(["\e[31m#{timed_out}\e[0m"])
-    assert_nil AutoRevert.hang([timed_out, failed])
-    assert_nil AutoRevert.hang([])
-  end
-
-  def test_the_bot_reports_a_hang_a_newer_run_has_overtaken_and_reverts_nothing
-    newer = { /\Arun list .*--json databaseId,status\z/ => JSON.generate([{ databaseId: 43, status: "in_progress" }]) }
-    hung = {
-%r{actions/jobs/7/logs} => "Lota showed no new frame for 60 seconds, after starting, and was stopped.\n" \
-  "##[error]Process completed with exit code 1.\n",
-}
-    gh = Fake.new(newer.merge(gh_answers(attempt: 1)).merge(hung))
-    git = Fake.new(git_answers)
-    status, out = bot(gh, git)
-
-    assert_equal 1, status, out
-    assert_match(/\ARED: ci\.yml run 42 on trunk \(3333333\) failed in Gate; reverted nothing: every failed job hung or ran out of time \(Lota showed no new frame for 60 seconds, after starting, and was stopped\.\)/, out)
-    assert_includes out, "left to run 43, newer"
-    refute gh.called?(/\Arun rerun/)
-    refute git.called?(/\A(?:revert|push)/)
-  end
-
   # Full run 43676695527 failed in its Gate job only because the runner's
-  # GPU hung under the reference love (GateLogs), with a newer run going,
-  # and the bot reverted its three innocent commits. A hung GPU is an
-  # outage: left to the newer run, and otherwise run again.
+  # GPU hung under the reference love (GateLogs), and the bot reverted its
+  # three innocent commits. A hung GPU is an outage, and run again.
   def test_the_bot_reverts_nothing_for_the_runners_gpu_hang
-    newer = { /\Arun list .*--json databaseId,status\z/ => JSON.generate([{ databaseId: 43, status: "in_progress" }]) }
     hung = { %r{actions/jobs/7/logs} => GateLogs::HUNG }
-    gh = Fake.new(newer.merge(gh_answers(attempt: 1)).merge(hung))
-    git = Fake.new(git_answers)
-    status, out = bot(gh, git)
-
-    assert_equal 0, status, out
-    assert_includes out, "Nothing to do: every error of run 42 was an outage, and run 43, newer, holds the same commits"
-    refute gh.called?(/\Arun rerun/)
-    refute git.called?(/\A(?:revert|push)/)
-
     gh = Fake.new(gh_answers(attempt: 2).merge(hung))
     status, out = bot(gh, Fake.new(git_answers))
 
@@ -251,20 +182,11 @@ class AutoRevertTest < Minitest::Test
 
   # Full run 44470744879 failed in its Android build only because Maven
   # Central answered that it held none of the modules the Android Gradle
-  # plugin's metadata names (GradleLogs), with a newer run going, and the
-  # bot set out to revert an innocent commit. It is an outage: left to the
-  # newer run, and otherwise run again. A module the build itself names
-  # and Gradle cannot find is still the commit's, and reverted.
+  # plugin's metadata names (GradleLogs), and the bot set out to revert an
+  # innocent commit. It is an outage, and run again. A module the build
+  # itself names and Gradle cannot find is still the commit's, and reverted.
   def test_the_bot_reverts_nothing_for_a_maven_repository_that_did_not_answer
-    newer = { /\Arun list .*--json databaseId,status\z/ => JSON.generate([{ databaseId: 43, status: "in_progress" }]) }
     unanswered = { %r{actions/jobs/7/logs} => GradleLogs::UNANSWERED }
-    gh = Fake.new(newer.merge(gh_answers(attempt: 1)).merge(unanswered))
-    status, out = bot(gh, git = Fake.new(git_answers))
-
-    assert_equal 0, status, out
-    assert_includes out, "Nothing to do: every error of run 42 was an outage, and run 43, newer, holds the same commits"
-    refute git.called?(/\A(?:revert|push)/)
-
     gh = Fake.new(gh_answers(attempt: 2).merge(unanswered))
     status, out = bot(gh, Fake.new(git_answers))
 
@@ -279,22 +201,6 @@ class AutoRevertTest < Minitest::Test
     assert_equal 0, status, out
     refute gh.called?(/\Arun rerun/)
     assert git.called?(/\Arevert --no-commit #{SECOND} #{FIRST}\z/)
-  end
-
-  # The newest run of the branch's workflow after +id+ that has not
-  # finished, in the JSON of gh run list --json databaseId,status.
-  def test_newer_is_the_newest_unfinished_run_after_this_one
-    json = JSON.generate([
-      { databaseId: 45, status: "pending" },
-      { databaseId: 44, status: "in_progress" },
-      { databaseId: 43, status: "completed" },
-      { databaseId: 42, status: "completed" },
-      { databaseId: 41, status: "in_progress" },
-])
-
-    assert_equal 45, AutoRevert.newer(json, 42)
-    assert_nil AutoRevert.newer(JSON.generate([{ databaseId: 43, status: "completed" }]), 42)
-    assert_nil AutoRevert.newer("not json", 42)
   end
 
   # git rev-list --parents, newest first.
@@ -489,18 +395,17 @@ class AutoRevertTest < Minitest::Test
     [status, out.string]
   end
 
-  def test_the_bot_judges_a_first_failed_attempt_a_newer_run_has_overtaken_without_rerunning_it
+  # No push replaces a rerun on trunk (ci.yml's concurrency group), so a
+  # newer run already going is no reason to revert before the rerun.
+  def test_the_bot_reruns_a_first_failed_attempt_though_a_newer_run_is_going
     newer = { /\Arun list .*--json databaseId,status\z/ => JSON.generate([{ databaseId: 43, status: "in_progress" }]) }
     gh = Fake.new(newer.merge(gh_answers(attempt: 1)))
     git = Fake.new(git_answers)
     status, out = bot(gh, git)
 
     assert_equal 0, status, out
-    refute gh.called?(/\Arun rerun/)
-    assert git.called?(/\Arevert --no-commit #{SECOND} #{FIRST}\z/)
-    message = git.calls.find { |args| args.include?("commit") }.last.tr("\n", " ")
-    assert_includes message, "a newer run, already going, would have cancelled a rerun before it started"
-    refute_includes message, "failed again when run again"
+    assert gh.called?(%r{\Arun rerun 42 --repo setdef/Lota --failed\z})
+    refute git.called?(/\Arevert/)
   end
 
   def test_the_bot_reruns_a_run_whose_job_no_runner_took_and_reverts_nothing
@@ -709,7 +614,7 @@ class AutoRevertTest < Minitest::Test
   end
 
   # gh for the tier: run 42 on SECOND, run 43 on LATER, the commits'
-  # verdicts, and, as on a busy trunk, a newer run of the workflow going.
+  # verdicts.
   def tier_gh(verdicts, attempt: 2, conclusion: "failure", steps: ["Run the quick gate"])
     {
       %r{\Aapi repos/setdef/Lota/actions/runs/42\z} => run_json(attempt:, conclusion:, workflow: "quick-gate.yml"),
@@ -718,7 +623,6 @@ class AutoRevertTest < Minitest::Test
       /\Arun view 43/ => tier_job(8),
       %r{actions/jobs/\d+/logs} => TIER_LOG,
       /\Arun rerun/ => "",
-      /\Arun list .*--json databaseId,status\z/ => JSON.generate([{ databaseId: 44, status: "in_progress" }]),
       /\Arun list/ => runs_json(verdicts),
       /\Aworkflow run/ => "",
     }
@@ -740,10 +644,7 @@ class AutoRevertTest < Minitest::Test
     [status, out.string]
   end
 
-  # The tier runs each commit once, never cancelled, so a rerun of its
-  # waits behind nothing: a newer run going does not stop the first failed
-  # attempt from running again to rule out a flaky test.
-  def test_a_tier_runs_first_failed_attempt_runs_again_though_newer_runs_are_going
+  def test_a_tier_runs_first_failed_attempt_runs_again_to_rule_out_a_flaky_test
     gh = Fake.new(tier_gh({ FIRST => [[41, "completed", "success"]], SECOND => [[42, "completed", "failure"]] }, attempt: 1))
     git = Fake.new(tier_git)
     status, out = bot(gh, git)
