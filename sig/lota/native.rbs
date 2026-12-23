@@ -1092,9 +1092,7 @@ module Lota
 
       def self.wait: () -> Array[Lota::Variant::native]?
 
-      def self.quit: (?Float? exit_status) -> bool
-
-      def self.restart: (Array[Array[Lota::Variant::token]] arguments) -> bool
+      def self.quit: (Array[Array[Lota::Variant::token]] arguments) -> bool
 
       def self.set_modal_draw_callback: (^() -> [Array[Lota::Variant::token], Array[Lota::Variant::token]] | nil callable) -> nil
 

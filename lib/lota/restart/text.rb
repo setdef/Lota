@@ -42,8 +42,18 @@ module Lota
           when Symbol then "string:#{value.name.b.unpack1('H*')}"
           when Array then table(value, value.each.with_index(1).map { |element, key| [key, element] })
           when Hash then table(value, value.to_a)
-          else raise Unsupported, "can't restart with a #{value.class}: only nil, booleans, numbers, strings and tables cross"
+          else "pointer:#{address(value)}"
           end
+        end
+
+        # The address of the Fiddle::Pointer +value+.
+        private def address(value)
+          unless Pointer.pointer?(value)
+            raise Unsupported, "can't restart with a #{value.class}: only nil, booleans, numbers, strings, pointers and tables cross"
+          end
+
+          pointer = value #: Fiddle::Pointer
+          pointer.to_i
         end
 
         # The text of +table+, whose +pairs+ are its keys and values.
@@ -90,6 +100,7 @@ module Lota
           elsif @scanner.skip(/boolean:false/) then @tokens << false
           elsif @scanner.scan(/number:(\h{16})/) then @tokens << captured_bytes.unpack1("G")
           elsif @scanner.scan(/string:((?:\h\h)*)/) then @tokens << captured_bytes
+          elsif @scanner.scan(/pointer:(\d+)/) then @tokens << @scanner[1].to_i
           elsif @depth < MAXIMUM_DEPTH && @scanner.skip(/table:\(/) then table
           else refuse
           end

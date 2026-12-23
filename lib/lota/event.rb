@@ -63,7 +63,8 @@ module Lota
     # is, and as a Hash otherwise, with every number in it a Float, its
     # Strings in UTF-8, and its keys converted as its values are: a Hash's
     # String keys stay Strings, for they are the game's data, not names in
-    # LÖVE. With a block, it returns +nil+.
+    # LÖVE. A raw pointer comes back as a Fiddle::Pointer (rule 47), but for
+    # a touch's id, which is an Integer. With a block, it returns +nil+.
     #
     # Lota's loop polls the queue once a frame and calls your callbacks
     # for what it finds, so a game that polls it itself takes those
@@ -95,13 +96,16 @@ module Lota
     #   callback of that name; a name LÖVE has no callback for raises
     #   RuntimeError there (<tt>"Unknown event: name"</tt>), as in LÖVE.
     # [arguments] The message's arguments: +true+, +false+, numbers,
-    #   Strings, Symbols, which become their names, and tables, an
-    #   Array or a Hash, which LÖVE reads as a Lua table (luax_checkvariant,
-    #   src/common/runtime.cpp). They end at the first +nil+, as LÖVE stops
-    #   reading there.
+    #   Strings, Symbols, which become their names, any of Lota's objects,
+    #   Fiddle::Pointers, and tables, an Array or a Hash, which LÖVE reads as
+    #   a Lua table (luax_checkvariant, src/common/runtime.cpp). They end at
+    #   the first +nil+, as LÖVE stops reading there.
     #
     # A number comes back from the queue as a Float, as LÖVE keeps every
-    # number in a message as a double. An Array is the table whose keys are
+    # number in a message as a double. An object comes back as itself, and
+    # stays while the queue holds it. A pointer comes back as its address
+    # alone, without a size (rule 47 of
+    # doc/contributors/design/translation.md). An Array is the table whose keys are
     # 1 to its size, and a Hash the table of its keys and values, each of
     # them read as an argument is, +nil+ too, and tables in it as well;
     # #poll tells how a table comes back. Returns +true+. Raises
@@ -109,9 +113,8 @@ module Lota
     # table with a Proc or a Method in it, as LÖVE refuses a table with a
     # function in it; TypeError for a value in a table that is none of
     # those; RuntimeError, with LÖVE's message, for a table that holds
-    # itself; and SystemStackError for tables nested too deeply for the
-    # stack. LÖVE also passes its own objects, which Lota does not pass
-    # through the queue yet. Raises TypeError, before reading any
+    # itself and for an object that is released; and SystemStackError for
+    # tables nested too deeply for the stack. Raises TypeError, before reading any
     # argument, for a +name+ that is neither a Symbol nor a String, as LÖVE
     # reads its name first. Raises RuntimeError when the event module is
     # not open.
@@ -122,6 +125,8 @@ module Lota
     #
     #   Lota::Event.push(:scored, { player: 1, points: [10, 20] })
     #   Lota::Event.poll.next # => [:scored, {"player" => 1.0, "points" => [10.0, 20.0]}]
+    #
+    #   Lota::Event.push(:loaded, image)
     def self.push(name, *arguments)
       unless name.is_a?(Symbol) || Lua.text?(name)
         raise TypeError, "wrong argument type #{name.class} for name (expected Symbol or String)"
@@ -178,24 +183,30 @@ module Lota
     # Asks the game to quit, matching love.event.quit
     # (src/modules/event/wrap_Event.cpp, w_quit).
     #
-    # [exit_status] Integer the program exits with; 0 when +nil+ or left
-    #   out.
+    # [arguments] The values of the message, each as #restart takes it. The
+    #   loop reads three of them. The first is the Integer the program exits
+    #   with, 0 when +nil+ or left out, or +:restart+, which starts the game
+    #   again as #restart does, with the second as the next run's
+    #   Lota.restart. A true third ends the game without asking the +quit+
+    #   callback.
     #
     # The request joins the queue. On the next frame the loop calls your
     # +quit+ callback, which can return a truthy value to keep the game
     # running, as LÖVE's love.quit can. The status leaves the queue as an
     # Integer, as LÖVE's C++ holds an exit status (love.cpp, runlove), so
     # <tt>quit(3)</tt> exits with 3 (rule 14 of
-    # doc/contributors/design/translation.md). Returns +true+. LÖVE also takes
-    # <tt>"restart"</tt> to start the game again; Lota has Event.restart for
-    # that.
+    # doc/contributors/design/translation.md). Returns +true+. Raises what
+    # #restart raises.
     #
     # === Example
     #
-    #   Lota::Event.quit     # exits with 0
-    #   Lota::Event.quit(1)  # exits with 1
-    def self.quit(exit_status = nil)
-      Native::Event.quit(Lua.number(exit_status)&.to_f)
+    #   Lota::Event.quit                  # exits with 0
+    #   Lota::Event.quit(1)               # exits with 1
+    #   Lota::Event.quit(:restart, 3)     # starts again, with Lota.restart 3.0
+    #   Lota::Event.quit(0, nil, true)    # exits, whatever the quit callback says
+    def self.quit(*arguments)
+      values = arguments.empty? ? [nil] : arguments
+      Native::Event.quit(values.map { |argument| Variant.tokens(argument) })
     end
 
     # Asks the game to quit and start again, matching love.event.restart
@@ -206,7 +217,8 @@ module Lota
     # [arguments] Every argument, +nil+ included, as LÖVE reads each of
     #   them (luax_checkvariant): +nil+, +true+, +false+, numbers, which
     #   leave the queue as Floats, Strings, Symbols, which become their
-    #   names, and tables, an Array or a Hash, as #push reads them. A Proc
+    #   names, Lota's objects, Fiddle::Pointers, and tables, an Array or a
+    #   Hash, as #push reads them. A Proc
     #   or a Method, Ruby's function, is kept as LÖVE keeps a function, as
     #   a value that carries nothing, and leaves the queue as +nil+, and so
     #   is a table with one in it.
@@ -220,20 +232,22 @@ module Lota
     # (src/love.cpp, runlove). It carries that one alone: LÖVE too passes
     # only the value after <tt>"restart"</tt> on. A game that restarts
     # every time it starts never ends, as in LÖVE.
-    # Returns +true+. LÖVE also carries its own objects, which Lota does
-    # not put in a message yet: raises TypeError for a Lota::Object, or any
-    # other value, in a table or not. Raises RuntimeError, with LÖVE's
-    # message, for a table that holds itself, SystemStackError for tables
-    # nested too deeply for the stack, and RuntimeError when the event
-    # module is not open.
+    # Returns +true+. The queue carries a Lota::Object to a game that polls
+    # it, but the engine closes between two runs, so a restart with one
+    # raises TypeError as the game ends, where LÖVE's error stops the
+    # program. Raises TypeError for any other value, in a table or not,
+    # RuntimeError, with LÖVE's
+    # message, for a table that holds itself and for an object that is
+    # released, SystemStackError for tables nested too deeply for the
+    # stack, and RuntimeError when the event module is not open.
     #
     # === Example
     #
     #   Lota::Event.restart
     #   Lota::Event.restart("level 2") # Lota.restart is "level 2" next
     #   Lota::Event.restart({ level: 2, lives: 3 }) # {"level" => 2.0, "lives" => 3.0}
-    def self.restart(*arguments)
-      Native::Event.restart(arguments.map { |argument| Variant.tokens(argument) })
+    def self.restart(*)
+      quit("restart", *)
     end
 
     # Sets the callable the operating system's own loop draws the window
@@ -255,7 +269,8 @@ module Lota
     # message would. Each is read as #restart reads its arguments, so a
     # table it returns is carried, and one it returns alone goes in an
     # Array of its own, <tt>[[1, 2]]</tt>, lest its elements be read as
-    # the results. An error it raises, a value #restart would refuse, a
+    # the results. An error it raises, a value #restart would refuse, one of
+    # Lota's objects, which LÖVE refuses here, a
     # table that holds itself, or a +throw+ out of it comes out of the
     # next #pump as RuntimeError, its message after <tt>"Error in modal
     # draw callback: "</tt>, as LÖVE turns every error of the callback

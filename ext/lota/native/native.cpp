@@ -37,6 +37,7 @@
 #include "common/Module.h"
 #include "common/config.h" // IWYU pragma: keep
 #include "common/version.h"
+#include "event/Event.h"
 #ifdef LOVE_MACOS
 #include "common/macos.h"
 #endif
@@ -134,7 +135,9 @@ void forget_closed() {
 // quits or restarts (src/love.cpp:291): first it releases every engine
 // object this Ractor's wrappers hold, as closing the state collects every
 // userdata, so no object outlives a module it needs, and a wrapper that
-// is still reachable answers as a released one; then the release queue;
+// is still reachable answers as a released one; then those that messages in
+// the event queue hold, which LÖVE leaves to its event module, closed after
+// graphics; then the release queue;
 // then it lets go of each module, in the opposite order to the one
 // boot.lua opened them in, as Lua collects the modules after the objects
 // they made. A module something else holds goes when that lets go of it,
@@ -148,6 +151,10 @@ Rice::Array close_modules() {
     if (lota::native::EngineWrapper *engine = lota::native::EngineWrapper::of(wrapper.value())) {
       engine->release(wrapper.value());
     }
+  }
+  if (auto *event = love::Module::getInstance<love::event::Event>(love::Module::M_EVENT)) {
+    // The queue alone: SDL's own clear reads the system's events too.
+    event->love::event::Event::clear();
   }
   lota::native::ReleaseQueue::instance().drain();
   forget_closed();

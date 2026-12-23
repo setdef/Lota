@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Lota takes a number wherever LÖVE takes text and Lua would convert it, and text that reads as a number wherever LÖVE takes a number: `Lota::Graphics.print(42, 10, 10)` prints 42, and `Lota::Graphics.print("Score", "10", 10)` prints at 10. Both raised TypeError. A number reads as LÖVE writes it, so `10.0` is `10`.
 
+- The event queue carries Lota's objects and `Fiddle::Pointer`s, as in `Lota::Event.push(:loaded, image)`, and in an Array or a Hash too. Pushing one raised an error. `Lota::Event.restart` takes a pointer as well.
+
+- `Lota::Event.quit` takes every value LÖVE's does: `Lota::Event.quit(:restart, value)` starts the game again, as `Lota::Event.restart(value)` does, and `Lota::Event.quit(0, nil, true)` ends it without calling `Lota.quit`.
+
 - `Lota::Audio::Source#queue` takes a `Fiddle::Pointer` to samples, with an offset, a length, a sample rate, a bit depth, and a channel count, as LÖVE takes a light userdata.
 
 ### Changed

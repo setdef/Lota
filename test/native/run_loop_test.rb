@@ -90,6 +90,22 @@ class RunLoopTest < Minitest::Test
     assert_equal ["restart", nil], Lota.run.call
   end
 
+  # love.event.quit("restart", value) queues what love.event.restart does.
+  def test_a_quit_that_says_restart_is_a_restart
+    Lota::Event.quit(:restart, "level 2")
+
+    assert_equal ["restart", "level 2"], Lota.run.call
+  end
+
+  # callbacks.lua:181: a true third value ends the game without love.quit.
+  def test_a_quit_whose_third_value_is_true_skips_the_quit_callback
+    record(:quit) { true }
+    Lota::Event.quit(2, nil, true)
+
+    assert_equal 2, Lota.run.call
+    assert_empty @calls
+  end
+
   def test_a_quit_event_without_a_status_ends_with_0
     Lota::Event.quit
 

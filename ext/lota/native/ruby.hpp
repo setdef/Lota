@@ -70,6 +70,10 @@ inline bool is_boolean(const Rice::Object &value) {
 
 inline bool is_true(const Rice::Object &value) { return value.value() == Qtrue; }
 
+// Whether +value+ is an Integer, which no Float is.
+inline bool is_integer(const Rice::Object &value) { return RB_INTEGER_TYPE_P(value.value()); }
+
+// Whether +value+ is a Symbol.
 inline bool is_symbol(const Rice::Object &value) { return RB_SYMBOL_P(value.value()); }
 
 // +value+ as a T, as a binding's parameter of that type takes it: of a

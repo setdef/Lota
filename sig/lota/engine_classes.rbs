@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module EngineClasses
+    private def self.under: (Class parent) -> Array[Class]
+
+    BY_TYPE: Hash[String?, Class]
+
+    def self.wrap: (_EngineNative native) -> Object
+  end
+end

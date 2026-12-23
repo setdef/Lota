@@ -156,14 +156,20 @@ module Lota
 
     # SPDX-SnippetEnd
 
+    # The events whose first argument is a touch's id, which LÖVE keeps as a
+    # raw pointer and a game only compares, so it stays the Integer the
+    # pointer holds, where any other pointer is a Fiddle::Pointer (rule 47
+    # of doc/contributors/design/translation.md). :nodoc:
+    TOUCHES = %i[touchpressed touchreleased touchmoved].freeze
+
     # The next message in the event queue, as its name and an Array of its
     # arguments, or +nil+ when the queue is empty. :nodoc:
     #
     # The message's name becomes a Symbol, as do its arguments that are
     # names in LÖVE (ENUM_ARGUMENTS); the strings SDL gives are UTF-8.
     # Numbers LÖVE holds as integers (INTEGER_ARGUMENTS) become Integers,
-    # and the rest stay Floats. A table becomes an Array or a Hash
-    # (Lota::Variant), and a Source in one a Lota::Audio::Source.
+    # and the rest stay Floats. A table becomes an Array or a Hash, a raw
+    # pointer a Fiddle::Pointer, and an engine object Lota's (Lota::Variant).
     def self.poll
       message(Native::Event.poll)
     end
@@ -195,24 +201,9 @@ module Lota
         integer = INTEGER_ARGUMENTS.fetch(name, []).include?(index)
         integer &&= Native::Graphics.open? if name == :resize
         integer ? argument.to_i : argument
-      when Array then sources(Variant.ruby(argument))
-      when Native::Joystick::Joystick then Joystick::Joystick.__send__(:from_native, argument)
-      when Native::Thread::Thread then Thread::Thread.__send__(:from_native, argument)
-      when Native::File then Filesystem::File.__send__(:from_native, argument)
-      else
-        argument
+      when Integer then (index.zero? && TOUCHES.include?(name)) ? argument : Variant.ruby(argument)
+      else Variant.ruby(argument)
       end
-    end
-
-    # +table+, a table among an event's arguments as Lota::Variant reads
-    # it, with each Source in it as a Lota::Audio::Source. The one table of
-    # LÖVE's objects its engine puts in a message is the Sources an
-    # audiodisconnected stopped (vendor/love/src/modules/audio/openal/
-    # Pool.cpp:33-41 and 126-133). :nodoc:
-    def self.sources(table)
-      return table unless table.is_a?(Array)
-
-      table.map { |value| value.is_a?(Native::Source) ? Audio::Source.__send__(:from_native, value) : value }
     end
 
     # SPDX-SnippetBegin

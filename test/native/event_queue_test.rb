@@ -128,13 +128,30 @@ class EventQueueTest < Minitest::Test
     assert_empty Lota::Event.poll.to_a
   end
 
-  # LÖVE also carries its own objects; Lota does not put a Lota::Object in
-  # a message yet, nor a value Lua has no counterpart of, in a table or not.
-  def test_restart_refuses_what_lota_does_not_carry
+  # w_restart reads one of LÖVE's objects as w_push does (wrap_Event.cpp:
+  # 146-147); it's as the game ends that love.cpp refuses it.
+  def test_restart_carries_an_object
+    canvas = Lota::Graphics::Canvas.new(4, 4)
+    Lota::Event.restart(canvas)
+
+    assert_same canvas, Lota::Event.poll.next[2]
+  end
+
+  # w_quit reads every argument, and one nil when there are none
+  # (wrap_Event.cpp:123-136).
+  def test_quit_queues_every_value_it_is_given
+    Lota::Event.quit
+    Lota::Event.quit(:restart, [1])
+    Lota::Event.quit(2, nil, true, "more")
+
+    assert_equal [[:quit, nil], [:quit, "restart", [1.0]], [:quit, 2, nil, true, "more"]], Lota::Event.poll.to_a
+  end
+
+  # Neither carries a value Lua has no counterpart of, in a table or not.
+  def test_restart_refuses_what_a_message_does_not_carry
     error = assert_raises(TypeError) { Lota::Event.restart(1, Object.new) }
 
-    assert_equal "wrong argument type Object (expected nil, true, false, a number, a String, a Symbol, an Array, " \
-      "a Hash, or a Proc)", error.message
+    assert_equal "wrong argument type Object (expected #{Lota::Variant::EXPECTED})", error.message
     assert_raises(TypeError) { Lota::Event.restart([1..2]) }
     assert_raises(TypeError) { Lota::Event.restart({ Object.new => 1 }) }
     # LÖVE reads a pair's value even when its key is a function.
@@ -207,8 +224,24 @@ class EventQueueTest < Minitest::Test
     LotaNativeTest.request_modal_draw
     error = assert_raises(RuntimeError) { Lota::Event.pump }
 
-    assert_equal "Error in modal draw callback: wrong argument type Object (expected nil, true, false, a number, " \
-      "a String, a Symbol, an Array, a Hash, or a Proc)", error.message
+    assert_equal "Error in modal draw callback: wrong argument type Object (expected #{Lota::Variant::EXPECTED})",
+      error.message
+  end
+
+  # drawCallbackInner tells luax_checkvariant to take no userdata
+  # (wrap_Event.cpp:169-170), in a table or not.
+  def test_an_object_the_callback_returns_comes_out_of_the_next_pump
+    data = Lota::Data::ByteData.new("hi")
+    [-> { data }, -> { [0, [data]] }].each do |callback|
+      Lota::Event.modal_draw_callback = callback
+      LotaNativeTest.request_modal_draw
+      error = assert_raises(RuntimeError) { Lota::Event.pump }
+
+      assert_equal "Error in modal draw callback: a Lota::Object can't be returned here (expected " \
+        "#{Lota::Variant::COPYABLE})", error.message
+      # An event left over from this pump would keep the next from drawing.
+      Lota::Event.clear
+    end
   end
 
   # drawCallbackInner reads a table it returns as luax_checkvariant reads

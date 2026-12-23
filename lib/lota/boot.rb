@@ -285,7 +285,8 @@ module Lota
     # (love.cpp, runlove, lines 275-290): LÖVE restarts when the frame's
     # first result is the string <tt>"restart"</tt>, with the second as the
     # value for the new run, which Lota keeps for the run call starts
-    # next; and otherwise exits with the first when it is a number, or 0.
+    # next; and otherwise exits with the first when it is a number, or text
+    # that reads as one, or 0.
     private def finish(retval)
       first, value = retval.is_a?(Array) ? retval : [retval]
       if first == "restart"
@@ -293,7 +294,7 @@ module Lota
         return 0
       end
 
-      (first.is_a?(Integer) || first.is_a?(Float)) ? first.to_i : 0
+      Lua.number(first).to_i
     end
 
     # Brings the game up to the point where its loop starts, as love.boot

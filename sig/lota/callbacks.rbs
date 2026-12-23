@@ -31,13 +31,13 @@ module Lota
 
     INTEGER_ARGUMENTS: Hash[Symbol, Array[Integer]]
 
+    TOUCHES: Array[Symbol]
+
     def self.poll: () -> [Symbol, Array[argument]]?
 
     def self.message: (Array[Variant::native]? message) -> [Symbol, Array[argument]]?
 
     def self.argument: (Symbol name, Integer index, Variant::native argument) -> argument
-
-    def self.sources: (Variant::value table) -> Variant::value
 
     HANDLERS: Hash[Symbol, handler]
 

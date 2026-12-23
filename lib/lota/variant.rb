@@ -5,6 +5,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require_relative "object"
+require_relative "pointer"
+
 module Lota
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -17,8 +20,10 @@ module Lota
   # makes a Lua value of one again (src/common/runtime.cpp:732-871). :nodoc:
   #
   # Between Ruby and Lota::Native a value is a flat Array of tokens, in the
-  # order luax_checkvariant reads them: nil, +true+, +false+, a Float, or
-  # a String is a token of its own, and a table is the Symbol +:table+,
+  # order luax_checkvariant reads them: nil, +true+, +false+, a Float, a
+  # String, or an engine object of Lota::Native's is a token of its own, a
+  # raw pointer is the Integer of its address, as only a Float is a number,
+  # and a table is the Symbol +:table+,
   # the number of its pairs, and then each pair's key and value, in the
   # table's order. A Proc or a Method, Ruby's function, is the Symbol
   # +:unknown+, a value of unknown type, as is a table with one in it.
@@ -33,13 +38,18 @@ module Lota
     UNKNOWN = :unknown
 
     # What a table holds that a TypeError names. :nodoc:
-    EXPECTED = "nil, true, false, a number, a String, a Symbol, an Array, a Hash, or a Proc"
+    EXPECTED = "nil, true, false, a number, a String, a Symbol, an Array, a Hash, a Proc, a Lota::Object, " \
+      "or a Fiddle::Pointer"
+
+    # What a modal draw callback may return, in a TypeError. :nodoc:
+    COPYABLE = "nil, true, false, a number, a String, a Symbol, an Array, a Hash, a Proc, or a Fiddle::Pointer"
 
     # The tokens of +value+, read as luax_checkvariant reads a Lua value:
     # nil, a boolean, a number, which becomes a Float, a String, a Symbol,
     # which becomes the String of its name (rule 9 of
-    # doc/contributors/design/translation.md), and a table, an Array, whose keys
-    # are 1 to its size, or a Hash, whose keys and values are read so. A Proc or
+    # doc/contributors/design/translation.md), one of Lota's objects, a
+    # Fiddle::Pointer (rule 47), and a table, an Array, whose keys are 1 to
+    # its size, or a Hash, whose keys and values are read so. A Proc or
     # a Method is of unknown type, as a Lua function is, and so is a table with
     # one among its keys or values. Raises RuntimeError for a table that holds
     # itself, with LÖVE's message, TypeError for any other value, and
@@ -56,35 +66,44 @@ module Lota
     # frame boot hands to the event module, that returned +values+, an
     # Array of them or the first alone, each read as tokens reads a value,
     # as drawCallbackInner reads the function's two results with
-    # luax_checkvariant (src/modules/event/wrap_Event.cpp:161-174).
-    # :nodoc:
+    # luax_checkvariant (src/modules/event/wrap_Event.cpp:161-174), which it
+    # tells to refuse an engine object. :nodoc:
     def self.results(values)
       first, second = values.is_a?(Array) ? values : [values]
-      [tokens(first), tokens(second)]
+      [copyable(first), copyable(second)]
+    end
+
+    # The tokens of +value+, which holds no engine object: raises TypeError for an
+    # engine object, in a table or not. :nodoc:
+    private_class_method def self.copyable(value)
+      tokens = tokens(value)
+      return tokens if tokens.none? { |token| token.respond_to?(:object_type) }
+
+      raise TypeError, "a Lota::Object can't be returned here (expected #{COPYABLE})"
     end
 
     # Whether +value+ is one that tokens reads, at its top. :nodoc:
     def self.value?(value)
       case value
-      when nil, true, false, String, Symbol, Array, Hash, ::Proc, ::Method then true
+      when nil, true, false, String, Symbol, Array, Hash, ::Proc, ::Method, Lota::Object then true
       when Numeric then value.real?
-      else false
+      else Pointer.pointer?(value)
       end
     end
 
     # +value+, one of a message's arguments as Lota::Native gives it, as
-    # Ruby sees it: a String as a copy in UTF-8, the tokens of a table as
-    # read makes them, and anything else as it is. :nodoc:
+    # Ruby sees it: a table from its tokens, and anything else from the one
+    # it is, as read makes them. :nodoc:
     def self.ruby(value)
-      case value
-      when String then value.dup.force_encoding(Encoding::UTF_8)
-      when Array then read(value)
-      else value
-      end
+      return read(value) if value.is_a?(Array)
+
+      token = value #: token
+      read([token])
     end
 
     # The value +tokens+ hold, as luax_pushvariant makes a Lua value of a
-    # Variant. A String comes back as a copy in UTF-8. A table comes back
+    # Variant. A String comes back as a copy in UTF-8, a raw pointer as a
+    # Fiddle::Pointer, and an engine object as Lota's. A table comes back
     # as a Hash of its keys and values, each read so, the later of two
     # pairs with one key winning, as luax_pushvariant sets each pair in
     # turn (runtime.cpp:847-863), or as an Array of its values when its
@@ -107,8 +126,18 @@ module Lota
       when Array then table(value.each.with_index(1).map { |element, key| [key, element] }, value, tokens, outer)
       when Hash then table(value.to_a, value, tokens, outer)
       when ::Proc, ::Method then tokens << UNKNOWN
-      else raise TypeError, "wrong argument type #{value.class} (expected #{EXPECTED})"
+      when Lota::Object then tokens << value.__send__(:native)
+      else tokens << address(value)
       end
+    end
+
+    # The address the Fiddle::Pointer +value+ holds. Raises TypeError for
+    # any other value. :nodoc:
+    private_class_method def self.address(value)
+      raise TypeError, "wrong argument type #{value.class} (expected #{EXPECTED})" unless Pointer.pointer?(value)
+
+      pointer = value #: Fiddle::Pointer
+      pointer.to_i
     end
 
     # The Float of the number +value+, which must be real. :nodoc:
@@ -159,7 +188,11 @@ module Lota
       when TABLE then table_at(tokens, index + 2, tokens.fetch(index + 1, nil))
       when String then [token.dup.force_encoding(Encoding::UTF_8), index + 1]
       when Symbol then raise ArgumentError, "not the tokens of one value"
-      else [token, index + 1]
+      when Integer then [Pointer.at(token), index + 1]
+      when nil, true, false, Float then [token, index + 1]
+      else
+        native = token #: engine_object
+        [EngineClasses.wrap(native), index + 1]
       end
     end
 

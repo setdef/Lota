@@ -154,7 +154,7 @@ An engine object Lota hands back, as `Lota::Graphics.canvas` hands back the canv
 
 A Shader has LÖVE's `send`, which takes the place of Ruby's `Object#send` on a Shader: `glow.send("strength", 1.5)` sends a uniform. Use `__send__` for Ruby's.
 
-A raw pointer, which LÖVE gives Lua from `Data:getPointer`, `Data:getFFIPointer`, and `love.window.getPointer`, is a `Fiddle::Pointer` to the same address, Ruby's own FFI where LuaJIT has its `ffi`: `data.ffi_pointer.to_str` reads a Data's bytes. Where LÖVE takes a raw pointer, so does Lota: `source.queue(pointer, offset, length, 44_100, 16, 1)` queues samples from memory. It is valid only while the Data or the window it points into lives, as in LÖVE. Lota does not depend on Fiddle, so add `gem "fiddle"` to your game's Gemfile to use them.
+A raw pointer, which LÖVE gives Lua from `Data:getPointer`, `Data:getFFIPointer`, and `love.window.getPointer`, is a `Fiddle::Pointer` to the same address, Ruby's own FFI where LuaJIT has its `ffi`: `data.ffi_pointer.to_str` reads a Data's bytes. Where LÖVE takes a raw pointer, so does Lota: `source.queue(pointer, offset, length, 44_100, 16, 1)` queues samples from memory, and `Lota::Event.push(:loaded, pointer)` queues an event with one. It is valid only while the Data or the window it points into lives, as in LÖVE. Lota does not depend on Fiddle, so add `gem "fiddle"` to your game's Gemfile to use them.
 
 ### Numbers
 

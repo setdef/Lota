@@ -17,6 +17,8 @@ module Lota
 
         def text_of: (Variant::carried value) -> String
 
+        private def address: (Variant::carried value) -> Integer
+
         private def table: (table table, Array[[Variant::carried, Variant::carried]] pairs) -> String
 
         private def inside: (table table) { () -> String } -> String

@@ -212,17 +212,18 @@ bound_by_hand "love.event.poll_i",
     "Enumerator over its binding (rule 15), so a game reaches it only through poll and it has no Lota name of " \
     "its own"
 bound_by_hand "love.event.push",
-  reason: "reads a Variant of any kind at every position after the name (luax_checkvariant), which Lota " \
-    "narrows to the booleans, numbers, and strings an event carries"
+  reason: "reads a Variant of any kind at every position after the name (luax_checkvariant), as many as it is " \
+    "given; Lota binds each as the tokens Lota::Variant makes of it"
 bound_by_hand "love.event.quit",
-  reason: "reads a Variant of any kind at every position (luax_checkvariant), which Lota narrows to an exit status"
+  reason: "reads a Variant of any kind at every position (luax_checkvariant), as many as it is given, and one nil " \
+    "when it is given none; Lota binds each as love.event.push's"
 bound_by_hand "love.event.wait",
   reason: "returns a message's name and a computed number of arguments (luax_pushmessage), which the generator " \
     "does not port; Lota returns them as the Array Lota::Event.poll yields, as it does for the message w_poll_i " \
     "pushes"
 bound_by_hand "love.event.restart",
-  reason: "reads a Variant of any kind at every position, nil included (luax_checkvariant), which Lota reads " \
-    "for the values Ruby has, a Proc as a function, and does not yet read as a table or a LÖVE object"
+  reason: "reads a Variant of any kind at every position, nil included (luax_checkvariant), into the message that " \
+    "love.event.quit queues; Lota::Event.restart calls quit with \"restart\" first"
 bound_by_hand "love.event.setModalDrawCallback",
   reason: "keeps a Lua function in a Reference and calls it with lua_cpcall (drawCallback), which the " \
     "generator does not port; Lota keeps a Ruby callable as a root of the garbage collector"

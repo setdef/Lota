@@ -26,6 +26,14 @@ class PointerTest < Minitest::Test
     assert_predicate Lota::Pointer.at(0), :null?
   end
 
+  # LÖVE's restart value may be a light userdata (love.cpp:285, whose
+  # luax_checkvariant refuses userdata alone).
+  def test_a_pointer_crosses_a_restart_by_its_address
+    text = Lota::Restart::Text.write([Lota::Pointer.at(4096, 16)])
+
+    assert_equal 4096, Lota::Restart::Text.parse(text).first.to_i
+  end
+
   # A process where Fiddle will not load, as in a bundle without it: its
   # require of fiddle raises LoadError, as Bundler's does.
   def test_without_fiddle_the_error_says_to_add_it_to_the_gemfile

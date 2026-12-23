@@ -5,16 +5,12 @@
 
 #include "native/binding.hpp"
 #include "native/ruby.hpp"
-#include "native/thread.hpp"
 
-#include "audio/Source.h"
 #include "common/Exception.h"
 #include "common/Module.h"
 #include "common/Variant.h"
 #include "event/Event.h"
 #include "event/sdl/Event.h"
-#include "filesystem/File.h"
-#include "joystick/Joystick.h"
 
 #include <SDL3/SDL_begin_code.h>
 #include <SDL3/SDL_close_code.h>
@@ -165,20 +161,18 @@ bool is_open() { return love::Module::getInstance<Event>(love::Module::M_EVENT) 
 // come back as bytes in Ruby's default external encoding (Rice's
 // std::string conversion); Lota::Variant marks them as the UTF-8 SDL
 // gives. A light userdata, such as a touch's id, becomes the Integer its
-// pointer holds, and a value of unknown type, which love.event.restart and
+// pointer holds, which no number does, and a value of unknown type, which love.event.restart and
 // a modal draw callback make of a function, becomes nil, as
 // luax_pushvariant's default pushes. An engine object becomes its one
 // Ruby wrapper (WrapperIdentities, native/binding.hpp), as luax_pushtype
-// pushes the one userdata Lua keeps for it. LÖVE's engine puts four
-// kinds in a message: joysticks, which its event module does
+// pushes the one userdata Lua keeps for it. A game puts there any it likes,
+// and LÖVE's engine four kinds: joysticks, which its event module does
 // (event/sdl/Event.cpp:618-757), the File of a filedropped message, which
 // it opens closed on the dropped path (event/sdl/Event.cpp:536-565), the
-// Sources that stopped when the audio
-// device went away, in the table of an audiodisconnected message
-// (audio/openal/Pool.cpp:33-41 and 126-133), and a thread that ended
-// with an error, in a threaderror message (LuaThread::onError, which
-// native/thread.cpp ports). Lota's own love.event functions put none
-// there yet.
+// Sources that stopped when the audio device went away, in the table of an
+// audiodisconnected message (audio/openal/Pool.cpp:33-41 and 126-133), and
+// a thread that ended with an error, in a threaderror message
+// (LuaThread::onError, which native/thread.cpp ports).
 const Variant::SharedTable *push_value(Rice::Array &result, const Variant &variant) {
   const Variant::Data &data = variant.getData();
   // Variant keeps its value in a union, tagged by getType(), and offers no
@@ -202,22 +196,15 @@ const Variant::SharedTable *push_value(Rice::Array &result, const Variant &varia
     break;
   case Variant::TABLE:
     return data.table;
-  case Variant::LOVEOBJECT:
-    if (data.objectproxy.type != nullptr &&
-        data.objectproxy.type->isa(love::joystick::Joystick::type)) {
-      result.push(dynamic_cast<love::joystick::Joystick *>(data.objectproxy.object), false);
-    } else if (data.objectproxy.type != nullptr &&
-               data.objectproxy.type->isa(love::audio::Source::type)) {
-      result.push(dynamic_cast<love::audio::Source *>(data.objectproxy.object), false);
-    } else if (data.objectproxy.type != nullptr && data.objectproxy.type->isa(Thread::type)) {
-      result.push(dynamic_cast<Thread *>(data.objectproxy.object), false);
-    } else if (data.objectproxy.type != nullptr &&
-               data.objectproxy.type->isa(love::filesystem::File::type)) {
-      result.push(dynamic_cast<love::filesystem::File *>(data.objectproxy.object), false);
-    } else {
-      throw love::Exception("Lota cannot pass this event's arguments to Ruby yet.");
+  case Variant::LOVEOBJECT: {
+    const VALUE wrapper = data.objectproxy.type == nullptr
+                              ? Qnil
+                              : wrap_typed(*data.objectproxy.type, data.objectproxy.object);
+    if (NIL_P(wrapper)) {
+      throw love::Exception("Lota has no class for an object in this event.");
     }
-    break;
+    result.push(Rice::Object(wrapper), false);
+  } break;
   case Variant::NIL:
   case Variant::UNKNOWN:
     result.push(Rice::Object(), false);
@@ -312,24 +299,25 @@ Rice::Object wait() {
   return message_array(waited);
 }
 
-// w_quit (wrap_Event.cpp:123-136): queues a quit message with one
-// argument, the exit status, or nil when there is none.
-bool quit(std::optional<NumberOrText<double>> exit_status) {
-  std::vector<Variant> args;
-  if (exit_status.has_value()) {
-    args.emplace_back(exit_status.value().value);
-  } else {
-    args.emplace_back();
+// The Variant of the engine object +token+ wraps, as luax_checkvariant makes
+// one of a userdata (runtime.cpp:747-761), which retains the object. Raises
+// LÖVE's error for a released one.
+Variant object_variant(const Rice::Object &token, const EngineWrapper &wrapper) {
+  love::Object *object = wrapper.object();
+  if (object == nullptr) {
+    throw love::Exception("Cannot use object after it has been released.");
   }
-  const love::StrongRef<Message> message(new Message("quit", args), love::Acquire::NORETAIN);
-  event().push(message.get());
-  return true;
+  return {rewraps().at(ruby::data_type(token.value())).type, object};
 }
 
 // The Variant for the one token that is a value in itself: nil, a
-// boolean, a Float, a String, or :unknown, which Lota::Variant writes for
-// a Proc or a Method, or a table with one in it.
+// boolean, a Float, a String, an engine object, the Integer of a raw
+// pointer's address, or :unknown, which Lota::Variant writes for a Proc or
+// a Method, or a table with one in it.
 Variant token_variant(const Rice::Object &token) {
+  if (const EngineWrapper *wrapper = EngineWrapper::of(token.value())) {
+    return object_variant(token, *wrapper);
+  }
   if (ruby::is_nil(token)) {
     return {};
   }
@@ -341,6 +329,9 @@ Variant token_variant(const Rice::Object &token) {
   }
   if (ruby::is_symbol(token) && ruby::symbol_name(token) == "unknown") {
     return Variant::unknown();
+  }
+  if (ruby::is_integer(token)) {
+    return {std::bit_cast<void *>(ruby::read<NumberOnly<std::uintptr_t>>(token))};
   }
   return {ruby::read<NumberOrText<double>>(token)};
 }
@@ -437,15 +428,14 @@ bool push(const TextOrNumber &name, Rice::Array list) {
   return true;
 }
 
-// w_restart (wrap_Event.cpp:138-153): queues a quit message whose first
-// argument is "restart", followed by every one of +arguments+, nil
-// included, which Lota::Event.restart has read as luax_checkvariant reads
-// them.
-bool restart(Rice::Array list) {
+// w_quit (wrap_Event.cpp:123-136), and w_restart (138-153), which queues
+// the same message with "restart" first: a quit message with every one of
+// +arguments+, nil included, which Lota::Event.quit has read as
+// luax_checkvariant reads them.
+bool quit(Rice::Array list) {
   const Rice::Array arguments = std::move(list);
-  std::vector<Variant> args = variants(arguments);
-  args.emplace(args.begin(), std::string("restart"));
-  const love::StrongRef<Message> message(new Message("quit", args), love::Acquire::NORETAIN);
+  const love::StrongRef<Message> message(new Message("quit", variants(arguments)),
+                                         love::Acquire::NORETAIN);
   event().push(message.get());
   return true;
 }
@@ -523,11 +513,10 @@ void define_event(const Rice::Module &native) {
       .function("poll", &poll)
       .function("wait", &wait)
       .function("push", &push, Rice::Arg("name"), Rice::Arg("arguments"))
-      .function("restart", &restart, Rice::Arg("arguments"))
       .function("set_modal_draw_callback", &set_modal_draw_callback, Rice::Arg("callable"))
       .function("set_default_modal_draw_callback", &set_default_modal_draw_callback,
                 Rice::Arg("callable"))
-      .function("quit", &quit, Rice::Arg("exit_status") = std::optional<NumberOrText<double>>());
+      .function("quit", &quit, Rice::Arg("arguments"));
 }
 
 } // namespace lota::native

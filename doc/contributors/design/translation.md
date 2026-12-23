@@ -96,7 +96,7 @@ Rule 45 is about `Texture:renderTo` alone, and rule 12's block sees the variable
 
 Rule 46 exists because LÖVE chooses some functions' forms with `lua_gettop` or `lua_isnone`. `love.graphics.setColorMask(true)` sets every channel, and `setColorMask(true, nil, nil, nil)` raises an error. An error is more useful than a mask, or a silence, that the developer didn't ask for. Where LÖVE asks `lua_isnoneornil`, a `nil` and nothing are the same in both.
 
-Rule 47 gives a game back what it got: `Data#ffi_pointer` returns the pointer that `Source#queue` takes. An Integer isn't one, so a number in the wrong place can't be read as an address. A touch's id is a light userdata in LÖVE too, but a game only compares it, so it stays the Integer the events carry.
+Rule 47 gives a game back what it got: `Data#ffi_pointer` returns the pointer that `Source#queue` takes. An Integer isn't one, so a number in the wrong place can't be read as an address. A pointer pushed to the event queue comes back as a pointer. A touch's id is a light userdata in LÖVE too, but a game only compares it, so it stays the Integer the events carry.
 
 ## When no rule fits
 

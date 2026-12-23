@@ -71,6 +71,7 @@ require_relative "lota/physics"
 require_relative "lota/system"
 require_relative "lota/event"
 require_relative "lota/window"
+require_relative "lota/engine_classes"
 require_relative "lota/settings"
 require_relative "lota/callbacks"
 require_relative "lota/info"
@@ -101,7 +102,7 @@ module Lota
   # A game asks to start again with Lota::Event.restart. The +lota+
   # program ends it, and starts it again with the first argument that followed
   # <tt>"restart"</tt>, which this returns: +nil+, +true+, +false+, a
-  # Float, a String, or a table, an Array or a Hash. A Symbol arrives as
+  # Float, a String, a Fiddle::Pointer, or a table, an Array or a Hash. A Symbol arrives as
   # the String of its name, an Integer as a Float, and a table as
   # Lota::Event.poll gives one back, an Array when its keys are 1 to n and
   # a Hash with String keys for Symbols otherwise, as the event queue

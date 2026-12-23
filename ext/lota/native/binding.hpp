@@ -652,17 +652,35 @@ inline void mark_engine_wrapper(void *data) {
 // class is released only on the main thread (ReleasedOnMainThread). LÖVE
 // pushes an object a channel carried as a userdata of the Lua state that
 // pops it (luax_pushvariant, common/Variant.cpp), and Lota gives the
-// Ractor that pops it a wrapper of its own. define_engine_class records
+// Ractor that pops it a wrapper of its own. LÖVE's name for the class,
+// +type+, finds it for an object that only LÖVE names, as its Variant does
+// (wrap_typed, below). define_engine_class records
 // each class it binds, in Init_native, on the main Ractor, before any
 // other Ractor reads the table.
 struct Rewrap {
   VALUE (*wrap)(love::Object *object) = nullptr;
+  love::Type *type = nullptr;
   bool released_on_main_thread = false;
 };
 
 inline std::unordered_map<const rb_data_type_t *, Rewrap> &rewraps() {
   static std::unordered_map<const rb_data_type_t *, Rewrap> table;
   return table;
+}
+
+// This Ractor's wrapper of +object+, an engine object of LÖVE's type +type+,
+// as luax_pushtype pushes it (vendor/love/src/common/runtime.cpp:657-700):
+// of the class bound for that type, or for the nearest of its parents, as
+// File is bound for the NativeFile a filedropped message holds. Qnil where
+// none is.
+inline VALUE wrap_typed(love::Type &type, love::Object *object) {
+  const Rewrap *nearest = nullptr;
+  for (const auto &[data_type, known] : rewraps()) {
+    if (type.isa(*known.type) && (nearest == nullptr || known.type->isa(*nearest->type))) {
+      nearest = &known;
+    }
+  }
+  return nearest == nullptr ? Qnil : nearest->wrap(object);
 }
 
 // SPDX-SnippetBegin
@@ -712,6 +730,7 @@ Rice::Data_Type<T> define_engine_class(const Rice::Module &parent, const char *n
           [](love::Object *object) {
             return Rice::detail::wrap_engine_object_as<T>(dynamic_cast<T *>(object), false);
           },
+      .type = &T::type,
       .released_on_main_thread = ReleasedOnMainThread<T>::value,
   };
   Methods(bound).method(

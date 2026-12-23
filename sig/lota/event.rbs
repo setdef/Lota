@@ -14,7 +14,7 @@ module Lota
 
     def self.clear: () -> nil
 
-    def self.quit: (?(number_or_text)? exit_status) -> bool
+    def self.quit: (*Variant::carried arguments) -> bool
 
     def self.restart: (*Variant::carried arguments) -> bool
 

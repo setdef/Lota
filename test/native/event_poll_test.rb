@@ -163,9 +163,69 @@ class EventPollTest < Minitest::Test
   def test_a_value_in_a_table_that_lua_has_no_counterpart_of_raises_type_error
     error = assert_raises(TypeError) { Lota::Event.push(:test, [1..2]) }
 
-    assert_equal "wrong argument type Range (expected nil, true, false, a number, a String, a Symbol, an Array, " \
-      "a Hash, or a Proc)", error.message
+    assert_equal "wrong argument type Range (expected #{Lota::Variant::EXPECTED})", error.message
     assert_empty Lota::Event.poll.to_a
+  end
+
+  # luax_checkvariant keeps a LÖVE object by its type (runtime.cpp:747-761),
+  # and luax_pushvariant pushes the userdata Lua has for it, so whatever the
+  # class, an object comes back as itself, in a table or not.
+  def test_an_object_is_carried_as_itself
+    world = Lota::Physics::World.new(0, 0)
+    body = Lota::Physics::Body.new(world, 0, 0, :dynamic)
+    shape = Lota::Physics::CircleShape.new(body, 1)
+    canvas = Lota::Graphics::Canvas.new(4, 4)
+    data = Lota::Data::ByteData.new("hi")
+    Lota::Event.push(:test, canvas, shape, data, [{ in: body }])
+
+    name, *objects, table = Lota::Event.poll.next
+
+    assert_equal :test, name
+    assert_same canvas, objects[0]
+    assert_same shape, objects[1]
+    assert_instance_of Lota::Data::ByteData, objects[2]
+    assert_equal data, objects[2]
+    assert_same body, table.dig(0, "in")
+  end
+
+  # A Variant retains its object, so the queue keeps one that nothing else
+  # does.
+  def test_the_queue_keeps_an_object_nothing_else_holds
+    Lota::Event.push(:test, Lota::Data::ByteData.new("kept"))
+    GC.start(full_mark: true, immediate_sweep: true)
+
+    assert_equal "kept", Lota::Event.poll.next.last.string
+  end
+
+  def test_a_released_object_raises_loves_error_and_queues_nothing
+    data = Lota::Data::ByteData.new("gone").tap(&:release)
+    error = assert_raises(RuntimeError) { Lota::Event.push(:test, [data]) }
+
+    assert_equal "Cannot use object after it has been released.", error.message
+    assert_empty Lota::Event.poll.to_a
+  end
+
+  # LÖVE names each type it gives Lua, and Lota's class has that name (rule
+  # 18), which is how an object leaving the queue finds it.
+  def test_every_class_of_an_object_is_found_by_its_name
+    classes = ObjectSpace.each_object(Class).select { |klass| klass < Lota::Object && klass.name&.start_with?("Lota::") }
+
+    assert_empty classes - Lota::EngineClasses::BY_TYPE.values
+    assert_equal "Texture", Lota::EngineClasses::BY_TYPE.key(Lota::Graphics::Texture)
+  end
+
+  # A light userdata comes back as one (runtime.cpp:745, 838), which is a
+  # Fiddle::Pointer (rule 47), of its address alone.
+  def test_a_pointer_is_carried_by_its_address
+    pointer = Lota::Data::ByteData.new("hi").ffi_pointer
+    Lota::Event.push(:test, pointer, [pointer], 2)
+
+    _name, alone, (held,), number = Lota::Event.poll.next
+
+    assert_equal [Fiddle::Pointer, Fiddle::Pointer], [alone.class, held.class]
+    assert_equal [pointer.to_i] * 2, [alone.to_i, held.to_i]
+    assert_equal 0, alone.size
+    assert_equal 2.0, number
   end
 
   # Lota::Native reads only the tokens Lota::Variant writes, and refuses

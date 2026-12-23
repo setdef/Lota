@@ -55,6 +55,8 @@ class CloseModulesTest < Minitest::Test
         Lota::Physics::World.new(0, 9.81).tap { |world| Lota::Physics.new_circle_body(world, :dynamic, 0, 0, 5) },
       ]
       Lota::Thread.channel("kept").push(1)
+      # Nothing but the event queue holds this one.
+      Lota::Event.push(:later, Lota::Graphics::Canvas.new(8, 8))
       p Lota::Native.close_modules
       p still_open
       p objects.map(&:release)

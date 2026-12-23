@@ -277,6 +277,7 @@ module ExtraArguments
     Lota::Data#perform_atomic
     Lota::Data.pack
     Lota::Event.push
+    Lota::Event.quit
     Lota::Event.restart
     Lota::Font::Rasterizer#glyphs?
     Lota::Graphics.line

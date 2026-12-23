@@ -31,7 +31,7 @@ module Lota
   #
   # The value crosses as the event queue carries it, as LÖVE carries it in
   # a Variant (src/love.cpp, runlove): +nil+, +true+, +false+, a number, a
-  # String, or a table of them, an Array or a Hash. Integers become Floats
+  # String, a Fiddle::Pointer, or a table of them, an Array or a Hash. Integers become Floats
   # and Symbols Strings, and a table arrives as the queue gives one back,
   # so a Hash whose keys are 1 to n arrives as an Array
   # (Lota::Event.poll). Tables nest at most MAXIMUM_DEPTH deep.
@@ -87,8 +87,8 @@ module Lota
       # Keeps +value+ for the run that starts next, as love.cpp keeps its
       # Variant (src/love.cpp, runlove), copied as the event queue carries
       # it. Raises TypeError, before the game ends, for a value that cannot
-      # cross: anything but nil, booleans, numbers, Strings, Symbols, and
-      # tables of them, a table that holds itself (<tt>"Cycle detected in
+      # cross: anything but nil, booleans, numbers, Strings, Symbols,
+      # Fiddle::Pointers, and tables of them, a table that holds itself (<tt>"Cycle detected in
       # table"</tt>, as luax_checkvariant raises, src/common/runtime.cpp:778-784),
       # and tables nested deeper than MAXIMUM_DEPTH. :nodoc:
       private def keep(value)

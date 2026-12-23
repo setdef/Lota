@@ -3,13 +3,15 @@
 
 module Lota
   module Variant
-    type token = String | Float | Integer | bool | nil | Symbol
+    type engine_object = ::Object & _EngineNative
 
-    type native = String | Float | Integer | bool | nil | Array[token]
+    type token = String | Float | Integer | bool | nil | Symbol | engine_object
 
-    type value = String | Float | Integer | bool | nil | Array[value] | Hash[value, value]
+    type native = String | Float | Integer | bool | nil | engine_object | Array[token]
 
-    type carried = bool | Numeric | String | Symbol | ::Proc | ::Method | nil | Array[carried] | Hash[carried, carried]
+    type value = String | Float | Integer | bool | nil | Object | Fiddle::Pointer | Array[value] | Hash[value, value]
+
+    type carried = bool | Numeric | String | Symbol | ::Proc | ::Method | Object | Fiddle::Pointer | nil | Array[carried] | Hash[carried, carried]
 
     TABLE: :table
 
@@ -17,9 +19,13 @@ module Lota
 
     EXPECTED: String
 
+    COPYABLE: String
+
     def self.tokens: (::Object? value) -> Array[token]
 
     def self.results: (::Object? values) -> [Array[token], Array[token]]
+
+    private def self.copyable: (::Object? value) -> Array[token]
 
     def self.value?: (::Object? value) -> bool
 
@@ -28,6 +34,8 @@ module Lota
     def self.read: (Array[token] tokens) -> value
 
     private def self.write: (::Object? value, Array[token] tokens, Hash[::Object, bool] outer) -> void
+
+    private def self.address: (::Object value) -> Integer
 
     private def self.number: (Numeric value) -> Float
 
