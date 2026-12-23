@@ -116,7 +116,6 @@ module Lota
 
     private def leaves_out?: (String pattern, String relative) -> bool
 
-    private def check_signing: () -> void
 
     private def excludes?: (String pattern, String relative, directory: bool) -> bool
 
@@ -172,7 +171,7 @@ module Lota
 
     private def fledge_nodes: (String name, String identity, String folder) -> Array[Node]
 
-    def self.fledge_nodes: (String name, String identifier, String folder) -> Array[Node]
+    def self.fledge_nodes: (String name, String identifier, String folder, ?version: String?, ?icon: String?) -> Array[Node]
 
     private def entry_script: (String folder) -> String
 

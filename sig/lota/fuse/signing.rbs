@@ -1,0 +1,30 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  class Fuse
+    # How Fledge signs an app: what its <tt>--sign</tt>,
+    # <tt>--sign-command</tt>, and <tt>--notarize</tt> are given.
+    class Signing < ::Data
+      # The signing identity, or +nil+.
+      attr_reader sign: String?
+
+      # The command that signs a Windows file, or +nil+.
+      attr_reader sign_command: String?
+
+      # The notary profile, or +nil+.
+      attr_reader notarize: String?
+
+      def self.new: (sign: String?, sign_command: String?, notarize: String?) -> instance
+
+      # The signing +options+ ask for.
+      def self.of: (Fuse::Options options) -> Signing
+
+      # Raises Fuse::Error for options Fledge refuses together.
+      def check: () -> void
+
+      # The arguments <tt>fledge build</tt> takes for these options.
+      def arguments: () -> Array[String]
+    end
+  end
+end

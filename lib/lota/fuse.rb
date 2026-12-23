@@ -11,6 +11,7 @@ require "rubygems/package"
 require "tmpdir"
 require_relative "fuse/lockfile"
 require_relative "fuse/node"
+require_relative "fuse/signing"
 require_relative "notices"
 
 module Lota
@@ -256,7 +257,7 @@ module Lota
     def call
       check_game
       check_exclude
-      check_signing
+      Signing.of(@options).check
       platform = lota_platform
       locked = read_lockfile(platform)
       gem = @gem_file || Fuse.installed_gem(@platform)
@@ -421,18 +422,6 @@ module Lota
         folder = File.dirname(folder)
       end
       false
-    end
-
-    # Raises Error for the signing options Fledge refuses together, with
-    # the words Fledge refuses them with (its
-    # lib/fledge/cli/build/options.rb, Options.check, at FLEDGE_REF), so
-    # that the build stops before it locks and fetches for minutes, not
-    # after.
-    private def check_signing
-      raise Error, "--sign and --sign-command each sign the app; give one of them" if @options.sign && @options.sign_command
-      return unless @options.notarize && !@options.sign
-
-      raise Error, "--notarize needs --sign IDENTITY, the Developer ID Application identity Apple notarizes"
     end
 
     # Whether +pattern+ matches the path +relative+, a folder's if
@@ -763,18 +752,14 @@ module Lota
     # +name+ of the game whose identity is +identity+, which is copied into
     # the folder +folder+ of GAME_FOLDER.
     private def fledge_nodes(name, identity, folder)
-      version = @options.app_version
-      icon = @options.icon
-      [
-        *Fuse.fledge_nodes(name, @options.identifier || Fuse.placeholder_identifier(identity), folder),
-        *(version ? [Node.build("version", version)] : []),
-        *(icon ? [Node.build("icon", File.join(GAME_FOLDER, folder, icon))] : []),
-      ]
+      Fuse.fledge_nodes(name, @options.identifier || Fuse.placeholder_identifier(identity), folder,
+        version: @options.app_version, icon: @options.icon)
     end
 
     # The nodes <tt>fledge.kdl</tt> has for every game, for the app named
     # +name+, known by +identifier+, whose game is in the folder +folder+
-    # of GAME_FOLDER. Fledge leaves out of an app what git ignores in the
+    # of GAME_FOLDER, with its +version+ and its +icon+, a path in the
+    # game's folder without its extension, when it has them. Fledge leaves out of an app what git ignores in the
     # project's folder, by the <tt>.gitignore</tt> files in it or those of
     # a repository around it, and a game's own may ignore what a tool
     # builds for it, such as its assets. The app holds the game as its
@@ -787,12 +772,14 @@ module Lota
     #   # kind "windowed"
     #   # identifier "com.example.SampleGame"
     #   # ship-ignored "game/SampleGame" "NOTICES.txt"
-    def self.fledge_nodes(name, identifier, folder)
+    def self.fledge_nodes(name, identifier, folder, version: nil, icon: nil)
       [
         Node.build("name", name),
         Node.build("kind", "windowed"),
         Node.build("identifier", identifier),
         Node.build("ship-ignored", "#{GAME_FOLDER}/#{folder}", Notices::FILE),
+        *(version ? [Node.build("version", version)] : []),
+        *(icon ? [Node.build("icon", File.join(GAME_FOLDER, folder, icon))] : []),
       ]
     end
 
@@ -850,10 +837,7 @@ module Lota
     # Error, saying +why+ it may have failed, if one is given, when it
     # fails.
     private def build(bundle, why: nil)
-      command = [*bundle, "exec", "fledge", "build", "--out", out]
-      { "--sign" => @options.sign, "--sign-command" => @options.sign_command, "--notarize" => @options.notarize }.each do |option, value|
-        command.push(option, value) if value
-      end
+      command = [*bundle, "exec", "fledge", "build", "--out", out, *Signing.of(@options).arguments]
       reader, writer = IO.pipe
       pid = spawn(environment(tools), *command, chdir: project, out: writer)
       writer.close
