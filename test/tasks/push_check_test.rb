@@ -74,12 +74,6 @@ class PushCheckTest < Minitest::Test
     refute_includes names(%w[README.md test/tasks/changelog_test.rb]), "lint:changelog"
   end
 
-  def test_the_changelogs_check_asks_for_cutters_command_line
-    step = check(%w[CHANGELOG.md]).steps.find { |candidate| candidate.name == "lint:changelog" }
-
-    assert_equal %w[github:setdef/Cutter], step.tools
-  end
-
   def test_a_change_to_no_file_git_knows_runs_no_rubocop_but_still_the_unit_tests_and_licensing
     rest = ["test:unit", LICENSING, "red_before_green:apart[#{RANGE}]"]
     assert_equal rest, names(%w[scratch/out.txt])
@@ -180,8 +174,7 @@ class PushCheckTest < Minitest::Test
       lib/lota/rubocop/rule_four_methods.rb
       mise.lock
     ].each do |path|
-      step = check([path]).steps.find { |candidate| candidate.name == "bindings:check" }
-      assert_equal %w[pipx:clang-format], step&.tools, path
+      assert_includes names([path]), "bindings:check", path
     end
     refute_includes names(%w[ext/lota/native/audio.cpp lib/lota.rb]), "bindings:check"
   end
@@ -194,8 +187,7 @@ class PushCheckTest < Minitest::Test
       ext/lota/engine/sources_linux.cmake
       mise.toml
     ].each do |path|
-      step = check([path]).steps.find { |candidate| candidate.name == "engine:sources:check" }
-      assert_equal %w[cmake ninja], step&.tools, path
+      assert_includes names([path]), "engine:sources:check", path
     end
     refute_includes names(%w[ext/lota/engine/dependencies_linux.cmake]), "engine:sources:check"
   end
@@ -223,25 +215,5 @@ class PushCheckTest < Minitest::Test
       assert_equal CPP, names([path]) & CPP, path
     end
     assert_empty names(%w[lib/lota.rb tasks/gate.rake ext/lota/extconf.rb README.md]) & CPP
-  end
-
-  # The hook asks mise for clang-format only when a push needs it, so a
-  # push that changes no C++ doesn't wait for it to install.
-  def test_only_clang_format_asks_for_a_tool
-    with, without = check(%w[ext/lota/native/audio.cpp lib/lota.rb]).steps.partition { |step| step.name == "cpp:format" }
-
-    assert_equal [%w[pipx:clang-format]], with.map(&:tools)
-    assert(without.all? { |step| step.tools.empty? })
-  end
-
-  def test_under_the_hooks_mise_a_step_with_tools_runs_in_a_mise_that_has_them
-    step = check(%w[ext/lota/native/audio.cpp]).steps.find { |candidate| candidate.name == "cpp:format" }
-    env = { "LOTA_UNDER_MISE" => "1", "MISE_ENABLE_TOOLS" => "ruby,uv" }
-    rake = %w[ruby rake]
-
-    assert_equal [{ "MISE_ENABLE_TOOLS" => "ruby,uv,pipx:clang-format" }, %w[mise x -- bundle exec rake cpp:format]],
-      PushCheck.command(step, env, rake:)
-    assert_equal [{}, %w[ruby rake cpp:format]], PushCheck.command(step, {}, rake:)
-    assert_equal [{}, %w[ruby rake test:unit]], PushCheck.command(check([]).steps.first, env, rake:)
   end
 end

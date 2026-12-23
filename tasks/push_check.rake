@@ -12,10 +12,7 @@ desc "Run the pre-push hook's checks over the commits of RANGE (default: the unp
 task :push_check, [:range] do |_task, args|
   check = PushCheck.of(Dir.pwd, args[:range] || red_before_green_range)
   rake = [RbConfig.ruby, Gem.bin_path("rake", "rake")]
-  passed = check.run(out: $stdout, clock: Gate) do |step|
-    environment, command = PushCheck.command(step, ENV, rake:)
-    Gate::Child.new(command, environment:)
-  end
+  passed = check.run(out: $stdout, clock: Gate) { |step| Gate::Child.new([*rake, step.name]) }
   next puts("push_check: every check passed") if passed
 
   abort "❌ push_check failed; the check that failed says why"

@@ -29,11 +29,8 @@ require_relative "locked_gems"
 # runs in, so it has one of its own. The unit tests and the licensing
 # always run, so a push is never let through having checked nothing.
 class PushCheck
-  # One check: the rake task by +name+, and the +tools+ of mise.toml's it
-  # needs beyond the hook's own.
-  class Step < Data.define(:name, :tools)
-    def self.new(name:, tools: []) = super
-  end
+  # One check: the rake task by +name+.
+  Step = Data.define(:name)
 
   # The seconds the checks may take. A push waits for them, so one that
   # waits longer has found a fault in the checks.
@@ -69,11 +66,10 @@ class PushCheck
   ENGINE_LISTS = %r{\A(?:vendor/love\z|tasks/engine_sources(?:\.rb|_windows\.cmake)\z|tasks/engine\.rake\z|
     ext/lota/engine/sources_\w+\.cmake\z|mise\.(?:toml|lock)\z)}x
 
-  # The checks that each file a task generates is as the task writes it, and
-  # the tools mise.toml pins that they run.
+  # The checks that each file a task generates is as the task writes it.
   GENERATED_STEPS = {
-    BINDINGS => Step.new(name: "bindings:check", tools: %w[pipx:clang-format]),
-    ENGINE_LISTS => Step.new(name: "engine:sources:check", tools: %w[cmake ninja]),
+    BINDINGS => Step.new(name: "bindings:check"),
+    ENGINE_LISTS => Step.new(name: "engine:sources:check"),
   }.freeze
 
   # A change that can change what the licensing check finds in a file that
@@ -89,27 +85,12 @@ class PushCheck
   # release's version and notes from, or its settings.
   RELEASING = %r{\A(?:CHANGELOG\.md|\.config/cutter\.yml)\z}
 
-  # The check of such a change, and the tool mise.toml pins that it runs.
-  CHANGELOG_STEP = Step.new(name: "lint:changelog", tools: %w[github:setdef/Cutter])
+  # The check of such a change.
+  CHANGELOG_STEP = Step.new(name: "lint:changelog")
 
   # The checks of a change to Lota's C++, whatever it changes, since each
-  # reads every file in about a second, and the tool mise.toml pins that
-  # the first runs.
-  CPP_STEPS = [Step.new(name: "cpp:format", tools: %w[pipx:clang-format]), Step.new(name: "cpp:no_nolint")].freeze
-
-  # The environment and the command that run +step+, given +rake+, the
-  # command that runs this process's rake. The hook runs under mise x with
-  # only the tools its other checks use (.githooks/pre-push), so a step
-  # with +tools+ runs under a mise x that has them too, which installs
-  # those missing; a push that changes no C++ waits for none of them.
-  def self.command(step, env, rake:)
-    return [{}, [*rake, step.name]] if step.tools.empty? || !env["LOTA_UNDER_MISE"]
-
-    [
-      { "MISE_ENABLE_TOOLS" => [env["MISE_ENABLE_TOOLS"], *step.tools].compact.join(",") },
-      ["mise", "x", "--", "bundle", "exec", "rake", step.name],
-]
-  end
+  # reads every file in about a second.
+  CPP_STEPS = [Step.new(name: "cpp:format"), Step.new(name: "cpp:no_nolint")].freeze
 
   # The check of +range+ in the checkout at +root+.
   def self.of(root, range)
