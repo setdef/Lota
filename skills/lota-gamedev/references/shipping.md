@@ -68,7 +68,9 @@ folder zipped, `main.rb` at its top) with no Ruby on the runner:
 writes no Windows setup program, and its app holds no gem but Lota and
 Fledge's, so a game with gems takes `lota fuse`. Start from the complete
 GitHub Actions job in the [sharing guide](https://github.com/setdef/Lota/blob/trunk/doc/guide/sharing.md#making-apps-in-ci).
-It takes Lota 0.9.0 or later.
+A fuser from an earlier
+release ignores those options and exits 0 with an unsigned app; one that
+takes them lists `--identifier` when run with `--build` alone.
 
 ## Phones and tablets
 
