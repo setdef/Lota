@@ -1856,9 +1856,9 @@ module Lota
     end
 
     # +value+, a number LÖVE reads with luaL_checknumber, or TypeError. A
-    # Float or an Integer, which a game passes, costs no further method call.
+    # Integer or a Float, which a game passes, costs no further method call.
     private_class_method def self.number(value)
-      return value if value.is_a?(Float) || value.is_a?(Integer)
+      return value if value.is_a?(Integer) || value.is_a?(Float)
 
       Lua.check_number(value)
     end
@@ -2184,7 +2184,8 @@ module Lota
     #   Lota::Graphics.color_mask = true, true, false, true # leave blue alone
     #   Lota::Graphics.color_mask = nil
     def self.color_mask=(mask)
-      values = ArgumentCount.written(mask, 1..4)
+      values = mask.is_a?(::Array) ? mask : [mask]
+      ArgumentCount.check(values.size, 1..4) if values.size > 4
       r, g, b, a = values
       # The binding takes a nil for an argument left out, and LÖVE counts
       # the nil that a game writes (rule 46).
