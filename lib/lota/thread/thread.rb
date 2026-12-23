@@ -113,7 +113,8 @@ module Lota
       # a value Ractors share, as a Channel carries it.
       #
       # Raises ArgumentError, with LÖVE's message, for an argument that
-      # cannot be shared, as a Channel's #push does.
+      # cannot be shared, as a Channel's #push does, and for a
+      # Fiddle::Pointer, in whose place the thread takes the Data.
       #
       # === Example
       #

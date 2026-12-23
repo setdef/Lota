@@ -94,6 +94,11 @@ module Lota
       Channel.__send__(:from_native, Native::Thread.channel(name))
     end
 
+    # What a thread is given in place of a Fiddle::Pointer, which LÖVE's
+    # light userdata is in Lota: Fiddle isn't safe outside the main Ractor, so
+    # one can't be made there. :nodoc:
+    NO_POINTER = "a Fiddle::Pointer works on the main thread alone, so pass the Lota::Data that it points into"
+
     # An engine object a message holds: the class of Lota's that wrapped
     # it, and the engine's Carried, which keeps the object for whichever
     # Ractor receives it (ext/lota/native/thread.hpp), as LÖVE's Variant
@@ -107,14 +112,29 @@ module Lota
     # it carried as a Carried, as LÖVE's Variant carries any of its
     # objects. Raises ArgumentError, with LÖVE's message
     # +expected+, for a value that cannot be one, such as a Proc, which
-    # LÖVE refuses as it refuses a Lua function. :nodoc:
+    # LÖVE refuses as it refuses a Lua function, and for a Fiddle::Pointer,
+    # with NO_POINTER. :nodoc:
     def self.share(value, position, name, expected)
       return value if Ractor.shareable?(value)
+
+      raise ArgumentError, "bad argument ##{position} to '#{name}' (#{NO_POINTER})" if pointer_in?(value)
 
       begin
         Ractor.make_shareable(carry(value), copy: true)
       rescue Ractor::Error, TypeError, ArgumentError
         raise ArgumentError, "bad argument ##{position} to '#{name}' (#{expected})"
+      end
+    end
+
+    # Whether +value+ is a Fiddle::Pointer, or an Array or a Hash with one in
+    # it, as far down as an Array or a Hash that holds itself. :nodoc:
+    private_class_method def self.pointer_in?(value, outer = [])
+      return false if outer.any? { |table| table.equal?(value) }
+
+      case value
+      when Array then value.any? { |element| pointer_in?(element, [*outer, value]) }
+      when Hash then value.any? { |key, element| pointer_in?([key, element], [*outer, value]) }
+      else Pointer.pointer?(value)
       end
     end
 

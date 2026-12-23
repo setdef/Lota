@@ -19,6 +19,10 @@ module Lota
 
     def self.share: (::Object? value, number_or_text position, text_or_number name, text_or_number expected) -> ::Object?
 
+    NO_POINTER: String
+
+    private def self.pointer_in?: (::Object? value, ?Array[::Object] outer) -> bool
+
     def self.carry: (::Object? value) -> ::Object?
 
     def self.receive: (::Object? value) -> ::Object?

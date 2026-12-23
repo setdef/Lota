@@ -63,7 +63,9 @@ module Lota
       # objects, and the thread that pops it gets a wrapper of its own of
       # the same object, a Transform's or a Body's as much as a Data's.
       # Raises ArgumentError, with LÖVE's message, for a value that cannot
-      # be carried, as a Proc cannot.
+      # be carried, as a Proc cannot, and for a Fiddle::Pointer, which LÖVE's
+      # Channel carries as its raw pointer: Fiddle works on the main thread
+      # alone. Push the Data it points into.
       #
       # === Example
       #

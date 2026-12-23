@@ -234,6 +234,50 @@ class ThreadModuleTest < Minitest::Test
     OUTPUT
   end
 
+  # LÖVE's Channel carries a light userdata, which is a Fiddle::Pointer here
+  # (rule 47), and Fiddle isn't safe outside the main Ractor.
+  def test_a_pointer_is_refused_and_says_to_pass_the_data
+    output = run_script(<<~RUBY)
+      data = Lota::Data::ByteData.new("hello")
+      loop = [1].tap { |table| table << table << data.ffi_pointer }
+      thread = Lota::Thread::Thread.new("nil\n")
+      [-> { CHANNEL.push(data.ffi_pointer) }, -> { CHANNEL.supply({ at: [data.pointer] }, 0) },
+        -> { CHANNEL.push(loop) }, -> { thread.start(1, data.pointer) }].each do |call|
+        call.call
+      rescue ArgumentError => e
+        puts e.message
+      end
+      p CHANNEL.count, thread.running?
+    RUBY
+    why = "a Fiddle::Pointer works on the main thread alone, so pass the Lota::Data that it points into"
+
+    assert_equal <<~OUTPUT, output
+      bad argument #1 to 'push' (#{why})
+      bad argument #1 to 'supply' (#{why})
+      bad argument #1 to 'push' (#{why})
+      bad argument #2 to 'start' (#{why})
+      0
+      false
+    OUTPUT
+  end
+
+  def test_a_threads_code_cannot_make_a_pointer_and_reads_the_data_itself
+    output = run_script(<<~RUBY)
+      run_thread(<<~CODE, Lota::Data::ByteData.new("hello"))
+        data = ARGV.first
+        made = %i[pointer ffi_pointer].map do |name|
+          data.public_send(name)
+        rescue => e
+          e.class.name
+        end
+        Lota::Thread.channel("out").push([*made, data.string])
+      CODE
+      p CHANNEL.pop
+    RUBY
+
+    assert_equal %(["Ractor::UnsafeError", "Ractor::UnsafeError", "hello"]\n), output
+  end
+
   # Each thread holds an object it receives through a wrapper of its own,
   # as each of LÖVE's Lua states holds a userdata of its own, so a release
   # in one thread ends only that thread's use of the object, as w__release

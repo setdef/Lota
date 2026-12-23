@@ -1653,6 +1653,11 @@ bound_by_hand "love.system.getPreferredLocales",
 love_thread = "ports Channel.cpp and LuaThread.cpp to hold Ruby values that Ractors share and to wait without " \
   "Ruby's GVL, which the generator does not write; Lota::Thread makes each value shareable first"
 
+# Why a value for another thread can't be a raw pointer, which LÖVE's Variant
+# carries as a light userdata.
+no_pointer = "#{love_thread}. It refuses a Fiddle::Pointer, since Fiddle isn't safe outside Ruby's main Ractor, so no " \
+  "thread could read it; a game passes the Data, which crosses as itself"
+
 # love.thread. LÖVE's Channel and LuaThread hold Lua values and run Lua
 # states, so the engine's source lists leave them out, and
 # ext/lota/native/thread.cpp ports them to hold Ruby values and to keep the
@@ -1660,12 +1665,12 @@ love_thread = "ports Channel.cpp and LuaThread.cpp to hold Ruby values that Ract
 bound_by_hand "love.thread.newThread", reason: love_thread
 bound_by_hand "love.thread.newChannel", reason: love_thread
 bound_by_hand "love.thread.getChannel", reason: love_thread
-bound_by_hand "LuaThread:start", reason: love_thread
+bound_by_hand "LuaThread:start", reason: no_pointer
 bound_by_hand "LuaThread:wait", reason: love_thread
 bound_by_hand "LuaThread:getError", reason: love_thread
 bound_by_hand "LuaThread:isRunning", reason: love_thread
-bound_by_hand "Channel:push", reason: love_thread
-bound_by_hand "Channel:supply", reason: love_thread
+bound_by_hand "Channel:push", reason: no_pointer
+bound_by_hand "Channel:supply", reason: no_pointer
 bound_by_hand "Channel:pop", reason: love_thread
 bound_by_hand "Channel:demand", reason: love_thread
 bound_by_hand "Channel:peek", reason: love_thread

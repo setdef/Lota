@@ -306,6 +306,11 @@ module Lota
     # <tt>gem "fiddle"</tt> to the game's Gemfile. Raises LoadError, saying
     # so, when Fiddle will not load (Lota::Pointer).
     #
+    # It works on the main thread alone, since Fiddle does: in the code of a
+    # Lota::Thread::Thread it raises Ractor::UnsafeError. There, read the bytes
+    # with #string or a reader such as #uint8, and write them with a
+    # ByteData's writers.
+    #
     # === Example
     #
     #   data = Lota::Data::ByteData.new("helloworld")
@@ -326,6 +331,11 @@ module Lota
     # Needs the fiddle gem, which Lota does not depend on: add
     # <tt>gem "fiddle"</tt> to the game's Gemfile. Raises LoadError, saying
     # so, when Fiddle will not load (Lota::Pointer).
+    #
+    # It works on the main thread alone, since Fiddle does: in the code of a
+    # Lota::Thread::Thread it raises Ractor::UnsafeError. There, read the bytes
+    # with #string or a reader such as #uint8, and write them with a
+    # ByteData's writers.
     #
     # === Example
     #
