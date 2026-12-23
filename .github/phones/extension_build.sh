@@ -20,9 +20,10 @@
 # checks that the second build fetched every extension, and compares the
 # two generated projects file by file, as engine_match.sh does, forgiving
 # what two builds never share: the records each extension's build leaves in
-# an Android project, and, in an iOS framework's binary, what the linker
-# writes anew on each link (tasks/same_binary.rb). The second build's project is
-# left in WORK/dist-prebuilt for the Simulator or the emulator.
+# an Android project, the mkmf.log of Lota's extconf.rb in either project,
+# and, in an iOS framework's binary, what the linker writes anew on each link
+# (tasks/same_binary.rb). The second build's project is left in
+# WORK/dist-prebuilt for the Simulator or the emulator.
 #
 # Run from the checkout, after bundle install, with ANDROID_NDK_ROOT for
 # Android, and after making tmp/phone/lota, the folder of the gem's files,
@@ -193,7 +194,8 @@ while IFS= read -r line; do
       echo "expected, the pin: $line" ;;
     # mkmf writes mkmf.log for the checks an extconf.rb makes, and only a
     # build that compiles Lota's extension checks for CMake.
-    "Only in $work/dist-compiled/$app-android/"*"/ext/lota: mkmf.log")
+    "Only in $work/dist-compiled/$app-android/"*"/ext/lota: mkmf.log" | \
+      "Only in $work/dist-compiled/$app-ios/fledge/app/vendor/cache/lota/ext/lota: mkmf.log")
       echo "expected, a record of the build: $line" ;;
     "Files "*" and "*" differ")
       path=${line#Files "$work"/dist-compiled/}
