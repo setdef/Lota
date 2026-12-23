@@ -29,7 +29,7 @@ jobs:
   api:
     name: Breaking changes are marked
     runs-on: ubuntu-22.04
-    timeout-minutes: 10
+    timeout-minutes: 50
     steps:
       # Every commit and tag, which the comparison reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,10 +38,12 @@ jobs:
           fetch-depth: 0
 
       - uses: ./.github/actions/mise
+        timeout-minutes: 20
         with:
           install_args: github:outfit-rb/builds
 
       - name: Place Bundler outside the checkout
+        timeout-minutes: 5
         id: paths
         run: |
           echo "BUNDLE_PATH=$HOME/.cache/lota/bundle" >> "$GITHUB_ENV"
@@ -53,7 +55,9 @@ jobs:
           key: gems-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
 
       - name: Install the bundle
+        timeout-minutes: 20
         run: bin/retry bundle install
 
       - name: Compare the public API with the last release's
+        timeout-minutes: 5
         run: bundle exec rake api:check

@@ -170,7 +170,7 @@ jobs:
         # The games in test/games, or game_repository's, called game.
         game: ${{ fromJSON(inputs.game_repository && '["game"]' || '["fuse", "fuse_gems", "fuse_path_gems", "fuse_native", "fuser", "player"]') }}
     runs-on: ${{ matrix.target.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       PLATFORM: ${{ matrix.target.platform }}
       GEMS_RUN: ${{ inputs.gems_run }}
@@ -198,6 +198,7 @@ jobs:
       # screenshot with Lövetest's expected image. Both are in LÖVE's
       # repository, so only that submodule is fetched, at depth 1.
       - name: Fetch Lövetest's resources and expected images
+        timeout-minutes: 20
         if: matrix.game == 'fuse'
         run: bin/retry git submodule update --init --depth 1 vendor/love
 
@@ -207,12 +208,14 @@ jobs:
       # Xvfb with Openbox, and Mesa's OpenGL, as the Linux delivery jobs
       # do.
       - name: Install OpenGL's libraries
+        timeout-minutes: 30
         if: runner.os == 'Linux'
         run: |
           bin/retry bash -eo pipefail -c 'sudo apt-get update && sudo apt-get install --assume-yes libgl1 libegl1'
           [ "$GAME_NAME" != fuse ] || bin/retry bash -eo pipefail -c 'sudo apt-get update && bin/apt-packages list display | xargs sudo apt-get install --assume-yes'
 
       - name: Start Xvfb and Openbox
+        timeout-minutes: 5
         if: runner.os == 'Linux' && matrix.game == 'fuse'
         run: |
           Xvfb :99 -screen 0 1280x1024x24 &
@@ -236,6 +239,7 @@ jobs:
           install: make
           pacboy: ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'gcc:p' || 'clang:p lld:p' }}
       - name: Wait before setting MSYS2 up again
+        timeout-minutes: 10
         if: runner.os == 'Windows' && steps.toolchain.outcome == 'failure'
         shell: pwsh
         run: |
@@ -250,6 +254,7 @@ jobs:
       # folder is named for Fledge. Ruby's bin folder goes on after them,
       # so it stays first.
       - name: Put MSYS2's compiler on the PATH
+        timeout-minutes: 5
         if: runner.os == 'Windows'
         env:
           MSYS2: ${{ steps.toolchain.outputs.msys2-location || steps.toolchain_again.outputs.msys2-location }}
@@ -260,10 +265,12 @@ jobs:
           echo "MSYS2_PATH=$msys" >> "$GITHUB_ENV"
 
       - uses: ./.github/actions/mise
+        timeout-minutes: 20
         with:
           install_args: github:outfit-rb/builds
 
       - uses: ./.github/actions/version
+        timeout-minutes: 5
         with:
           version: ${{ inputs.version }}
 
@@ -274,6 +281,7 @@ jobs:
           path: ${{ runner.temp }}/gems
 
       - name: Get Lota's gem for this platform, check it, and install it
+        timeout-minutes: 20
         env:
           GH_TOKEN: ${{ github.token }}
           THIS_RUN: ${{ inputs.this_run }}
@@ -298,6 +306,7 @@ jobs:
       # As the README's Installation has a game with a Gemfile take Lota:
       # its gem in the game's vendor/cache, then the bundle locked.
       - name: Lock the game's gems, as its developer would
+        timeout-minutes: 20
         if: matrix.game == 'fuse_native'
         run: |
           mkdir -p "$GAME/vendor/cache"
@@ -306,6 +315,7 @@ jobs:
           cat "$GAME/Gemfile.lock"
 
       - name: lota fuse
+        timeout-minutes: 20
         if: matrix.game != 'fuser' && matrix.game != 'player'
         run: |
           start=$(date +%s)
@@ -325,6 +335,7 @@ jobs:
       # The fuser makes the app the steps below check, beside the .lota in
       # dist, as it makes one for a person who drops a game on it.
       - name: Build the fuser, and make test/games/fuser into an app with it
+        timeout-minutes: 20
         if: matrix.game == 'fuser'
         run: |
           gem=$(ls "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem)
@@ -382,6 +393,7 @@ jobs:
       # test/games/fuser in it, which fledge build --from makes in dist, is
       # what the steps below check.
       - name: Build Lota's app, play a game with it, and make test/games/fuser into an app from it
+        timeout-minutes: 30
         if: matrix.game == 'player'
         run: |
           gem=$(ls "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem)
@@ -476,6 +488,7 @@ jobs:
       # the archive a player unpacks: in the folder that holds the app's
       # app folder, which on macOS is the bundle's Contents/Resources.
       - name: Check the app's notices on macOS or Linux
+        timeout-minutes: 5
         if: runner.os != 'Windows'
         run: |
           archive=$(ls "$RUNNER_TEMP"/dist/*.tar.gz)
@@ -488,6 +501,7 @@ jobs:
           ruby .github/fuse_check.rb notices "$root" "$PLATFORM"
 
       - name: Check the app's notices on Windows
+        timeout-minutes: 5
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -498,6 +512,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run the app on macOS or Linux, with no Ruby on its PATH
+        timeout-minutes: 10
         if: runner.os != 'Windows' && !inputs.game_repository
         run: |
           archive=$(ls "$RUNNER_TEMP"/dist/*.tar.gz)
@@ -533,6 +548,7 @@ jobs:
       # are, restarts once under the sandbox and must run again in its
       # process (.github/sandbox_run.sh).
       - name: Run a fused game under the App Sandbox on macOS
+        timeout-minutes: 10
         if: runner.os == 'macOS' && matrix.game == 'fuse' && !inputs.game_repository
         run: |
           ruby -I lib exe/lota fuse test/games/fuse_sandbox --out "$RUNNER_TEMP/sandbox-dist"
@@ -563,6 +579,7 @@ jobs:
           location: ${{ runner.temp }}/mesa-msys2
           pacboy: mesa:p ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'binutils:p' || 'llvm-tools:p' }}
       - name: Wait before setting MSYS2 up again
+        timeout-minutes: 10
         if: runner.os == 'Windows' && matrix.game == 'fuse' && steps.msys2.outcome == 'failure'
         shell: pwsh
         run: |
@@ -573,6 +590,7 @@ jobs:
         with: *msys2
 
       - name: Gather Mesa's OpenGL
+        timeout-minutes: 5
         if: runner.os == 'Windows' && matrix.game == 'fuse'
         shell: msys2 {0}
         run: |
@@ -582,6 +600,7 @@ jobs:
       # With Mesa beside it, GALLIUM_DRIVER chooses llvmpipe, and LP_PERF
       # turns off its linear rasterizer, as windows.yml has its tests draw.
       - name: Run the app on Windows, with no Ruby on its PATH
+        timeout-minutes: 10
         if: runner.os == 'Windows' && !inputs.game_repository
         shell: pwsh
         run: |
@@ -726,11 +745,12 @@ jobs:
     if: ${{ !inputs.game_repository }}
     runs-on: ubuntu-24.04
     container: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
-    timeout-minutes: 15
+    timeout-minutes: 50
     env:
       GAME: test/games/fuse_native
     steps:
       - name: Install Git and OpenGL's libraries, and no compiler
+        timeout-minutes: 20
         run: |
           # bin/retry's waits, spelled out: it is not checked out yet.
           install() {
@@ -746,10 +766,12 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/mise
+        timeout-minutes: 20
         with:
           install_args: github:outfit-rb/builds
 
       - uses: ./.github/actions/version
+        timeout-minutes: 5
         with:
           version: ${{ inputs.version }}
 
@@ -760,6 +782,7 @@ jobs:
           path: ${{ runner.temp }}/gems
 
       - name: Get Lota's gem for this platform, check it, install it, and lock the game's gems
+        timeout-minutes: 20
         env:
           THIS_RUN: ${{ inputs.this_run }}
         run: |
@@ -781,6 +804,7 @@ jobs:
           (cd "$GAME" && BUNDLE_GEMFILE="$PWD/Gemfile" "$OLDPWD/bin/retry" bundle lock)
 
       - name: lota fuse fails and says what to install
+        timeout-minutes: 10
         run: |
           set +e
           ruby -I lib exe/lota fuse "$GAME" --out "$RUNNER_TEMP/dist" > "$RUNNER_TEMP/fuse.out" 2> "$RUNNER_TEMP/fuse.err"

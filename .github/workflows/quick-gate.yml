@@ -81,15 +81,18 @@ jobs:
           persist-credentials: false
 
       - name: Fetch the submodules
+        timeout-minutes: 20
         run: bin/retry git submodule update --init --depth 1
 
       - uses: ./.github/actions/linux-build
+        timeout-minutes: 45
 
       - name: Run the quick gate
         timeout-minutes: 50
         run: bundle exec rake quick_gate
 
       - name: Fail if the quick gate changed a file
+        timeout-minutes: 5
         run: |
           changes=$(git status --porcelain)
           if [ -n "$changes" ]; then
@@ -116,6 +119,7 @@ jobs:
           retention-days: 14
 
       - name: Report ccache's statistics
+        timeout-minutes: 5
         if: always()
         run: ccache --show-stats
 
@@ -136,9 +140,11 @@ jobs:
           fetch-depth: 0
 
       - name: Fetch the submodules
+        timeout-minutes: 20
         run: bin/retry git submodule update --init --depth 1
 
       - uses: ./.github/actions/linux-build
+        timeout-minutes: 45
 
       # A run someone started, as the automatic revert does, brings no push,
       # so it checks everything.

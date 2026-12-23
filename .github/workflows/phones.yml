@@ -62,13 +62,16 @@ jobs:
           persist-credentials: false
 
       - name: Fetch the submodules
+        timeout-minutes: 20
         run: bin/retry git submodule update --init --recursive --depth 1
 
       - uses: ./.github/actions/mise
+        timeout-minutes: 20
         with:
           install_args: github:outfit-rb/builds cmake ninja
 
       - name: Select the newest Xcode and install XcodeGen
+        timeout-minutes: 20
         run: |
           xcode=$(find /Applications -maxdepth 1 -name "Xcode_*.app" | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
@@ -78,18 +81,21 @@ jobs:
           cmake --version | head -1
 
       - name: Install Lota's bundle and build SDL3 for iOS
+        timeout-minutes: 20
         run: |
           "$GITHUB_WORKSPACE/bin/retry" bundle install --quiet
           bundle exec rake ios:sdl3
 
       - &gem_folder
         name: Make a folder of the files Lota's gem packages
+        timeout-minutes: 5
         run: |
           bundle exec rake phone:gem
           du -sh tmp/phone/lota
 
       - &project
         name: Lay out the game's phone project
+        timeout-minutes: 5
         run: |
           project=$RUNNER_TEMP/$APP_NAME
           mkdir -p "$project/game"
@@ -134,6 +140,7 @@ jobs:
       # AAC of it in an M4A. They are made on the runner and carried by this
       # run's app alone, never committed or published.
       - name: Give the game sounds that only Core Audio decodes
+        timeout-minutes: 5
         run: |
           sounds=$PROJECT/game/$APP_NAME/decoded
           mkdir -p "$sounds"
@@ -142,9 +149,11 @@ jobs:
           afinfo "$sounds/ping.aiff" "$sounds/ping.m4a" | grep -E "File:|File type|Data format|duration"
 
       - name: Write the app's notices with rake ios:notices
+        timeout-minutes: 5
         run: bundle exec rake "ios:notices[$PROJECT]"
 
       - name: Write the Xcode project with fledge ios project
+        timeout-minutes: 40
         run: |
           rice=$(bundle info rice --path)
           cd "$PROJECT"
@@ -158,6 +167,7 @@ jobs:
           ls -la "dist/$APP_NAME-ios"
 
       - name: Build for the Simulator and, unsigned, for devices, and archive
+        timeout-minutes: 20
         run: |
           cd "$PROJECT/dist/$APP_NAME-ios"
           mkdir -p "$RUNNER_TEMP/logs"
@@ -180,6 +190,7 @@ jobs:
           done
 
       - name: Check the privacy manifest against what the Release device executable imports
+        timeout-minutes: 5
         run: |
           app=$PROJECT/dist/$APP_NAME-ios/build/$APP_NAME.xcarchive/Products/Applications/$APP_NAME.app
           bash .github/phones/privacy_imports.sh "$app/$APP_NAME" "$app/PrivacyInfo.xcprivacy"
@@ -188,6 +199,7 @@ jobs:
           done
 
       - name: Run the game in iPhone and iPad Simulators
+        timeout-minutes: 30
         run: |
           bash .github/phones/ios_simulator.sh \
             "$PROJECT/dist/$APP_NAME-ios/build/Build/Products/Debug-iphonesimulator/$APP_NAME.app" "$APP_IDENTIFIER" \
@@ -212,13 +224,16 @@ jobs:
           persist-credentials: false
 
       - name: Fetch the submodules
+        timeout-minutes: 20
         run: bin/retry git submodule update --init --recursive --depth 1
 
       - uses: ./.github/actions/mise
+        timeout-minutes: 20
         with:
           install_args: github:outfit-rb/builds cmake ninja
 
       - name: Use Java 21 and install the NDK
+        timeout-minutes: 20
         run: |
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           # yes ends on a broken pipe once sdkmanager stops reading.
@@ -228,6 +243,7 @@ jobs:
           grep Pkg.Revision "$ANDROID_HOME/ndk/$NDK_REVISION/source.properties"
 
       - name: Install Lota's bundle, check the engine's Android sources, and build LÖVE's dependencies and SDL3
+        timeout-minutes: 20
         run: |
           "$GITHUB_WORKSPACE/bin/retry" bundle install --quiet
           bundle exec rake android:sources:check
@@ -238,9 +254,11 @@ jobs:
       - *project
 
       - name: Write the app's notices, with OpenAL Soft's source, with rake android:notices
+        timeout-minutes: 5
         run: bundle exec rake "android:notices[$PROJECT]"
 
       - name: Write the Gradle project with fledge android project
+        timeout-minutes: 30
         run: |
           rice=$(bundle info rice --path)
           cd "$PROJECT"
@@ -254,6 +272,7 @@ jobs:
           ls -la "dist/$APP_NAME-android"
 
       - name: Show that each ABI's engine compiled the patched Vulkan Graphics.cpp
+        timeout-minutes: 5
         run: |
           found=0
           while IFS= read -r ninja; do
@@ -273,6 +292,7 @@ jobs:
       # needs neither Maven Central nor Google's repository to answer. Fledge
       # pins them in the project's Gradle files, which make the key.
       - name: Key what Gradle downloads
+        timeout-minutes: 5
         id: gradle
         run: |
           cd "$PROJECT/dist/$APP_NAME-android"
@@ -290,6 +310,7 @@ jobs:
       # can't install a part of the Android SDK that the runner lacks, so a build
       # that fails offline runs again online before it counts as failed.
       - name: Build a debug APK, a release APK, and an App Bundle
+        timeout-minutes: 30
         env:
           CACHED: ${{ steps.gradle-cache.outputs.cache-hit }}
         run: |
@@ -312,6 +333,7 @@ jobs:
           key: ${{ steps.gradle.outputs.key }}
 
       - name: Sign the release with a studio's key, and check the APKs and the bundle
+        timeout-minutes: 10
         run: |
           cd "$PROJECT/dist/$APP_NAME-android"
           find build/outputs \( -name "*.apk" -o -name "*.aab" \) -exec ls -la {} +
@@ -345,6 +367,7 @@ jobs:
       # Lota's app for Android, which plays a .lota, and the phone check's
       # game as one, for the emulators to open with it.
       - name: Build Lota's app with rake android:player
+        timeout-minutes: 30
         run: |
           "$GITHUB_WORKSPACE/bin/retry" bundle install --quiet
           bundle exec rake "android:player[$RUNNER_TEMP/player]"
@@ -381,6 +404,7 @@ jobs:
           path: ${{ runner.temp }}/apks
 
       - name: Enable KVM
+        timeout-minutes: 5
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -391,6 +415,7 @@ jobs:
       # system image that arrives broken leaves sdkmanager's exit status 0,
       # so the image is looked for too.
       - name: Install the emulator and its system image
+        timeout-minutes: 20
         env:
           API_LEVEL: ${{ matrix.api-level }}
         run: |
@@ -401,6 +426,7 @@ jobs:
               test -f "$ANDROID_HOME/system-images/android-$API_LEVEL/google_apis/x86_64/system.img"'
 
       - name: Run the game
+        timeout-minutes: 30
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}

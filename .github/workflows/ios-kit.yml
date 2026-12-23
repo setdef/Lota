@@ -246,13 +246,16 @@ jobs:
           persist-credentials: false
 
       - name: Fetch the submodules
+        timeout-minutes: 20
         run: bin/retry git submodule update --init --depth 1
 
       - uses: ./.github/actions/mise
+        timeout-minutes: 20
         with:
           install_args: github:outfit-rb/builds cmake ninja
 
       - name: Select the newest Xcode
+        timeout-minutes: 10
         run: |
           xcode=$(find /Applications -maxdepth 1 -name "Xcode_*.app" | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
@@ -260,21 +263,25 @@ jobs:
           cmake --version
 
       - name: Install XcodeGen
+        timeout-minutes: 20
         run: |
           bin/retry brew install xcodegen
           xcodegen --version
 
       - name: Install the bundle
+        timeout-minutes: 20
         run: |
           echo "BUNDLE_PATH=$HOME/.cache/lota/bundle" >> "$GITHUB_ENV"
           BUNDLE_PATH=$HOME/.cache/lota/bundle bin/retry bundle install
 
       - name: Build SDL3 for iOS
+        timeout-minutes: 20
         run: bundle exec rake ios:sdl3
 
       # With the run's token, so a game's own CI checks out its own
       # repository even when it is private.
       - name: Check the game's repository name
+        timeout-minutes: 5
         run: |
           if ! [[ $KIT_GAME_REPOSITORY =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
             echo "::error::game_repository must be OWNER/NAME, not $KIT_GAME_REPOSITORY"; exit 1
@@ -288,6 +295,7 @@ jobs:
           path: kit-game
 
       - name: Move the game out of Lota's checkout
+        timeout-minutes: 5
         run: |
           clone=$RUNNER_TEMP/game/${KIT_GAME_REPOSITORY#*/}
           mkdir -p "$(dirname "$clone")"
@@ -304,6 +312,7 @@ jobs:
       # release's tag, which the checkout fetches, the gem carries that
       # release's version (tasks/phone_gem.rb).
       - name: Lay out the project
+        timeout-minutes: 10
         run: |
           bundle exec rake phone:gem
           gem=$GITHUB_WORKSPACE/tmp/phone/lota
@@ -321,6 +330,7 @@ jobs:
           find . -path ./game -prune -o -print | sort | head -60
 
       - name: Write the Xcode project with fledge ios project
+        timeout-minutes: 40
         run: |
           rice=$(bundle exec ruby -e 'print Gem.loaded_specs.fetch("rice").full_gem_path')
           cd "$RUNNER_TEMP/project"
@@ -335,6 +345,7 @@ jobs:
           ls -la "$RUNNER_TEMP/dist/$APP_NAME-ios"
 
       - name: Check that the project stands on its own, and finish it
+        timeout-minutes: 5
         run: |
           project=$RUNNER_TEMP/dist/$APP_NAME-ios
           # Nothing in what Xcode reads may point at this runner.
@@ -356,6 +367,7 @@ jobs:
           du -sh "$project"/*
 
       - name: Zip the project with its symbolic links
+        timeout-minutes: 5
         run: |
           cd "$RUNNER_TEMP/dist"
           zip -qry "$RUNNER_TEMP/kit/$APP_NAME-ios.zip" "$APP_NAME-ios"
@@ -395,6 +407,7 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Select the newest Xcode
+        timeout-minutes: 10
         run: |
           xcode=$(find /Applications -maxdepth 1 -name "Xcode_*.app" | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
@@ -405,6 +418,7 @@ jobs:
           gem list -i fledge || echo "no fledge gem on this runner"
 
       - name: Check and unpack the artifact
+        timeout-minutes: 5
         run: |
           cd "$RUNNER_TEMP/download"
           shasum -a 256 -c SHA256SUMS
@@ -420,6 +434,7 @@ jobs:
           cat BUILD-INFO.txt
 
       - name: Build for the Simulator and, unsigned, for devices
+        timeout-minutes: 20
         run: |
           cd "$RUNNER_TEMP/unpacked/$APP_NAME-ios"
           xcodebuild -list -project "$APP_NAME.xcodeproj"
@@ -442,6 +457,7 @@ jobs:
           done
 
       - name: Run the app in portrait in iPad and iPhone Simulators
+        timeout-minutes: 120
         run: |
           app=$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/$APP_NAME.app
           IFS=';' read -ra devices <<< "$KIT_DEVICES"
@@ -449,6 +465,7 @@ jobs:
           /usr/bin/ruby lota/ipad/simulator.rb "$app" "$APP_IDENTIFIER" "$APP_NAME" "$RUNNER_TEMP/simulator" portrait "${devices[@]}"
 
       - name: Zip the Simulator app
+        timeout-minutes: 5
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/simapp"
@@ -493,6 +510,7 @@ jobs:
           github-token: ${{ github.token }}
 
       - name: Select the newest Xcode and install XcodeGen
+        timeout-minutes: 20
         run: |
           xcode=$(find /Applications -maxdepth 1 -name "Xcode_*.app" | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
@@ -502,6 +520,7 @@ jobs:
       # A copy of the kit's project with a UI test target, which the zip
       # never holds: its runner is a second app, with a second App ID.
       - name: Add the UI tests to a copy of the project
+        timeout-minutes: 20
         run: |
           cd "$RUNNER_TEMP/download"
           shasum -a 256 -c SHA256SUMS
@@ -531,6 +550,7 @@ jobs:
           ls "$RUNNER_TEMP"/touch-derived/Build/Products
 
       - name: Run the app in landscape, and tap and turn it
+        timeout-minutes: 120
         run: |
           products=$RUNNER_TEMP/touch-derived/Build/Products
           app=$products/Debug-iphonesimulator/$APP_NAME.app
