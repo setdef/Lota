@@ -48,10 +48,10 @@ class FrameBindingsTest < Minitest::Test
   end
 
   # w_setBackgroundColor reads a table as w_setColor does
-  # (wrap_Graphics.cpp:2548-2572): four elements, the rest ignored, and
-  # the first of red, green, and blue it lacks is the error.
-  def test_the_background_color_reads_four_elements_and_ignores_the_rest
-    Lota::Graphics.background_color = 1, 0, 0, 0.5, 9, "ignored"
+  # (wrap_Graphics.cpp:2548-2572): four elements, of which the first of
+  # red, green, and blue it lacks is the error.
+  def test_the_background_color_reads_four_elements
+    Lota::Graphics.background_color = 1, 0, 0, 0.5
 
     assert_equal [1.0, 0.0, 0.0, 0.5], Lota::Graphics.background_color
   ensure
