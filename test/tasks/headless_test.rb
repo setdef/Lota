@@ -147,8 +147,7 @@ class HeadlessTest < Minitest::Test
   def test_the_environment_gives_each_lane_its_display_and_keeps_what_is_set
     env = { "LP_PERF" => "nothing", "WAYLAND_DISPLAY" => "wayland-0" }
 
-    changes = Headless.environment(env:, displays: %w[:300 :301 :302 :303], mode: "off", dir: "/run",
-      root: "/lota", ccache: "/bin/ccache")
+    changes = Headless.environment(env:, displays: %w[:300 :301 :302 :303], mode: "off", dir: "/run")
 
     assert_equal ":300", changes.fetch("DISPLAY")
     assert_equal ":300 :301 :302 :303", changes.fetch("LOTA_GATE_DISPLAYS")
@@ -157,18 +156,15 @@ class HeadlessTest < Minitest::Test
     assert_equal "/run/desktop-input.lock", changes.fetch("DESKTOP_INPUT_LOCK")
     assert_equal "1", changes.fetch("DESKTOP_INPUT_QUIET")
     assert_equal "0", changes.fetch("LOTA_PARITY_CACHE")
-    assert_equal "/bin/ccache", changes.fetch("CMAKE_CXX_COMPILER_LAUNCHER")
-    assert_equal "/lota", changes.fetch("CCACHE_BASEDIR")
     refute changes.key?("LP_PERF"), "LP_PERF, set, is kept"
     assert_nil changes.fetch("WAYLAND_DISPLAY")
     assert_nil changes.fetch("PULSE_SERVER")
   end
 
-  def test_the_environment_turns_off_llvmpipes_linear_rasterizer_and_leaves_ccache_off_without_it
-    changes = Headless.environment(env: {}, displays: %w[:300], mode: "off", dir: "/run", root: "/lota")
+  def test_the_environment_turns_off_llvmpipes_linear_rasterizer
+    changes = Headless.environment(env: {}, displays: %w[:300], mode: "off", dir: "/run")
 
     assert_equal "no_rast_linear", changes.fetch("LP_PERF")
-    refute changes.key?("CMAKE_C_COMPILER_LAUNCHER")
   end
 
   # What the command run in a session finds: its displays, each answering.

@@ -188,22 +188,15 @@ class Headless
   # - LOTA_PARITY_CACHE=0, as on CI: a run on displays of its own keeps
   #   nothing for a later one (test/parity/reference_cache.rb);
   # - DESKTOP_INPUT_QUIET=1, since the desktop input lock otherwise speaks
-  #   and shows banners outside CI, and nothing plays here;
-  # - with +ccache+, the path of ccache, CMake's builds compile through it,
-  #   with paths taken relative to +root+, so a new checkout builds from
-  #   ccache's cache, which follows XDG_CACHE_HOME.
+  #   and shows banners outside CI, and nothing plays here.
   #
   # WAYLAND_DISPLAY and PULSE_SERVER go, so nothing reaches a desktop.
-  def self.environment(env:, displays:, mode:, dir:, root:, ccache: nil)
+  def self.environment(env:, displays:, mode:, dir:)
     given = {
       "LP_PERF" => "no_rast_linear",
       "LOTA_PARITY_CACHE" => "0",
       "DESKTOP_INPUT_QUIET" => "1",
     }
-    if ccache
-      given.merge!("CMAKE_C_COMPILER_LAUNCHER" => ccache, "CMAKE_CXX_COMPILER_LAUNCHER" => ccache,
-        "CCACHE_BASEDIR" => root)
-    end
     given.reject { |name, _| env.key?(name) }.merge(
       "DISPLAY" => displays.first,
       "LOTA_GATE_DISPLAYS" => displays.join(" "),
@@ -393,8 +386,7 @@ class Headless
     end
 
     private def spawn_child(command, mode)
-      environment = Headless.environment(env: @env, displays: @displays, mode:, dir: @dir, root: @root,
-        ccache: which("ccache")).merge(@bus)
+      environment = Headless.environment(env: @env, displays: @displays, mode:, dir: @dir).merge(@bus)
       empty = File.join(@dir, "empty")
       Dir.mkdir(empty)
       sandbox = Headless.sandbox(mode:, bwrap: usable_bwrap, icds: ICDS.select { |icd| File.directory?(icd) }, empty:)

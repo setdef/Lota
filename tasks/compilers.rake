@@ -5,7 +5,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require_relative "ccache"
 require_relative "compiler_stamp"
+require_relative "engine_sources"
+require_relative "executable"
+
+# As rake loads, before native.rake records the programs the builds use
+# (ToolStamp).
+ENV.update(Ccache.environment(ENV, ccache: Executable.find("ccache"), root: File.expand_path("..", __dir__),
+  platform: EngineSources.platform(RbConfig::CONFIG["host_os"])))
 
 # Before any task runs: on Linux, tmp/ builds from scratch, once, when the
 # compilers that built it changed (CompilerStamp).
