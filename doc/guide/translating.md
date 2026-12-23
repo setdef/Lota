@@ -50,7 +50,7 @@ A canvas, an image, a cube texture, and a texture view are all LÖVE's Texture, 
 | A setter that returns a result stays a `set_` method. | `ok = love.window.setFullscreen(true)` | `ok = Lota::Window.set_fullscreen(true)` |
 | A setter whose first value can be a Data stays a `set_` method. | `mesh:setVertices(vertices)` | `mesh.set_vertices(vertices)` |
 | A record LÖVE returns becomes a frozen `Data` object. | `love.filesystem.getInfo(f).size` | `Lota::Filesystem.info(f).size` |
-| A table LÖVE fills in for you to reuse is dropped. | `love.graphics.getStats(stats)` | `Lota::Graphics.stats` |
+| A table LÖVE fills in for you to reuse is dropped, since Lota returns a frozen record that nothing can fill in. | `love.graphics.getStats(stats)` | `Lota::Graphics.stats` |
 | A Lua iterator becomes an Enumerator, which also takes a block. | `for n, a, b in love.event.poll() do` | `Lota::Event.poll.each { \|name, *args\| ... }` |
 
 ### Arguments and blocks
