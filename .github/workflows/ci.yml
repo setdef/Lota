@@ -931,35 +931,141 @@ jobs:
       this_run: true
       version: ${{ needs.version.outputs.version }}
 
-  # The release (doc/contributors/releasing.md), from the gems the
-  # delivery jobs installed and ran, never rebuilt, which carry the
-  # version the version job decided. It runs when that job named a
-  # version: on a push to trunk, where it releases this run's commit
-  # however far trunk has moved on since; and by hand, which on a tag
-  # releases that tag and on any other branch is a dry run. Never for a pull
-  # request, and never in a fork. It needs every platform's gate and
-  # delivery, and the phone, iOS kit, and fuse checks, to have passed, so
-  # a commit where any of them failed is neither tagged nor published;
-  # rerun the failed jobs, or fix trunk and let the next green run
-  # release. Its token alone may write, and only the repository's
-  # contents, which a tag and a GitHub release are, and the RELEASE_TOKEN
-  # secret may stand in for it; it pushes nothing to a branch. No tag
-  # starts a run, so nothing publishes twice, and a rerun finds the tag
-  # or the release there already and leaves it (rake release:plan). A new
+  # Every file a release of this commit publishes, checked and gathered in
+  # the artifact release (doc/contributors/releasing.md): the gems the
+  # delivery jobs installed and ran, never rebuilt, which carry the version
+  # the version job decided; the phone engines and extensions, each checked
+  # against the SHA256SUMS the engine workflow wrote; the source gem, the
+  # one gem built here, since it pins those engines' checksums, which exist
+  # only once they are built; and Lota's app and the fuser for each desktop,
+  # which fuse.yml built from this run's gems. It runs when the version job
+  # named a version, on a push to trunk and by hand, and needs every
+  # platform's gate and delivery, and the phone, iOS kit, and fuse checks,
+  # so a commit where any of them failed has nothing to release. A new
   # platform joins with a job that builds its gem and a delivery job that
   # uploads it verified, as verified-lota-<platform>, both in needs, and
-  # the platform in PLATFORMS. The phone engines join the gems, each
-  # checked against the SHA256SUMS the engine workflow wrote, and then the
-  # source gem, the one gem built here, since it pins those engines'
-  # checksums, which exist only once they are built; the release's one
-  # SHA256SUMS lists them all, with Lota's app and the fuser for each
-  # desktop, which fuse.yml built from this run's gems. Another kind of prebuilt
-  # bundle joins the same way, with a job in needs that uploads its
-  # bundles and their SHA256SUMS, and a call of Release#add_bundles.
-  release:
-    name: Release
+  # the platform in PLATFORMS. Another kind of prebuilt bundle joins the
+  # same way, with a job in needs that uploads its bundles and their
+  # SHA256SUMS, and a call of Release#add_bundles.
+  release-files:
+    name: Release files
     needs: [version, api, gate, delivery, linux-gate, linux-delivery, windows-build, windows-delivery, phones, ios-kit, ios-kit-call,
       phone-engines, fuse]
+    if: >-
+      github.repository == 'setdef/Lota' && needs.version.outputs.version != ''
+      && ((github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+      || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      # One gem for each, every one of which the release must carry.
+      PLATFORMS: arm64-darwin x86_64-linux-gnu aarch64-linux-gnu x64-mingw-ucrt aarch64-mingw-ucrt
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install libyaml
+        run: |
+          sudo apt-get update
+          bin/apt-packages list bundle | xargs sudo apt-get install --assume-yes
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+
+      - name: Place Bundler outside the checkout
+        id: paths
+        run: |
+          echo "BUNDLE_PATH=$HOME/.cache/lota/bundle" >> "$GITHUB_ENV"
+          echo "ruby=$(ruby -rdigest -e 'print RUBY_VERSION, "-", RUBY_PLATFORM, "-", Digest::SHA256.hexdigest(RbConfig::CONFIG["configure_args"])[0, 16]')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/lota/bundle
+          key: gems-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
+
+      - name: Install the bundle
+        run: bundle install
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: verified-lota-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/release
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: phone-engines
+          path: ${{ runner.temp }}/engines
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: phone-extensions
+          path: ${{ runner.temp }}/extensions
+
+      # Lota's app and the fuser, as the fuse jobs built and ran them, one
+      # folder for each artifact, player-PLATFORM and fuser-PLATFORM.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: player-*
+          path: ${{ runner.temp }}/apps
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: fuser-*
+          path: ${{ runner.temp }}/apps
+
+      # The source gem below carries the release's version, as its
+      # precompiled gems do.
+      - uses: ./.github/actions/version
+        with:
+          version: ${{ needs.version.outputs.version }}
+
+      # Exactly one gem of the version for each platform, each the one its
+      # delivery job verified, then the four phone engines and the four
+      # phone extensions, each the bytes the engine workflow's SHA256SUMS
+      # names, then the source gem, built here once they exist, with their
+      # checksums pinned in it for this release, so a phone build from it
+      # alone fetches them; then each desktop's Lota app and fuser, the
+      # archive and the installer of each, as the fuse jobs built them from
+      # this commit's gems; and one SHA256SUMS for them all. The source gem
+      # is built from this commit as the gate's package check builds it,
+      # which proves its install stops on a desktop, and its build here
+      # checks that again.
+      - name: Assemble the release
+        run: |
+          read -r -a platforms <<< "$PLATFORMS"
+          bundle exec rake "release:assemble[$RUNNER_TEMP/release,$VERSION$(printf ',%s' "${platforms[@]}")]"
+          bundle exec rake "release:engines[$RUNNER_TEMP/release,$RUNNER_TEMP/engines]"
+          bundle exec rake "release:extensions[$RUNNER_TEMP/release,$RUNNER_TEMP/extensions]"
+          bundle exec rake "release:source[$RUNNER_TEMP/release,$VERSION]"
+          bundle exec rake "release:apps[$RUNNER_TEMP/release,$RUNNER_TEMP/apps$(printf ',%s' "${platforms[@]}")]"
+          cat "$RUNNER_TEMP/release/SHA256SUMS"
+          du -ch "$RUNNER_TEMP"/release/* | tail -1
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+          if-no-files-found: error
+          # Gems, archives, and installers are compressed already.
+          compression-level: 0
+          retention-days: 14
+
+  # The release (doc/contributors/releasing.md), from the files the job
+  # before it gathered. On a push to trunk it releases this run's commit
+  # however far trunk has moved on since; by hand, on a tag, it releases
+  # that tag, and on any other branch it is a dry run. Never for a pull
+  # request, and never in a fork. A commit where any job failed is neither
+  # tagged nor published; rerun the failed jobs, or fix trunk and let the
+  # next green run release. Its token alone may write, and only the
+  # repository's contents, which a tag and a GitHub release are, and the
+  # RELEASE_TOKEN secret may stand in for it; it pushes nothing to a branch.
+  # No tag starts a run, so nothing publishes twice, and a rerun finds the
+  # tag or the release there already and leaves it (rake release:plan).
+  release:
+    name: Release
+    needs: [version, release-files]
     if: >-
       github.repository == 'setdef/Lota' && needs.version.outputs.version != ''
       && ((github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
@@ -978,8 +1084,6 @@ jobs:
     permissions:
       contents: write
     env:
-      # One gem for each, every one of which the release must carry.
-      PLATFORMS: arm64-darwin x86_64-linux-gnu aarch64-linux-gnu x64-mingw-ucrt aarch64-mingw-ucrt
       VERSION: ${{ needs.version.outputs.version }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
@@ -1085,64 +1189,8 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.plan.outputs.action == 'tag_and_publish' || steps.plan.outputs.action == 'publish'
         with:
-          pattern: verified-lota-*
-          merge-multiple: true
+          name: release
           path: ${{ runner.temp }}/release
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: steps.plan.outputs.action == 'tag_and_publish' || steps.plan.outputs.action == 'publish'
-        with:
-          name: phone-engines
-          path: ${{ runner.temp }}/engines
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: steps.plan.outputs.action == 'tag_and_publish' || steps.plan.outputs.action == 'publish'
-        with:
-          name: phone-extensions
-          path: ${{ runner.temp }}/extensions
-
-      # Lota's app and the fuser, as the fuse jobs built and ran them, one
-      # folder for each artifact, player-PLATFORM and fuser-PLATFORM.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: steps.plan.outputs.action == 'tag_and_publish' || steps.plan.outputs.action == 'publish'
-        with:
-          pattern: player-*
-          path: ${{ runner.temp }}/apps
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: steps.plan.outputs.action == 'tag_and_publish' || steps.plan.outputs.action == 'publish'
-        with:
-          pattern: fuser-*
-          path: ${{ runner.temp }}/apps
-
-      # The source gem below carries the release's version, as its
-      # precompiled gems do.
-      - uses: ./.github/actions/version
-        if: steps.plan.outputs.action == 'tag_and_publish' || steps.plan.outputs.action == 'publish'
-        with:
-          version: ${{ needs.version.outputs.version }}
-
-      # Exactly one gem of the version for each platform, each the one its
-      # delivery job verified, then the four phone engines and the four
-      # phone extensions, each the bytes the engine workflow's SHA256SUMS
-      # names, then the source gem, built here once they exist, with their
-      # checksums pinned in it for this release, so a phone build from it
-      # alone fetches them; then each desktop's Lota app and fuser, the
-      # archive and the installer of each, as the fuse jobs built them from
-      # this commit's gems; and one SHA256SUMS for them all. The source gem is built from this commit
-      # as the gate's package check builds it, which proves its install
-      # stops on a desktop, and its build here checks that again.
-      - name: Assemble the release
-        if: steps.plan.outputs.action == 'tag_and_publish' || steps.plan.outputs.action == 'publish'
-        run: |
-          read -r -a platforms <<< "$PLATFORMS"
-          bundle exec rake "release:assemble[$RUNNER_TEMP/release,$VERSION$(printf ',%s' "${platforms[@]}")]"
-          bundle exec rake "release:engines[$RUNNER_TEMP/release,$RUNNER_TEMP/engines]"
-          bundle exec rake "release:extensions[$RUNNER_TEMP/release,$RUNNER_TEMP/extensions]"
-          bundle exec rake "release:source[$RUNNER_TEMP/release,$VERSION]"
-          bundle exec rake "release:apps[$RUNNER_TEMP/release,$RUNNER_TEMP/apps$(printf ',%s' "${platforms[@]}")]"
-          cat "$RUNNER_TEMP/release/SHA256SUMS"
-          du -ch "$RUNNER_TEMP"/release/* | tail -1
 
       # An annotated tag, made through the API in two calls, the tag object
       # and then its ref, which refuses a tag that exists rather than move
@@ -1206,21 +1254,6 @@ jobs:
           else
             echo "::notice::A dry run on $GITHUB_REF_NAME; publishing, this run would $ACTION v$VERSION on $GITHUB_SHA$where"
           fi
-
-      - name: Copy the notes beside the gems
-        if: >-
-          steps.mode.outputs.publish != 'true'
-          && (steps.plan.outputs.action == 'tag_and_publish' || steps.plan.outputs.action == 'publish')
-        run: cp "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/release/"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: >-
-          steps.mode.outputs.publish != 'true'
-          && (steps.plan.outputs.action == 'tag_and_publish' || steps.plan.outputs.action == 'publish')
-        with:
-          name: release-dry-run-v${{ needs.version.outputs.version }}
-          path: ${{ runner.temp }}/release
-          if-no-files-found: error
-          retention-days: 14
 
   # The bookkeeping a release leaves for afterward
   # (doc/contributors/releasing.md): on top of trunk as it is now, a dated
