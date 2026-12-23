@@ -3359,6 +3359,9 @@ class GraphicsTest < Lovetest::TestMethod
   # (rule 6), and isPlaying playing? (rule 8). waitSeconds is
   # wait_seconds, and assertRange assert_includes of a Range, as
   # test_source in tests/audio.rb has it; the rest as test_circle names.
+  # Lövetest lets the video play 0.1 seconds longer than the 0.25 it waits
+  # for, and this 0.1 longer than it waited, since a busy computer resumes
+  # it later.
   def test_video
     # create video obj
     video = Lota::Graphics::Video.new("resources/sample.ogv")
@@ -3393,11 +3396,13 @@ class GraphicsTest < Lovetest::TestMethod
     assert_object(stream)
 
     # check playing / pausing / seeking states
+    started = Lota::Timer.time
     video.play
     wait_seconds(0.25)
     video.pause
+    waited = Lota::Timer.time - started
     # runners can be a bit funny and just not play anything sometimes
-    assert_includes(0.2..0.35, video.tell, "check video playing for 0.25s") unless Lovetest::GITHUB_RUNNER
+    assert_includes(0.2..(waited + 0.1), video.tell, "check video playing for 0.25s") unless Lovetest::GITHUB_RUNNER
     video.seek(0.2)
     assert_equal(0.2, video.tell, "check video seeking")
     video.rewind

@@ -24,7 +24,9 @@ class VideoTest < Lovetest::TestMethod
   # VideoStream.new (rule 2), getFilename filename (rule 3), and
   # isPlaying playing? (rule 8); play, seek, tell, rewind, and pause keep
   # their names (rule 13). assertRange becomes assert_includes of a
-  # Range, as test_source in tests/audio.rb has it.
+  # Range, as test_source in tests/audio.rb has it. The video plays on
+  # while Lövetest reads where it is, so each range also takes in the time
+  # that has gone by, which is more on a busy computer.
   def test_video_stream
     # create obj
     video = Lota::Video::VideoStream.new("resources/sample.ogv")
@@ -37,10 +39,14 @@ class VideoTest < Lovetest::TestMethod
     # check playing and pausing states
     video.play
     assert_true(video.playing?, "check now playing")
+    sought = Lota::Timer.time
     video.seek(0.3)
-    assert_includes(0.3..0.4, video.tell, "check seek/tell")
+    position = video.tell
+    assert_includes(0.3..(0.4 + Lota::Timer.time - sought), position, "check seek/tell")
+    rewound = Lota::Timer.time
     video.rewind
-    assert_includes(0..0.1, video.tell, "check rewind")
+    position = video.tell
+    assert_includes(0..(0.1 + Lota::Timer.time - rewound), position, "check rewind")
     video.pause
     assert_false(video.playing?, "check paused")
   end
