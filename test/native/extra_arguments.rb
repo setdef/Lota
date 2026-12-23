@@ -150,12 +150,22 @@ module ExtraArguments
     "Lota::Graphics.readback_texture" => [
       -> { Lota::Graphics.readback_texture(canvas, nil, nil, nil, 0, 1, 1) },
       -> { Lota::Graphics.readback_texture(canvas, nil, nil, 0, 0, 1, 1, nil, 1) },
+      -> { Lota::Graphics.readback_texture(canvas, 1) },
     ],
-    "Lota::Graphics.readback_texture_async" => -> { Lota::Graphics.readback_texture_async(canvas, nil, nil, nil, 0) },
+    "Lota::Graphics.readback_texture_async" => [
+      -> { Lota::Graphics.readback_texture_async(canvas, nil, nil, nil, 0) },
+      -> { Lota::Graphics.readback_texture_async(canvas, 1) },
+    ],
     "Lota::Graphics.readback_buffer" => -> { Lota::Graphics.readback_buffer(vertices, 0, 4, nil, 1) },
     "Lota::Graphics.readback_buffer_async" => -> { Lota::Graphics.readback_buffer_async(vertices, 0, 4, nil, 1) },
-    "Lota::Graphics.copy_buffer_to_texture" => -> { Lota::Graphics.copy_buffer_to_texture(vertices, canvas, 0, 0, 1, 1, nil, 0) },
-    "Lota::Graphics.copy_texture_to_buffer" => -> { Lota::Graphics.copy_texture_to_buffer(canvas, vertices, 1, 1, nil, 0) },
+    "Lota::Graphics.copy_buffer_to_texture" => [
+      -> { Lota::Graphics.copy_buffer_to_texture(vertices, canvas, 0, 0, 1, 1, nil, 0) },
+      -> { Lota::Graphics.copy_buffer_to_texture(vertices, canvas, 0, 0, 1) },
+    ],
+    "Lota::Graphics.copy_texture_to_buffer" => [
+      -> { Lota::Graphics.copy_texture_to_buffer(canvas, vertices, 1, 1, nil, 0) },
+      -> { Lota::Graphics.copy_texture_to_buffer(canvas, vertices, 1) },
+    ],
     "Lota::Graphics.apply_transform" => [
       -> { Lota::Graphics.apply_transform(transform, 1) },
       -> { Lota::Graphics.apply_transform(0, 0, 0, 1, 1, 0, 0, 0, 0, 10) },
@@ -238,10 +248,15 @@ module ExtraArguments
     "Lota::Graphics::VolumeTexture.new" => -> { Lota::Graphics::VolumeTexture.new([image_data], 2) },
     "Lota::Graphics::VolumeImage.new" => -> { Lota::Graphics::VolumeImage.new([image_data], 2) },
     "Lota::Graphics::Canvas.new" => -> { Lota::Graphics::Canvas.new(1, 1, 1, 4) },
-    "Lota::Graphics::Texture#new_image_data" => -> { canvas.new_image_data(nil, nil, nil, 0) },
+    "Lota::Graphics::Texture#new_image_data" => [
+      -> { canvas.new_image_data(nil, nil, nil, 0) },
+      -> { canvas.new_image_data(1) },
+    ],
+    "Lota::Graphics::Texture#render_to" => -> { canvas.render_to(1) { nil } },
     "Lota::Graphics::Texture#replace_pixels" => [
       -> { image.replace_pixels(image_data, 1, 1, nil, 0) },
       -> { image.replace_pixels(image_data, 1, 1, 0, 0, true, 1) },
+      -> { image.replace_pixels(image_data, 1) },
     ],
     "Lota::Graphics::Texture#filter=" => -> { image.filter = :linear, :linear, 1, 4 },
     "Lota::Graphics::Texture#mipmap_filter=" => -> { mipmapped.mipmap_filter = :linear, 0, 3 },

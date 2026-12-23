@@ -25,6 +25,8 @@ module Lota
 
     def self.readback_buffer_async: (GraphicsBuffer buffer, ?number_or_text? offset, ?number_or_text? size, ?Lota::Data::ByteData? dest, ?number_or_text? destoffset) -> GraphicsReadback
 
+    private def self.check_slice: (Integer position, Texture texture, number_or_text? slice, Array[number_or_text?] after) -> void
+
     private def self.check_rectangle: (Integer position, number_or_text? x, Array[number_or_text?] rest) -> void
 
     private def self.check_readback_rectangle: (number_or_text? x, Array[number_or_text?] rest, Lota::Image::ImageData? dest, Array[number_or_text?] at) -> void

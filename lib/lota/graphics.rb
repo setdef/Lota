@@ -284,7 +284,8 @@ module Lota
     #
     # [texture] Lota::Graphics::Texture to read, such as a canvas.
     # [slice] Integer slice to read, counting from 1, which a texture that
-    #   is not 2D needs; a 2D texture's is ignored.
+    #   is not 2D needs; a 2D texture's is ignored before a +mipmap+ or a
+    #   rectangle, and raises ArgumentError without either.
     # [mipmap] Integer mipmap to read, counting from 1; the first, the
     #   full-size image, by default.
     # [x] Integer left edge of the rectangle to read, in pixels, given
@@ -327,6 +328,7 @@ module Lota
       dest = nil, destx = nil, desty = nil
     )
       source = texture_argument(texture, "texture")
+      check_slice(2, texture, slice, [mipmap, x])
       check_readback_rectangle(x, [y, width, height], dest, [destx, desty])
       native = Native::Graphics.readback_texture(source,
         [slice, mipmap, x, y, width, height, dest&.__send__(:native), destx, desty])
@@ -355,6 +357,7 @@ module Lota
       dest = nil, destx = nil, desty = nil
     )
       source = texture_argument(texture, "texture")
+      check_slice(2, texture, slice, [mipmap, x])
       check_readback_rectangle(x, [y, width, height], dest, [destx, desty])
       native = Native::Graphics.readback_texture_async(source,
         [slice, mipmap, x, y, width, height, dest&.__send__(:native), destx, desty])
@@ -468,7 +471,8 @@ module Lota
     # [sourcewidth] Integer width in pixels of a row in +source+; the
     #   rectangle's width by default.
     # [slice] Integer slice to copy to, counting from 1, which a texture
-    #   that is not 2D needs; a 2D texture's is ignored.
+    #   that is not 2D needs; a 2D texture's is ignored before a +mipmap+ or
+    #   a rectangle, and raises ArgumentError without either.
     # [mipmap] Integer mipmap to copy to, counting from 1; the first by
     #   default.
     # [x] Integer left edge of the rectangle to copy to, given with +y+,
@@ -490,7 +494,9 @@ module Lota
     )
       check_buffer(source, "source")
       check_rectangle(7, x, [y, width, height])
-      Native::Graphics.copy_buffer_to_texture(source.__send__(:native), texture_argument(dest, "dest"),
+      native = texture_argument(dest, "dest")
+      check_slice(5, dest, slice, [mipmap, x])
+      Native::Graphics.copy_buffer_to_texture(source.__send__(:native), native,
         [sourceoffset, sourcewidth, slice, mipmap, x, y, width, height])
     end
 
@@ -501,7 +507,8 @@ module Lota
     # [source] Lota::Graphics::Texture to copy from.
     # [dest] Lota::Graphics::GraphicsBuffer to copy to.
     # [slice] Integer slice to copy from, counting from 1, which a texture
-    #   that is not 2D needs; a 2D texture's is ignored.
+    #   that is not 2D needs; a 2D texture's is ignored before a +mipmap+ or
+    #   a rectangle, and raises ArgumentError without either.
     # [mipmap] Integer mipmap to copy from, counting from 1; the first by
     #   default.
     # [x] Integer left edge of the rectangle to copy, given with +y+,
@@ -527,6 +534,7 @@ module Lota
     )
       native = texture_argument(source, "source")
       check_buffer(dest, "dest")
+      check_slice(3, source, slice, [mipmap, x])
       check_rectangle(5, x, [y, width, height])
       if slice.nil? && source.texture_type != :"2d"
         raise TypeError, "wrong argument type nil for slice (expected Integer)"
@@ -534,6 +542,16 @@ module Lota
 
       Native::Graphics.copy_texture_to_buffer(native, dest.__send__(:native),
         [slice, mipmap, x, y, width, height, destoffset, destwidth])
+    end
+
+    # Raises ArgumentError for a number +slice+, argument +position+, of the
+    # 2D +texture+ with none of +after+, its mipmap and its rectangle's x:
+    # LÖVE ignores the slice, and it stands before neither. Another kind of
+    # value is left for LÖVE to refuse. :nodoc:
+    private_class_method def self.check_slice(position, texture, slice, after)
+      return unless slice.is_a?(Numeric) && texture.texture_type == :"2d"
+
+      ArgumentCount.none_after(position - 1, !after.all?(&:nil?))
     end
 
     # Raises ArgumentError for the +rest+ of a rectangle without its +x+,

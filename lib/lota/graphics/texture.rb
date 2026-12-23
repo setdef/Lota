@@ -287,7 +287,8 @@ module Lota
       # (src/modules/graphics/wrap_Texture.cpp, w_Texture_newImageData).
       #
       # [slice] Integer slice to read, counting from 1, which a texture that
-      #   is not 2D needs; a 2D texture ignores it.
+      #   is not 2D needs; a 2D texture's is ignored before a +mipmap+ or a
+      #   rectangle, and raises ArgumentError without either.
       # [mipmap] Integer mipmap to read, counting from 1; the first by
       #   default.
       # [x] Integer left edge of the rectangle to read, given with +y+,
@@ -307,6 +308,7 @@ module Lota
       def new_image_data(slice = nil, mipmap = nil, x = nil, y = nil, width = nil, height = nil)
         Deprecation.mark("Lota::Graphics::Texture#new_image_data", :method, :renamed, "Lota::Graphics.readback_texture",
           where: Deprecation.where(caller_locations(1, 1)))
+        Graphics.__send__(:check_slice, 1, self, slice, [mipmap, x])
         Graphics.__send__(:check_rectangle, 3, x, [y, width, height])
         native = @native.new_image_data([slice, mipmap, x, y, width, height])
         Lota::Image::ImageData.__send__(:from_native, native)
@@ -548,7 +550,8 @@ module Lota
       # [imagedata] Lota::Image::ImageData of the new pixels, in the
       #   texture's format.
       # [slice] Integer slice to replace, counting from 1, for a texture
-      #   that is not 2D; a 2D texture ignores it.
+      #   that is not 2D; a 2D texture's is ignored before a +mipmap+ or a
+      #   position, and raises ArgumentError without either.
       # [mipmap] Integer mipmap to replace, counting from 1; the first by
       #   default.
       # [x] Integer left edge to replace from, in pixels; 0 by default,
@@ -575,6 +578,7 @@ module Lota
           raise TypeError, "wrong argument type #{imagedata.class} (expected Lota::Image::ImageData)"
         end
 
+        Graphics.__send__(:check_slice, 2, self, slice, [mipmap, x])
         ArgumentCount.none_after(3, y.nil? && reloadmipmaps.nil?) if x.nil?
         ArgumentCount.none_after(6, srcmipmap.nil?) if imagedata.is_a?(Lota::Image::ImageData)
         @native.replace_pixels(imagedata.native, [slice, mipmap, x, y, reloadmipmaps, srcmipmap])
@@ -588,7 +592,8 @@ module Lota
       # doc/contributors/design/translation.md).
       #
       # [slice] Integer slice to draw to, counting from 1, for a texture
-      #   that is not 2D; a 2D texture takes none.
+      #   that is not 2D; a 2D texture takes none, and raises ArgumentError
+      #   for one.
       #
       # Every canvas and depth buffer set before comes back after the
       # block, also when the block raises, and what it raised is raised
@@ -604,6 +609,8 @@ module Lota
       def render_to(slice = nil, &block)
         raise ArgumentError, "no block given" unless block
 
+        # A 2D texture has no slice, and nothing comes after it.
+        ArgumentCount.none_after(0, slice.nil?) if texture_type == :"2d"
         @native.render_to(slice, block)
         nil
       end
