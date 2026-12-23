@@ -18,9 +18,10 @@
 #
 # It writes OUT/SHA256SUMS for the engines and the extensions together,
 # checks that the second build fetched every extension, and compares the
-# two generated projects file by file, as engine_match.sh does. The second
-# build's project is left in WORK/dist-prebuilt for the Simulator or the
-# emulator.
+# two generated projects file by file, as engine_match.sh does, forgiving
+# too the records each extension's build leaves in an Android project. The
+# second build's project is left in WORK/dist-prebuilt for the Simulator or
+# the emulator.
 #
 # Run from the checkout, after bundle install, with ANDROID_NDK_ROOT for
 # Android, and after making tmp/phone/lota, the folder of the gem's files,
@@ -189,6 +190,10 @@ while IFS= read -r line; do
     # The pin itself, which differs between the two builds' gems.
     "Files $work/dist-compiled/"*"/ext/lota/phone/engines.txt and "*" differ")
       echo "expected, the pin: $line" ;;
+    # mkmf writes mkmf.log for the checks an extconf.rb makes, and only a
+    # build that compiles Lota's extension checks for CMake.
+    "Only in $work/dist-compiled/$app-android/"*"/ext/lota: mkmf.log")
+      echo "expected, a record of the build: $line" ;;
     "Files "*" and "*" differ")
       path=${line#Files "$work"/dist-compiled/}
       path=${path%% and *}
@@ -213,6 +218,13 @@ while IFS= read -r line; do
             status=1
           fi
           ;;
+        # The Makefile and mkmf.log of each gem's extension build, which
+        # Fledge v0.31.0 copies into an Android project (setdef/Fledge#568).
+        # They name the folders and archives that build used, which differ
+        # between any two builds, and the app never reads them. What the
+        # Makefile built is compared on its own, as the .so it is.
+        "$app-android/fledge/.fledge-abi/"*/ext/*/Makefile | "$app-android/fledge/.fledge-abi/"*/ext/*/mkmf.log)
+          echo "$path: a record of the build, which the app never reads" ;;
         *) echo "$path differs"; status=1 ;;
       esac
       ;;
