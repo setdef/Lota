@@ -185,8 +185,6 @@ class ReleaseTest < Minitest::Test
     end
   end
 
-  # The commit a release picks may come before the last release's dated
-  # section reached trunk, so its [Unreleased] still lists that release.
   # A clone made without tags, and the repository it was made from.
   def without_tags(root)
     origin = File.join(root, "origin")
@@ -219,6 +217,8 @@ class ReleaseTest < Minitest::Test
     end
   end
 
+  # The commit a release picks may come before the last release's dated
+  # section reached trunk, so its [Unreleased] still lists that release.
   def test_added_is_what_unreleased_lists_that_the_release_before_did_not
     in_tree do |root|
       repository(root)
