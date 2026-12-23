@@ -13,7 +13,7 @@ require_relative "extra_arguments"
 # which test/tasks/bindings/forms_test.rb reads from LÖVE's source and
 # compares with these, so a form LÖVE adds has no call and fails. A test
 # with two sides has a call for each, and "lua_gettop" one for each count.
-# test/native/forms_test.rb makes the calls. A String is why it can't make
+# test/native/take_forms.rb makes the calls. A String is why it can't make
 # one, and which test does.
 module Forms
   # The format of a vertex of one number.
