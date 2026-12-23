@@ -42,6 +42,7 @@ class PrePushHookTest < Minitest::Test
       task(:lint) { stand_in("reuse:lint") }
     end
     task(:steep) { stand_in("steep") }
+    namespace(:api) { task(:check, [:sha]) { stand_in("api:check") } }
     namespace(:red_before_green) do
       task(:apart, [:range]) { |_task, args| stand_in("red_before_green:apart[\#{args[:range]}]") }
     end
@@ -130,6 +131,7 @@ class PrePushHookTest < Minitest::Test
     assert status.success?, output
     assert_includes ran, "steep"
     assert_includes ran, "reuse:lint"
+    assert_includes ran, "api:check"
   end
 
   def test_a_commit_with_no_trailer_is_pushed
