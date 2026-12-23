@@ -10,6 +10,7 @@ require "fileutils"
 require "open3"
 require "rbconfig"
 require "rubygems/package"
+require "stringio"
 require "tmpdir"
 require_relative "changelog"
 require_relative "gate"
@@ -362,10 +363,25 @@ class Release
 
   # Writes the files under +path+ as they are at +ref+ into +dir+.
   def export(ref, path, dir)
-    git("ls-tree", "-r", "--name-only", ref, "--", path).lines(chomp: true).each do |file|
+    files = git("ls-tree", "-r", "--name-only", "-z", ref, "--", path).split("\0")
+    files.zip(contents(files.map { |file| "#{ref}:#{file}" })) do |file, content|
       target = File.join(dir, file)
       FileUtils.mkdir_p(File.dirname(target))
-      File.binwrite(target, git("show", "#{ref}:#{file}"))
+      File.binwrite(target, content)
+    end
+  end
+
+  # The bytes of each of the blobs +names+, read by one git, since starting
+  # one for each file takes seconds on Windows.
+  private def contents(names)
+    output, status = Open3.capture2("git", "cat-file", "--batch", chdir: @root, binmode: true,
+      stdin_data: names.map { |name| "#{name}\n" }.join)
+    raise Refusal, "git cat-file --batch failed in #{@root}" unless status.success?
+
+    batch = StringIO.new(output)
+    names.map do
+      size = batch.gets.split.last.to_i
+      batch.read(size + 1).byteslice(0, size)
     end
   end
 
