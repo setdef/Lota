@@ -16,10 +16,10 @@
 # checkout's own vendor/bundle, where bin/setup puts it.
 #
 # Of mise.toml's tools it asks only for those the checks run: Ruby, and
-# the REUSE tool, with the Python and uv mise installs it with. A push
-# that changes C++ asks for clang-format too, under a mise x of its own
-# (PushCheck.command in tasks/push_check.rb), so a push that changes none
-# doesn't wait for it.
+# the REUSE tool, with the Python and uv mise installs it with. A check
+# that needs another tool, such as clang-format for a push that changes
+# C++, runs under a mise x of its own (PushCheck.command in
+# tasks/push_check.rb), so a push that needs none doesn't wait for one.
 #
 # Bundler runs as ruby -S bundle: on Windows the Ruby's command for it is
 # bundle.bat, which a shell doesn't find by the name bundle.
