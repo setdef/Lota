@@ -54,7 +54,7 @@ class BindingTest < Minitest::Test
   def test_a_binding_that_returns_an_engine_object_by_pointer_compiles
     output, status = compile(<<~CPP)
       RandomGenerator *same(RandomGenerator *generator) { return generator; }
-      void probe() { Rice::define_class<RandomGenerator>("Probe").define_method("same", &same); }
+      void probe() { lota::native::Methods(Rice::define_class<RandomGenerator>("Probe")).method("same", &same); }
     CPP
 
     assert status.success?, output
@@ -63,7 +63,7 @@ class BindingTest < Minitest::Test
   def test_a_binding_that_returns_an_engine_object_by_value_does_not_compile
     output, status = compile(<<~CPP)
       RandomGenerator copy(RandomGenerator &generator) { return generator; }
-      void probe() { Rice::define_class<RandomGenerator>("Probe").define_method("copy", &copy); }
+      void probe() { lota::native::Methods(Rice::define_class<RandomGenerator>("Probe")).method("copy", &copy); }
     CPP
 
     refute status.success?
@@ -73,7 +73,7 @@ class BindingTest < Minitest::Test
   def test_a_binding_that_returns_a_const_engine_object_does_not_compile
     output, status = compile(<<~CPP)
       const RandomGenerator *same(RandomGenerator *generator) { return generator; }
-      void probe() { Rice::define_class<RandomGenerator>("Probe").define_method("same", &same); }
+      void probe() { lota::native::Methods(Rice::define_class<RandomGenerator>("Probe")).method("same", &same); }
     CPP
 
     refute status.success?
