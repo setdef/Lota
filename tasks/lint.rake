@@ -10,6 +10,7 @@ require "rubycritic/rake_task"
 require "inch/rake"
 require_relative "push_check"
 require_relative "reuse_lint"
+require_relative "ruby_header"
 
 RuboCop::RakeTask.new
 
@@ -84,47 +85,17 @@ namespace :reuse do
 
   desc "Normalize Ruby files: frozen_string_literal at top, SPDX in #--/#++ block"
   task :normalize_ruby do
-    ruby_extensions = %w[rb rake gemspec].freeze
-    ruby_files = Dir.glob("**/*.{#{ruby_extensions.join(',')}}")
-      .reject { |f| f.start_with?("vendor/", "test/fixtures/", "tmp/", ".") }
+    fixed = Dir.glob(RubyHeader::FILES).select { |file| RubyHeader.covers?(file) }.count do |file|
+      content = File.read(file, encoding: Encoding::UTF_8)
+      normalized = RubyHeader.normalize(content)
+      next false if normalized == content
 
-    fixed_count = 0
-    ruby_files.each do |file|
-      content = File.read(file)
-      original = content.dup
-
-      # Skip if no SPDX header
-      next unless content.match?(/# SPDX-/)
-
-      # Extract components
-      frozen = content.match?(/^# frozen_string_literal: true/)
-      spdx_match = content.match(/(# SPDX-FileCopyrightText:[^\n]+\n(?:#[^\n]*\n)*# SPDX-License-Identifier:[^\n]+\n)/m)
-      next unless spdx_match
-
-      spdx_block = spdx_match[1]
-
-      # Remove existing frozen_string_literal and SPDX block (and any #--/#+++)
-      cleaned = content
-        .sub(/^# frozen_string_literal: true\n+/, "")
-        .sub(/^#--\s*\n/, "")
-        .sub(spdx_block, "")
-        .sub(/^#\+\+\s*\n/, "")
-        .sub(/\A\n+/, "") # Remove leading blank lines
-
-      # Rebuild file in correct order: frozen, blank, #--, SPDX, #++, rest
-      new_content = ""
-      new_content += "# frozen_string_literal: true\n\n" if frozen
-      new_content += "#--\n#{spdx_block}#++\n\n"
-      new_content += cleaned.sub(/\A\n+/, "") # Ensure no double blank lines
-
-      if new_content != original
-        File.write(file, new_content)
-        puts "  Normalized #{file}"
-        fixed_count += 1
-      end
+      File.write(file, normalized)
+      puts "  Normalized #{file}"
+      true
     end
 
-    puts fixed_count.zero? ? "All Ruby files properly normalized!" : "Fixed #{fixed_count} files."
+    puts fixed.zero? ? "All Ruby files properly normalized!" : "Fixed #{fixed} files."
   end
 end
 task(:reuse) { Rake::Task["reuse:lint"].invoke }
