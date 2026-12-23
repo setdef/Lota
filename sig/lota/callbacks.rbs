@@ -41,7 +41,9 @@ module Lota
 
     HANDLERS: Hash[Symbol, handler]
 
-    def self.dispatch: () -> (argument | [String, argument])
+    def self.dispatch: () -> (argument | [argument, argument])
+
+    def self.quit_results: (argument status, argument value) -> (argument | [argument, argument])
 
     def self.handle: (Symbol name, *argument arguments) -> ::Object?
 

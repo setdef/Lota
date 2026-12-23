@@ -162,6 +162,15 @@ class ErrorHandlerTest < Minitest::Test
     assert_equal 1, frame.call
   end
 
+  # Line 321, return a or 1, b: the screen returns a quit's second value
+  # beside its status.
+  def test_a_quit_with_a_second_value_ends_the_screen_with_both
+    frame, = handled
+    Lota::Event.quit(nil, "level 2")
+
+    assert_equal [1, "level 2"], frame.call
+  end
+
   # Lines 318-320: "Also handle restart args", so a restart asked of the
   # error screen restarts the game with its value.
   def test_a_restart_ends_the_screen_with_restart_and_its_value

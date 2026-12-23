@@ -297,18 +297,25 @@ module Lota
     # A quit ends the game when its third argument is truthy (a quit an
     # error screen already confirmed, in LÖVE), when the game has no quit
     # callback, or when the quit callback returns a falsy value; the
-    # status is its first argument, or 0. A quit that says
-    # <tt>"restart"</tt> returns that and its second argument, as the
-    # Array love.run's two results are (callbacks.lua:182, <tt>return a or
-    # 0, b</tt>).
+    # status is its first argument, or 0. love.run returns that and the
+    # quit's second argument (callbacks.lua:182, <tt>return a or 0, b</tt>),
+    # so a quit with a second argument returns both, as an Array, as does a
+    # quit that says <tt>"restart"</tt> in the status's place.
     def self.dispatch
       Event.poll do |name, a, b, c, d, e, f, g, h|
         if name == :quit && (c || !Lota.respond_to?(:quit) || !call(:quit))
-          return (a == "restart") ? ["restart", b] : (a || 0)
+          return quit_results(a || 0, b)
         end
 
         handle(name, a, b, c, d, e, f, g, h)
       end
+    end
+
+    # What a frame returns for a quit, from love.run's two results: the
+    # +status+ alone, or, with a second +value+ or for a restart, both in an
+    # Array. :nodoc:
+    def self.quit_results(status, value)
+      (status == "restart" || !value.nil?) ? [status, value] : status
     end
 
     # Runs the handler for the event +name+ with +arguments+, raising
@@ -394,7 +401,8 @@ module Lota
     #
     # A quit event ends the game unless your quit callback returns a truthy
     # value, which keeps it running. The frame then returns the status given
-    # to Lota::Event.quit, or 0.
+    # to Lota::Event.quit, or 0, and in an Array with the quit's second
+    # value when it has one, as love.run returns both.
     #
     # Every callback is optional, and each receives as many of LÖVE's
     # arguments as it declares; a required parameter beyond them receives
@@ -618,7 +626,7 @@ module Lota
         # Event.poll with the status instead, which the frame returns.
         status = Event.poll do |e, a, b, _c|
           if e == :quit
-            break (a == "restart") ? ["restart", b] : (a || 1)
+            break Callbacks.quit_results(a || 1, b)
           elsif e == :keypressed && a == :escape
             break 1
           elsif e == :keypressed && a == :c && Keyboard.down?(:lctrl, :rctrl)
