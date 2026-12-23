@@ -374,10 +374,7 @@ Fledge writes the project afresh each time, so keep such a change in a host of y
 
 SDL owns a phone's screen and its main loop, so a Lota app starts through SDL's startup files rather than Fledge's own. Lota's gem carries a host for each system in `ext/lota/phone/host`, and Fledge copies it over the project it writes. To change a host, copy its folder into your project, such as `cp -R ~/Lota/tmp/phone/lota/ext/lota/phone/host host`, and name the copy in `fledge.kdl` without `gem`, as `host "host/android"`. Keep the parts this section marks, and compare your copy with Lota's when you move to a newer Lota.
 
-**iOS** (`ios`). `Host/main.m` runs the game's Ruby on the main thread inside SDL, with a 64 MB stack, and sends what the game prints to the unified log under the app's identifier. `Host/Info.plist` runs the app at the screen's own size, allows every orientation on an iPad and portrait and both landscapes on an iPhone, reads a mouse or trackpad, and sets the audio session to `ambient` (`LotaAudioSessionCategory`: `ambient`, `soloAmbient`, or `playback`). The name under the icon is the target's; set `CFBundleDisplayName` for another. The host departs from LÖVE's iOS app twice:
-
-- SDL shows the accelerometer as a joystick on iOS, and the host turns that off (`SDL_ACCELEROMETER_AS_JOYSTICK=0`). Read the accelerometer through `Lota::Sensor`. A paired controller is still a joystick.
-- On iOS 27, SDL gives a game launched in landscape a portrait window, cut off and black on one side, in LÖVE's own iOS app as well, because it reads the orientation from a place iOS 27 no longer fills (`doc/contributors/upstream/019.md`). The host's `LotaApplication`, named as `NSPrincipalClass` in `Info.plist`, answers with the window scene's orientation instead. Keep both.
+**iOS** (`ios`). `Host/main.m` runs the game's Ruby on the main thread inside SDL, with a 64 MB stack, and sends what the game prints to the unified log under the app's identifier. `Host/Info.plist` runs the app at the screen's own size, allows every orientation on an iPad and portrait and both landscapes on an iPhone, reads a mouse or trackpad, and sets the audio session to `ambient` (`LotaAudioSessionCategory`: `ambient`, `soloAmbient`, or `playback`). The name under the icon is the target's; set `CFBundleDisplayName` for another. The host departs from LÖVE's iOS app once. On iOS 27, SDL gives a game launched in landscape a portrait window, cut off and black on one side, in LÖVE's own iOS app as well, because it reads the orientation from a place iOS 27 no longer fills (`doc/contributors/upstream/019.md`). The host's `LotaApplication`, named as `NSPrincipalClass` in `Info.plist`, answers with the window scene's orientation instead. Keep both the class and that key.
 
 **Android** (`android`). `MainActivity.java` is SDL's Activity. It loads SDL, OpenAL Soft, and Fledge's Ruby, runs the game's Ruby on a thread with a 64 MB stack, logs the game's exit status under the app's identifier and `.host`, and has the methods LÖVE's engine calls on it. Lota's engine and extension are a library of their own, `libfledgeext.lota.native.so`, which Ruby loads on its own thread when the game requires Lota; if you change the libraries the activity loads, leave that one out. Being C++, it links the NDK's shared C++ runtime, `libc++_shared.so`, which Fledge puts beside it in each ABI, and which Android loads with it. `AndroidManifest.xml` asks for OpenGL ES 3.0, vibration, and a full screen. The host departs from LÖVE's Android app twice:
 
@@ -397,6 +394,8 @@ Android's Back reaches the game as `Lota.keypressed(:escape, :acback)`, and then
 ```xml
 <meta-data android:name="SDL_ENV.SDL_ANDROID_TRAP_BACK_BUTTON" android:value="1" />
 ```
+
+As in LÖVE 12, the accelerometer isn't a joystick, since SDL 3 doesn't list it as one. Read it through `Lota::Sensor`.
 
 `Lota::Event.restart` runs the game again in the app's process, as on a desktop and as LÖVE does, with `Lota.restart` holding the value.
 

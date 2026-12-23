@@ -44,8 +44,8 @@ LÖVE function is in the RDoc.
   Turn it on in `Lota.load` or when a text field gains focus, and off when
   the field loses it, since on a phone it shows the on-screen keyboard.
 - Gamepads: use `Lota.joystickadded` / `joystickremoved` and keep the joysticks
-  they hand you; ask `joystick.gamepad?` first. An accelerometer or a
-  simulator may appear as a joystick.
+  they hand you; ask `joystick.gamepad?` first. A simulator may appear
+  as a joystick.
 - Sensors (`Lota::Sensor`) are absent on desktops and in the iOS Simulator:
   `Lota::Sensor.sensor?(:accelerometer)` is false there. Guard and degrade.
 - Android's Back key arrives as `Lota.keypressed(:escape, :acback)`, and by

@@ -130,15 +130,6 @@ int main(int argc, char *argv[]) {
       os_log_error(app_log, "could not send the app's output to the log: %{public}s",
                    strerror(errno));
     }
-    // A guard, not LÖVE's behavior: on iOS SDL makes the accelerometer
-    // a joystick by default (SDL_HINT_ACCELEROMETER_AS_JOYSTICK, which
-    // SDL also reads from this environment variable), and LÖVE leaves
-    // it so. An early Lota crashed in the iPad Simulator while a game
-    // read that joystick every frame, so the host hides it: a game reads
-    // the accelerometer through Lota::Sensor, and a paired controller
-    // is still a joystick. The environment wins, so a scheme's
-    // SDL_ACCELEROMETER_AS_JOYSTICK=1 brings the joystick back.
-    setenv("SDL_ACCELEROMETER_AS_JOYSTICK", "0", 0);
     AVAudioSessionCategory category = AudioCategory();
     NSError *error = nil;
     if (category != nil && ![AVAudioSession.sharedInstance setCategory:category error:&error]) {
