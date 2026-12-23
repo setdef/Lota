@@ -58,7 +58,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: recursive
+
+      - name: Fetch the submodules
+        run: bin/retry git submodule update --init --recursive --depth 1
 
       - uses: ./.github/actions/mise
         with:
@@ -69,13 +71,13 @@ jobs:
           xcode=$(find /Applications -maxdepth 1 -name "Xcode_*.app" | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
           xcodebuild -version
-          brew install xcodegen
+          bin/retry brew install xcodegen
           xcodegen --version
           cmake --version | head -1
 
       - name: Install Lota's bundle and build SDL3 for iOS
         run: |
-          bundle install --quiet
+          "$GITHUB_WORKSPACE/bin/retry" bundle install --quiet
           bundle exec rake ios:sdl3
 
       - &gem_folder
@@ -147,10 +149,10 @@ jobs:
           export BUNDLE_GEMFILE=$PROJECT/Gemfile
           bundle config set --local build.lota \
             "--with-lota-source=$GITHUB_WORKSPACE --with-lota-sdl3=$GITHUB_WORKSPACE/tmp/ios/sdl3 --with-rice-dir=$rice"
-          bundle lock --add-platform ruby
-          bundle install --quiet
+          "$GITHUB_WORKSPACE/bin/retry" bundle lock --add-platform ruby
+          "$GITHUB_WORKSPACE/bin/retry" bundle install --quiet
           bundle exec fledge --version
-          time bundle exec fledge ios project
+          time "$GITHUB_WORKSPACE/bin/retry" bundle exec fledge ios project
           ls -la "dist/$APP_NAME-ios"
 
       - name: Build for the Simulator and, unsigned, for devices, and archive
@@ -206,7 +208,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: recursive
+
+      - name: Fetch the submodules
+        run: bin/retry git submodule update --init --recursive --depth 1
 
       - uses: ./.github/actions/mise
         with:
@@ -216,14 +220,14 @@ jobs:
         run: |
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
           # yes ends on a broken pipe once sdkmanager stops reading.
-          (yes 2> /dev/null || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_REVISION" \
+          bin/retry bash -c '(yes 2> /dev/null || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_REVISION"' \
             > "$RUNNER_TEMP/sdkmanager.log" || { tail -20 "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_REVISION" >> "$GITHUB_ENV"
           grep Pkg.Revision "$ANDROID_HOME/ndk/$NDK_REVISION/source.properties"
 
       - name: Install Lota's bundle, check the engine's Android sources, and build LÖVE's dependencies and SDL3
         run: |
-          bundle install --quiet
+          "$GITHUB_WORKSPACE/bin/retry" bundle install --quiet
           bundle exec rake android:sources:check
           time bundle exec rake android:deps || { tail -80 tmp/android/deps/build.log; exit 1; }
 
@@ -241,10 +245,10 @@ jobs:
           export BUNDLE_GEMFILE=$PROJECT/Gemfile
           bundle config set --local build.lota \
             "--with-lota-source=$GITHUB_WORKSPACE --with-lota-android-deps=$GITHUB_WORKSPACE/tmp/android/deps --with-rice-dir=$rice"
-          bundle lock --add-platform ruby
-          bundle install --quiet
+          "$GITHUB_WORKSPACE/bin/retry" bundle lock --add-platform ruby
+          "$GITHUB_WORKSPACE/bin/retry" bundle install --quiet
           bundle exec fledge --version
-          time bundle exec fledge android project
+          time "$GITHUB_WORKSPACE/bin/retry" bundle exec fledge android project
           ls -la "dist/$APP_NAME-android"
 
       - name: Show that each ABI's engine compiled the patched Vulkan Graphics.cpp
@@ -293,7 +297,7 @@ jobs:
             if time "${build[@]}" --offline; then exit 0; fi
             echo "::warning::The Android build failed offline, from the downloads an earlier run kept, so it runs again online"
           fi
-          time "${build[@]}"
+          time "$GITHUB_WORKSPACE/bin/retry" "${build[@]}"
 
       # Only trunk saves, as with the compiler's caches (ci.yml), and only
       # what a build that passed used.
@@ -367,6 +371,20 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+
+      # What android-emulator-runner installs, downloaded first: the action
+      # downloads it once, and its script, the tests, must not run again. A
+      # system image that arrives broken leaves sdkmanager's exit status 0,
+      # so the image is looked for too.
+      - name: Install the emulator and its system image
+        env:
+          API_LEVEL: ${{ matrix.api-level }}
+        run: |
+          bin/retry bash -c '
+            image="system-images;android-$API_LEVEL;google_apis;x86_64"
+            (yes 2> /dev/null || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+              platform-tools "platforms;android-$API_LEVEL" emulator "$image" > /dev/null &&
+              test -f "$ANDROID_HOME/system-images/android-$API_LEVEL/google_apis/x86_64/system.img"'
 
       - name: Run the game
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0

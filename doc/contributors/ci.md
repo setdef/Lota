@@ -31,6 +31,14 @@ Two workflows judge trunk. The quick gate runs on every push, on Linux and Windo
 - **Release**, Cutter's workflow, which releases the run's commit when every other job passed and CHANGELOG.md lists something new, wherever trunk has moved since. It then dates the changelog on trunk and starts CI there, since a push with a run's token starts no workflow.
 - **Pin the phone engines**, which pins what the release published in `ext/lota/phone/engines.txt` on trunk, and starts the quick gate there. The run stays green when it fails ([releasing.md](releasing.md)).
 
+## Downloads
+
+A download server that fails for a few minutes should fail no job, so each download is tried again for about four minutes. A workflow's script runs it through `bin/retry`, and `test/tasks/workflow_downloads_test.rb` fails on one that doesn't. The rake tasks that fetch sources, and a phone build that fetches Lota's engine, wait as long themselves. An action can't go through a script, so `.github/actions/mise` and each use of `msys2/setup-msys2` are steps written out again after a pause.
+
+`android-emulator-runner` both downloads the emulator and runs the tests in it, and running tests again until they pass would hide a flaky one. So a step before it downloads the emulator and its system image, with retries. The action still asks Google for what it installs, once.
+
+These retry only as GitHub and Cutter wrote them: `actions/checkout` of Lota and of a game, the caches and artifacts, the container image of the no-compiler job, and the jobs of Cutter's workflows. An outage longer than four minutes fails the job, and the automatic revert runs it again (below).
+
 ## The gate jobs
 
 The macOS runner's session is logged in, so the tests open real windows there as on your Mac. The Linux runners draw on Xvfb displays with Openbox, as LÖVE's own Linux CI runs Lövetest, and cache the libraries `rake dependencies` builds. The jobs start the displays themselves and name them in `LOTA_GATE_DISPLAYS`; without that, `rake` starts its own ([development.md](development.md)). Compiled objects come from ccache, which reuses one only when the compiler, its arguments, and every file it reads are the same.
@@ -45,7 +53,7 @@ While lanes run, the gate prints a line, stamped in UTC, as each check starts an
 
 ### Tools
 
-CI installs every tool, Ruby among them, as a contributor does: mise installs what `mise.toml` pins (`.github/actions/mise`), and the action puts Ruby's folder first on the `PATH`. Ruby has both JITs on macOS and Linux, and each gate job's `test/parity/bench_games_test.rb` runs Lota under ZJIT and fails if it gets the interpreter. mise's installs are cached under a key of `mise.toml`'s hash, but mise itself, and MSYS2's base on Windows, download from GitHub's releases on every run. A job that fails to set either up tries again after a pause, twice for mise (`.github/actions/mise`) and once for MSYS2, so an outage of those downloads does not stop trunk.
+CI installs every tool, Ruby among them, as a contributor does: mise installs what `mise.toml` pins (`.github/actions/mise`), and the action puts Ruby's folder first on the `PATH`. Ruby has both JITs on macOS and Linux, and each gate job's `test/parity/bench_games_test.rb` runs Lota under ZJIT and fails if it gets the interpreter. mise's installs are cached under a key of `mise.toml`'s hash, but mise itself, and MSYS2's base on Windows, download from GitHub's releases on every run.
 
 ## The gem's checks
 

@@ -103,14 +103,14 @@ jobs:
           persist-credentials: false
 
       - name: Fetch LÖVE's sources
-        shell: pwsh
-        run: git submodule update --init --depth 1 vendor/love
+        shell: bash
+        run: bin/retry git submodule update --init --depth 1 vendor/love
 
       # The toolchain alone: every library LÖVE links is built from source.
       # setup-msys2 caches the packages it installs, but downloads MSYS2's
       # base from GitHub's releases each time, and an outage of those
       # downloads outlasts its own two tries, so a failed attempt is tried
-      # again two minutes later, whose failure alone fails the job. The
+      # again four minutes later, whose failure alone fails the job. The
       # retry first removes what the failed attempt left, for setup-msys2
       # refuses to install over an MSYS2 directory that exists. setup-msys2
       # saves its package cache with paccache, which pacman-contrib
@@ -129,7 +129,7 @@ jobs:
         if: steps.msys2.outcome == 'failure'
         shell: pwsh
         run: |
-          Start-Sleep -Seconds 120
+          Start-Sleep -Seconds 240
           Remove-Item -Recurse -Force "$env:RUNNER_TEMP\msys64" -ErrorAction SilentlyContinue
       - if: steps.msys2.outcome == 'failure'
         uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
@@ -147,11 +147,11 @@ jobs:
       # computer of your own; the runner keeps this faster path, since
       # mise and setup-msys2 have already given it Ruby and MSYS2.
       - name: Install the REUSE tool
-        shell: pwsh
+        shell: bash
         run: |
-          $version = (Select-String -Path mise.toml -Pattern '"pipx:reuse"\s*=\s*\{\s*version\s*=\s*"([^"]+)"').Matches.Groups[1].Value
-          if (-not $version) { throw "mise.toml pins no version of the REUSE tool" }
-          python -m pip install --disable-pip-version-check "reuse[charset-normalizer]==$version"
+          version=$(sed -n 's/^"pipx:reuse" *= *{ *version *= *"\([^"]*\)".*/\1/p' mise.toml)
+          [ -n "$version" ] || { echo "::error::mise.toml pins no version of the REUSE tool"; exit 1; }
+          bin/retry python -m pip install --disable-pip-version-check "reuse[charset-normalizer]==$version"
 
       - name: Report the toolchain and Ruby
         id: toolchain
@@ -215,7 +215,7 @@ jobs:
             puts "ext/lota/engine/sources_windows.cmake matches vendor/love"'
 
       - name: Install Rice
-        run: ruby tasks/gem_command.rb install rice -v 4.12.0 --no-document
+        run: bin/retry ruby tasks/gem_command.rb install rice -v 4.12.0 --no-document
 
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -254,11 +254,11 @@ jobs:
       # ARM64 compiles the same files.
       - name: Install clang-tidy
         if: inputs.platform == 'x64-mingw-ucrt'
-        shell: pwsh
+        shell: bash
         run: |
-          $version = (Select-String -Path mise.toml -Pattern '"pipx:clang-tidy"\s*=\s*\{\s*version\s*=\s*"([^"]+)"').Matches.Groups[1].Value
-          if (-not $version) { throw "mise.toml pins no version of clang-tidy" }
-          python -m pip install --disable-pip-version-check "clang-tidy==$version"
+          version=$(sed -n 's/^"pipx:clang-tidy" *= *{ *version *= *"\([^"]*\)".*/\1/p' mise.toml)
+          [ -n "$version" ] || { echo "::error::mise.toml pins no version of clang-tidy"; exit 1; }
+          bin/retry python -m pip install --disable-pip-version-check "clang-tidy==$version"
       - name: Check the C++ only Windows compiles with clang-tidy
         if: inputs.platform == 'x64-mingw-ucrt'
         run: ruby .github/windows_checks.rb tidy tmp/engine/build/compile_commands.json
@@ -348,7 +348,7 @@ jobs:
           if [ "$MSYSTEM" = CLANGARM64 ]; then
             ruby .github/windows_checks.rb mesa "$(cygpath -m "$MINGW_PREFIX/bin")"
           else
-            curl --fail --location --silent --show-error --retry 5 -o "$RUNNER_TEMP/mesa.7z" "$MESA_DIST_WIN"
+            bin/retry curl --fail --location --silent --show-error --retry 5 -o "$RUNNER_TEMP/mesa.7z" "$MESA_DIST_WIN"
             (cd "$RUNNER_TEMP" && echo "$MESA_SHA256  mesa.7z" | sha256sum --check -)
             7z x -y -o"$(cygpath -w "$RUNNER_TEMP/mesa")" "$(cygpath -w "$RUNNER_TEMP/mesa.7z")" > /dev/null
             ls "$RUNNER_TEMP/mesa/x64"
@@ -361,9 +361,9 @@ jobs:
       # desktop input lock, from its tag, as the Gemfile takes it.
       - name: Install the tests' gems
         run: |
-          ruby tasks/gem_command.rb install minitest -v '~> 6.0' --no-document
-          ruby tasks/gem_command.rb install rubocop -v "$(ruby -e 'print File.read("Gemfile.lock")[/^    rubocop \(([^)]+)\)/, 1]')" --no-document
-          git clone --quiet --depth 1 --branch v0.2.0 https://github.com/setdef/DesktopInputLock.git "$RUNNER_TEMP/desktop_input_lock"
+          bin/retry ruby tasks/gem_command.rb install minitest -v '~> 6.0' --no-document
+          bin/retry ruby tasks/gem_command.rb install rubocop -v "$(ruby -e 'print File.read("Gemfile.lock")[/^    rubocop \(([^)]+)\)/, 1]')" --no-document
+          bin/retry git clone --quiet --depth 1 --branch v0.2.0 https://github.com/setdef/DesktopInputLock.git "$RUNNER_TEMP/desktop_input_lock"
           gem_command=$(cygpath -m "$PWD/tasks/gem_command.rb")
           (cd "$RUNNER_TEMP/desktop_input_lock" && ruby "$gem_command" build --quiet ./*.gemspec && ruby "$gem_command" install --local --no-document ./*.gem)
 

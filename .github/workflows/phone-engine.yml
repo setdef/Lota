@@ -62,7 +62,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: recursive
+
+      - name: Fetch the submodules
+        run: bin/retry git submodule update --init --recursive --depth 1
 
       - uses: ./.github/actions/mise
         with:
@@ -83,7 +85,7 @@ jobs:
 
       - name: Build SDL3 and the engine for each slice
         run: |
-          bundle install --quiet
+          "$GITHUB_WORKSPACE/bin/retry" bundle install --quiet
           bundle exec rake ios:sdl3
           for target in ios-arm64 ios-arm64-simulator; do
             time bundle exec rake "phone:engine[$target]" || { tail -80 "tmp/phone-engine/$target/build.log"; exit 1; }
@@ -99,7 +101,7 @@ jobs:
 
       - name: Install XcodeGen, which fledge ios project runs
         if: inputs.extensions
-        run: brew install xcodegen
+        run: bin/retry brew install xcodegen
 
       - &extensions
         name: Build Lota's extension for each target against these engines, inside a Fledge project
@@ -147,7 +149,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          submodules: recursive
+
+      - name: Fetch the submodules
+        run: bin/retry git submodule update --init --recursive --depth 1
 
       - uses: ./.github/actions/mise
         with:
@@ -156,7 +160,7 @@ jobs:
       - name: Install the NDK
         run: |
           # yes ends on a broken pipe once sdkmanager stops reading.
-          (yes 2> /dev/null || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_REVISION" \
+          bin/retry bash -c '(yes 2> /dev/null || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_REVISION"' \
             > "$RUNNER_TEMP/sdkmanager.log" || { tail -20 "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_REVISION" >> "$GITHUB_ENV"
           grep Pkg.Revision "$ANDROID_HOME/ndk/$NDK_REVISION/source.properties"
@@ -165,7 +169,7 @@ jobs:
 
       - name: Build LÖVE's dependencies and the engine for each ABI
         run: |
-          bundle install --quiet
+          "$GITHUB_WORKSPACE/bin/retry" bundle install --quiet
           bundle exec rake android:deps || { tail -80 tmp/android/deps/build.log; exit 1; }
           for target in android-arm64-v8a android-x86_64; do
             time bundle exec rake "phone:engine[$target]" || { tail -80 "tmp/phone-engine/$target/build.log"; exit 1; }

@@ -123,11 +123,11 @@ build() {
     cd "$project"
     export BUNDLE_GEMFILE=$project/Gemfile
     bundle config set --local build.lota "$options"
-    bundle lock --add-platform ruby > /dev/null
-    bundle install --quiet
+    "$repo/bin/retry" bundle lock --add-platform ruby > /dev/null
+    "$repo/bin/retry" bundle install --quiet
     rm -rf dist
     start=$(date +%s)
-    bundle exec fledge "$phone" project > "$work/fledge-$label.log" 2>&1 || { tail -60 "$work/fledge-$label.log"; exit 1; }
+    "$repo/bin/retry" bundle exec fledge "$phone" project > "$work/fledge-$label.log" 2>&1 || { tail -60 "$work/fledge-$label.log"; exit 1; }
     echo "fledge $phone project, $label: $(($(date +%s) - start)) seconds"
   )
   mv "$project/dist" "$work/dist-$label"

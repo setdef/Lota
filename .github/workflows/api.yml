@@ -53,7 +53,7 @@ jobs:
           key: gems-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
 
       - name: Install the bundle
-        run: bundle install
+        run: bin/retry bundle install
 
       - name: Compare the public API with the last release's
         run: bundle exec rake api:check

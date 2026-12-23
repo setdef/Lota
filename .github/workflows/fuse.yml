@@ -199,7 +199,7 @@ jobs:
       # repository, so only that submodule is fetched, at depth 1.
       - name: Fetch Lövetest's resources and expected images
         if: matrix.game == 'fuse'
-        run: git submodule update --init --depth 1 vendor/love
+        run: bin/retry git submodule update --init --depth 1 vendor/love
 
       # The OpenGL and EGL libraries SDL opens, which a desktop has and a
       # runner does not; Lota loads without a display. test/games/fuse
@@ -209,9 +209,8 @@ jobs:
       - name: Install OpenGL's libraries
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install --assume-yes libgl1 libegl1
-          [ "$GAME_NAME" != fuse ] || bin/apt-packages list display | xargs sudo apt-get install --assume-yes
+          bin/retry bash -eo pipefail -c 'sudo apt-get update && sudo apt-get install --assume-yes libgl1 libegl1'
+          [ "$GAME_NAME" != fuse ] || bin/retry bash -eo pipefail -c 'sudo apt-get update && bin/apt-packages list display | xargs sudo apt-get install --assume-yes'
 
       - name: Start Xvfb and Openbox
         if: runner.os == 'Linux' && matrix.game == 'fuse'
@@ -225,7 +224,7 @@ jobs:
       # and any gem of a game's with a C extension, on Windows: MSYS2's, of
       # the kind Ruby is built with (UCRT64's GCC on x64, CLANGARM64's clang
       # on ARM64). setup-msys2 downloads MSYS2's base from GitHub's releases
-      # each time, so a failed attempt is tried again two minutes later, as
+      # each time, so a failed attempt is tried again four minutes later, as
       # windows.yml tries it.
       - id: toolchain
         if: runner.os == 'Windows'
@@ -240,7 +239,7 @@ jobs:
         if: runner.os == 'Windows' && steps.toolchain.outcome == 'failure'
         shell: pwsh
         run: |
-          Start-Sleep -Seconds 120
+          Start-Sleep -Seconds 240
           Remove-Item -Recurse -Force "$env:RUNNER_TEMP\toolchain" -ErrorAction SilentlyContinue
       - id: toolchain_again
         if: runner.os == 'Windows' && steps.toolchain.outcome == 'failure'
@@ -285,11 +284,12 @@ jobs:
           if [ "$THIS_RUN" = true ]; then
             (cd "$gems" && sum --check ./*.sha256)
           elif [ -n "$GEMS_RUN" ]; then
-            gh run download "$GEMS_RUN" -R "$GITHUB_REPOSITORY" -n "lota-$PLATFORM" -D "$gems"
+            # Emptied first, since gh refuses to overwrite what a failed try left.
+            bin/retry bash -c 'rm -f "$0"/* && gh run download "$@" -D "$0"' "$gems" "$GEMS_RUN" -R "$GITHUB_REPOSITORY" -n "lota-$PLATFORM"
             (cd "$gems" && sum --check ./*.sha256)
           else
             version=$(sed -n 's/^ *VERSION = "\(.*\)"$/\1/p' lib/lota/version.rb)
-            gh release download "v$version" -R "$GITHUB_REPOSITORY" -D "$gems" -p "lota-$version-$PLATFORM.gem" -p SHA256SUMS
+            bin/retry gh release download "v$version" --clobber -R "$GITHUB_REPOSITORY" -D "$gems" -p "lota-$version-$PLATFORM.gem" -p SHA256SUMS
             (cd "$gems" && grep " lota-$version-$PLATFORM.gem\$" SHA256SUMS | sum --check -)
           fi
           ruby tasks/gem_command.rb install --local "$gems"/lota-*-"$PLATFORM".gem
@@ -302,7 +302,7 @@ jobs:
         run: |
           mkdir -p "$GAME/vendor/cache"
           cp "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem "$GAME/vendor/cache/"
-          (cd "$GAME" && BUNDLE_GEMFILE="$PWD/Gemfile" bundle lock)
+          (cd "$GAME" && BUNDLE_GEMFILE="$PWD/Gemfile" "$OLDPWD/bin/retry" bundle lock)
           cat "$GAME/Gemfile.lock"
 
       - name: lota fuse
@@ -313,7 +313,7 @@ jobs:
           [ -z "$IDENTIFIER" ] || options+=(--identifier "$IDENTIFIER")
           [ -z "$ICON" ] || options+=(--icon "$ICON")
           [ -z "$APP_VERSION" ] || options+=(--app-version "$APP_VERSION")
-          ruby -I lib exe/lota fuse "$GAME" "${options[@]}" | tee "$RUNNER_TEMP/fuse.out"
+          bin/retry ruby -I lib exe/lota fuse "$GAME" "${options[@]}" | tee "$RUNNER_TEMP/fuse.out"
           echo "lota fuse took $(( $(date +%s) - start )) s"
           echo "--- the project lota fuse wrote"
           project="$RUNNER_TEMP/dist/fuse-project"
@@ -328,7 +328,7 @@ jobs:
         if: matrix.game == 'fuser'
         run: |
           gem=$(ls "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem)
-          ruby -I lib -r ./tasks/fuser_app -e 'FuserApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/fuser"
+          bin/retry ruby -I lib -r ./tasks/fuser_app -e 'FuserApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/fuser"
           cat "$RUNNER_TEMP/fuser/fuse-project/fledge.kdl" "$RUNNER_TEMP/fuser/fuse-project/main.rb"
           apps="$RUNNER_TEMP/run/My Apps"
           dist="$RUNNER_TEMP/dist"
@@ -385,7 +385,7 @@ jobs:
         if: matrix.game == 'player'
         run: |
           gem=$(ls "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem)
-          ruby -I lib -r lota -r ./tasks/player_app -e 'PlayerApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/player"
+          bin/retry ruby -I lib -r lota -r ./tasks/player_app -e 'PlayerApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/player"
           cat "$RUNNER_TEMP/player/fuse-project/fledge.kdl"
           apps="$RUNNER_TEMP/run/My Apps"
           lota="$RUNNER_TEMP/games/Sample Game.lota"
@@ -407,7 +407,7 @@ jobs:
             *) program="$root/$name" ;;
           esac
           if [ "$RUNNER_OS" = Linux ]; then
-            bin/apt-packages list display | xargs sudo apt-get install --assume-yes
+            bin/retry bash -eo pipefail -c 'sudo apt-get update && bin/apt-packages list display | xargs sudo apt-get install --assume-yes'
             Xvfb :98 -screen 0 1280x1024x24 &
             sleep 3
             DISPLAY=:98 openbox &
@@ -535,7 +535,7 @@ jobs:
       - name: Run a fused game under the App Sandbox on macOS
         if: runner.os == 'macOS' && matrix.game == 'fuse' && !inputs.game_repository
         run: |
-          ruby -I lib exe/lota fuse test/games/fuse_sandbox --out "$RUNNER_TEMP/sandbox-dist"
+          bin/retry ruby -I lib exe/lota fuse test/games/fuse_sandbox --out "$RUNNER_TEMP/sandbox-dist"
           archive=$(ls "$RUNNER_TEMP"/sandbox-dist/*.tar.gz)
           place="$RUNNER_TEMP/sandbox-run/My Games"
           mkdir -p "$place"
@@ -551,7 +551,7 @@ jobs:
       # own, which the next step copies beside the app's program, where
       # SDL's LoadLibrary("OPENGL32.DLL") finds it before System32's.
       # setup-msys2 downloads MSYS2's base from GitHub's releases each
-      # time, so a failed attempt is tried again two minutes later, as
+      # time, so a failed attempt is tried again four minutes later, as
       # windows.yml tries it.
       - id: msys2
         if: runner.os == 'Windows' && matrix.game == 'fuse'
@@ -566,7 +566,7 @@ jobs:
         if: runner.os == 'Windows' && matrix.game == 'fuse' && steps.msys2.outcome == 'failure'
         shell: pwsh
         run: |
-          Start-Sleep -Seconds 120
+          Start-Sleep -Seconds 240
           Remove-Item -Recurse -Force "$env:RUNNER_TEMP\mesa-msys2" -ErrorAction SilentlyContinue
       - if: runner.os == 'Windows' && matrix.game == 'fuse' && steps.msys2.outcome == 'failure'
         uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
@@ -732,8 +732,11 @@ jobs:
     steps:
       - name: Install Git and OpenGL's libraries, and no compiler
         run: |
-          apt-get update
-          apt-get install --assume-yes --no-install-recommends git ca-certificates curl libgl1 libegl1
+          # bin/retry's waits, spelled out: it is not checked out yet.
+          install() {
+            apt-get update && apt-get install --assume-yes --no-install-recommends git ca-certificates curl libgl1 libegl1
+          }
+          install || { sleep 60; install; } || { sleep 180; install; }
           for tool in cc gcc clang make; do
             if command -v "$tool"; then echo "::error::the container has $tool"; exit 1; fi
           done
@@ -768,14 +771,14 @@ jobs:
             (cd "$gems" && sha256sum --check "$gem.sha256")
           else
             release="https://github.com/$GITHUB_REPOSITORY/releases/download/v$version"
-            curl --fail --location --silent --show-error -o "$gems/$gem" "$release/$gem"
-            curl --fail --location --silent --show-error -o "$gems/SHA256SUMS" "$release/SHA256SUMS"
+            bin/retry curl --fail --location --silent --show-error -o "$gems/$gem" "$release/$gem"
+            bin/retry curl --fail --location --silent --show-error -o "$gems/SHA256SUMS" "$release/SHA256SUMS"
             (cd "$gems" && grep " $gem\$" SHA256SUMS | sha256sum --check -)
           fi
           gem install --local "$gems/$gem"
           mkdir -p "$GAME/vendor/cache"
           cp "$gems/$gem" "$GAME/vendor/cache/"
-          (cd "$GAME" && BUNDLE_GEMFILE="$PWD/Gemfile" bundle lock)
+          (cd "$GAME" && BUNDLE_GEMFILE="$PWD/Gemfile" "$OLDPWD/bin/retry" bundle lock)
 
       - name: lota fuse fails and says what to install
         run: |
