@@ -163,6 +163,14 @@ class LuaTest < Minitest::Test
     assert_raises(TypeError) { Lota::Lua.check_integer(nil) }
   end
 
+  # Lua's false is no missing argument, so it raises.
+  def test_an_optional_number_is_its_default_when_nil
+    assert_equal [1, nil, 16.0], [Lota::Lua.opt_number(nil, 1), Lota::Lua.opt_number(nil), Lota::Lua.opt_number("0x10", 1)]
+    assert_equal [1, nil, 2], [Lota::Lua.opt_integer(nil, 1), Lota::Lua.opt_integer(nil), Lota::Lua.opt_integer("2.9", 1)]
+    assert_raises(TypeError) { Lota::Lua.opt_number(false, 1) }
+    assert_raises(TypeError) { Lota::Lua.opt_integer("two", 1) }
+  end
+
   def test_text_and_numbers_are_text
     ["Score", 42, 0.1].each { |value| assert Lota::Lua.text?(value) }
     [nil, true, :fill, ["Score"]].each { |value| refute Lota::Lua.text?(value) }

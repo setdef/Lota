@@ -28,6 +28,12 @@ module Lota
 
     def self.check_integer: (::Object? value) -> Integer
 
+    def self.opt_number: [T] (::Object? value, T default) -> (Integer | Float | T)
+                       | (::Object? value) -> (Integer | Float)?
+
+    def self.opt_integer: [T] (::Object? value, T default) -> (Integer | T)
+                        | (::Object? value) -> Integer?
+
     def self.text?: (::Object? value) -> bool
 
     def self.text: (text_or_number value) -> String

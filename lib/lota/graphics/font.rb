@@ -153,7 +153,7 @@ module Lota
       # settings, then the font, as w_newTrueTypeRasterizer does
       # (wrap_Font.cpp:124-138).
       private def native_font(data, size, hinting, dpiscale, sdf)
-        size = Lua.check_integer(size) unless size.nil?
+        size = Lua.opt_integer(size)
         if data.nil?
           hinting, dpiscale = truetype_settings(hinting, dpiscale)
           return Native::Graphics.new_default_font(size, hinting, dpiscale, sdf)
@@ -259,7 +259,7 @@ module Lota
       #   font.filter = :linear, :nearest, 4
       def filter=(filter)
         min, mag, anisotropy = filter.is_a?(Array) ? filter : [filter]
-        anisotropy = anisotropy.nil? ? 1 : Lua.check_number(anisotropy)
+        anisotropy = Lua.opt_number(anisotropy, 1)
         @native.set_filter(EnumName.of(min), mag && EnumName.of(mag), anisotropy)
       end
 

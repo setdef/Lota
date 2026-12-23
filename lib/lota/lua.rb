@@ -80,6 +80,18 @@ module Lota
       check_number(value).to_i
     end
 
+    # check_number of +value+, or +default+ for +nil+, as +luaL_optnumber+
+    # reads it.
+    def self.opt_number(value, default = nil)
+      value.nil? ? default : check_number(value)
+    end
+
+    # check_integer of +value+, or +default+ for +nil+, as +luaL_optinteger+
+    # reads it.
+    def self.opt_integer(value, default = nil)
+      value.nil? ? default : check_integer(value)
+    end
+
     # Whether +value+ is text, or a number Lua writes as text, as
     # +lua_isstring+ answers.
     def self.text?(value)

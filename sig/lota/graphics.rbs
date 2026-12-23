@@ -179,7 +179,6 @@ module Lota
 
     private def self.number: (::Object? value) -> (Float | Integer)
 
-    private def self.optional_number: (::Object? value) -> (Float | Integer)?
 
     private def self.alignment: (::Object? value) -> String?
 

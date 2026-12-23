@@ -50,13 +50,6 @@ module Lota
       else raise TypeError, "wrong argument type #{image.class} (expected Lota::Image::ImageData)"
       end
     end
-
-    # An integer LÖVE reads with luaL_optinteger, which LuaJIT cuts to the
-    # whole number toward 0, for +name+, or +nil+ to leave it to LÖVE's
-    # default. :nodoc:
-    private_class_method def self.optional_integer(value)
-      value.nil? ? nil : Lua.check_integer(value)
-    end
   end
 end
 

@@ -27,7 +27,6 @@ module Lota
 
     private def self.integer: (::Object? value, Integer default) -> Integer
 
-    private def self.coordinate: (::Object? value) -> Integer
 
     private def self.vsync_of: (::Object? value, Integer default) -> Integer
 

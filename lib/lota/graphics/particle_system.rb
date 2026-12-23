@@ -303,8 +303,8 @@ module Lota
       def emission_area=(area)
         values = area.is_a?(Array) ? area : [area]
         distribution = values[0]
-        @native.set_emission_area(distribution.nil? ? nil : EnumName.of(distribution), number(values[1]),
-          number(values[2]), number(values[3]) || 0.0, values[4] == true)
+        @native.set_emission_area(distribution.nil? ? nil : EnumName.of(distribution), Lua.opt_number(values[1]),
+          Lua.opt_number(values[2]), Lua.opt_number(values[3], 0.0), values[4] == true)
       end
 
       # The shape particles start in, as an Array of the distribution (a Symbol),
@@ -879,12 +879,6 @@ module Lota
         raise ArgumentError, "wrong number of arguments (given #{values.size}, expected 1..2)" unless values.size.between?(1, 2)
 
         [values.fetch(0), values[1]]
-      end
-
-      # +value+ when it is a number or +nil+; TypeError for anything else.
-      # :nodoc:
-      private def number(value)
-        value.nil? ? nil : Lua.check_number(value)
       end
 
       # The two numbers of a writer that takes exactly two, as two values or

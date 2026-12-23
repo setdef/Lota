@@ -257,8 +257,8 @@ module Lota
       settings.vsync = vsync_of(vsync, settings.vsync)
       settings.useposition = !(x.nil? && y.nil?)
       if settings.useposition
-        settings.x = coordinate(x)
-        settings.y = coordinate(y)
+        settings.x = Lua.opt_integer(x, 0)
+        settings.y = Lua.opt_integer(y, 0)
       end
       settings
     end
@@ -305,12 +305,6 @@ module Lota
     # luax_intflag (src/common/runtime.cpp): the default unless a number.
     private_class_method def self.integer(value, default)
       Lua.number(value)&.to_i || default
-    end
-
-    # readWindowSettings' x and y (wrap_Window.cpp:113-121), read with
-    # luaL_optinteger: 0 when nil, else a number.
-    private_class_method def self.coordinate(value)
-      value.nil? ? 0 : Lua.check_integer(value)
     end
 
     # readWindowSettings' vsync: a number, or true for 1 and false for 0;

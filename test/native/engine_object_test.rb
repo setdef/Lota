@@ -266,7 +266,7 @@ class EngineObjectTest < Minitest::Test
       Lota::Audio::Source => %i[numbers number],
       Lota::Data::ByteData => %i[offset_and_values],
       Lota::Filesystem => %i[enumerate_lines],
-      Lota::Font => %i[file_data image_data optional_integer],
+      Lota::Font => %i[file_data image_data],
       Lota::Font::TrueTypeRasterizer => %i[native],
       Lota::Font::BMFontRasterizer => %i[native],
       Lota::Graphics => %i[colored_text standard_placement placement_after],

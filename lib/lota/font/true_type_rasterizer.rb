@@ -86,7 +86,7 @@ module Lota
             "wrong number of arguments (given #{arguments.size}, expected #{source.nil? ? '0..3' : '1..4'})"
         end
 
-        size = Font.__send__(:optional_integer, size)
+        size = Lua.opt_integer(size)
         hinting, dpiscale = settings(legacy, hinting, dpiscale, sdf)
         return Native::Font.new_default_truetype_rasterizer(size, hinting, dpiscale, sdf) if source.nil?
 

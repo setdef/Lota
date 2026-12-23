@@ -56,7 +56,7 @@ module Lota
         data = Font.__send__(:image_data, image)
         raise TypeError, "wrong argument type #{glyphs.class} for glyphs (expected String)" unless Lua.text?(glyphs)
 
-        extraspacing = Font.__send__(:optional_integer, extraspacing)
+        extraspacing = Lua.opt_integer(extraspacing)
         Rasterizer.__send__(:from_native, Native::Font.new_image_rasterizer(data, glyphs, extraspacing, dpiscale))
       end
 

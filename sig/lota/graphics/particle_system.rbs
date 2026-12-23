@@ -138,7 +138,6 @@ module Lota
 
       private def range: (range value) -> [Float | Integer, (Float | Integer)?]
 
-      private def number: (::Object? value) -> (Float | Integer)?
 
       private def pair: (range value) -> [Float | Integer, Float | Integer]
     end

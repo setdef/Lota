@@ -296,7 +296,7 @@ module Lota
       #   video.filter = :linear, :linear, 2
       def filter=(filter)
         min, mag, anisotropy = filter.is_a?(Array) ? filter : [filter]
-        anisotropy = anisotropy.nil? ? 1 : Lua.check_number(anisotropy)
+        anisotropy = Lua.opt_number(anisotropy, 1)
         @native.set_filter(EnumName.of(min), mag && EnumName.of(mag), anisotropy)
       end
 

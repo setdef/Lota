@@ -1781,20 +1781,14 @@ module Lota
       end
       x, y, limit, align, r, sx, sy, ox, oy, kx, ky = arguments
       Native::Graphics.printf(colored_text(text, "Lota::Graphics.printf"), font&.__send__(:native),
-        placement(number(x), number(y), optional_number(r), optional_number(sx), optional_number(sy),
-          optional_number(ox), optional_number(oy), optional_number(kx), optional_number(ky)),
+        placement(number(x), number(y), Lua.opt_number(r), Lua.opt_number(sx), Lua.opt_number(sy),
+          Lua.opt_number(ox), Lua.opt_number(oy), Lua.opt_number(kx), Lua.opt_number(ky)),
         number(limit), alignment(align))
     end
 
     # +value+, a number LÖVE reads with luaL_checknumber, or TypeError.
     private_class_method def self.number(value)
       Lua.check_number(value)
-    end
-
-    # +value+, a number LÖVE reads with luaL_optnumber: nil for its
-    # default, or TypeError.
-    private_class_method def self.optional_number(value)
-      value.nil? ? nil : number(value)
     end
 
     # printf's alignment as the String the engine reads, or nil for its
@@ -1890,7 +1884,7 @@ module Lota
     #   Lota::Graphics.default_filter = :linear, :nearest, 4
     def self.default_filter=(filter)
       min, mag, anisotropy = filter.is_a?(Array) ? filter : [filter]
-      anisotropy = anisotropy.nil? ? 1 : Lua.check_number(anisotropy)
+      anisotropy = Lua.opt_number(anisotropy, 1)
       Native::Graphics.set_default_filter(EnumName.of(min), mag && EnumName.of(mag), anisotropy)
     end
 
@@ -1930,7 +1924,7 @@ module Lota
     #   Lota::Graphics.default_mipmap_filter = nil
     def self.default_mipmap_filter=(filter)
       mode, sharpness = filter.is_a?(Array) ? filter : [filter]
-      sharpness = sharpness.nil? ? 0 : Lua.check_number(sharpness)
+      sharpness = Lua.opt_number(sharpness, 0)
       Native::Graphics.set_default_mipmap_filter(mode && EnumName.of(mode), sharpness)
     end
 
@@ -2467,7 +2461,7 @@ module Lota
     def self.stencil_state=(state)
       action, compare, value, read_mask, write_mask = state
       Native::Graphics.set_stencil_state(action && EnumName.of(action), compare && EnumName.of(compare),
-        value.nil? ? 0 : integer(value), optional_number(read_mask), optional_number(write_mask))
+        Lua.opt_integer(value, 0), Lua.opt_number(read_mask), Lua.opt_number(write_mask))
     end
 
     # The stencil's action, compare mode, value, read mask, and write
@@ -2512,7 +2506,7 @@ module Lota
     #   Lota::Graphics.stencil_mode = nil
     def self.stencil_mode=(mode)
       name, value = mode.is_a?(Array) ? mode : [mode]
-      Native::Graphics.set_stencil_mode(name && EnumName.of(name), value.nil? ? nil : integer(value))
+      Native::Graphics.set_stencil_mode(name && EnumName.of(name), Lua.opt_integer(value))
     end
 
     # The stencil's mode and Integer value, as an Array (rule 4 of
