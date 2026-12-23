@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Whether CHANGELOG.md has a Breaking: entry when sig/ removes or changes
+# what a game calls since the last release (rake api:check,
+# doc/contributors/releasing.md). The version a commit releases as comes
+# from the changelog, so without the entry a break would go out as a
+# version that says nothing broke. ci.yml calls this, so that no run with
+# an unmarked break releases, and so does quick-gate.yml, whose run for
+# each push shows which push broke it.
+
+name: Public API
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # As in ci.yml.
+  BUNDLE_FROZEN: "true"
+
+jobs:
+  api:
+    name: Breaking changes are marked
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      # Every commit and tag, which the comparison reads.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install libyaml
+        run: |
+          sudo apt-get update
+          bin/apt-packages list bundle | xargs sudo apt-get install --assume-yes
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+
+      - name: Place Bundler outside the checkout
+        id: paths
+        run: |
+          echo "BUNDLE_PATH=$HOME/.cache/lota/bundle" >> "$GITHUB_ENV"
+          echo "ruby=$(ruby -rdigest -e 'print RUBY_VERSION, "-", RUBY_PLATFORM, "-", Digest::SHA256.hexdigest(RbConfig::CONFIG["configure_args"])[0, 16]')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/lota/bundle
+          key: gems-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
+
+      - name: Install the bundle
+        run: bundle install
+
+      - name: Compare the public API with the last release's
+        run: bundle exec rake api:check

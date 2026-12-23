@@ -26,11 +26,11 @@ bundle exec rake release:version
 bundle exec rake "release:version[3e4f000]"
 ```
 
-An entry is easy to write without the mark, so the decision checks for it. It compares the API that sig/ declares under `Lota`, the signatures of lib/ and of the extension, at the commit with the API at the last release's tag (`tasks/api_diff.rb`):
+An entry is easy to write without the mark, so `rake api:check` checks for it, in each push's quick gate and in the full run, and so does the decision. Both compare the API that sig/ declares under `Lota`, the signatures of lib/ and of the extension, at the commit with the API at the last release's tag (`tasks/api_diff.rb`):
 
 - **Additions only:** the bump stands.
 - **A Breaking: entry:** MINOR, whatever sig/ shows.
-- **Something removed or changed, and no Breaking: entry:** it refuses, and prints each method, attribute, constant, class, module, or type it found removed or changed, as it was and as it is now.
+- **Something removed or changed, and no Breaking: entry:** both refuse, and print each method, attribute, constant, class, module, or type removed or changed, as it was and as it is now.
 
 A method counts as changed when one of its old overloads has no new overload that takes every call the old one took and returns nothing it did not promise. A wider parameter, a new optional parameter, or a narrower return keeps it; so does a type alias or a subclass that covers the old type. Anything else counts as changed, so the check errs toward asking. Answer a refusal by adding the **Breaking:** entry, or by restoring the API, or its signature, if the change was not meant to break anything.
 
@@ -56,7 +56,7 @@ Every full CI run ([ci.md](ci.md)) starts with the version job, which asks `rake
 
 1. Nothing, when a release tag on that commit or a later one already holds it, as when a newer run released first.
 2. Nothing, when the commit's `[Unreleased]` adds no entry since the last release, or the last release is 1.0.0 or later.
-3. A refusal, for an API break with no **Breaking:** entry. It shows as the failed job "Refuse the release", but the run stays green: it stops a release, not trunk.
+3. Nothing, for an API break with no **Breaking:** entry. The run's job **Public API** fails for the same break, so trunk is red until someone adds the entry or restores the API.
 4. Otherwise the next PATCH, or the next MINOR for a **Breaking:** entry. Every gem the run builds carries it.
 
 When every job of a run on trunk passes, the release job asks again, with the tags as they are now (`rake release:plan`). A release made while the run went on may hold the commit already, or have moved the version on, so that the gems carry the wrong one; then it releases nothing. Otherwise it creates the annotated tag `v0.4.0` on the run's commit, through the API, and publishes the release from the gems the run verified. It never needs the commit to be trunk's tip, and never pushes to trunk. If any job fails, there is no tag and no release, and the next green run releases what this one would have, with whatever trunk has added since.

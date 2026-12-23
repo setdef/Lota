@@ -45,6 +45,18 @@ def release_decision(release, sha)
   ReleasePlan.decide(covering: release.covering(sha), **release_facts(release, sha))
 end
 
+namespace :api do
+  desc "Check that CHANGELOG.md marks each break of Lota's API, as sig/ declares it, since the last release (a commit, or HEAD)"
+  task :check, [:sha] do |_task, args|
+    release_task do |release|
+      sha = release.commit(args[:sha].to_s.empty? ? "HEAD" : args[:sha])
+      previous = release.previous(sha)
+      breaks = previous ? api_breaks(release, previous, sha) : []
+      puts "✅ #{ReleasePlan.check_api(previous: previous&.delete_prefix('v'), entries: release.added(sha), breaks:)}"
+    end
+  end
+end
+
 namespace :release do
   desc "Print the version a commit (HEAD) would release as, or nothing, and why on standard error; " \
     "with a tag, check it as a release of its commit (refuses an API break with no Breaking: entry)"

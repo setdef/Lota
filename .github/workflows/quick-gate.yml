@@ -199,6 +199,10 @@ jobs:
         if: always()
         run: ccache --show-stats
 
+  api:
+    name: Public API
+    uses: ./.github/workflows/api.yml
+
   # Windows has no quick gate of its own: its whole build and tests,
   # as ci.yml runs them, take about as long as the quick gate does elsewhere.
   # The gem it builds is checked, not kept.

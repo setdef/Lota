@@ -80,7 +80,7 @@ module AutoRevert
   # The jobs of CI's release (doc/contributors/releasing.md): when only
   # they fail, the release did not go out, or its bookkeeping did not
   # reach trunk, and that says nothing about the commits the run proved.
-  RELEASE_JOBS = ["Release", "Refuse the release", "Record the releases in CHANGELOG.md"].freeze
+  RELEASE_JOBS = ["Release", "Record the releases in CHANGELOG.md"].freeze
 
   # A revert, by its subject or its body: git's or this one's.
   REVERT = /\A(?:Revert "|revert(?:\([^)]*\))?:)|^This reverts commit \h+|^Reverts: \h/

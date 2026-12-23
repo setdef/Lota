@@ -35,6 +35,16 @@ class WorkflowRunsTest < Minitest::Test
 
   def cancels?(name, run) = run.text(workflow(name).dig("concurrency", "cancel-in-progress").to_s) == "true"
 
+  # The runners the jobs of a workflow ask for, those of the workflows it
+  # calls among them. A called workflow may take its runner as an input.
+  def runners(name, inputs = {})
+    workflow(name).fetch("jobs").values.flat_map do |job|
+      next runners(File.basename(job.fetch("uses")), job.fetch("with", {})) if job.key?("uses")
+
+      (job.fetch("runs-on") == "${{ inputs.runner }}") ? inputs.fetch("runner") : job.fetch("runs-on")
+    end
+  end
+
   def test_pushes_to_trunk_share_one_full_run_that_none_of_them_cancels
     assert_equal group("ci.yml", run_of(run_id: 1)), group("ci.yml", run_of(run_id: 2))
     refute cancels?("ci.yml", run_of)
@@ -69,9 +79,8 @@ class WorkflowRunsTest < Minitest::Test
   # a runner the full run waits for, once for every push.
   def test_the_run_every_push_gets_asks_for_no_mac
     refute_equal group("quick-gate.yml", run_of(run_id: 1)), group("quick-gate.yml", run_of(run_id: 2))
-    runners = workflow("quick-gate.yml").fetch("jobs").values.map { |job| job["runs-on"] || job.dig("with", "runner") }
 
-    refute_includes runners, nil
-    assert_empty runners.grep(/macos/)
+    refute_empty runners("quick-gate.yml")
+    assert_empty runners("quick-gate.yml").grep(/macos/)
   end
 end

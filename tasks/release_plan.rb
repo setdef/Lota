@@ -76,6 +76,17 @@ module ReleasePlan
     number
   end
 
+  # Checks that a commit marks what it breaks, and returns what it found.
+  # The arguments are #decide's. Refuses an API break no entry marks, and a
+  # clone with no release tag, which leaves nothing to compare with.
+  def self.check_api(previous:, entries:, breaks:)
+    raise Refusal, "no release tag comes before this commit; fetch the tags" unless previous
+    return "sig/ removes and changes nothing of Lota's API since v#{previous}" if breaks.empty?
+    raise Refusal, unmarked(previous, breaks) unless Changelog.breaking?(entries)
+
+    "sig/ breaks Lota's API since v#{previous}, and CHANGELOG.md's [Unreleased] has a Breaking: entry"
+  end
+
   # Refuses +version+ 1.0.0 or later while +ruby+, the Ruby the commit
   # pins, is a preview or a release candidate: a 1.0 freezes Lota's API,
   # and ships only on a released Ruby (doc/contributors/releasing.md).

@@ -148,16 +148,14 @@ jobs:
   # Breaking: entry; nothing when it adds nothing, when a release tag
   # already holds it, or from 1.0.0 on. It refuses, naming each, when sig/
   # removes or changes the API with no Breaking: entry. For a tag, it
-  # checks the tag instead, and its refusal fails the run. Elsewhere a
-  # refusal stops the release, not the run: the gems carry 0.0.1.dev, and
-  # the refuse-release job shows why.
+  # checks the tag instead, and its refusal fails the run. Elsewhere the
+  # api job fails for the same break, and here the gems carry 0.0.1.dev.
   version:
     name: Decide the version
     runs-on: ubuntu-22.04
     timeout-minutes: 10
     outputs:
       version: ${{ steps.decide.outputs.version }}
-      refusal: ${{ steps.decide.outputs.refusal }}
     steps:
       # Every commit and tag, which the decision reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -203,32 +201,13 @@ jobs:
               echo "::error::$TAG releases nothing: $(head -n 1 "$RUNNER_TEMP/reason")"
               exit 1
             fi
-            {
-              echo "refusal<<REFUSAL"
-              cat "$RUNNER_TEMP/reason"
-              echo "REFUSAL"
-            } >> "$GITHUB_OUTPUT"
           fi
 
-  # A refusal from the version job, such as an API break with no Breaking:
-  # entry, shown as this job's failure. It stops the release, not trunk:
-  # the commit the run proves is no worse for it, so the run stays green
-  # (continue-on-error).
-  refuse-release:
-    name: Refuse the release
-    needs: version
-    if: needs.version.outputs.refusal != ''
-    runs-on: ubuntu-22.04
-    timeout-minutes: 5
-    continue-on-error: true
-    steps:
-      - name: Say why this commit releases nothing
-        env:
-          REFUSAL: ${{ needs.version.outputs.refusal }}
-        run: |
-          echo "$REFUSAL"
-          echo "::error::This commit releases nothing: $(echo "$REFUSAL" | head -n 1)"
-          exit 1
+  # Whether CHANGELOG.md marks what the commit breaks (api.yml). A run with
+  # an unmarked break fails, since its commit could be released by no run.
+  api:
+    name: Public API
+    uses: ./.github/workflows/api.yml
 
   gate:
     name: Gate
@@ -979,7 +958,7 @@ jobs:
   # bundles and their SHA256SUMS, and a call of Release#add_bundles.
   release:
     name: Release
-    needs: [version, gate, delivery, linux-gate, linux-delivery, windows-build, windows-delivery, phones, ios-kit, ios-kit-call,
+    needs: [version, api, gate, delivery, linux-gate, linux-delivery, windows-build, windows-delivery, phones, ios-kit, ios-kit-call,
       phone-engines, fuse]
     if: >-
       github.repository == 'setdef/Lota' && needs.version.outputs.version != ''

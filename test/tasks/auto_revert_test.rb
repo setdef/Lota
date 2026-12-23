@@ -74,7 +74,7 @@ class AutoRevertTest < Minitest::Test
   # it is reported, not rerun or reverted; a release job failing beside
   # any other job leaves the commits to decide as before.
   def test_a_run_where_only_the_release_jobs_failed_is_reported_and_reverts_nothing
-    %w[Release Refuse\ the\ release Record\ the\ releases\ in\ CHANGELOG.md].each do |job|
+    %w[Release Record\ the\ releases\ in\ CHANGELOG.md].each do |job|
       [1, 2].each do |attempt|
         plan = AutoRevert.triage(run_of(attempt:), outage: false, jobs: [job])
 
