@@ -9,10 +9,15 @@
 # first run restarts with the value its first argument names, and the
 # second quits with status 3, so the log tells what crossed. An argument of
 # "never" quits at once, and "extra" restarts with several values, of
-# which only the first crosses. A first argument of "chain" restarts once
-# for each argument after it, the Nth run with the value the Nth names,
-# and the run after the last quits with status 3, so one run of the lota program carries
-# every value across a restart of its own. A run given no arguments takes its first from LOTA_RESTART_ARGUMENT, so that a
+# which only the first crosses. A first argument of "quits" ends each run
+# as a game ends, for a system where the game then starts again: the first
+# quits with status 0 and a second value, the second raises with an error
+# handler that returns nil, which ends it with status 1, and the third
+# ends the program itself with status 5. A first argument of "chain"
+# restarts once for each argument after it, the Nth run with the value the
+# Nth names, and the run after the last quits with status 3, so one run of
+# the lota program carries every value across a restart of its own. A run
+# given no arguments takes its first from LOTA_RESTART_ARGUMENT, so that a
 # program that starts the game with none can restart it too.
 LOG = ENV.fetch("LOTA_RESTART_LOG")
 
@@ -51,11 +56,23 @@ def ruby_runs
   defined?(RestartMarker) ? RestartMarker.count : "none"
 end
 
+def quits
+  case @run
+  when 1 then Lota::Event.quit(0, "level 2")
+  when 2
+    Lota.define_singleton_method(:errorhandler) { |_error| nil }
+    raise "the second run fails"
+  else exit 5
+  end
+end
+
 # Not draw, which runs only with a window.
 def Lota.update(_dt)
   names = (@arguments.first == "chain") ? @arguments.drop(1) : @arguments.first(1)
   if @arguments.first == "never"
     Lota::Event.quit(0)
+  elsif @arguments.first == "quits"
+    quits
   elsif @run > names.size
     Lota::Event.quit(3)
   else

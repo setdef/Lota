@@ -179,6 +179,13 @@ module Lota
     # as boot.lua's root function (lines 470-521) runs love.boot,
     # love.init, and love.run's frame, with LÖVE's error handling.
     #
+    # On iOS it doesn't return: however a run ends, by a quit, the error
+    # screen, or a failure to boot, the game starts again, as a LÖVE game
+    # does there, after a line that gives the run's status, such as "Lota:
+    # the game quit with status 0, so it starts again, as a LÖVE game does
+    # on iOS." So code after call doesn't run there. Kernel#exit still ends
+    # the program.
+    #
     # An error in booting the engine prints its error and returns 1. An
     # error your game raises from conf.rb onward goes to
     # <tt>Lota.errorhandler</tt>, whose frame then runs in place of the
@@ -267,7 +274,7 @@ module Lota
         return finish(retval) if retval
       end
 
-      1
+      finish(1)
     ensure
       set_default_modal_draw_callback(nil) if Native::Event.open?
     end
@@ -287,14 +294,22 @@ module Lota
     # value for the new run, which Lota keeps for the run call starts
     # next; and otherwise exits with the first when it is a number, or text
     # that reads as one, or 0.
+    #
+    # On iOS it restarts however the run ended, with the same second value,
+    # since there love.cpp's main never lets the app end itself (lines
+    # 322-327). No exit gives the status then, so a line in the app's log
+    # does, for whoever reads it, Lota's phone checks among them.
     private def finish(retval)
       first, value = retval.is_a?(Array) ? retval : [retval]
-      if first == "restart"
-        Restart.__send__(:keep, value)
-        return 0
-      end
+      restart = first == "restart"
+      status = restart ? 0 : Lua.number(first).to_i
+      unless restart
+        return status unless Native::System.os == "iOS"
 
-      Lua.number(first).to_i
+        puts "Lota: the game quit with status #{status}, so it starts again, as a LÖVE game does on iOS."
+      end
+      Restart.__send__(:keep, value)
+      status
     end
 
     # Brings the game up to the point where its loop starts, as love.boot

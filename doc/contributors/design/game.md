@@ -113,6 +113,8 @@ LÖVE keeps a game's saved files in the system's application data folder, under 
 3. The collector runs, and the engine closes as `lua_close` closes LÖVE's (`Lota::Native.close_modules`). Every engine object the main Ractor's wrappers hold is released, and such a wrapper then answers as a released object does. The modules are let go in the opposite order to `boot.lua`'s, the filesystem last. A module something else holds goes when that lets go, as graphics goes with the window.
 4. The next run reads the value as `Lota.restart`. It crosses in memory, as the event queue carries it.
 
+On iOS, `Lota::Boot` restarts however a run ends, since `love.cpp`'s `main` never lets an iOS app end itself (lines 322-327). The host then gets no exit status to log, so `Boot` prints a line that gives it, and the phone checks and the iOS kit's launches read that line.
+
 A thread that is still running keeps its own objects, and keeps the thread module and its named channels open, as a running LÖVE thread's Lua state keeps `love.thread`.
 
 A game's files are not loaded into a module that is dropped (`Kernel#load` with a module). In such a file `module Lota` and `class String` open new modules inside it, so callbacks and changes to built-in classes are lost, and `require` ignores it.

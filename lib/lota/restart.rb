@@ -36,6 +36,9 @@ module Lota
   # so a Hash whose keys are 1 to n arrives as an Array
   # (Lota::Event.poll). Tables nest at most MAXIMUM_DEPTH deep.
   #
+  # On iOS a game that quits starts again too, as LÖVE's does there
+  # (Lota::Boot#call).
+  #
   # LÖVE has no guard against a game that restarts every time it starts,
   # and Lota adds none: such a game restarts until the player stops it.
   #

@@ -101,6 +101,31 @@ class InProcessRestartTest < Minitest::Test
     assert_equal %w[load at_exit], log.map(&:first)
   end
 
+  # LÖVE never lets an app on iOS end itself: however a run ends, it
+  # starts the game again, with the quit's second value as love.restart
+  # (src/love.cpp, main). The entry script says the system is iOS, so this
+  # runs on every system.
+  def test_on_ios_a_game_that_quits_starts_again_and_says_with_what_status
+    entry = File.join(@directory, "ios.rb")
+    File.write(entry, <<~RUBY)
+      require "lota"
+      Lota::Native::System.define_singleton_method(:os) { "iOS" }
+      exit Lota::Boot.new(#{RESTART.dump}, ARGV).call
+    RUBY
+    output, status = capture2e(variables, RbConfig.ruby, entry, "quits")
+
+    assert_equal 5, status.exitstatus, output
+    assert_equal %w[load at_exit] * 3, log.map(&:first), output
+    loads = log.filter_map { |kind, fields| fields if kind == "load" }
+
+    assert_equal ["nil", "\"level 2\"", "nil"], loads.map { |fields| fields["restart"] }, output
+    assert_equal %w[1 2 3], loads.map { |fields| fields["ruby_runs"] }, "the same Ruby"
+    said = output.dup.force_encoding(Encoding::UTF_8).lines(chomp: true).grep(/\ALota: /)
+
+    assert_equal [0, 1].map { |quit| "Lota: the game quit with status #{quit}, so it starts again, as a LÖVE game does on iOS." },
+      said, output
+  end
+
   def test_every_kind_of_value_arrives_as_the_event_queue_carries_it
     expected = {
       "nil" => "nil",

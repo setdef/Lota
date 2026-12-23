@@ -190,6 +190,9 @@ module Lota
     #   Lota.restart. A true third ends the game without asking the +quit+
     #   callback.
     #
+    # On iOS the game then starts again, as LÖVE's does there, with the
+    # second as the next run's Lota.restart (Lota::Boot#call).
+    #
     # The request joins the queue. On the next frame the loop calls your
     # +quit+ callback, which can return a truthy value to keep the game
     # running, as LÖVE's love.quit can. The status leaves the queue as an

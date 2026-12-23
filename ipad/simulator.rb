@@ -16,10 +16,11 @@
 # crash report into OUT.
 #
 # A launch passes when no crash report appears, no line holds [BUG] (Ruby's
-# report of a crash in itself), and the app either exits with status 0 or
-# is still running when its time is up; a normal launch's output must also
-# match KIT_SMOKE_EXPECT, a regular expression, when one is given. A game
-# that quits by itself must quit with 0; one that runs on passes by not
+# report of a crash in itself), and the game quits with status 0, or the
+# app is still running when its time is up; a normal launch's output must
+# also match KIT_SMOKE_EXPECT, a regular expression, when one is given. A
+# game that quits by itself must quit with 0, and then starts again, as
+# every game that quits does on iOS; one that runs on passes by not
 # crashing.
 #
 # ORIENTATION is portrait or landscape. simctl cannot turn a device, so for
@@ -183,11 +184,21 @@ def collect(udid, identifier, executable, dir, since, started, pid)
   [entries, alive]
 end
 
+# The status a log entry says the game ended with, or nil: Lota's line when
+# the game quits and starts again (lib/lota/boot.rb), or the host's when
+# the Ruby program itself ends (ext/lota/phone/host/ios/Host/main.m).
+def ending(category, text)
+  case category
+  when "ruby" then text[/\ALota: the game quit with status (-?\d+),/, 1]
+  when "app" then text[/exited with status (-?\d+)/, 1]
+  end
+end
+
 def verdict(entries, alive, dir)
-  exits = entries.select { |_, category, _| category == "app" }.map { |_, _, text| text[/exited with status (-?\d+)/, 1] }.compact
+  exits = entries.map { |_, category, text| ending(category, text) }.compact
   bugs = entries.map(&:last).grep(/\[BUG\]/)
   crashed = !Dir.glob(File.join(dir, "*.ips")).empty?
-  exit_status = exits.last
+  exit_status = exits.find { |status| status != "0" } || exits.last
   ended = exit_status ? (exit_status == "0") : alive
   {
 "exit" => exit_status,
@@ -290,7 +301,7 @@ device_types(os, wanted).each do |type|
       shots = shooter(udid, dir, shot_times(seconds))
       loop do
         sleep 3
-        exited = messages(udid, since, identifier, File.join(dir, "subsystem.ndjson")).any? { |_, category, text| category == "app" && text.include?("exited with status") }
+        exited = messages(udid, since, identifier, File.join(dir, "subsystem.ndjson")).any? { |_, category, text| ending(category, text) }
         break if (exited || Time.now - started > seconds || !crashes(executable, started).empty?) && done?(shots)
       end
       entries, alive = collect(udid, identifier, executable, dir, since, started, pid)

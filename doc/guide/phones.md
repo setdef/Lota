@@ -82,7 +82,7 @@ These inputs shape only CI's own Simulator runs, never the app you get:
 - **`touch_env`** adds pairs to `smoke_env` for the launch the touch test taps, such as one that keeps the game running longer.
 - **`extra_launches`** adds portrait launches, separated by `;`, each with pairs of its own, such as a replay of a saved game.
 
-A launch passes when the app neither crashes nor prints `[BUG]`, and either exits with status 0 or is still running when its time is up. So a game that quits by itself must quit with 0.
+A launch passes when the app neither crashes nor prints `[BUG]`, and its game quits with status 0 or is still running when its time is up. So a game that quits by itself must quit with 0.
 
 ### What CI checks
 
@@ -316,7 +316,7 @@ The game's output goes to the device's unified log, which Console.app shows once
 xcrun devicectl device process launch --device DEVICE --console -e '{"OS_ACTIVITY_DT_MODE":"1"}' com.example.MyGame
 ```
 
-When the game quits, the app stays on the screen with its last frame, and `devicectl` goes on waiting. End the app with `xcrun devicectl device process terminate --device DEVICE --pid PID`, where `xcrun devicectl device info processes --device DEVICE` lists its PID. On iOS 27 with Xcode 27.2, `devicectl` still went on waiting after that, and ignored the signal that ends a command, until it was killed.
+A game that quits [starts again](#screens-and-input), so `devicectl` goes on waiting. End the app with `xcrun devicectl device process terminate --device DEVICE --pid PID`, where `xcrun devicectl device info processes --device DEVICE` lists its PID. On iOS 27 with Xcode 27.2, `devicectl` still went on waiting after that, and ignored the signal that ends a command, until it was killed.
 
 If the device refuses, check these first:
 
@@ -400,6 +400,8 @@ Android's Back reaches the game as `Lota.keypressed(:escape, :acback)`, and then
 
 `Lota::Event.restart` runs the game again in the app's process, as on a desktop and as LÖVE does, with `Lota.restart` holding the value.
 
+On iPhone and iPad, a game that quits starts again from the beginning, as a LÖVE game does there, since LÖVE never lets an iOS app end itself. That covers `Lota::Event.quit`, leaving the error screen, and a failure to boot. `Lota.restart` then holds the quit's second value, or `nil`, and the app's log gets a line with the status, `Lota: the game quit with status 0, so it starts again, as a LÖVE game does on iOS.` On Android, a game that quits closes its app.
+
 ## Sound files
 
 On iOS and iPadOS, Lota decodes sound through Apple's Core Audio as well, as LÖVE's iOS build does, so `Lota::Sound::SoundData.new`, `Lota::Sound::Decoder.new`, and `Lota::Audio::Source.new` read AIFF, and AAC in an `.m4a` file, besides the WAV, Ogg Vorbis, FLAC, MP3, and tracker modules they read everywhere. Android and the desktops have no such decoder, so keep the sounds of a game for more than iOS in one of those other formats.
@@ -438,7 +440,7 @@ OpenAL Soft is under the GNU Library General Public License, version 2 or later,
 
 On every push, Lota's CI takes this page's steps on a sample game:
 
-- **iOS**, in an iPhone 17 Pro and an iPad Pro 13-inch (M5) Simulator. The project builds for the Simulator and, unsigned, for devices, Debug and Release, and archives. The game restarts once in its process, then draws on Metal at the screen's own pixels, plays a tone, decodes an AIFF and an M4A sound through Core Audio, saves a file, finds graphics from another thread refused, and quits with status 0. The iOS kit's checks run its sample games in more Simulators, in portrait and landscape, with taps and turns.
+- **iOS**, in an iPhone 17 Pro and an iPad Pro 13-inch (M5) Simulator. The project builds for the Simulator and, unsigned, for devices, Debug and Release, and archives. The game restarts once in its process, then draws on Metal at the screen's own pixels, plays a tone, decodes an AIFF and an M4A sound through Core Audio, saves a file, finds graphics from another thread refused, quits with status 0, and starts again. The iOS kit's checks run its sample games in more Simulators, in portrait and landscape, with taps and turns.
 - **Android**, on `x86_64` emulators of Android 16 and Android 13. The project builds a debug APK, a release APK, and an App Bundle, and the release builds sign. On Android 16 the game restarts once in its process, then draws with OpenGL ES through the emulator's software renderer, plays its tone, saves a file, takes a tap, and quits with status 0, and Back reaches it as `:escape`. On Android 13 the same APK draws with Vulkan. On both, sent home, to the recent apps, and to a dark screen, it comes back each time and draws again.
 
 On real devices, outside CI:

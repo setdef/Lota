@@ -109,6 +109,9 @@ module Lota
   # makes them. It is set before conf.rb loads, and the same in every
   # callback.
   #
+  # On iOS a game that quits starts again too, and this returns the quit's
+  # second value (Lota::Boot#call).
+  #
   # === Example
   #
   #   def Lota.load

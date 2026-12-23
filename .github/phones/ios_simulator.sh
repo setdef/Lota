@@ -13,7 +13,8 @@
 # it decoded the AIFF and M4A sounds phones.yml gives it, which only Core
 # Audio decodes, at their own 48000 Hz (LÖVE's other decoders refuse them,
 # and ModPlug, which can take any file, gives Decoder.h:64's 44100 Hz),
-# and that it quits, and the host must log that Ruby exited with status 0.
+# and that it quits. Lota must say that the game quit with status 0, and
+# the game must then start again, as a LÖVE game that quits does on iOS.
 #
 #   ios_simulator.sh APP IDENTIFIER OUT DEVICE_TYPE...
 set -euo pipefail
@@ -48,19 +49,27 @@ for device in "$@"; do
   for _ in $(seq 1 120); do
     xcrun simctl spawn "$udid" log show --start "$since" --style compact --info --debug \
       --predicate "subsystem == \"$identifier\"" > "$dir/app.log" 2> /dev/null || true
-    if grep -q "exited with status" "$dir/app.log"; then break; fi
+    # The run after the quit restarts too, as the first did. The host's
+    # line means that the Ruby program ended, so nothing more will come.
+    if [ "$(grep -c "phone check: restarts in process" "$dir/app.log")" -ge 2 ] ||
+      grep -q "exited with status" "$dir/app.log"; then break; fi
     sleep 2
   done
   for pattern in "phone check: restarted in its process: true" \
     "phone check: loaded on iOS" "phone check: drew frame 1" "phone check: another thread: ThreadError" \
     "phone check: audio playing true" "phone check: decoded ping.aiff at 48000 Hz, 2 channels" \
-    "phone check: decoded ping.m4a at 48000 Hz, 2 channels" "phone check: quits after" "exited with status 0"; do
+    "phone check: decoded ping.m4a at 48000 Hz, 2 channels" "phone check: quits after" \
+    "Lota: the game quit with status 0,"; do
     if ! grep -q -- "$pattern" "$dir/app.log"; then
       echo "::error::$device: the log has no line matching $pattern"
       status=1
     fi
   done
-  grep -h "phone check:\|exited with status" "$dir/app.log" || true
+  if [ "$(grep -c "phone check: restarts in process" "$dir/app.log")" -lt 2 ]; then
+    echo "::error::$device: the game did not start again after it quit"
+    status=1
+  fi
+  grep -h "phone check:\|Lota: \|exited with status" "$dir/app.log" || true
   find ~/Library/Logs/DiagnosticReports -name "*.ips" -newer "$dir/drawn.png" -exec cp {} "$dir/" \; 2> /dev/null || true
   xcrun simctl shutdown "$udid" || true
   xcrun simctl delete "$udid" || true
