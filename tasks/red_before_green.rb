@@ -247,9 +247,12 @@ class RedBeforeGreen
     files = git("diff", "--name-only", "--diff-filter=AMR", parent, commit, "--", "test").lines(chomp: true)
     files.grep(/\.rb\z/).flat_map do |file|
       before = self.class.test_methods(blob(parent, file))
-      self.class.test_methods(blob(commit, file)).filter_map do |name, source|
-        Test.new(name:, file:, runner: runner(commit, file)) unless before[name] == source
-      end
+      changed = self.class.test_methods(blob(commit, file)).reject { |name, source| before[name] == source }
+      next [] if changed.empty?
+
+      # Found once a file, since it can take a git show of every suite file.
+      runner = runner(commit, file)
+      changed.keys.map { |name| Test.new(name:, file:, runner:) }
     end
   end
 
