@@ -96,6 +96,15 @@ module Lota
         Native::Font.new_truetype_rasterizer(data, size, hinting, dpiscale, sdf)
       end
 
+      # Raises ArgumentError when a font file with no size has settings, the
+      # arguments +after+ the size or the keywords, which LÖVE ignores then
+      # (w_newRasterizer, src/modules/font/wrap_Font.cpp:42-61). :nodoc:
+      private_class_method def self.need_size(after, hinting, dpiscale, sdf)
+        return if after.empty? && hinting.nil? && dpiscale.nil? && !sdf
+
+        raise ArgumentError, "give the size of a font file's glyphs before its hinting, DPI scale, or sdf:"
+      end
+
       # The hinting mode's name and the DPI scale, from the hinting mode
       # and DPI scale +legacy+ holds after the size, or else from the
       # keywords, as luax_checktruetypesettings reads a string or a table
@@ -104,6 +113,7 @@ module Lota
         legacy_hinting, legacy_dpiscale = legacy #: [::Object?, number_or_text?]
         case legacy_hinting
         when nil
+          ArgumentCount.none_after(legacy.size, legacy_dpiscale.nil?)
           [name_of(hinting), dpiscale]
         when Symbol, String
           unless hinting.nil? && dpiscale.nil? && !sdf

@@ -94,7 +94,7 @@ module Lota
       #   +:static+, or +:stream+.
       #
       # Raises TypeError for arguments of the wrong type, ArgumentError for
-      # an unknown mode or usage, RuntimeError with LÖVE's message when no
+      # an unknown mode or usage, or more than its form takes, RuntimeError with LÖVE's message when no
       # window is open, and ThreadError off the main thread.
       #
       # === Examples
@@ -102,7 +102,7 @@ module Lota
       #   Lota::Graphics::Mesh.new(1000, :points)
       #   Lota::Graphics::Mesh.new([[0, 0, 0, 0, 1, 0, 0, 1], [32, 0], [0, 32]], :triangles, :static)
       #   Lota::Graphics::Mesh.new([{format: :floatvec2, location: 0, name: "VertexPosition"}], [[0, 0], [8, 0]], :strip)
-      def self.new(first, second, third = nil, fourth = nil)
+      def self.new(first, second, third = (no_third = true) && nil, fourth = (no_fourth = true) && nil)
         unless first.is_a?(Array) || first.is_a?(Numeric)
           raise ArgumentError, "table or number expected"
         end
@@ -111,10 +111,12 @@ module Lota
         where = location ? "#{location.path}:#{location.lineno}: " : ""
         attributes = buffer_attributes(first)
         native = if attributes
+          ArgumentCount.none_after(2, no_third)
           Native::Graphics.new_mesh_from_buffers(attributes, name_of(second))
         elsif first.is_a?(Array) && vertices?(second)
           custom(first, second, third, fourth, where)
         else
+          ArgumentCount.none_after(3, no_fourth)
           Native::Graphics.new_standard_mesh(first, name_of(second), third.nil? ? nil : name_of(third))
         end
         GraphicsBuffer.__send__(:mark_deprecated_bindings, native, where)
@@ -637,6 +639,7 @@ module Lota
           values = Array(range)
           raise ArgumentError, "wrong number of arguments (given #{values.size}, expected 2)" unless values.size == 2
 
+          ArgumentCount.none_after(1, values.last.nil?) if values.first.nil?
           @native.set_draw_range(values.fetch(0), values.fetch(1))
         end
       end

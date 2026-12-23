@@ -345,14 +345,18 @@ module Lota
       #
       # A device that cannot rumble returns +false+ rather than raising,
       # so a game falls back on its own (rule 7 of
-      # doc/contributors/design/translation.md).
+      # doc/contributors/design/translation.md). Raises ArgumentError for
+      # anything after a +nil+ +left+, which LÖVE ignores.
       #
       # === Example
       #
       #   joystick.set_vibration(1, 1, 0.25)
       #   joystick.set_vibration # stops it
       def set_vibration(left = nil, right = nil, duration = nil)
-        return @native.set_vibration if left.nil?
+        if left.nil?
+          ArgumentCount.none_after(1, right.nil? && duration.nil?)
+          return @native.set_vibration
+        end
 
         @native.set_vibration(left, right, duration || -1.0)
       end

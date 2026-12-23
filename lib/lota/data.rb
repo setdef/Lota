@@ -93,16 +93,17 @@ module Lota
     #   the Symbol format, as Lota::Data.compress takes it, then the
     #   compressed bytes as a String or a Lota::Data.
     #
-    # Raises ArgumentError for an unknown container or format, TypeError
-    # for bytes that are neither, and RuntimeError, with LÖVE's message,
-    # for bytes that are not compressed in that format.
+    # Raises ArgumentError for an unknown container or format, or for bytes
+    # after a CompressedData, TypeError for bytes that are neither, and
+    # RuntimeError, with LÖVE's message, for bytes that are not compressed in that format.
     #
     # === Examples
     #
     #   Lota::Data.decompress(:string, compressed_data)
     #   Lota::Data.decompress(:string, :zlib, packed) # => "helloworld"
-    def self.decompress(container, compressed, source = nil)
+    def self.decompress(container, compressed, source = (no_source = true) && nil)
       native = if compressed.is_a?(CompressedData)
+        ArgumentCount.none_after(2, no_source)
         Native::Data.decompress_compressed_data(EnumName.of(container), compressed.__send__(:native))
       else
         Native::Data.decompress(EnumName.of(compressed), source_of(source), EnumName.of(container))
@@ -189,7 +190,7 @@ module Lota
     # [values] The numbers and Strings it packs, one for each option.
     #
     # Packing into a ByteData returns it. Raises ArgumentError for a value
-    # that does not fit its option, RuntimeError for an option the format
+    # that does not fit its option and for one with no option, RuntimeError for an option the format
     # does not have, and RuntimeError, with LÖVE's message, for bytes that
     # do not fit in the ByteData.
     #
@@ -205,7 +206,7 @@ module Lota
         name = EnumName.of(container)
         Native::Data.check_container(name)
         format, *values = arguments
-        packed = Packing.pack(format, values)
+        packed = Packing.pack(format, values, 2)
         (name == "data") ? from_native(Native::Data.new_data_of_string(packed)) : packed
       end
     end
@@ -257,7 +258,7 @@ module Lota
     private_class_method def self.pack_into(data, offset, format, values)
       offset = Lua.check_number(offset)
       start = offset.positive? ? offset.to_i : 0
-      packed = Packing.pack(format, values)
+      packed = Packing.pack(format, values, 3)
       if start + packed.bytesize > data.size
         raise "The given byte offset and pack format parameters do not fit within the ByteData's size."
       end

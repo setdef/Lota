@@ -284,7 +284,7 @@ module Lota
     #
     # [texture] Lota::Graphics::Texture to read, such as a canvas.
     # [slice] Integer slice to read, counting from 1, which a texture that
-    #   is not 2D needs; a 2D texture takes +nil+.
+    #   is not 2D needs; a 2D texture's is ignored.
     # [mipmap] Integer mipmap to read, counting from 1; the first, the
     #   full-size image, by default.
     # [x] Integer left edge of the rectangle to read, in pixels, given
@@ -327,10 +327,7 @@ module Lota
       dest = nil, destx = nil, desty = nil
     )
       source = texture_argument(texture, "texture")
-      unless dest.nil? || dest.is_a?(Lota::Image::ImageData)
-        raise TypeError, "wrong argument type #{dest.class} for dest (expected Lota::Image::ImageData)"
-      end
-
+      check_readback_rectangle(x, [y, width, height], dest, [destx, desty])
       native = Native::Graphics.readback_texture(source,
         [slice, mipmap, x, y, width, height, dest&.__send__(:native), destx, desty])
       dest || Lota::Image::ImageData.__send__(:from_native, native)
@@ -358,10 +355,7 @@ module Lota
       dest = nil, destx = nil, desty = nil
     )
       source = texture_argument(texture, "texture")
-      unless dest.nil? || dest.is_a?(Lota::Image::ImageData)
-        raise TypeError, "wrong argument type #{dest.class} for dest (expected Lota::Image::ImageData)"
-      end
-
+      check_readback_rectangle(x, [y, width, height], dest, [destx, desty])
       native = Native::Graphics.readback_texture_async(source,
         [slice, mipmap, x, y, width, height, dest&.__send__(:native), destx, desty])
       GraphicsReadback.__send__(:from_native, native)
@@ -392,7 +386,7 @@ module Lota
     #   bytes = Lota::Graphics.readback_buffer(positions)
     #   bytes.size # => positions.size
     def self.readback_buffer(buffer, offset = nil, size = nil, dest = nil, destoffset = nil)
-      check_readback(buffer, dest)
+      check_readback(buffer, dest, destoffset)
       native = Native::Graphics.readback_buffer(buffer.__send__(:native), offset || 0, size, dest&.__send__(:native),
         destoffset || 0)
       dest || Lota::Data::ByteData.__send__(:from_native, native)
@@ -415,7 +409,7 @@ module Lota
     #   readback.wait
     #   readback.buffer_data.size # => positions.size
     def self.readback_buffer_async(buffer, offset = nil, size = nil, dest = nil, destoffset = nil)
-      check_readback(buffer, dest)
+      check_readback(buffer, dest, destoffset)
       native = Native::Graphics.readback_buffer_async(buffer.__send__(:native), offset || 0, size,
         dest&.__send__(:native), destoffset || 0)
       GraphicsReadback.__send__(:from_native, native)
@@ -423,8 +417,9 @@ module Lota
 
     # The buffer and the destination readback_buffer takes, or TypeError.
     # :nodoc:
-    private_class_method def self.check_readback(buffer, dest)
+    private_class_method def self.check_readback(buffer, dest, destoffset)
       check_buffer(buffer, "buffer")
+      ArgumentCount.none_after(4, destoffset.nil?) if dest.nil?
       return if dest.nil? || dest.is_a?(Lota::Data::ByteData)
 
       raise TypeError, "wrong argument type #{dest.class} for dest (expected Lota::Data::ByteData)"
@@ -473,7 +468,7 @@ module Lota
     # [sourcewidth] Integer width in pixels of a row in +source+; the
     #   rectangle's width by default.
     # [slice] Integer slice to copy to, counting from 1, which a texture
-    #   that is not 2D needs.
+    #   that is not 2D needs; a 2D texture's is ignored.
     # [mipmap] Integer mipmap to copy to, counting from 1; the first by
     #   default.
     # [x] Integer left edge of the rectangle to copy to, given with +y+,
@@ -494,6 +489,7 @@ module Lota
       x = nil, y = nil, width = nil, height = nil
     )
       check_buffer(source, "source")
+      check_rectangle(7, x, [y, width, height])
       Native::Graphics.copy_buffer_to_texture(source.__send__(:native), texture_argument(dest, "dest"),
         [sourceoffset, sourcewidth, slice, mipmap, x, y, width, height])
     end
@@ -505,7 +501,7 @@ module Lota
     # [source] Lota::Graphics::Texture to copy from.
     # [dest] Lota::Graphics::GraphicsBuffer to copy to.
     # [slice] Integer slice to copy from, counting from 1, which a texture
-    #   that is not 2D needs.
+    #   that is not 2D needs; a 2D texture's is ignored.
     # [mipmap] Integer mipmap to copy from, counting from 1; the first by
     #   default.
     # [x] Integer left edge of the rectangle to copy, given with +y+,
@@ -531,12 +527,30 @@ module Lota
     )
       native = texture_argument(source, "source")
       check_buffer(dest, "dest")
+      check_rectangle(5, x, [y, width, height])
       if slice.nil? && source.texture_type != :"2d"
         raise TypeError, "wrong argument type nil for slice (expected Integer)"
       end
 
       Native::Graphics.copy_texture_to_buffer(native, dest.__send__(:native),
         [slice, mipmap, x, y, width, height, destoffset, destwidth])
+    end
+
+    # Raises ArgumentError for the +rest+ of a rectangle without its +x+,
+    # argument +position+, which LÖVE ignores then. :nodoc:
+    private_class_method def self.check_rectangle(position, x, rest)
+      ArgumentCount.none_after(position - 1, rest.all?(&:nil?)) if x.nil?
+    end
+
+    # Raises what readback_texture and its async form do for a rectangle
+    # without its +x+, for the position +at+ without +dest+, and for a +dest+
+    # that isn't an ImageData. :nodoc:
+    private_class_method def self.check_readback_rectangle(x, rest, dest, at)
+      check_rectangle(4, x, rest)
+      ArgumentCount.none_after(7, at.all?(&:nil?)) if dest.nil?
+      return if dest.nil? || dest.is_a?(Lota::Image::ImageData)
+
+      raise TypeError, "wrong argument type #{dest.class} for dest (expected Lota::Image::ImageData)"
     end
 
     # The engine's Texture of +texture+, which must be a Texture, or
@@ -619,10 +633,10 @@ module Lota
     #   transformation alone, and +:all+ the color, font, canvas, and the
     #   rest of the state too.
     # [transform] Lota::Math::Transform to apply once the state is saved,
-    #   as apply_transform does. LÖVE ignores anything else here, and so
-    #   does Lota.
+    #   as apply_transform does.
     #
-    # Raises ArgumentError for an unknown stack type, RuntimeError
+    # Raises ArgumentError for an unknown stack type, or for anything after it
+    # that isn't a Transform, which LÖVE ignores, RuntimeError
     # (<tt>"Maximum stack depth reached (more pushes than pops?)"</tt>)
     # past LÖVE's depth of 128, and ThreadError off the main thread.
     #
@@ -639,7 +653,8 @@ module Lota
     #
     #   Lota::Graphics.push(:transform, camera) { Lota::Graphics.draw(map) }
     def self.push(stack = nil, transform = nil)
-      Native::Graphics.push(stack && EnumName.of(stack), transform.is_a?(Math::Transform) ? transform.__send__(:native) : nil)
+      ArgumentCount.none_after(1, transform.nil? || transform.is_a?(Math::Transform))
+      Native::Graphics.push(stack && EnumName.of(stack), transform&.__send__(:native))
       return nil unless block_given?
 
       begin
@@ -1053,6 +1068,7 @@ module Lota
     #   Lota::Graphics.rectangle(:line, 500, 500, 70, 20)
     #   Lota::Graphics.rectangle(:fill, 10, 10, 56, 12, 4, 4) # rounded corners
     def self.rectangle(mode, x, y, width, height, rx = nil, ry = nil, segments = nil)
+      ArgumentCount.none_after(5, ry.nil? && segments.nil?) if rx.nil?
       Native::Graphics.rectangle(EnumName.of(mode), x, y, width, height, rx, ry, segments)
     end
 
@@ -1222,17 +1238,19 @@ module Lota
     #   draw(texture, quad, x = 0, y = 0, r = 0, sx = 1, sy = sx, ox = 0, oy = 0, kx = 0, ky = 0)
     #   draw(drawable, transform)
     #   draw(texture, quad, transform)
-    def self.draw(drawable, quad = nil, x = nil, y = nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil, kx = nil, ky = nil)
+    def self.draw(drawable, quad = nil, x = (no_x = true) && nil, y = (no_y = true) && nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil,
+      kx = nil, ky = (no_ky = true) && nil
+    )
       if quad.is_a?(Math::Transform)
-        ArgumentCount.none_after(2, x || y || r || sx || sy || ox || oy || kx || ky)
+        ArgumentCount.none_after(2, no_x)
         return draw_with_transform(drawable, nil, quad)
       end
       if x.is_a?(Math::Transform)
-        ArgumentCount.none_after(3, y || r || sx || sy || ox || oy || kx || ky)
+        ArgumentCount.none_after(3, no_y)
         return draw_with_transform(drawable, transform_quad(quad), x)
       end
 
-      placement = placement_after(quad, x, y, r, sx, sy, ox, oy, kx, ky)
+      placement = placement_after(quad, x, y, r, sx, sy, ox, oy, kx, ky, no_ky)
       if quad.is_a?(Quad)
         raise TypeError, "wrong argument type #{drawable.class} (expected Lota::Graphics::Texture)" unless drawable.is_a?(Texture)
 
@@ -1318,24 +1336,24 @@ module Lota
     #   draw_layer(texture, layer, quad, x = 0, y = 0, r = 0, sx = 1, sy = sx, ox = 0, oy = 0, kx = 0, ky = 0)
     #   draw_layer(texture, layer, transform)
     #   draw_layer(texture, layer, quad, transform)
-    def self.draw_layer(texture, layer, quad = nil, x = nil, y = nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil,
-      kx = nil, ky = nil
+    def self.draw_layer(texture, layer, quad = nil, x = (no_x = true) && nil, y = (no_y = true) && nil, r = nil, sx = nil, sy = nil,
+      ox = nil, oy = nil, kx = nil, ky = (no_ky = true) && nil
     )
       raise TypeError, "wrong argument type #{texture.class} (expected Lota::Graphics::Texture)" unless texture.is_a?(Texture)
       layer = Lua.check_integer(layer)
 
       if quad.is_a?(Math::Transform)
-        ArgumentCount.none_after(3, x || y || r || sx || sy || ox || oy || kx || ky)
+        ArgumentCount.none_after(3, no_x)
         return Native::Graphics.draw_layer_with_transform(texture.__send__(:native), layer, nil, quad.__send__(:native))
       end
       if x.is_a?(Math::Transform)
-        ArgumentCount.none_after(4, y || r || sx || sy || ox || oy || kx || ky)
+        ArgumentCount.none_after(4, no_y)
         return Native::Graphics.draw_layer_with_transform(texture.__send__(:native), layer, transform_quad(quad).__send__(:native),
           x.__send__(:native))
       end
 
       Native::Graphics.draw_layer(texture.__send__(:native), layer, quad.is_a?(Quad) ? quad.__send__(:native) : nil,
-        placement_after(quad, x, y, r, sx, sy, ox, oy, kx, ky))
+        placement_after(quad, x, y, r, sx, sy, ox, oy, kx, ky, no_ky))
     end
 
     # Draws copies of a mesh at once, matching love.graphics.drawInstanced
@@ -1360,13 +1378,13 @@ module Lota
     # :call-seq:
     #   draw_instanced(mesh, instancecount, x = 0, y = 0, r = 0, sx = 1, sy = sx, ox = 0, oy = 0, kx = 0, ky = 0)
     #   draw_instanced(mesh, instancecount, transform)
-    def self.draw_instanced(mesh, instancecount, x = nil, y = nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil,
+    def self.draw_instanced(mesh, instancecount, x = nil, y = (no_y = true) && nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil,
       kx = nil, ky = nil
     )
       raise TypeError, "wrong argument type #{mesh.class} (expected Lota::Graphics::Mesh)" unless mesh.is_a?(Mesh)
 
       if x.is_a?(Math::Transform)
-        ArgumentCount.none_after(3, y || r || sx || sy || ox || oy || kx || ky)
+        ArgumentCount.none_after(3, no_y)
         return Native::Graphics.draw_instanced_with_transform(mesh.__send__(:native), instancecount, x.__send__(:native))
       end
 
@@ -1393,7 +1411,7 @@ module Lota
     # :call-seq:
     #   draw_indirect(mesh, argsbuffer, argsindex, x = 0, y = 0, r = 0, sx = 1, sy = sx, ox = 0, oy = 0, kx = 0, ky = 0)
     #   draw_indirect(mesh, argsbuffer, argsindex, transform)
-    def self.draw_indirect(mesh, argsbuffer, argsindex, x = nil, y = nil, r = nil, sx = nil, sy = nil, ox = nil,
+    def self.draw_indirect(mesh, argsbuffer, argsindex, x = nil, y = (no_y = true) && nil, r = nil, sx = nil, sy = nil, ox = nil,
       oy = nil, kx = nil, ky = nil
     )
       raise TypeError, "wrong argument type #{mesh.class} (expected Lota::Graphics::Mesh)" unless mesh.is_a?(Mesh)
@@ -1402,7 +1420,7 @@ module Lota
       end
 
       if x.is_a?(Math::Transform)
-        ArgumentCount.none_after(4, y || r || sx || sy || ox || oy || kx || ky)
+        ArgumentCount.none_after(4, no_y)
         return Native::Graphics.draw_indirect_with_transform(mesh.__send__(:native), argsbuffer.__send__(:native), argsindex, x.__send__(:native))
       end
 
@@ -1730,19 +1748,19 @@ module Lota
     # :call-seq:
     #   print(text, font = nil, x = 0, y = 0, r = 0, sx = 1, sy = sx, ox = 0, oy = 0, kx = 0, ky = 0)
     #   print(text, font = nil, transform)
-    def self.print(text, font = nil, x = nil, y = nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil, kx = nil,
-      ky = nil
+    def self.print(text, font = nil, x = (no_x = true) && nil, y = (no_y = true) && nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil,
+      kx = nil, ky = (no_ky = true) && nil
     )
       if font.is_a?(Math::Transform)
-        ArgumentCount.none_after(2, x || y || r || sx || sy || ox || oy || kx || ky)
+        ArgumentCount.none_after(2, no_x)
         return Native::Graphics.print_with_transform(colored_text(text, "Lota::Graphics.print"), nil, font.__send__(:native))
       elsif font.is_a?(Font) && x.is_a?(Math::Transform)
-        ArgumentCount.none_after(3, y || r || sx || sy || ox || oy || kx || ky)
+        ArgumentCount.none_after(3, no_y)
         return Native::Graphics.print_with_transform(colored_text(text, "Lota::Graphics.print"), font.__send__(:native), x.__send__(:native))
       end
 
       unless font.is_a?(Font)
-        raise ArgumentError, "wrong number of arguments (given 10 numbers, expected 0..9)" unless ky.nil?
+        raise ArgumentError, "wrong number of arguments (given 10 numbers, expected 0..9)" unless no_ky
 
         return Native::Graphics.print(colored_text(text, "Lota::Graphics.print"), nil,
           placement(number(font || 0), number(x || 0), y, r, sx, sy, ox, oy, kx))
@@ -1789,21 +1807,21 @@ module Lota
     # :call-seq:
     #   printf(text, font = nil, x, y, limit, align = :left, r = 0, sx = 1, sy = sx, ox = 0, oy = 0, kx = 0, ky = 0)
     #   printf(text, font = nil, transform, limit, align = :left)
-    def self.printf(text, font, x, y = nil, limit = nil, align = nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil,
-      kx = nil, ky = nil
+    def self.printf(text, font, x, y = nil, limit = (no_limit = true) && nil, align = (no_align = true) && nil, r = nil, sx = nil,
+      sy = nil, ox = nil, oy = nil, kx = nil, ky = (no_ky = true) && nil
     )
       if font.is_a?(Math::Transform)
-        ArgumentCount.none_after(4, limit || align || r || sx || sy || ox || oy || kx || ky)
+        ArgumentCount.none_after(4, no_limit)
         return Native::Graphics.printf_with_transform(colored_text(text, "Lota::Graphics.printf"), nil, font.__send__(:native), number(x), alignment(y))
       elsif font.is_a?(Font) && x.is_a?(Math::Transform)
-        ArgumentCount.none_after(5, align || r || sx || sy || ox || oy || kx || ky)
+        ArgumentCount.none_after(5, no_align)
         return Native::Graphics.printf_with_transform(colored_text(text, "Lota::Graphics.printf"), font.__send__(:native), x.__send__(:native), number(y),
           alignment(limit))
       end
 
       arguments = [x, y, limit, align, r, sx, sy, ox, oy, kx, ky]
       unless font.is_a?(Font)
-        raise ArgumentError, "wrong number of arguments (given 12 after the text, expected 3..11)" unless ky.nil?
+        raise ArgumentError, "wrong number of arguments (given 12 after the text, expected 3..11)" unless no_ky
 
         arguments = [font, *arguments.first(10)]
         font = nil
@@ -1880,13 +1898,14 @@ module Lota
     # w_SpriteBatch_add_or_set read them (wrap_Graphics.cpp:3266-3284 and
     # wrap_SpriteBatch.cpp:36-44). A +nil+ in place of the quad, with a
     # number after it, is a missing quad, which LÖVE reports as a type
-    # error; without a quad there are nine numbers, not ten. The position
-    # is 0 when +nil+ or left out. :nodoc:
-    private_class_method def self.placement_after(quad, x, y, r, sx, sy, ox, oy, kx, ky)
+    # error; without a quad there are nine numbers, so +ky+ is one too many
+    # unless +no_ky+, whether it was left out. The position is 0 when +nil+
+    # or left out. :nodoc:
+    private_class_method def self.placement_after(quad, x, y, r, sx, sy, ox, oy, kx, ky, no_ky)
       return placement(x || 0, y || 0, r, sx, sy, ox, oy, kx, ky) if quad.is_a?(Quad)
 
       raise TypeError, "wrong argument type nil (expected Lota::Graphics::Quad)" if quad.nil? && !x.nil?
-      raise ArgumentError, "wrong number of arguments (given 10 numbers, expected 0..9)" unless ky.nil?
+      raise ArgumentError, "wrong number of arguments (given 10 numbers, expected 0..9)" unless no_ky
 
       placement(quad || 0, x || 0, y, r, sx, sy, ox, oy, kx)
     end
@@ -2065,6 +2084,7 @@ module Lota
     #   Lota::Graphics.blend_state = nil
     def self.blend_state=(state)
       values = Array(state)
+      ArgumentCount.none_after(1, values.all?(&:nil?)) if values.first.nil?
       names = if values.first.nil? then [] #: Array[String]
       elsif [3, 6].include?(values.size) then values.map { |value| EnumName.of(value) }
       else raise ArgumentError, "wrong number of arguments (given #{values.size}, expected 3 or 6)"
@@ -2141,6 +2161,8 @@ module Lota
       # The binding takes a nil for an argument left out, and LÖVE counts
       # the nil that a game writes (rule 46).
       raise TypeError, "wrong argument type NilClass (expected true or false)" if !r.nil? && values.drop(1).include?(nil)
+
+      ArgumentCount.none_after(1, values.all?(&:nil?)) if r.nil?
 
       Native::Graphics.set_color_mask(r, g, b, a)
     end
@@ -2633,6 +2655,7 @@ module Lota
       Deprecation.mark("Lota::Graphics.stencil_test=", :function, :replaced,
         "Lota::Graphics.stencil_mode= or stencil_state=", where: Deprecation.where(caller_locations(1, 1)))
       mode, value = ArgumentCount.written(test, 1..2)
+      ArgumentCount.none_after(1, value.nil?) if mode.nil?
       self.stencil_state = mode.nil? ? nil : [:keep, mode, value].compact
     end
 

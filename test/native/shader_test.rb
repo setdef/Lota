@@ -107,8 +107,8 @@ class ShaderTest < Minitest::Test
   # w_newComputeShader reads two sources through w_getShaderSource, which
   # looks a file name up in each, and compiles the first it finds
   # (src/modules/graphics/wrap_Graphics.cpp:1510-1551 and 1666-1672).
-  def test_a_compute_shader_reads_a_second_source_as_new_shader_does
-    error = assert_raises(RuntimeError) { Lota::Graphics::ComputeShader.new("void computemain() {}", "missing.glsl") }
+  def test_a_compute_shader_reads_a_second_source_in_place_of_a_nil_first
+    error = assert_raises(RuntimeError) { Lota::Graphics::ComputeShader.new(nil, "missing.glsl") }
 
     assert_equal "Could not open file missing.glsl. Does not exist.", error.message
   end

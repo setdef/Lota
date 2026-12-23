@@ -96,6 +96,8 @@ Lota::Graphics.color = 1, 0.5, 0, 1   # red, green, blue, and alpha
 Lota::Graphics.color = 1, 0.5, 0, 1, 255
 ```
 
+A method with several forms raises for an argument that only another form reads, even a `nil`. `Lota::Graphics.draw(ship, transform, 10)` raises, since the Transform places the ship, and so does `Lota::Graphics::Font.new("pixel.ttf", hinting: :mono)`, since LÖVE reads a font file's settings only after a size.
+
 `texture:renderTo(draw, player)` hands `player` on to `draw`. `texture.render_to` takes a block instead, which sees the variables around it, so write `texture.render_to { draw(player) }`.
 
 A few of LÖVE's functions do something else when they're called with fewer arguments, and there a `nil` that you write counts as one. `Lota::Audio.stop` stops every Source, and `Lota::Audio.stop(@music)` raises `TypeError` when `@music` is `nil`, rather than silence the game. In the same way, `Lota::Graphics.color_mask = true` sets every channel, and `Lota::Graphics.color_mask = true, nil, nil, nil` raises `TypeError`.

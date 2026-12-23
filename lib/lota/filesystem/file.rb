@@ -144,17 +144,19 @@ module Lota
       # Returns an Array (rule 4) of what it read and how many bytes it
       # is, or of +nil+ and LÖVE's message, as for a file not open to
       # read. Raises ArgumentError for a container type LÖVE does not
-      # know.
+      # know, and for anything after the size.
       #
       # === Examples
       #
       #   file.read # => ["ada 120\n", 8]
       #   file.read(3) # => ["ada", 3]
       #   data, size = file.read(:data)
-      def read(container = nil, size = nil)
+      def read(container = nil, size = (no_size = true) && nil)
         case container
         when Symbol, String then read_into(EnumName.of(container), size)
-        else read_into(nil, container)
+        else
+          ArgumentCount.none_after(1, no_size || (container.nil? && size.nil?))
+          read_into(nil, container)
         end
       end
 

@@ -47,11 +47,11 @@ module Lota
       #   decodes from the open file, opening a File that is not open, or
       #   <tt>:memory</tt>, which reads all of it first (rule 9 of
       #   doc/contributors/design/translation.md); +nil+ or left out for
-      #   <tt>:file</tt>. A Data is decoded from memory, whatever +type+
-      #   says.
+      #   <tt>:file</tt>. A Data takes none, since its bytes are in memory
+      #   already.
       #
-      # Raises ArgumentError, with LÖVE's message, for a +type+ LÖVE does
-      # not know, TypeError for a +file+ of another kind, and RuntimeError
+      # Raises ArgumentError for a +type+ given with a Data, and, with LÖVE's
+      # message, for one LÖVE does not know, TypeError for a +file+ of another kind, and RuntimeError
       # for a file it cannot open or decode, and when the sound module is
       # not open.
       #
@@ -59,7 +59,8 @@ module Lota
       #
       #   Lota::Sound::Decoder.new("music/theme.ogg")
       #   Lota::Sound::Decoder.new("music/theme.ogg", 4096, :memory)
-      def self.new(file, buffer_size = DEFAULT_BUFFER_SIZE, type = nil)
+      def self.new(file, buffer_size = DEFAULT_BUFFER_SIZE, type = (no_type = true) && nil)
+        ArgumentCount.none_after(2, no_type) if file.is_a?(Lota::Data)
         buffer_size = DEFAULT_BUFFER_SIZE if buffer_size.nil?
         native = case file
         when String, Integer, Float then Native::Sound.new_decoder(file, buffer_size, type && EnumName.of(type))

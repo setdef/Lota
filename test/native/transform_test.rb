@@ -41,14 +41,14 @@ class TransformTest < Minitest::Test
     assert_equal [1.0, 1.0], Graphics.transform_point(1, 1)
   end
 
-  # LÖVE applies only a Transform (luax_istype), so anything else after the
-  # stack type is ignored.
-  def test_push_ignores_what_is_not_a_transform
-    Graphics.push(:transform, 7)
+  # LÖVE applies only a Transform (luax_istype), and ignores anything else
+  # after the stack type.
+  def test_push_refuses_what_is_not_a_transform
+    depth = Graphics.stack_depth
 
-    assert_equal [1.0, 1.0], Graphics.transform_point(1, 1)
-  ensure
-    Graphics.pop
+    assert_raises(ArgumentError) { Graphics.push(:transform, 7) }
+    assert_equal depth, Graphics.stack_depth
+    Graphics.push(:transform, nil) { assert_equal [1.0, 1.0], Graphics.transform_point(1, 1) }
   end
 
   def test_apply_transform_takes_a_placement_with_luas_defaults

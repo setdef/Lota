@@ -1635,11 +1635,11 @@ module Lota
 
       def release: () -> bool
 
-      def set_category: (Array[Integer | Array[number_or_text]] categories) -> nil
+      def set_category: (Array[number_or_text] categories) -> nil
 
       def category: () -> Array[Integer]
 
-      def set_mask: (Array[Integer | Array[number_or_text]] masks) -> nil
+      def set_mask: (Array[number_or_text] masks) -> nil
 
       def mask: () -> Array[Integer]
 

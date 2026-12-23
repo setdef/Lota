@@ -42,8 +42,9 @@ module Lota
       #   streams.
       # [type] Symbol <tt>:static</tt>, which decodes the whole file now,
       #   or <tt>:stream</tt>, which decodes it as it plays (rule 9 of
-      #   doc/contributors/design/translation.md); a SoundData or a Decoder
-      #   takes none, as LÖVE reads none for them.
+      #   doc/contributors/design/translation.md). A SoundData or a Decoder
+      #   needs none, and one given after it is ignored, as LÖVE ignores
+      #   it.
       # [streamtype] For a <tt>:stream</tt> Source from a file, how its
       #   Decoder reads the file: <tt>:file</tt>, as it plays, by default,
       #   or <tt>:memory</tt>, all of it first, as Lota::Sound::Decoder.new
@@ -54,7 +55,7 @@ module Lota
       # Lota::Sound::SoundData.new, as LÖVE converts them with love.sound.
       #
       # Raises ArgumentError, with LÖVE's message, for a +type+ LÖVE does
-      # not know; TypeError for a +source+ of another kind, or a file with
+      # not know, and for a +streamtype+ given for any other Source; TypeError for a +source+ of another kind, or a file with
       # no +type+; and RuntimeError for <tt>:queue</tt>, for a file the
       # engine cannot open or decode, and when the audio or the sound
       # module is not open.
@@ -65,7 +66,10 @@ module Lota
       #
       #   beep = Lota::Sound::SoundData.new(4410, 44_100, 16, 1)
       #   Lota::Audio::Source.new(beep).get_type # => :static
-      def self.new(source, type = nil, streamtype = nil)
+      def self.new(source, type = nil, streamtype = (no_streamtype = true) && nil)
+        case source
+        when Sound::SoundData, Sound::Decoder then ArgumentCount.none_after(2, no_streamtype)
+        end
         case source
         when Sound::SoundData then return from_native(Native::Audio.new_source_from_sound_data(source.__send__(:native)))
         when Sound::Decoder then return from_native(Native::Audio.new_source_from_decoder(source.__send__(:native)))
@@ -81,7 +85,10 @@ module Lota
             "wrong argument type #{source.class} (expected Lota::Sound::Decoder or Lota::Sound::SoundData)"
         end
 
-        decoder = Sound::Decoder.new(source, Sound::Decoder::DEFAULT_BUFFER_SIZE, static ? :memory : streamtype)
+        ArgumentCount.none_after(2, no_streamtype) if static || source.is_a?(Lota::Data)
+        decoder = if source.is_a?(Lota::Data) then Sound::Decoder.new(source)
+        else Sound::Decoder.new(source, Sound::Decoder::DEFAULT_BUFFER_SIZE, static ? :memory : streamtype)
+        end
         return from_native(Native::Audio.new_source_from_decoder(decoder.__send__(:native))) unless static
 
         from_native(Native::Audio.new_source_from_sound_data(Sound::SoundData.new(decoder).__send__(:native)))
@@ -654,7 +661,8 @@ module Lota
       #   settings #set_filter takes.
       #
       # Raises TypeError for an +enabled+ that is not +true+, +false+, or
-      # +nil+, as LÖVE raises for anything there but a boolean or a table.
+      # +nil+, as LÖVE raises for anything there but a boolean or a table,
+      # and ArgumentError for a filter after a boolean, which LÖVE ignores.
       #
       # === Examples
       #
@@ -666,6 +674,7 @@ module Lota
           raise TypeError, "wrong argument type #{enabled.class} (expected true or false)"
         end
 
+        ArgumentCount.none_after(2, enabled.nil? || filter.empty?)
         @native.set_effect(name, enabled != false, Audio.__send__(:setting_pairs, filter))
       end
 

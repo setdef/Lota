@@ -39,7 +39,7 @@ class ArgumentCountTest < Minitest::Test
   end
 
   def test_anything_after_a_forms_last_argument_raises
-    assert_nil Lota::ArgumentCount.none_after(2, nil)
-    assert_equal "wrong number of arguments (given more than 2, expected 2)", refusal { Lota::ArgumentCount.none_after(2, 0) }
+    assert_nil Lota::ArgumentCount.none_after(2, true)
+    assert_equal "wrong number of arguments (given more than 2, expected 2)", refusal { Lota::ArgumentCount.none_after(2, nil) }
   end
 end

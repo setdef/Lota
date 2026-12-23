@@ -40,8 +40,7 @@ module Lota
       #   image file, or a Lota::Image::ImageData; or a
       #   Lota::Font::Rasterizer, such as
       #   Lota::Font::ImageRasterizer.new makes, whose glyphs the font
-      #   draws, in which case the other arguments are ignored, as LÖVE
-      #   ignores them.
+      #   draws, given alone.
       # [glyphs] String of the characters in the image, in the order they
       #   are drawn in it.
       # [extraspacing] Integer pixels added between glyphs; 0 by default.
@@ -49,7 +48,8 @@ module Lota
       #   whole number toward 0, as LuaJIT cuts it.
       # [dpiscale] Float or Integer DPI scale of the image; 1 by default.
       #
-      # Raises TypeError for an image or number of the wrong type,
+      # Raises ArgumentError for anything after a Rasterizer, TypeError for
+      # an image or number of the wrong type,
       # RuntimeError with LÖVE's message when the image cannot be read,
       # the glyphs do not match the image, the window is not open, or the
       # image module is not, and ThreadError off the main thread.
@@ -58,8 +58,11 @@ module Lota
       #
       #   Lota::Graphics::ImageFont.new("font.png", " ABCDEFGHIJKLMNOPQRSTUVWXYZ")
       #   Lota::Graphics::ImageFont.new(image_data, "ABCD", 1)
-      def self.new(image, glyphs = nil, extraspacing = nil, dpiscale = nil)
-        return Font.__send__(:from_native, Native::Graphics.new_font_of_rasterizer(image.__send__(:native))) if image.is_a?(Lota::Font::Rasterizer)
+      def self.new(image, glyphs = (alone = true) && nil, extraspacing = nil, dpiscale = nil)
+        if image.is_a?(Lota::Font::Rasterizer)
+          ArgumentCount.none_after(1, alone)
+          return Font.__send__(:from_native, Native::Graphics.new_font_of_rasterizer(image.__send__(:native)))
+        end
 
         # luaL_checktype, which takes no number for the text, unlike
         # Lota::Font::ImageRasterizer.new's luaL_checkstring.

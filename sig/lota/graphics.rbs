@@ -25,7 +25,11 @@ module Lota
 
     def self.readback_buffer_async: (GraphicsBuffer buffer, ?number_or_text? offset, ?number_or_text? size, ?Lota::Data::ByteData? dest, ?number_or_text? destoffset) -> GraphicsReadback
 
-    private def self.check_readback: (::Object? buffer, ::Object? dest) -> void
+    private def self.check_rectangle: (Integer position, number_or_text? x, Array[number_or_text?] rest) -> void
+
+    private def self.check_readback_rectangle: (number_or_text? x, Array[number_or_text?] rest, Lota::Image::ImageData? dest, Array[number_or_text?] at) -> void
+
+    private def self.check_readback: (::Object? buffer, ::Object? dest, number_or_text? destoffset) -> void
 
     private def self.check_buffer: (::Object? buffer, String name) -> void
 
@@ -192,7 +196,7 @@ module Lota
 
     private def self.standard_placement: (*(number_or_text)? numbers) -> Array[number_or_text]
 
-    private def self.placement_after: ((Quad | number_or_text)? quad, (number_or_text)? x, (number_or_text)? y, (number_or_text)? r, (number_or_text)? sx, (number_or_text)? sy, (number_or_text)? ox, (number_or_text)? oy, (number_or_text)? kx, (number_or_text)? ky) -> Array[number_or_text]
+    private def self.placement_after: ((Quad | number_or_text)? quad, (number_or_text)? x, (number_or_text)? y, (number_or_text)? r, (number_or_text)? sx, (number_or_text)? sy, (number_or_text)? ox, (number_or_text)? oy, (number_or_text)? kx, (number_or_text)? ky, bool? no_ky) -> Array[number_or_text]
 
     def self.default_filter=: (Symbol | String | Array[Symbol | String | number_or_text] filter) -> void
 

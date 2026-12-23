@@ -156,14 +156,15 @@ module Lota
     # Each is clamped to 0 to 1 first, then rounded to the nearest byte, as
     # an Integer. The Array holds red, green, and blue, and alpha when it is
     # given, as Lua returns a nil alpha that Ruby has no use for. Raises
-    # TypeError for a component that is not a number.
+    # TypeError for a component that is not a number, and ArgumentError for
+    # anything after an Array.
     #
     # === Examples
     #
     #   Lota::Math.color_to_bytes(0.2, 0.2, 0.2, 0.2) # => [51, 51, 51, 51]
     #   Lota::Math.color_to_bytes([1, 0.5, 0])        # => [255, 128, 0]
-    def self.color_to_bytes(r, g = nil, b = nil, a = nil)
-      r, g, b, a = r if r.is_a?(Array)
+    def self.color_to_bytes(r, g = (alone = true) && nil, b = nil, a = nil)
+      r, g, b, a = components(r, g, b, a, alone)
       bytes = [r, g, b].map { |c| ((clamp01(c) * 255) + 0.5).floor }
       a.nil? ? bytes : [*bytes, ((clamp01(a) * 255) + 0.5).floor]
     end
@@ -180,13 +181,14 @@ module Lota
     # Each is rounded to a whole number first, then divided by 255 and
     # clamped to 0 to 1, as a Float. The Array holds alpha only when it is
     # given, as Lota::Math.color_to_bytes does. Raises TypeError for a
-    # component that is not a number.
+    # component that is not a number, and ArgumentError for anything after
+    # an Array.
     #
     # === Example
     #
     #   Lota::Math.color_from_bytes(51, 51, 51, 51) # => [0.2, 0.2, 0.2, 0.2]
-    def self.color_from_bytes(r, g = nil, b = nil, a = nil)
-      r, g, b, a = r if r.is_a?(Array)
+    def self.color_from_bytes(r, g = (alone = true) && nil, b = nil, a = nil)
+      r, g, b, a = components(r, g, b, a, alone)
       fractions = [r, g, b].map { |c| clamp01((Lua.check_number(c) + 0.5).floor / 255.0).to_f }
       a.nil? ? fractions : [*fractions, clamp01((Lua.check_number(a) + 0.5).floor / 255.0).to_f]
     end
@@ -209,8 +211,8 @@ module Lota
     #
     #   Lota::Math.gamma_to_linear(1, 1, 1, 0.5) # => [1.0, 1.0, 1.0, 0.5]
     #   linear = Lota::Math.gamma_to_linear(Lota::Graphics.color)
-    def self.gamma_to_linear(r, g = nil, b = nil, a = nil)
-      convert_color(r, g, b, a) { |c| Native::Math.gamma_to_linear(c) }
+    def self.gamma_to_linear(r, g = (alone = true) && nil, b = nil, a = nil)
+      convert_color(components(r, g, b, a, alone)) { |c| Native::Math.gamma_to_linear(c) }
     end
 
     # A color from linear space to gamma space, matching
@@ -221,8 +223,8 @@ module Lota
     # === Example
     #
     #   Lota::Math.linear_to_gamma(0, 0, 0, 0.5) # => [0.0, 0.0, 0.0, 0.5]
-    def self.linear_to_gamma(r, g = nil, b = nil, a = nil)
-      convert_color(r, g, b, a) { |c| Native::Math.linear_to_gamma(c) }
+    def self.linear_to_gamma(r, g = (alone = true) && nil, b = nil, a = nil)
+      convert_color(components(r, g, b, a, alone)) { |c| Native::Math.linear_to_gamma(c) }
     end
 
     # Whether the polygon is convex, matching love.math.isConvex
@@ -344,12 +346,21 @@ module Lota
       Lua.check_number(c).clamp(0.0, 1.0)
     end
 
-    # The red, green, and blue of the color, each through the block when
+    # The components of a color given as an Array, +r+, or one by one. An
+    # Array comes +alone+, with nothing after it. :nodoc:
+    private_class_method def self.components(r, g, b, a, alone)
+      return [r, g, b, a] unless r.is_a?(Array)
+
+      ArgumentCount.none_after(1, alone)
+      r
+    end
+
+    # The red, green, and blue of +color+, each through the block when
     # it is given, and its alpha, as the FFI code's gammaToLinear and
     # linearToGamma make them (src/modules/math/wrap_Math.lua:153-181),
     # without the nils Lua returns for the components not given.
-    private_class_method def self.convert_color(r, g, b, a)
-      r, g, b, a = r if r.is_a?(Array)
+    private_class_method def self.convert_color(color)
+      r, g, b, a = color
       converted = [r, g, b].map { |c| c.nil? ? nil : yield(clamp01(c)) }
       [*converted, a].reverse.drop_while(&:nil?).reverse
     end

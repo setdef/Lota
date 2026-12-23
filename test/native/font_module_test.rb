@@ -88,8 +88,7 @@ class FontModuleFunctionsTest < Minitest::Test
       TrueTypeRasterizer.new(font_data, 12, dpiscale: 3).glyph_data("A").dimensions
     refute_equal TrueTypeRasterizer.new(font_data, 12).glyph_data("A").dimensions,
       TrueTypeRasterizer.new(font_data, 12, dpiscale: 3).glyph_data("A").dimensions
-    assert_equal TrueTypeRasterizer.new(12).glyph_data("A").dimensions,
-      TrueTypeRasterizer.new(12, nil, 3).glyph_data("A").dimensions
+    assert_raises(ArgumentError) { TrueTypeRasterizer.new(12, nil, 3) }
     refute_equal TrueTypeRasterizer.new(32).glyph_data("A").dimensions,
       TrueTypeRasterizer.new(32, sdf: true).glyph_data("A").dimensions
     refute_equal TrueTypeRasterizer.new(32).glyph_data("A").string,

@@ -42,11 +42,15 @@ module Lota
       values.is_a?(Array) ? values.size : 1
     end
 
-    # Raises ArgumentError unless +extra+ is nil: the first argument given
-    # after the +count+ that a form reads, in a method whose other forms
-    # have a parameter for it.
-    def self.none_after(count, extra)
-      raise ArgumentError, "wrong number of arguments (given more than #{count}, expected #{count})" unless extra.nil?
+    # Raises ArgumentError unless the argument after the +count+ that a form
+    # reads was left out, in a method whose other forms have a parameter for
+    # it. A nil that the caller wrote there is an argument too, so
+    # +left_out+ is what the parameter's default sets:
+    # <tt>quad = (alone = true) && nil</tt>. Where a nil picks the form, as
+    # one does in LÖVE wherever it asks lua_isnoneornil, more of them after it
+    # are the same as nothing, and +left_out+ is whether each is nil.
+    def self.none_after(count, left_out)
+      raise ArgumentError, "wrong number of arguments (given more than #{count}, expected #{count})" unless left_out
     end
   end
 end

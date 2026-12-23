@@ -46,7 +46,7 @@ module Lota
       # and otherwise a width and a height.
       #
       # Raises ArgumentError for fewer than five arguments or more than
-      # seven, or a width without a height, TypeError for a size that is
+      # seven, a width without a height, or anything after a texture, TypeError for a size that is
       # neither a texture nor numbers,
       # RuntimeError with LÖVE's message when no window is open, and
       # ThreadError off the main thread.
@@ -61,10 +61,12 @@ module Lota
       #   new(x, y, w, h, layer, texture)
       #   new(x, y, w, h, sw, sh)
       #   new(x, y, w, h, layer, sw, sh)
-      def self.new(x, y, w, h, first, second = nil, third = nil)
+      def self.new(x, y, w, h, first, second = (no_second = true) && nil, third = (no_third = true) && nil)
         native = if first.is_a?(Texture)
+          ArgumentCount.none_after(5, no_second)
           Native::Graphics.new_quad_of_texture(1, [x, y, w, h], first.__send__(:native))
         elsif second.is_a?(Texture)
+          ArgumentCount.none_after(6, no_third)
           Native::Graphics.new_quad_of_texture(first, [x, y, w, h], second.__send__(:native))
         elsif third.nil?
           raise ArgumentError, "wrong number of arguments (given 5, expected 6..7)" if second.nil?

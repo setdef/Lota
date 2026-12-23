@@ -249,6 +249,7 @@ module Lota
     #
     #   floor, edge = Lota::Physics.new_edge_body(world, :static, 0, 600, 800, 600)
     def self.new_edge_body(world, type, x1, y1, x2, y2, prevx = nil, prevy = nil, nextx = nil, nexty = nil)
+      ArgumentCount.none_after(6, [prevy, nextx, nexty].all?(&:nil?)) if prevx.nil?
       body, shape = Native::Physics.new_edge_body(world.__send__(:native), EnumName.of(type), x1, y1, x2, y2, prevx,
         prevy, nextx, nexty)
       [Body.__send__(:from_native, body), EdgeShape.__send__(:from_native, shape)]

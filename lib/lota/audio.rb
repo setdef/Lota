@@ -307,7 +307,8 @@ module Lota
     #
     # Raises RuntimeError with LÖVE's message for settings without a
     # +type+, a setting the type does not have, or a setting of the wrong
-    # kind, and ArgumentError for a type or waveform LÖVE does not know.
+    # kind, and ArgumentError for a type or waveform LÖVE does not know, or
+    # for settings after +false+.
     #
     # === Examples
     #
@@ -315,6 +316,7 @@ module Lota
     #   Lota::Audio.set_effect("cave", false) # => true
     def self.set_effect(name, enabled = nil, **settings)
       raise TypeError, "wrong argument type #{enabled.class} (expected false)" unless enabled.nil? || enabled == false
+      ArgumentCount.none_after(2, enabled.nil? || settings.empty?)
 
       Native::Audio.set_effect(name, (enabled == false) ? nil : setting_pairs(settings))
     end

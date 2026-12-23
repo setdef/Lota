@@ -34,11 +34,11 @@ module Lota
 
       def category: () -> Array[Integer]
 
-      def category=: (Integer | Array[Integer | Array[number_or_text]] categories) -> void
+      def category=: (number_or_text | Array[number_or_text | Array[number_or_text]] categories) -> void
 
       def mask: () -> Array[Integer]
 
-      def mask=: (Integer | Array[Integer | Array[number_or_text]] masks) -> void
+      def mask=: (number_or_text | Array[number_or_text | Array[number_or_text]] masks) -> void
 
       def group_index: () -> Integer
 

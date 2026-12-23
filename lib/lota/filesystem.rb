@@ -205,7 +205,8 @@ module Lota
     # the file cannot be read, so <tt>.first</tt> is +nil+ exactly when Lua's
     # first result is. The String is in Ruby's default external encoding, as
     # File.read's is, holding the file's bytes as they are. Raises ArgumentError
-    # for a container LÖVE does not know, before it reads the file.
+    # for a container LÖVE does not know, before it reads the file, and for
+    # anything after the size.
     #
     # === Examples
     #
@@ -216,10 +217,11 @@ module Lota
     # :call-seq:
     #   read(filename, size = nil)
     #   read(container, filename, size = nil)
-    def self.read(first, second = nil, third = nil)
+    def self.read(first, second = nil, third = (no_third = true) && nil)
       if second.is_a?(String)
         read_into(EnumName.of(first), second, third)
       else
+        ArgumentCount.none_after(2, no_third)
         read_into(nil, Lua.check_text(first), second)
       end
     end

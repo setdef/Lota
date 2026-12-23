@@ -41,7 +41,9 @@ module Lota
 
     private def self.clamp01: (::Object? c) -> number
 
-    private def self.convert_color: (number | Array[number] r, number? g, number? b, number? a) { (number) -> Float } -> Array[number?]
+    private def self.components: (number | Array[number] r, number? g, number? b, number? a, bool? alone) -> Array[number?]
+
+    private def self.convert_color: (Array[number?] color) { (number) -> Float } -> Array[number?]
 
     private def self.number: (::Object? value) -> number
   end

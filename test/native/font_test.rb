@@ -113,23 +113,21 @@ class FontTest < Minitest::Test
   end
 
   # w_newTrueTypeRasterizer reads the settings after the size only when
-  # the first is given (wrap_Font.cpp:118-119 and 127-128), so a DPI scale
-  # after a nil hinting is ignored, and one after a hinting mode is not.
+  # the first is given (wrap_Font.cpp:118-119 and 127-128), and ignores a
+  # DPI scale after a nil hinting, which is an argument too many here.
   def test_a_dpi_scale_after_the_size_needs_a_hinting_mode_before_it
     data = Lota::Filesystem.new_file_data(File.binread(FONT), "font.ttf").first
 
-    assert_equal Font.new(12).dpi_scale, Font.new(12, nil, 3).dpi_scale
-    assert_equal Font.new(data, 8).dpi_scale, Font.new(data, 8, nil, 3).dpi_scale
-    refute_equal 3.0, Font.new(12, nil, 3).dpi_scale
+    assert_raises(ArgumentError) { Font.new(12, nil, 3) }
+    assert_raises(ArgumentError) { Font.new(data, 8, nil, 3) }
     assert_equal 3.0, Font.new(12, :normal, 3).dpi_scale
-    assert_equal 3.0, Font.new(12, nil, 3, dpiscale: 3).dpi_scale
+    assert_equal 3.0, Font.new(12, nil, nil, dpiscale: 3).dpi_scale
   end
 
   # w_newFont makes its glyphs with love.font.newRasterizer
   # (wrap_Graphics.cpp:1409-1417), which, given a size, reads it, then the
   # settings, then the font (wrap_Font.cpp:124-138), checking the hinting
-  # mode before the DPI scale (73-78 and 85-96). Given a font and no
-  # size, it reads the font alone and ignores the rest (45-59).
+  # mode before the DPI scale (73-78 and 85-96).
   def test_an_unknown_hinting_mode_is_checked_before_the_dpi_scale_and_the_font
     message = "Invalid TrueType font hinting mode 'sharp', expected one of: 'normal', 'light', 'mono', 'none'"
     [
@@ -140,8 +138,17 @@ class FontTest < Minitest::Test
     ].each do |call|
       assert_equal message, assert_raises(ArgumentError, &call).message
     end
+  end
+
+  # Given a font and no size, w_newRasterizer reads the font alone, at 12
+  # pixels, and ignores its settings (wrap_Font.cpp:45-59).
+  def test_a_font_files_settings_need_a_size
     data = Lota::Filesystem.new_file_data(File.binread(FONT), "font.ttf").first
 
-    assert_equal small_font.dpi_scale, Font.new(data, nil, :normal, "2").dpi_scale
+    assert_equal Font.new(data, 12).height, Font.new(data).height
+    [-> { Font.new(data, nil, :normal, 2) }, -> { Font.new(data, sdf: true) }].each do |call|
+      assert_equal "give the size of a font file's glyphs before its hinting, DPI scale, or sdf:",
+        assert_raises(ArgumentError, &call).message
+    end
   end
 end

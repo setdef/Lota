@@ -69,8 +69,8 @@ module Lota
       # older form, or as keywords, which translate the table of settings
       # LÖVE 12 also takes (rule 10 of doc/contributors/design/translation.md).
       # After the size, LÖVE reads the DPI scale only after a hinting mode, and
-      # so does Lota. Given +data+ and no size, LÖVE reads the font at its own
-      # default size and ignores the settings, and so does Lota. A file name is
+      # given +data+ and no size, it reads the font at its own default size
+      # and ignores the settings; Lota raises ArgumentError for both. A file name is
       # a path in the game's folder, as LÖVE's filesystem reads it (Lota::Boot
       # makes the folder its source, as boot.lua does), with forward slashes and
       # no "..".
@@ -123,8 +123,10 @@ module Lota
         size, legacy_hinting, legacy_dpiscale = data ? arguments.drop(1) : arguments #: [argument?, argument?, number_or_text?]
         # w_newTrueTypeRasterizer reads the settings after the size only when
         # the first of them is given (src/modules/font/wrap_Font.cpp:118-119
-        # and 127-128), so a DPI scale after a nil hinting is ignored.
-        unless legacy_hinting.nil?
+        # and 127-128), and ignores a DPI scale after a nil hinting.
+        if legacy_hinting.nil?
+          ArgumentCount.none_after(arguments.size - 1, legacy_dpiscale.nil?)
+        else
           if hinting || dpiscale
             raise ArgumentError, "give the hinting and DPI scale after the size or as keywords, not both"
           end
@@ -163,7 +165,10 @@ module Lota
           hinting, dpiscale = truetype_settings(hinting, dpiscale)
           return Native::Graphics.new_default_font(size, hinting, dpiscale, sdf)
         end
-        return Native::Graphics.new_font_from_file(Filesystem.__send__(:native_file_data, data)) if size.nil?
+        if size.nil?
+          Lota::Font::TrueTypeRasterizer.__send__(:need_size, [], hinting, dpiscale, sdf)
+          return Native::Graphics.new_font_from_file(Filesystem.__send__(:native_file_data, data))
+        end
 
         hinting, dpiscale = truetype_settings(hinting, dpiscale)
         native = data.is_a?(Lota::Data) ? data.__send__(:native) : Filesystem.__send__(:native_file_data, data)

@@ -59,7 +59,10 @@ module Lota
       # Sends drawing to the targets, or to the window when there are none.
       def set
         first = @canvases.first
-        return Native::Graphics.reset_canvas if first.nil? && (@options.empty? || !@canvases.empty?)
+        if first.nil? && (@options.empty? || !@canvases.empty?)
+          ArgumentCount.none_after(1, @canvases.all?(&:nil?) && @options.empty?)
+          return Native::Graphics.reset_canvas
+        end
         return set_with_options(ListArgument.values(@canvases)) if first.is_a?(Array)
         return set_with_options(@canvases) unless @options.empty?
 

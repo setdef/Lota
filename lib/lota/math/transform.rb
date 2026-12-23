@@ -49,8 +49,8 @@ module Lota
       # [kx] Float or Integer horizontal shearing factor, 0 when +nil+.
       # [ky] Float or Integer vertical shearing factor, 0 when +nil+.
       #
-      # LÖVE ignores the rest when +x+ is +nil+, and so does Lota. Raises
-      # ArgumentError when +x+ is given without +y+, TypeError for an
+      # Raises ArgumentError when +x+ is given without +y+, or anything is
+      # without +x+, which LÖVE ignores, TypeError for an
       # argument that is not a number, and RuntimeError when the math
       # module is not open.
       #
@@ -59,6 +59,7 @@ module Lota
       #   Lota::Math::Transform.new
       #   Lota::Math::Transform.new(100, 50, Math::PI / 2)
       def self.new(x = nil, y = nil, angle = nil, sx = nil, sy = nil, ox = nil, oy = nil, kx = nil, ky = nil)
+        ArgumentCount.none_after(1, [y, angle, sx, sy, ox, oy, kx, ky].all?(&:nil?)) if x.nil?
         from_native(Native::Math.new_transform(x, y, angle || 0, sx || 1, sy, ox || 0, oy || 0, kx || 0, ky || 0))
       end
 

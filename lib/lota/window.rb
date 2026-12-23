@@ -160,6 +160,8 @@ module Lota
       if Lua.number?(width)
         w = Lua.check_integer(width)
         h = Lua.check_integer(height)
+      else
+        ArgumentCount.none_after(1, height.nil?)
       end
       unless given.all?(&:nil?)
         read_window_settings(settings, fullscreen:, fullscreentype:, vsync:, msaa:, stencil:, depth:, resizable:,

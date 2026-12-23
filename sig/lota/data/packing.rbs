@@ -42,7 +42,7 @@ module Lota
         private def limited: (Integer default) -> Integer
       end
 
-      def self.pack: (::Object? format, Array[::Object?] values) -> String
+      def self.pack: (::Object? format, Array[::Object?] values, ?Integer before) -> String
 
       def self.packed_size: (::Object? format) -> Integer
 

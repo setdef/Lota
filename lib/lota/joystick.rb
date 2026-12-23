@@ -100,7 +100,8 @@ module Lota
     #   controller's own input.
     # [inputindex] Integer index of that input, counting from 1.
     # [hatdir] For a hat, its direction: +:c+, +:u+, +:r+, +:d+, +:l+,
-    #   +:ru+, +:rd+, +:lu+, or +:ld+. Other kinds ignore it.
+    #   +:ru+, +:rd+, +:lu+, or +:ld+. The one given for an axis or a
+    #   button is ignored, as LÖVE ignores it.
     #
     # Raises ArgumentError for a name LÖVE does not know, and when a hat
     # has no direction, and RuntimeError ("Invalid joystick GUID: ...")

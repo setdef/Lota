@@ -148,7 +148,7 @@ module Lota
 
       # lua53_str_pack (lines 399-479): +values+ packed by +format+, as a
       # binary String.
-      def self.pack(format, values)
+      def self.pack(format, values, before = 0)
         reader = Format.new(string(format))
         packed = "".b
         totalsize = 0
@@ -188,6 +188,7 @@ module Lota
           else arg -= 1
           end
         end
+        ArgumentCount.check(before + values.size, before + arg + 1)
         packed
       end
 

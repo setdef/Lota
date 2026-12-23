@@ -307,6 +307,7 @@ module Lota
       def new_image_data(slice = nil, mipmap = nil, x = nil, y = nil, width = nil, height = nil)
         Deprecation.mark("Lota::Graphics::Texture#new_image_data", :method, :renamed, "Lota::Graphics.readback_texture",
           where: Deprecation.where(caller_locations(1, 1)))
+        Graphics.__send__(:check_rectangle, 3, x, [y, width, height])
         native = @native.new_image_data([slice, mipmap, x, y, width, height])
         Lota::Image::ImageData.__send__(:from_native, native)
       end
@@ -574,6 +575,8 @@ module Lota
           raise TypeError, "wrong argument type #{imagedata.class} (expected Lota::Image::ImageData)"
         end
 
+        ArgumentCount.none_after(3, y.nil? && reloadmipmaps.nil?) if x.nil?
+        ArgumentCount.none_after(6, srcmipmap.nil?) if imagedata.is_a?(Lota::Image::ImageData)
         @native.replace_pixels(imagedata.native, [slice, mipmap, x, y, reloadmipmaps, srcmipmap])
         nil
       end

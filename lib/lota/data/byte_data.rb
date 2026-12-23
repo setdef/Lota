@@ -41,15 +41,17 @@ module Lota
       # [size] Integer bytes of a Data to copy, every byte from +offset+
       #   on when +nil+.
       #
-      # Raises RuntimeError, with LÖVE's message, for a size below 1, or
-      # bytes outside the Data, and when the data module is not open.
+      # Raises ArgumentError for anything after a size or a String, and
+      # RuntimeError, with LÖVE's message, for a size below 1, or bytes
+      # outside the Data, and when the data module is not open.
       #
       # === Examples
       #
       #   Lota::Data::ByteData.new(16)
       #   Lota::Data::ByteData.new("helloworld")
       #   Lota::Data::ByteData.new(file_data, 4, 2)
-      def self.new(source, offset = nil, size = nil)
+      def self.new(source, offset = (alone = true) && nil, size = nil)
+        ArgumentCount.none_after(1, alone) unless source.is_a?(Data)
         native = case source
         when Data then Native::Data.new_byte_data_of_data(source.__send__(:native), offset, size)
         when String then Native::Data.new_byte_data_of_string(source)

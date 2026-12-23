@@ -24,7 +24,7 @@ module Lota
 
       private def self.from_native: (Native::Mesh native) -> Mesh
 
-      def self.new: (::Object first, ::Object second, ?::Object? third, ?::Object? fourth) -> Mesh
+      def self.new: (::Object first, ::Object second, ?(Symbol | text_or_number)? third, ?(Symbol | text_or_number)? fourth) -> Mesh
 
       private def self.vertices?: (::Object value) -> bool
 

@@ -8,15 +8,15 @@ module Lota
 
       def self.new: (Texture texture, ?number_or_text? size, *(Symbol | String) usage) -> SpriteBatch
 
-      def add: (?(Quad | Math::Transform | number_or_text)? quad, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> Integer
+      def add: (?(Quad | Math::Transform | number_or_text)? quad, *(Math::Transform | number_or_text)? placement) -> Integer
 
-      def set: (number_or_text index, ?(Quad | Math::Transform | number_or_text)? quad, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
+      def set: (number_or_text index, ?(Quad | Math::Transform | number_or_text)? quad, *(Math::Transform | number_or_text)? placement) -> nil
 
-      def add_layer: (number_or_text layer, ?(Quad | Math::Transform | number_or_text)? quad, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> Integer
+      def add_layer: (number_or_text layer, ?(Quad | Math::Transform | number_or_text)? quad, *(Math::Transform | number_or_text)? placement) -> Integer
 
       def layer=: (Array[Quad | Math::Transform | number_or_text | nil] sprite) -> void
 
-      private def quad_and_placement: ((Quad | Math::Transform | number_or_text)? quad, (Math::Transform | number_or_text)? x, (number_or_text)? y, (number_or_text)? r, (number_or_text)? sx, (number_or_text)? sy, (number_or_text)? ox, (number_or_text)? oy, (number_or_text)? kx, (number_or_text)? ky) -> [Native::Quad?, Array[Float | Integer] | Native::Transform]
+      private def quad_and_placement: ((Quad | Math::Transform | number_or_text)? quad, Array[(Math::Transform | number_or_text)?] placement) -> [Native::Quad?, Array[Float | Integer] | Native::Transform]
 
       def clear: () -> nil
 

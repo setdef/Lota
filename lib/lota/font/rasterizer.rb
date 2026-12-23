@@ -53,15 +53,15 @@ module Lota
       #   TrueTypeRasterizer.new makes with the same arguments, including
       #   the +hinting+, +dpiscale+, and +sdf+ keywords.
       # - One font file alone: a TrueType rasterizer at 12 pixels, or a
-      #   BMFont rasterizer, as the file holds. The keywords are ignored,
-      #   as LÖVE ignores settings it is not given a size for.
+      #   BMFont rasterizer, as the file holds.
       # - A file and anything but a number: a BMFont rasterizer, as
       #   BMFontRasterizer.new makes with the same arguments.
       #
       # A font file is a String name of a file in the game's folder, a
       # Lota::Filesystem::File, or a Lota::Filesystem::FileData.
       #
-      # Raises RuntimeError with LÖVE's message for a file that holds no
+      # Raises ArgumentError for settings with a file and no size, which LÖVE
+      # ignores, RuntimeError with LÖVE's message for a file that holds no
       # font LÖVE reads ("Invalid font file: ..."), and what
       # TrueTypeRasterizer.new and BMFontRasterizer.new raise.
       #
@@ -76,6 +76,7 @@ module Lota
         @native = if arguments.empty? || first.is_a?(Numeric) || second.is_a?(Numeric)
           TrueTypeRasterizer.__send__(:native, arguments, hinting, dpiscale, sdf)
         elsif second.nil?
+          TrueTypeRasterizer.__send__(:need_size, arguments.drop(2), hinting, dpiscale, sdf)
           Native::Font.new_rasterizer(Filesystem.__send__(:native_file_data, first))
         else
           BMFontRasterizer.__send__(:native, arguments, !hinting.nil? || !dpiscale.nil? || sdf)

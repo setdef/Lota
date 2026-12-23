@@ -47,27 +47,36 @@ module Lota
       #   decoded by the Lota::Sound::Decoder that
       #   <tt>Decoder.new(file, buffer_size, type)</tt> makes, as LÖVE hands
       #   its arguments to newDecoder; or a Lota::Sound::Decoder, which
-      #   decodes all it has left, and ignores what follows it, as LÖVE
-      #   does.
+      #   decodes all it has left, given alone.
       #
       # An argument left out or +nil+ takes its default, as LÖVE reads it.
       #
       # Raises RuntimeError, with LÖVE's message, for a sample count,
       # sample rate, or channel count below 1 or a bit depth but 8 or 16,
       # for a file the engine cannot open or decode, and when the sound
-      # module is not open; and ArgumentError, with LÖVE's message, for a
-      # stream type LÖVE does not know.
+      # module is not open; and ArgumentError for more than its form takes,
+      # and, with LÖVE's message, for a stream type LÖVE does not know.
       #
       # === Examples
       #
       #   Lota::Sound::SoundData.new("sounds/click.wav")
       #   Lota::Sound::SoundData.new("sounds/click.wav", 4096, :memory)
       #   Lota::Sound::SoundData.new(1378, 44_100, 16, 1)
-      def self.new(source, second = nil, third = nil, channels = nil)
+      def self.new(source, second = (no_second = true) && nil, third = (no_third = true) && nil,
+        channels = (no_channels = true) && nil
+      )
         samples = Lua.number(source)
         return silence(samples, second, third && Lua.check_number(third), channels) if samples
 
-        decoder = source.is_a?(Decoder) ? source : Decoder.new(source, second || Decoder::DEFAULT_BUFFER_SIZE, third)
+        ArgumentCount.none_after(3, no_channels)
+        decoder = if source.is_a?(Decoder)
+          ArgumentCount.none_after(1, no_second)
+          source
+        elsif no_third
+          Decoder.new(source, second)
+        else
+          Decoder.new(source, second, third)
+        end
         from_native(Native::Sound.new_sound_data_from_decoder(decoder.__send__(:native)))
       end
 

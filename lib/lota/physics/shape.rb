@@ -191,7 +191,8 @@ module Lota
       #
       #   shape.category = 3, 5, 6
       def category=(categories)
-        @native.set_category(categories.is_a?(Array) ? categories : [categories])
+        given = categories.is_a?(Array) ? categories : [categories]
+        @native.set_category(ListArgument.values(given).flatten)
       end
 
       # The categories the Shape does not collide with, as an Array of
@@ -211,7 +212,8 @@ module Lota
       #
       #   shape.mask = 1, 2, 3
       def mask=(masks)
-        @native.set_mask(masks.is_a?(Array) ? masks : [masks])
+        given = masks.is_a?(Array) ? masks : [masks]
+        @native.set_mask(ListArgument.values(given).flatten)
       end
 
       # The collision group, as an Integer, matching Shape:getGroupIndex:
@@ -279,6 +281,7 @@ module Lota
       #   shape.test_point(5, 5)
       #   shape.test_point(10, 10, 0, 15, 15)
       def test_point(x, y, angle = nil, px = nil, py = nil)
+        ArgumentCount.none_after(2, px.nil? && py.nil?) if angle.nil?
         @native.test_point(x, y, angle, px, py)
       end
 
@@ -296,6 +299,7 @@ module Lota
       #   xn, yn, fraction = shape.ray_cast(-20, -20, 20, 20, 100)
       def ray_cast(x1, y1, x2, y2, max_fraction, *arguments)
         ArgumentCount.check(arguments.size + 5, 5..9)
+        ArgumentCount.none_after(6, arguments.drop(2).all?(&:nil?)) if arguments[1].nil?
         @native.ray_cast([x1, y1, x2, y2, max_fraction], arguments)
       end
 
@@ -537,6 +541,7 @@ module Lota
           numbers = [first, *arguments]
         end
         ArgumentCount.check(arguments.size + 1, body ? 5..9 : 4..8)
+        ArgumentCount.none_after(body ? 5 : 4, numbers.drop(5).all?(&:nil?)) if numbers[4].nil?
         from_native(Native::Physics.new_edge_shape(body, numbers))
       end
 

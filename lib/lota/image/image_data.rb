@@ -76,7 +76,8 @@ module Lota
       # below 1, for +rawdata+ of the wrong size, when the file cannot be
       # read or no decoder can read the data, or when the module is not
       # open; TypeError for a +file+ that is none of those; and
-      # ArgumentError for a pixel format LÖVE does not know.
+      # ArgumentError for a pixel format LÖVE does not know, or anything
+      # after a +file+.
       #
       # === Examples
       #
@@ -87,7 +88,7 @@ module Lota
       #   Lota::Image::ImageData.new("assets/logo.png")
       #   file, = Lota::Filesystem.open_file("assets/logo.png", :r)
       #   Lota::Image::ImageData.new(file)
-      def initialize(source, height = nil, format = nil, rawdata = nil)
+      def initialize(source, height = (alone = true) && nil, format = nil, rawdata = nil)
         @native = if Lua.number?(source)
           bytes = case rawdata
           when Data then data_bytes(rawdata)
@@ -95,6 +96,7 @@ module Lota
           end
           Native::Image.new_sized_image_data(Lua.check_integer(source), Lua.check_integer(height), format && EnumName.of(format), bytes)
         else
+          ArgumentCount.none_after(1, alone)
           Native::Image.new_image_data(Filesystem.__send__(:native_data, source))
         end
         freeze

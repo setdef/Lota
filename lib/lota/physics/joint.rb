@@ -1189,6 +1189,7 @@ module Lota
       #
       #   Lota::Physics::MotorJoint.new(a, b, 1)
       def self.new(body1, body2, correction_factor = nil, collide_connected = nil)
+        ArgumentCount.none_after(2, collide_connected.nil?) if correction_factor.nil?
         from_native(Native::Physics.new_motor_joint(body1.__send__(:native), body2.__send__(:native), correction_factor,
           flag(collide_connected, false)))
       end

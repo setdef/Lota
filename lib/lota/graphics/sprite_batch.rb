@@ -86,9 +86,9 @@ module Lota
       #
       #   batch.add(100, 50)
       #   batch.add(grass, 16, 0, 0, 2) # twice the size
-      def add(quad = nil, x = nil, y = nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil, kx = nil, ky = nil)
-        native_quad, placement = quad_and_placement(quad, x, y, r, sx, sy, ox, oy, kx, ky)
-        @native.add(native_quad, placement)
+      def add(quad = nil, *placement)
+        native_quad, native_placement = quad_and_placement(quad, placement)
+        @native.add(native_quad, native_placement)
       end
 
       # Replaces the sprite at +index+, counting from 1, as add made it,
@@ -101,9 +101,9 @@ module Lota
       # === Example
       #
       #   batch.set(id, grass, player_x, player_y)
-      def set(index, quad = nil, x = nil, y = nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil, kx = nil, ky = nil)
-        native_quad, placement = quad_and_placement(quad, x, y, r, sx, sy, ox, oy, kx, ky)
-        @native.set(index, native_quad, placement)
+      def set(index, quad = nil, *placement)
+        native_quad, native_placement = quad_and_placement(quad, placement)
+        @native.set(index, native_quad, native_placement)
       end
 
       # Adds a sprite drawn from one layer of the batch's array texture,
@@ -133,11 +133,9 @@ module Lota
       #
       #   frames = Lota::Graphics::SpriteBatch.new(Lota::Graphics::ArrayImage.new(%w[a.png b.png]))
       #   frames.add_layer(2, 100, 50)
-      def add_layer(layer, quad = nil, x = nil, y = nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil, kx = nil,
-        ky = nil
-      )
-        native_quad, placement = quad_and_placement(quad, x, y, r, sx, sy, ox, oy, kx, ky)
-        @native.add_layer(layer, native_quad, placement)
+      def add_layer(layer, quad = nil, *placement)
+        native_quad, native_placement = quad_and_placement(quad, placement)
+        @native.add_layer(layer, native_quad, native_placement)
       end
 
       # Replaces the sprite at an index, counting from 1, as add_layer made
@@ -160,9 +158,9 @@ module Lota
           raise ArgumentError, "wrong number of arguments (given #{values.size}, expected 2..12)"
         end
 
-        index, layer, quad, x, y, r, sx, sy, ox, oy, kx, ky = values
-        native_quad, placement = quad_and_placement(quad, x, y, r, sx, sy, ox, oy, kx, ky)
-        @native.set_layer(index, layer, native_quad, placement)
+        index, layer, quad, *placement = values
+        native_quad, native_placement = quad_and_placement(quad, placement)
+        @native.set_layer(index, layer, native_quad, native_placement)
       end
 
       # SPDX-SnippetBegin
@@ -176,19 +174,21 @@ module Lota
       # goes as it is, or the numbers luax_checkstandardtransform
       # (wrap_SpriteBatch.h:32-64) reads in its place. A +nil+ in place of
       # the quad, with anything after it, is a missing quad.
-      private def quad_and_placement(quad, x, y, r, sx, sy, ox, oy, kx, ky)
+      private def quad_and_placement(quad, placement)
+        x, y, r, sx, sy, ox, oy, kx, ky = placement
         if quad.is_a?(Math::Transform)
-          ArgumentCount.none_after(1, x || y || r || sx || sy || ox || oy || kx || ky)
+          ArgumentCount.check(placement.size + 1, 1)
           return [nil, quad.native]
         end
 
         raise TypeError, "wrong argument type nil (expected Lota::Graphics::Quad)" if quad.nil? && !x.nil?
         if x.is_a?(Math::Transform)
-          ArgumentCount.none_after(2, y || r || sx || sy || ox || oy || kx || ky)
+          ArgumentCount.check(placement.size + 1, 2)
           return [Graphics.__send__(:transform_quad, quad).native, x.native]
         end
 
-        [quad.is_a?(Quad) ? quad.native : nil, Graphics.__send__(:placement_after, quad, x, y, r, sx, sy, ox, oy, kx, ky)]
+        ArgumentCount.check(placement.size + 1, quad.is_a?(Quad) ? 1..10 : 0..9)
+        [quad.is_a?(Quad) ? quad.native : nil, Graphics.__send__(:placement_after, quad, x, y, r, sx, sy, ox, oy, kx, ky, true)]
       end
 
       # SPDX-SnippetEnd
@@ -329,6 +329,7 @@ module Lota
           values = Array(range)
           raise ArgumentError, "wrong number of arguments (given #{values.size}, expected 2)" unless values.size == 2
 
+          ArgumentCount.none_after(1, values.last.nil?) if values.first.nil?
           @native.set_draw_range(values.fetch(0), values.fetch(1))
         end
       end
