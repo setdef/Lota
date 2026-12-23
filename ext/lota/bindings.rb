@@ -22,6 +22,13 @@
 # _setHighDPIAllowed, and the like) are not wrap functions, so they are bound by
 # hand and not listed here.
 
+# A form of a function that Lota doesn't have is in its entry's `left_out`,
+# under the test in LÖVE that chooses it, with why Ruby can't express it.
+
+# Why a function doesn't take the table LÖVE fills in and returns.
+filled = "the table a game gives LÖVE to fill in; Lota returns a frozen record, which nothing can fill in (rule 29 " \
+  "of doc/contributors/design/translation.md)"
+
 # love.audio
 generate "love.audio.getActiveSourceCount"
 bound_by_hand "love.audio.newSource",
@@ -117,16 +124,19 @@ bound_by_hand "love.audio.setEffect",
     "generator does not port; Lota reads them as the pairs Lota::Audio.set_effect makes of its keywords"
 bound_by_hand "love.audio.getEffect",
   reason: "fills in a table it is given or makes, which the generator does not port; Lota returns the " \
-    "settings as pairs, which Lota::Audio.effect makes a frozen record"
+    "settings as pairs, which Lota::Audio.effect makes a frozen record",
+  left_out: { "lua_istable 2" => filled }
 bound_by_hand "Source:setFilter",
   reason: "reads its settings through setFilterReadFilter, a helper the parser does not follow, as " \
     "love.audio.setEffect reads its own"
 bound_by_hand "Source:getFilter",
-  reason: "fills in a table through getFilterWriteFilter, as love.audio.getEffect fills its own"
+  reason: "fills in a table through getFilterWriteFilter, as love.audio.getEffect fills its own",
+  left_out: { "lua_istable idx" => filled }
 bound_by_hand "Source:setEffect",
   reason: "reads a boolean or a filter's settings, by its Lua type, through setFilterReadFilter"
 bound_by_hand "Source:getEffect",
-  reason: "returns the filter's settings through getFilterWriteFilter after whether the effect is set"
+  reason: "returns the filter's settings through getFilterWriteFilter after whether the effect is set",
+  left_out: { "lua_istable idx" => filled }
 bound_by_hand "Source:getActiveEffects",
   reason: "fills a table in a loop, as love.audio.getActiveEffects"
 bound_by_hand "Source:queue",
@@ -256,7 +266,8 @@ generate "love.filesystem.createDirectory"
 generate "love.filesystem.remove"
 bound_by_hand "love.filesystem.getInfo",
   reason: "reads its file type at a position it computes (startidx), and fills in a table it is given or makes, " \
-    "which the generator does not port; Lota returns the fields, which Lota::Filesystem.info makes a frozen Data"
+    "which the generator does not port; Lota returns the fields, which Lota::Filesystem.info makes a frozen Data",
+  left_out: { "lua_istable startidx" => filled }
 bound_by_hand "love.filesystem.read",
   reason: "reads its arguments at positions it computes (startidx), after a container only when a second " \
     "string follows; Lota::Filesystem.read chooses as it does, and binds both containers"
@@ -595,20 +606,25 @@ bound_by_hand "love.graphics.captureScreenshot",
     "frame onto a Channel through the callable"
 bound_by_hand "love.graphics.getStats",
   reason: "fills in a table it is given or makes, field by field (lua_setfield), which the generator does not " \
-    "port; Lota returns the fields as a Hash, which Lota::Graphics.stats makes a frozen Data (rule 28)"
+    "port; Lota returns the fields as a Hash, which Lota::Graphics.stats makes a frozen Data (rule 28)",
+  left_out: { "lua_istable 1" => filled }
 bound_by_hand "love.graphics.getSupported",
   reason: "fills in a table with a field for each feature, in a loop over the features' names, as " \
-    "love.graphics.getStats fills its own"
+    "love.graphics.getStats fills its own",
+  left_out: { "lua_istable 1" => filled }
 bound_by_hand "love.graphics.getSystemLimits",
   reason: "fills in a table with a field for each limit, in a loop over the limits' names, as " \
-    "love.graphics.getStats fills its own"
+    "love.graphics.getStats fills its own",
+  left_out: { "lua_istable 1" => filled }
 bound_by_hand "love.graphics.getTextureFormats",
   reason: "reads its settings from the fields of a table (luax_checkboolflag, lua_getfield) and fills in a " \
     "table with a field for each pixel format, in a loop; Lota::Graphics.texture_formats takes the settings " \
-    "as keywords (rule 10)"
+    "as keywords (rule 10)",
+  left_out: { "lua_istable 2" => filled }
 bound_by_hand "love.graphics.getTextureTypes",
   reason: "fills in a table with a field for each texture type, in a loop over the types' names, as " \
-    "love.graphics.getStats fills its own"
+    "love.graphics.getStats fills its own",
+  left_out: { "lua_istable 1" => filled }
 generate "love.graphics.setShader"
 generate "love.graphics.getShader"
 bound_by_hand "love.graphics.newShader",
@@ -1698,7 +1714,8 @@ generate "love.window.getSafeArea"
 generate "love.window.getDesktopDimensions"
 bound_by_hand "love.window.getMode",
   reason: "fills in a table it is given or makes with every setting (lua_setfield), which the generator does " \
-    "not port; Lota fills a WindowSettings, which Lota::Window.mode makes a frozen Data"
+    "not port; Lota fills a WindowSettings, which Lota::Window.mode makes a frozen Data",
+  left_out: { "lua_istable 1" => filled }
 bound_by_hand "love.window.updateMode",
   reason: "reads its settings at a position it computes (idx) through readWindowSettings, which the parser " \
     "does not read; Lota reads the window's settings into a WindowSettings, and Lota::Window.update_mode " \

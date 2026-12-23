@@ -57,19 +57,22 @@ module Bindings
       @hand_written = []
       @from_lua = []
       @unraised = {}
+      @left_out = {}
     end
 
     # Lists +love_name+ for the generator.
-    def generate(love_name, arguments: nil, assume: {}, reason: nil, unraised: {})
+    def generate(love_name, arguments: nil, assume: {}, reason: nil, unraised: {}, left_out: {})
       raise Invalid, "#{love_name} limits its form without a reason" if (arguments || assume.any?) && reason.nil?
 
       excuse(love_name, unraised)
+      leave_out(love_name, left_out)
       @generated << Generated.new(love_name:, arguments:, assume:, reason:)
     end
 
     # Lists +love_name+ as bound by hand, for +reason+.
-    def bound_by_hand(love_name, reason:, unraised: {})
+    def bound_by_hand(love_name, reason:, unraised: {}, left_out: {})
       excuse(love_name, unraised)
+      leave_out(love_name, left_out)
       @hand_written << HandWritten.new(love_name:, reason:)
     end
 
@@ -87,9 +90,24 @@ module Bindings
       @unraised.fetch(love_name, {})
     end
 
+    # The forms of +love_name+ that Lota doesn't have, each by the test that
+    # chooses it in LÖVE ("lua_istable 1" for lua_istable(L, 1)), to why
+    # Ruby can't express it, which an entry gives as +left_out+
+    # (test/tasks/bindings/forms_test.rb).
+    def left_out(love_name)
+      @left_out.fetch(love_name, {})
+    end
+
     # Every function listed, of every kind.
     def love_names
       (generated + hand_written + from_lua).map(&:love_name)
+    end
+
+    private def leave_out(love_name, forms)
+      forms.each do |form, reason|
+        raise Invalid, "#{love_name} leaves out #{form} without a reason" if reason.to_s.strip.empty?
+      end
+      @left_out[love_name] = forms.dup.freeze unless forms.empty?
     end
 
     private def excuse(love_name, unraised)
