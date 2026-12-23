@@ -25,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `Lota::Audio::Source#queue` takes a `Fiddle::Pointer` to samples, with an offset, a length, a sample rate, a bit depth, and a channel count, as LÖVE takes a light userdata.
 
+- The fuser's program, given `--build`, takes `--identifier`, `--app-version`, `--icon`, `--sign`, `--sign-command`, and `--notarize`, as `lota fuse` does, and `--deb` for a Debian package on Linux, so a CI pipeline makes signed apps of a `.lota` from a release's download, with no Ruby. [The sharing guide](doc/guide/sharing.md#making-apps-in-ci) has a complete GitHub Actions job.
+
 ### Changed
 
 - **Breaking:** A method raises ArgumentError for an argument past the ones it reads, where many ignored it. They are the writers of several values, such as `Lota::Graphics.color = 1, 1, 1, 1, 5`; the methods that take one Array or several arguments, given an argument after the Array; and the methods that take a Transform, given an argument after it. So does `send` of a `Lota::Graphics::Shader`, given more values than the uniform has elements. To find such calls, run every part of your game: the error's backtrace names the line, and its message says how many arguments the method takes. Leave the extra ones out.

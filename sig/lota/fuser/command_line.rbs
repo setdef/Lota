@@ -1,0 +1,25 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  class Fuser
+    # Reads what the fuser's program is given after Fuser::BUILD.
+    module CommandLine
+      # What the fuser's program takes after Fuser::BUILD.
+      USAGE: String
+
+      # The options that take a value, as OptionParser reads them.
+      VALUES: Array[String]
+
+      # The archive, the folder to write to, and the options that
+      # +arguments+ give. Raises Fuser::Error for a line it cannot read.
+      def self.parse: (Array[String] arguments) -> [String, String?, Fuser::Options]
+
+      private def self.parser: () -> OptionParser
+
+      private def self.options: (Hash[Symbol, String | bool] given) -> Fuser::Options
+
+      private def self.refuse: (String message) -> bot
+    end
+  end
+end

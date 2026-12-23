@@ -57,7 +57,7 @@ class FuserRunTest < Minitest::Test
   # its lockfile too, since Bundler hands a child this repository's, and
   # its settings: a run that froze this repository's bundle, as CI's does,
   # would refuse to lock an empty one.
-  def fuse(entries, name: "Sample Game.lota", environment: {})
+  def fuse(entries, name: "Sample Game.lota", environment: {}, program: nil)
     Dir.mktmpdir("lota-fuser-run") do |folder|
       archive = File.join(folder, name)
       entries.is_a?(String) ? File.write(archive, entries) : ZipWriter.write(archive, entries)
@@ -70,9 +70,7 @@ class FuserRunTest < Minitest::Test
       out = File.join(folder, "out")
       gemfile = File.join(folder, "Gemfile")
       File.write(gemfile, "")
-      script = <<~RUBY
-        require "lota"
-        require "lota/fuser"
+      call = <<~RUBY
         fuser = Lota::Fuser.new(#{archive.dump}, app: #{File.dirname(notices, 2).dump}, notices: #{notices.dump}, out: #{out.dump},
           fledge: [RbConfig.ruby, #{fake.dump}])
         begin
@@ -82,6 +80,11 @@ class FuserRunTest < Minitest::Test
           puts "Error: \#{e.message}"
         end
       RUBY
+      if program
+        entry = File.dirname(notices)
+        call = "exit Lota::Fuser.main(#{entry.dump}, #{[archive, out, *program].inspect}, fledge: [RbConfig.ruby, #{fake.dump}])\n"
+      end
+      script = "require \"lota\"\nrequire \"lota/fuser\"\n#{call}"
       # A person's RUBYLIB and RUBYOPT, which must not reach Fledge.
       person = { "RUBYLIB" => "elsewhere", "RUBYOPT" => "#{ENV.fetch('RUBYOPT', '')} -rset".strip }
       bundle = { "BUNDLE_GEMFILE" => gemfile, "BUNDLE_LOCKFILE" => "#{gemfile}.lock", "BUNDLE_APP_CONFIG" => folder, "BUNDLE_FROZEN" => "false" }
@@ -128,6 +131,32 @@ class FuserRunTest < Minitest::Test
       # program starts.
       refute_includes record["rubylib"].to_s.split(File::PATH_SEPARATOR), "elsewhere", "the person's RUBYLIB reaches Fledge"
       assert_includes output, "fledge build: what Fledge says"
+    end
+  end
+
+  # The program's own command line, as CI runs it, to the project Fledge
+  # builds and the signing fledge build is given.
+  def test_the_programs_command_line_reaches_the_project_and_fledge
+    options = [
+      "--identifier",
+      "org.example.Sample",
+      "--app-version",
+      "1.2.3",
+      "--sign",
+      "Developer ID Application: Me (TEAM)",
+      "--notarize",
+      "sample-profile",
+]
+    fuse(GAME, program: options) do |output, status, record, _folder|
+      assert_predicate status, :success?, output
+      refute_nil record, output
+      nodes = record.fetch("files")["fledge.kdl"].lines(chomp: true)
+
+      assert_includes nodes, 'identifier "org.example.Sample"'
+      assert_includes nodes, 'version "1.2.3"'
+      signing = ["--sign", "Developer ID Application: Me (TEAM)", "--notarize", "sample-profile"]
+
+      assert_equal signing, record.fetch("arguments")[5...-1]
     end
   end
 

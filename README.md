@@ -234,6 +234,8 @@ Built the app for x64-mingw-ucrt only. Run lota fuse on each platform you ship f
 
 It builds for the computer it runs on, so build each platform's app on that platform. [Sharing a game](doc/guide/sharing.md) has what each platform gets, what `lota fuse` needs, signing and notarizing, leaving files out, and how it ships your gems.
 
+To build every platform's app at once, on a CI service, [the fuser's program makes apps from a `.lota`](doc/guide/sharing.md#making-apps-in-ci), signed with your identity, with no Ruby or Lota on the runner.
+
 ## Documentation
 
 | Resource | Description |
@@ -241,7 +243,7 @@ It builds for the computer it runs on, so build each platform's app on that plat
 | `ri Lota::Graphics.rectangle` | The API reference for any class or method, installed with the gem. Most entries name the LÖVE function they translate |
 | [`lib/`](lib) | The same reference in the source, for reading on GitHub. Lota does not host its API docs online yet |
 | [Translating LÖVE code](doc/guide/translating.md) | Every naming rule, and how Lota differs from Lua where Ruby has no equivalent |
-| [Sharing a game](doc/guide/sharing.md) | What `lota fuse` writes for each platform, what it needs, signing and notarizing, leaving files out, and how it ships your gems |
+| [Sharing a game](doc/guide/sharing.md) | What `lota fuse` writes for each platform, what it needs, signing and notarizing, leaving files out, how it ships your gems, and making every platform's app in CI |
 | [Making a game on Windows](doc/guide/windows.md) | Getting the Ruby Lota needs on Windows, pointing it at MSYS2, and the gems that compile there |
 | [Building a game for iPhone, iPad, and Android](doc/guide/phones.md) | The experimental phone build: the iOS kit your game's CI can call, the build by hand for iOS and Android, devices, the App Store and Google Play, the notices an app carries, and what has run |
 | [Performance](doc/guide/performance.md) | What a frame of a published game costs in Lota and in LÖVE, how much of it is Ruby, what YJIT and ZJIT change, and how long the garbage collector pauses, from Lota's own benchmark |

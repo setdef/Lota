@@ -10,9 +10,43 @@ module Lota
 
     PROJECT: String
 
-    def self.main: (String entry, Array[String] arguments, ?out: IO | StringIO, ?err: IO | StringIO) -> Integer
+    # What a developer asks of the app, beyond what the game says of it.
+    class Options < ::Data
+      # The reverse-DNS name the system knows the app by, or +nil+ for a
+      # placeholder.
+      attr_reader identifier: String?
 
-    private def self.usage: (IO | StringIO err) -> Integer
+      # The app's version, or +nil+ for Fledge's.
+      attr_reader app_version: String?
+
+      # The app's icon files in the game, without their extension, or +nil+.
+      attr_reader icon: String?
+
+      # The identity Fledge signs the app with, or +nil+.
+      attr_reader sign: String?
+
+      # The command Fledge signs a Windows app with, or +nil+.
+      attr_reader sign_command: String?
+
+      # The notarytool profile Fledge notarizes a macOS app with, or +nil+.
+      attr_reader notarize: String?
+
+      # Whether a Linux app comes as a <tt>.deb</tt> too.
+      attr_reader deb: bool
+
+      # The installers the app asks Fledge for.
+      def installers: () -> Array[String]
+
+      def self.new: (identifier: String?, app_version: String?, icon: String?, sign: String?, sign_command: String?, notarize: String?, deb: bool) -> instance
+    end
+
+    # What each of Options is when it is not given.
+    DEFAULT_OPTIONS: { identifier: String?, app_version: String?, icon: String?, sign: String?, sign_command: String?, notarize: String?, deb: bool }
+
+    # Options with DEFAULT_OPTIONS for each that +given+ leaves out.
+    def self.options: (?identifier: String?, ?app_version: String?, ?icon: String?, ?sign: String?, ?sign_command: String?, ?notarize: String?, ?deb: bool) -> Options
+
+    def self.main: (String entry, Array[String] arguments, ?out: IO | StringIO, ?err: IO | StringIO, ?fledge: Array[String]?) -> Integer
 
     def self.app_folder: (String entry) -> String
 
@@ -26,11 +60,17 @@ module Lota
 
     @fledge: Array[String]?
 
-    def initialize: (String archive, app: String, notices: String, out: String, ?fledge: Array[String]?) -> void
+    @options: Options
+
+    def initialize: (String archive, app: String, notices: String, out: String, ?options: Options, ?fledge: Array[String]?) -> void
 
     def call: () -> Array[String]
 
-    def self.fledge_kdl: (String name, String identity) -> String
+    # Makes the app, as call does, printing each path on +out+ and the
+    # warning, if there is one, on +err+.
+    def report: (IO | StringIO out, IO | StringIO err) -> void
+
+    def self.fledge_kdl: (String name, String identity, ?Options options) -> String
 
     private def unpack: (String cache) -> String
 

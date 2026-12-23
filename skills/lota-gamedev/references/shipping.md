@@ -56,8 +56,19 @@ Things a game author should know:
   placeholder: set your own before you ship.
 - Unsigned apps trigger Windows SmartScreen and macOS Gatekeeper prompts; that
   is expected until you sign.
-- A fused game restarts as LÖVE's does: `Lota::Event.restart` runs the app's
-  program again with the same arguments, and `Lota.restart` holds the value.
+- A fused game restarts as LÖVE's does: `Lota::Event.restart` runs the game
+  again in the same process, and `Lota.restart` holds the value.
+
+## In CI
+
+The fuser app each release publishes makes an app of a `.lota` (the game
+folder zipped, `main.rb` at its top) with no Ruby on the runner:
+`"Lota Fuser" --build game.lota dist`, with `--identifier`, `--app-version`,
+`--icon`, `--sign`, `--sign-command`, `--notarize`, and on Linux `--deb`. It
+writes no Windows setup program, and its app holds no gem but Lota and
+Fledge's, so a game with gems takes `lota fuse`. Start from the complete
+GitHub Actions job in the [sharing guide](https://github.com/setdef/Lota/blob/trunk/doc/guide/sharing.md#making-apps-in-ci).
+It takes Lota 0.9.0 or later.
 
 ## Phones and tablets
 

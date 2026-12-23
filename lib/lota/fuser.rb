@@ -10,6 +10,7 @@ require "rbconfig"
 require "tmpdir"
 require_relative "archive"
 require_relative "fuse"
+require_relative "fuser/command_line"
 require_relative "notices"
 
 module Lota
@@ -48,10 +49,11 @@ module Lota
   # at the same paths. Then it runs the +fledge+ command of the fuser's own
   # Fledge, as Fledge asks a framework to run it, with
   # <tt>RUBYOPT=-rbundler/setup</tt> and no +RUBYLIB+. The app comes as an
-  # archive, and on macOS as a disk image too. A Windows setup program and
-  # an AppImage need tools that only an app on Fledge's opt-in runtime
-  # holds, whose licenses ask more of a game's developer than notices do,
-  # and only the developer can accept those.
+  # archive, on macOS as a disk image too, and on Linux, when asked, as a
+  # <tt>.deb</tt>. A Windows setup program needs NSIS among the tools of
+  # the app built from, and an AppImage its runtime, which only an app on
+  # Fledge's opt-in runtime holds, whose licenses ask more of a game's
+  # developer than notices do, and only the developer can accept those.
   #
   # The engine's filesystem takes one source in a process, and conf.rb
   # defines <tt>Lota.conf</tt>, so each archive is made into an app in a
@@ -76,33 +78,68 @@ module Lota
     # The folder, in the work folder, of the project Fuser writes.
     PROJECT = "project"
 
-    # Makes the archive +arguments+ name into an app, from inside the fuser
-    # whose entry script is in the folder +entry+, as that script runs it
-    # when its program is given BUILD first: +arguments+ are the archive
-    # and, optionally, the folder to write to, by default the archive's
-    # own. Prints each path Fledge wrote, one per line, and returns 0, or
-    # prints what stood in the way and returns 1.
+    # What a developer asks of the app, beyond what the game says of it.
+    #
+    # [identifier] String reverse-DNS name the system knows the app by, or
+    #   +nil+ for a placeholder under Fuse::IDENTIFIER_PREFIX.
+    # [app_version] String version of the app, or +nil+ for Fledge's.
+    # [icon] String path of the app's icon files in the game, without their
+    #   extension, or +nil+ for none.
+    # [sign] String identity Fledge signs the app with, or +nil+.
+    # [sign_command] String command Fledge signs a Windows app with, or
+    #   +nil+.
+    # [notarize] String notarytool profile Fledge has Apple notarize the
+    #   app with, or +nil+.
+    # [deb] Whether a Linux app comes as a <tt>.deb</tt> too.
+    #
+    # Make one with Fuser.options, which fills in DEFAULT_OPTIONS.
+    class Options < ::Data.define(:identifier, :app_version, :icon, :sign, :sign_command, :notarize, :deb)
+      # The installers the app asks Fledge for, of which Fledge makes
+      # those for its system: a disk image, and a <tt>.deb</tt> when deb
+      # asks for one.
+      def installers
+        ["dmg", *(deb ? ["deb"] : [])]
+      end
+    end
+
+    # What each of Options is when it is not given.
+    DEFAULT_OPTIONS = {
+      identifier: nil,
+      app_version: nil,
+      icon: nil,
+      sign: nil,
+      sign_command: nil,
+      notarize: nil,
+      deb: false,
+    }.freeze
+
+    # Options with DEFAULT_OPTIONS for each that +given+ leaves out.
+    #
+    # === Example
+    #
+    #   Lota::Fuser.options(deb: true).identifier # => nil
+    def self.options(**given)
+      Options.new(**DEFAULT_OPTIONS, **given)
+    end
+
+    # Makes the game in one file that +arguments+ name into an app, from
+    # inside the fuser whose entry script is in the folder +entry+, as that
+    # script runs it when its program is given BUILD first: +arguments+ are
+    # what CommandLine.parse reads. Prints each path Fledge wrote, one per
+    # line, and returns 0, or prints what stood in the way and returns 1.
+    # +fledge+ is as for #initialize.
     #
     # === Example
     #
     #   Lota::Fuser.main("Fuser.app/Contents/Resources/app", ["Sample Game.lota"]) # => 0
-    def self.main(entry, arguments, out: $stdout, err: $stderr)
-      archive, folder = arguments
-      return usage(err) unless archive
-
-      fuser = new(archive, app: app_folder(entry), notices: File.join(entry, Notices::FILE), out: folder || File.dirname(archive))
-      fuser.call.each { |path| out.puts path }
-      warning = fuser.warning
-      err.puts "lota fuser: #{warning}" if warning
+    def self.main(entry, arguments, out: $stdout, err: $stderr, fledge: nil)
+      archive, folder, options = CommandLine.parse(arguments)
+      fuser = new(archive, app: app_folder(entry), notices: File.join(entry, Notices::FILE),
+        out: folder || File.dirname(archive), options:, fledge:)
+      fuser.report(out, err)
       0
-    rescue Error => e
-      err.puts "lota fuser: #{e.message}"
-      1
-    end
-
-    # Says how the fuser's program takes BUILD, and returns 1.
-    private_class_method def self.usage(err)
-      err.puts "lota fuser: #{BUILD} needs the game in one file to make an app of: #{BUILD} GAME.lota [FOLDER]"
+    rescue Error, Fuse::Error => error
+      err.puts "lota fuser: #{error.message}"
       1
     end
 
@@ -128,10 +165,12 @@ module Lota
     # [notices] String path of the fuser's notices, which the new app
     #   carries too.
     # [out] String folder Fledge writes the new app to.
+    # [options] The Options of what the app is to be.
     # [fledge] The command that runs Fledge, as an Array of Strings: by
     #   default this Ruby, with the +fledge+ program of the Fledge in this
     #   bundle.
-    def initialize(archive, app:, notices:, out:, fledge: nil)
+    def initialize(archive, app:, notices:, out:, options: Fuser.options, fledge: nil)
+      @options = options
       @archive = File.expand_path(archive)
       @app = app
       @notices = notices
@@ -143,6 +182,7 @@ module Lota
     # first. Raises Error when the archive or the build stands in the way,
     # saying which.
     def call
+      Fuse::Signing.of(@options).check
       raise Error, "found no game at #{@archive}." unless File.file?(@archive)
       raise Error, "found no notices at #{@notices} to put in the app." unless File.file?(@notices)
 
@@ -155,9 +195,10 @@ module Lota
     end
 
     # The <tt>fledge.kdl</tt> of the project for the app named +name+ of
-    # the game whose identity is +identity+. Of the installers it asks for,
-    # Fledge makes those for its system, so the disk image alone leaves a
-    # Windows or a Linux app its archive.
+    # the game whose identity is +identity+, as +options+ ask for it. Of
+    # the installers it asks for, Fledge makes those for its system, so a
+    # Windows app is left its archive, and a Linux app too unless it asks
+    # for a <tt>.deb</tt>.
     #
     # === Example
     #
@@ -168,9 +209,10 @@ module Lota
     #   # identifier "com.example.SampleGame"
     #   # ship-ignored "game/SampleGame" "NOTICES.txt"
     #   # installers "dmg"
-    def self.fledge_kdl(name, identity)
-      nodes = Fuse.fledge_nodes(name, Fuse.placeholder_identifier(identity), Fuse.folder_name(identity))
-      Fuse::Node.document("Written by the Lota fuser.", [*nodes, Fuse::Node.build("installers", "dmg")])
+    def self.fledge_kdl(name, identity, options = Fuser.options)
+      nodes = Fuse.fledge_nodes(name, options.identifier || Fuse.placeholder_identifier(identity), Fuse.folder_name(identity),
+        version: options.app_version, icon: options.icon)
+      Fuse::Node.document("Written by the Lota fuser.", [*nodes, Fuse::Node.build("installers", *options.installers)])
     end
 
     # Opens the engine's filesystem with the archive as its source, as
@@ -195,6 +237,14 @@ module Lota
       Archive.new(@archive).unpack(cache)
     rescue Archive::Refused => e
       raise Error, e.message
+    end
+
+    # Makes the app, as call does, printing each path on +out+ and the
+    # warning, if there is one, on +err+.
+    def report(out, err)
+      call.each { |path| out.puts path }
+      said = warning
+      err.puts "lota fuser: #{said}" if said
     end
 
     # What the game's conf.rb raised as call read it, or +nil+.
@@ -228,7 +278,7 @@ module Lota
       name = Fuse.app_name(settings, File.basename(@archive, File.extname(@archive)))
       FileUtils.mkdir_p(File.join(project, Fuse::GAME_FOLDER))
       File.rename(game, File.join(project, Fuse::GAME_FOLDER, folder))
-      File.write(File.join(project, "fledge.kdl"), Fuser.fledge_kdl(name, identity))
+      File.write(File.join(project, "fledge.kdl"), Fuser.fledge_kdl(name, identity, @options))
       File.write(File.join(project, "main.rb"), Fuse.entry_script(folder))
       FileUtils.cp(@notices, File.join(project, Notices::FILE))
     end
@@ -237,7 +287,7 @@ module Lota
     # the folder of #initialize's +out+, and returns the paths it printed.
     # What Fledge says goes to this program's standard error.
     private def build(project)
-      command = [*fledge, "build", "--from", @app, "--out", @out, project]
+      command = [*fledge, "build", "--from", @app, "--out", @out, *Fuse::Signing.of(@options).arguments, project]
       output = IO.popen({ "RUBYOPT" => "-rbundler/setup", "RUBYLIB" => nil }, command, &:read)
       raise Error, "fledge build --from failed (exit status #{$?&.exitstatus}). Fledge says above why." unless $?&.success?
 

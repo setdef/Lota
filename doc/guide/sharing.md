@@ -5,7 +5,7 @@
 
 # Sharing a Game
 
-A player should not need Ruby, Lota, or a terminal to play your game. `lota fuse` builds the game into an app they download and run, as LÖVE fuses a game into an executable of its own. It hands the game to [Fledge](https://github.com/setdef/Fledge), which packages a Ruby program with a Ruby of its own. This page covers what it writes, what it needs, every option, and how it treats your files and your gems, then how to hand your game, as one file, to someone who has Lota, how the fuser makes that file into an app with no terminal, and where a fused game's output goes.
+A player should not need Ruby, Lota, or a terminal to play your game. `lota fuse` builds the game into an app they download and run, as LÖVE fuses a game into an executable of its own. It hands the game to [Fledge](https://github.com/setdef/Fledge), which packages a Ruby program with a Ruby of its own. This page covers what it writes, what it needs, every option, and how it treats your files and your gems, then how to hand your game, as one file, to someone who has Lota, how the fuser makes that file into an app with no terminal, how a CI pipeline does the same with a release's downloads, and where a fused game's output goes.
 
 ## The command
 
@@ -124,7 +124,7 @@ Someone without Ruby plays a `.lota` with Lota's app, as someone without a termi
 $ "Lota-x86_64-linux/Lota" "Sample Game.lota"
 ```
 
-A game's folder opens the same way. Started with nothing, the app shows its "no game" screen; drop a `.lota` or a game's folder on its window, and the game starts in its place, as on LÖVE's. On Windows, dropping a game on the window has not been tried yet. The app plays a game as `lota` does, from the same cache folder, unfused, and saving where `lota` saves it, and it holds Lota, Ruby, and Ruby's standard library, and no other gems. It is `Lota.app` on macOS, `Lota.exe` on Windows, and `Lota` on Linux, in their archives and installers, as `lota fuse` writes a game's, and it carries the version of the Lota it holds. Each release of Lota after 0.7.1 carries the app for each desktop, as `Lota-arm64-darwin.dmg`, `Lota-x64-mingw-ucrt-setup.exe`, and the like, each with its line in the release's `SHA256SUMS`; no release carries it yet. Until one does, build it from a clone of Lota: `bundle exec rake player` builds it into `dist/player`, as `lota fuse` builds a game, shipping the Lota gem RubyGems installed for your platform.
+A game's folder opens the same way. Started with nothing, the app shows its "no game" screen; drop a `.lota` or a game's folder on its window, and the game starts in its place, as on LÖVE's. On Windows, dropping a game on the window has not been tried yet. The app plays a game as `lota` does, from the same cache folder, unfused, and saving where `lota` saves it, and it holds Lota, Ruby, and Ruby's standard library, and no other gems. It is `Lota.app` on macOS, `Lota.exe` on Windows, and `Lota` on Linux, in their archives and installers, as `lota fuse` writes a game's, and it carries the version of the Lota it holds. Each release of Lota since 0.8.0 carries the app for each desktop, as `Lota-arm64-darwin.dmg`, `Lota-x64-mingw-ucrt-setup.exe`, and the like, each with its line in the release's `SHA256SUMS`. From a clone of Lota, `bundle exec rake player` builds it into `dist/player`, as `lota fuse` builds a game, shipping the Lota gem RubyGems installed for your platform.
 
 ## Making an app with no terminal
 
@@ -133,9 +133,9 @@ It copies itself through Fledge's `fledge build --from`, so the app it makes:
 
 - holds the game as plain files, for which the fuser needs Git on the computer if the game has a `.gitignore`, and only the gems the fuser ships, Lota and Fledge, so the game requires nothing else but Ruby's standard library;
 - is as large as the fuser, and runs only on the system it was made on;
-- is named and saves as `lota fuse` would name it and save it, and has the placeholder identifier `com.example.<identity>`, with no version and no icon of its own. For an app you sign, give your own identifier, or give an icon, use `lota fuse`.
+- is named and saves as `lota fuse` would name it and save it. An app made by dropping a game has the placeholder identifier `com.example.<identity>`, no version, no icon of its own, and no signature of yours. Give the fuser's program the options in [Making apps in CI](#making-apps-in-ci) for those.
 
-Each release of Lota after 0.7.1 carries the fuser for each desktop beside Lota's app, its files named with a period for the space, as `Lota.Fuser-arm64-darwin.dmg`, since GitHub renames a file whose name has a space; unpacked, it is `Lota Fuser`. No release carries it yet. Until one does, build it from a clone of Lota, with the gem for your platform from Lota's release:
+Each release of Lota since 0.8.0 carries the fuser for each desktop beside Lota's app, its files named with a period for the space, as `Lota.Fuser-arm64-darwin.dmg`, since GitHub renames a file whose name has a space; unpacked, it is `Lota Fuser`. From a clone of Lota, you can build it with the gem for your platform from Lota's release:
 
 ```console
 $ bundle exec rake "fuser[path/to/lota-VERSION-PLATFORM.gem]"
@@ -149,6 +149,191 @@ $ "Lota Fuser-x86_64-linux/Lota Fuser" --build "$HOME/Games/Sample Game.lota"
 ```
 
 The window prints what it shows too, each time it changes, so a fuser started from a terminal says there what it made.
+
+## Making apps in CI
+
+You can't build for Windows on your Mac, but a CI service has a runner of each system. The fuser's program makes an app with no window and no desktop, from a release's download: the runner needs no Ruby, Lota, Fledge, or compiler.
+
+The program takes `--build`, then the `.lota`, the folder to write to if it isn't the `.lota`'s own, and these options, which mean what `lota fuse`'s [options](#options) of the same names mean:
+
+| Option | What it gives the app |
+| --- | --- |
+| `--identifier ID` | Its identifier. Without it, the placeholder `com.example.<identity>`: replace it before you ship. |
+| `--app-version VERSION` | Its version. Without it, `0.0.0`. |
+| `--icon PATH` | The icon files at `PATH` in the game, without their extension. |
+| `--sign IDENTITY` | A signature: a keychain identity on macOS, a certificate's thumbprint on Windows. |
+| `--sign-command COMMAND` | A signature on Windows from a command of yours, which gets each file's path in place of `%1`. |
+| `--notarize PROFILE` | On macOS, Apple's ticket for the app that `--sign` signed. |
+| `--deb` | On Linux, a `.deb` too. It takes `dpkg-deb`, which Debian and Ubuntu have. |
+
+It prints each path it wrote on standard output, and exits with 1, saying why, when it can't make the app. Signing a Linux app is refused, since Linux checks no signature. Lota 0.9.0 is the first release whose fuser takes the options.
+
+| Runner | What the fuser writes | The installer |
+| --- | --- | --- |
+| macOS | `NAME-arm64-darwin.tar.gz` and `.dmg` | the `.dmg` |
+| Linux | `NAME-x86_64-linux.tar.gz` or `NAME-aarch64-linux.tar.gz`, and with `--deb` a `.deb` | the `.deb` |
+| Windows | `NAME-x64-mingw-ucrt.zip` or `NAME-aarch64-mingw-ucrt.zip` | none: see [A Windows setup program](#a-windows-setup-program) |
+
+### A CI job
+
+This GitHub Actions workflow makes a game's apps for every desktop platform. Save it as `.github/workflows/apps.yml` in your game's repository, with the game in its `game` folder, and change the name, identifier, and version. It signs with the certificates in your repository's secrets, and makes unsigned apps while you have none.
+
+<!-- SPDX-SnippetBegin -->
+<!--
+  SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+  SPDX-License-Identifier: MIT-0
+-->
+```yaml
+name: Apps
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App for ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, platform: arm64-darwin, archive: tar.gz }
+          - { runner: ubuntu-24.04, platform: x86_64-linux, archive: tar.gz }
+          - { runner: ubuntu-24.04-arm, platform: aarch64-linux, archive: tar.gz }
+          - { runner: windows-2025, platform: x64-mingw-ucrt, archive: zip }
+          - { runner: windows-11-arm, platform: aarch64-mingw-ucrt, archive: zip }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      LOTA_VERSION: "0.9.0"
+      NAME: "Sample Game"
+      IDENTIFIER: com.example.SampleGame
+      APP_VERSION: "1.0.0"
+      HAS_APPLE_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE != '' }}
+      HAS_WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE != '' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the fuser and check it
+        run: |
+          archive="Lota.Fuser-${{ matrix.platform }}.${{ matrix.archive }}"
+          release="https://github.com/setdef/Lota/releases/download/v$LOTA_VERSION"
+          curl --fail --location --silent --show-error --retry 5 --max-time 600 \
+            --remote-name "$release/$archive" --remote-name "$release/SHA256SUMS"
+          grep "  $archive\$" SHA256SUMS | sha256sum --check -
+          if [ "$RUNNER_OS" = Windows ]; then unzip -q "$archive"; else tar -xzf "$archive"; fi
+
+      # The .lota holds what you committed in game/, byte for byte.
+      - name: Zip the game
+        run: git -c core.autocrlf=false archive --format=zip --output="$NAME.lota" HEAD:game
+
+      - name: Import the Developer ID and the notary key
+        if: runner.os == 'macOS' && env.HAS_APPLE_CERTIFICATE == 'true'
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password=$(openssl rand -hex 24)
+          printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          # security reads these from standard input, so no password is an
+          # argument that another process could list.
+          security -i <<KEYCHAIN
+          create-keychain -p $password "$keychain"
+          set-keychain-settings -lut 21600 "$keychain"
+          unlock-keychain -p $password "$keychain"
+          import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          set-key-partition-list -S apple-tool:,apple: -s -k $password "$keychain"
+          list-keychains -d user -s "$keychain" login.keychain-db
+          default-keychain -s "$keychain"
+          KEYCHAIN
+          rm "$RUNNER_TEMP/certificate.p12"
+          identity=$(security find-identity -p codesigning "$keychain" |
+            sed -n 's/.*"\(Developer ID Application: .*\)".*/\1/p' | head -n 1)
+          [ -n "$identity" ] || { echo "the certificate holds no Developer ID Application identity" >&2; exit 1; }
+          echo "IDENTITY=$identity" >> "$GITHUB_ENV"
+
+          printf '%s\n' "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
+          xcrun notarytool store-credentials notary --key "$RUNNER_TEMP/notary.p8" \
+            --key-id "$NOTARY_KEY_ID" --issuer "$NOTARY_ISSUER"
+          rm "$RUNNER_TEMP/notary.p8"
+          echo "NOTARY_PROFILE=notary" >> "$GITHUB_ENV"
+
+      - name: Import the code-signing certificate
+        if: runner.os == 'Windows' && env.HAS_WINDOWS_CERTIFICATE == 'true'
+        shell: pwsh
+        env:
+          CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'certificate.pfx'
+          [IO.File]::WriteAllBytes($file, [Convert]::FromBase64String($env:CERTIFICATE))
+          $password = ConvertTo-SecureString $env:CERTIFICATE_PASSWORD -AsPlainText -Force
+          $certificate = Import-PfxCertificate -FilePath $file -CertStoreLocation Cert:\CurrentUser\My -Password $password
+          Remove-Item $file
+          "IDENTITY=$($certificate.Thumbprint)" >> $env:GITHUB_ENV
+
+      - name: Make the app
+        run: |
+          folder="Lota Fuser-${{ matrix.platform }}"
+          case "$RUNNER_OS" in
+            macOS) fuser="$folder/Lota Fuser.app/Contents/MacOS/Lota Fuser" ;;
+            Windows) fuser="$folder/Lota Fuser.exe" ;;
+            *) fuser="$folder/Lota Fuser" ;;
+          esac
+          options=(--identifier "$IDENTIFIER" --app-version "$APP_VERSION")
+          [ -z "${IDENTITY:-}" ] || options+=(--sign "$IDENTITY")
+          [ -z "${NOTARY_PROFILE:-}" ] || options+=(--notarize "$NOTARY_PROFILE")
+          [ "$RUNNER_OS" != Linux ] || options+=(--deb)
+          "$fuser" --build "$NAME.lota" dist "${options[@]}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ matrix.platform }}
+          # dist holds the unpacked app too; keep what people download.
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.dmg
+            dist/*.deb
+          if-no-files-found: error
+```
+<!-- SPDX-SnippetEnd -->
+
+Run it from the Actions tab, or push a tag such as `v1.0.0`. Each job keeps its platform's archives and installers as an artifact to download.
+
+> [!WARNING]
+> On Windows, keep the step that runs the fuser in `bash`. PowerShell starts a windowed program such as `Lota Fuser.exe` and goes on without waiting for it, so the job would upload before the app is made.
+
+The fuser adds the game to a copy of itself, so the app holds no gem but Lota and Fledge's. A game with gems of its own takes [`lota fuse`](#the-command) or a Fledge project.
+
+### Signing secrets
+
+Add these to your repository's secrets. With none of a system's secrets, its app is unsigned, and macOS and Windows warn the people who download it.
+
+| Secret | What it holds |
+| --- | --- |
+| `MACOS_CERTIFICATE` | Your Developer ID Application certificate and its key, exported from Keychain Access as a `.p12`, in Base64 (`base64 -i certificate.p12`) |
+| `MACOS_CERTIFICATE_PASSWORD` | The password you exported it with, without quotation marks or backslashes |
+| `NOTARY_KEY`, `NOTARY_KEY_ID`, `NOTARY_ISSUER` | An App Store Connect API key: the text of its `.p8` file, its key ID, and its issuer ID |
+| `WINDOWS_CERTIFICATE` | Your code-signing certificate and its key, as a `.pfx` in Base64 |
+| `WINDOWS_CERTIFICATE_PASSWORD` | The `.pfx`'s password |
+
+A certificate kept in a signing service or on a hardware token has no file to import. Leave out the import step, and add `--sign-command` with your service's command to the options on Windows.
+
+### A Windows setup program
+
+The fuser writes no setup program: what builds one isn't among the tools it carries. `lota fuse` writes one, `NAME-x64-mingw-ucrt-setup.exe`, on a Windows runner that has Ruby, Lota's gem, Git, and a compiler, as [What you need](#what-you-need) says, and takes `--sign` or `--sign-command` for it.
 
 ## What the game prints
 

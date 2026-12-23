@@ -18,7 +18,7 @@ module Lota
       def self.new: (sign: String?, sign_command: String?, notarize: String?) -> instance
 
       # The signing +options+ ask for.
-      def self.of: (Fuse::Options options) -> Signing
+      def self.of: (Fuse::Options | Fuser::Options options) -> Signing
 
       # Raises Fuse::Error for options Fledge refuses together.
       def check: () -> void

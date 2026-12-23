@@ -10,6 +10,7 @@ target :lib do
   library "etc"
   library "fileutils"
   library "json"
+  library "optparse"
   library "tmpdir"
   library "yaml"
   check "lib"
