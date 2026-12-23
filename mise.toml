@@ -51,3 +51,9 @@ ccache = { version = "4.14.4", os = ["linux", "macos"] }
 # (tasks/native_format.rb), as LÖVE's AppImage build does; macOS's
 # install_name_tool comes with Xcode.
 "github:NixOS/patchelf" = { version = "0.19.3", os = ["linux"] }
+# Cutter's command line checks CHANGELOG.md and .config/cutter.yml by the
+# rules Cutter releases by (rake lint:changelog), so this is the release
+# whose workflows .github/workflows calls: move them together. Cutter
+# publishes none for Windows on ARM64. Its program is at the root of the
+# archive, whose bin folder holds a Ruby that would hide Lota's.
+"github:setdef/Cutter" = { version = "0.10.19", strip_components = 1, bin_path = ".", os = ["linux", "macos", "windows/x64"] }

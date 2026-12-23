@@ -9,6 +9,8 @@ A game that depends on Lota installs it as a gem, and Lota's gem compiles nothin
 
 Cutter is setdef's set of reusable workflows for this, and its other repositories release the same way. This page says what is Lota's own. [Cutter's reference](https://github.com/setdef/Cutter/blob/v0.10.19/docs/reference/release.md) has the rest, message by message.
 
+Lota takes Cutter's workflows by the SHA of a release's commit, and its command line, in `mise.toml`, by the same release's version. To move to a newer one, change every `setdef/Cutter` line in `.github/workflows`, the schema's address in `.config/cutter.yml`, and the version in `mise.toml` together, and run `mise lock` ([development.md](development.md), "Moving Ruby's pin").
+
 ## Who releases
 
 Whoever lands a changelog entry on trunk, people and agents alike, up to 1.0.0 and after it. 1.0.0 itself is the maintainer's: Cutter never picks it, and GitHub lets only an admin of the repository create its tag ([1.0.0](#100)).
@@ -22,6 +24,8 @@ Cutter works out each version from the last release's tag and from what `[Unrele
 An entry is easy to write without the mark, so `rake api:check` looks for one, in each push's quick gate and in the full run. It compares the API that sig/ declares under `Lota`, the signatures of lib/ and of the extension, with the API at the last release's tag (`tasks/api_diff.rb`). When something was removed or changed and no new entry is breaking, it fails, and prints each method, attribute, constant, class, module, or type, as it was and as it is now.
 
 A method counts as changed when one of its old overloads has no new overload that takes every call the old one took and returns nothing it did not promise. A wider parameter, a new optional parameter, or a narrower return keeps it; so does a type alias or a subclass that covers the old type. Anything else counts as changed, so the check errs toward asking. Answer it by adding the **Breaking:** entry, or by restoring the API, or its signature, if the change was not meant to break anything. One breaking entry satisfies it for every break since the last release, so write one for each.
+
+A changelog that Cutter can't read, such as one with a heading that isn't Keep a Changelog's, stops every release, so the pre-push hook and both gates run `rake lint:changelog` ([development.md](development.md)).
 
 ## 1.0.0
 

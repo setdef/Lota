@@ -19,7 +19,8 @@ require_relative "locked_gems"
 # RuboCop's settings or its gems), the unit tests, the licensing of the
 # files they change (or of every file git knows, when they change the
 # licenses or their settings), Steep when they change typed code or its
-# signatures, and the gate's C++ checks that need no build, when they
+# signatures, Cutter's check of the changelog when they change it or
+# Cutter's settings, and the gate's C++ checks that need no build, when they
 # change Lota's C++ or what writes or checks it. clang-tidy takes minutes
 # and is the gate's alone (rake cpp). red_before_green, over the unit
 # tests they add or change, puts other commits' code in the checkout it
@@ -57,6 +58,13 @@ class PushCheck
   # A change that can change what the REUSE tool finds in a file that did
   # not change: its settings, or the texts of the licenses.
   LICENSING = %r{\A(?:REUSE\.toml\z|LICENSES/)}
+
+  # A change that can stop or spoil a release: what Cutter takes each
+  # release's version and notes from, or its settings.
+  RELEASING = %r{\A(?:CHANGELOG\.md|\.config/cutter\.yml)\z}
+
+  # The check of such a change, and the tool mise.toml pins that it runs.
+  CHANGELOG_STEP = Step.new(name: "lint:changelog", tools: %w[github:setdef/Cutter])
 
   # The checks of a change to Lota's C++, whatever it changes, since each
   # reads every file in about a second, and the tool mise.toml pins that
@@ -127,6 +135,7 @@ class PushCheck
       Step.new(name: "test:unit"),
       Step.new(name: licensing),
       *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
+      *(CHANGELOG_STEP if @changed.any? { |path| path.match?(RELEASING) }),
       *(CPP_STEPS if @changed.any? { |path| path.match?(CPP) }),
       Step.new(name: "red_before_green:apart[#{@range}]"),
     ]

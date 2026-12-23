@@ -61,6 +61,19 @@ class PushCheckTest < Minitest::Test
 
   # RuboCop given no file inspects every file under the folder, untracked
   # ones too, so with nothing for it, it does not run; the rest still do.
+  # A mistake there stops every release, or gives one the wrong version.
+  def test_a_change_to_the_changelog_or_cutters_settings_is_checked_as_cutter_reads_them
+    assert_includes names(%w[CHANGELOG.md]), "lint:changelog"
+    assert_includes names(%w[.config/cutter.yml]), "lint:changelog"
+    refute_includes names(%w[README.md test/tasks/changelog_test.rb]), "lint:changelog"
+  end
+
+  def test_the_changelogs_check_asks_for_cutters_command_line
+    step = check(%w[CHANGELOG.md]).steps.find { |candidate| candidate.name == "lint:changelog" }
+
+    assert_equal %w[github:setdef/Cutter], step.tools
+  end
+
   def test_a_change_to_no_file_git_knows_runs_no_rubocop_but_still_the_unit_tests_and_licensing
     rest = ["test:unit", LICENSING, "red_before_green:apart[#{RANGE}]"]
     assert_equal rest, names(%w[scratch/out.txt])

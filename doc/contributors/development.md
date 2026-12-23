@@ -23,7 +23,7 @@ The submodules hold what Lota builds against. `vendor/love` is LÖVE's source at
 
 `bin/setup` needs [mise](https://mise.jdx.dev). It does the rest:
 
-- It installs the tools `mise.toml` pins: Ruby, CMake, Ninja, ccache, clang-format, clang-tidy, the REUSE tool, actionlint, shellcheck, and on Linux patchelf.
+- It installs the tools `mise.toml` pins: Ruby, CMake, Ninja, ccache, clang-format, clang-tidy, the REUSE tool, actionlint, shellcheck, Cutter's command line, and on Linux patchelf.
 - Among them is Ruby, which mise downloads from the releases of [outfit-rb/builds](https://github.com/outfit-rb/builds), and compiles nothing. It checks each download against the SHA-256 in `mise.lock`. Lota's lockfile needs mise 2026.12.2 or newer.
 - It runs `bundle install`, which puts the gems in the checkout's own `vendor/bundle` rather than in the Ruby's gem folder, which every checkout using that Ruby shares. Then it runs `rake sources:fetch`, which downloads the source archives the precompiled gem carries, such as OpenAL Soft's, into `vendor/sources`, and keeps each only if its SHA-256 matches `ext/lota/licenses.rb`. On Linux it also downloads the release of each library LÖVE's Makefile builds. On Linux and macOS the downloads go into one cache that every checkout on the computer shares, `lota/sources` in `XDG_CACHE_HOME` (or `~/.cache`), one fetch at a time, and each checkout links them in file by file. The gate runs `sources:fetch` first, so it downloads only what no checkout here has fetched yet.
 - It installs pre-commit's hook, which checks that `Gemfile.lock` matches the `Gemfile` when you commit a change to either, and Lota's pre-push hook (below), and writes the API documentation into `tmp/rdoc`. With `CI=true`, as on a CI runner or a build machine that only runs the checks, it skips pre-commit's hooks and the documentation.
@@ -75,6 +75,7 @@ bundle exec rake push_check
 - the unit tests;
 - the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml` or `LICENSES/`;
 - Steep, when they change `lib/`, `sig/`, `Steepfile`, `rbs_exceptions.rb`, or `Gemfile.lock`;
+- `rake lint:changelog`, when they change `CHANGELOG.md` or `.config/cutter.yml`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over both, by the rules each release's version and notes are made by ([releasing.md](releasing.md));
 - `rake red_before_green:apart` over the commits, which is `red_before_green:unit` (below) in a checkout of its own, since it puts each commit's parent's code where it runs;
 - `rake cpp:format` and `rake cpp:no_nolint`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, `cpp_exceptions.rb`, or the tasks that run those checks. clang-tidy takes minutes, so it's CI's to run, in the gate.
 
@@ -94,7 +95,7 @@ bundle exec rake quick_gate
 bundle exec rake
 ```
 
-`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, and the package checks. `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
+`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, Cutter's check of the changelog, and the package checks. `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
 
 The checks run at once, in lanes (`tasks/gate.rake`). Each check's output prints whole when it ends, and the gate closes with a table of how long each check took. `LOTA_GATE_JOBS=1` runs them one after another.
 
@@ -152,7 +153,7 @@ The hook runs nothing else, and nothing else has to pass before you push: CI run
 
 Pushing a tag or deleting a ref runs nothing. git hands the hook the refs it pushes on standard input, and a hook that runs Lota's, such as a global one in `core.hooksPath`, can read them first. So when the hook gets no refs while `HEAD` has commits the remote lacks, it refuses the push rather than check nothing. In an emergency, such as pushing a revert to a red trunk, `LOTA_PREPUSH=skip git push` skips the checks.
 
-The hook sets up what its checks need, so it also runs in a checkout `bin/setup` never touched, under a home where nothing is installed, as on a fresh CI runner, with only [mise](https://mise.jdx.dev) on the `PATH`. It runs under `mise x`, and asks mise for only the tools its checks use: Ruby, and the REUSE tool, with the Python and uv mise installs it with. It asks for the C++ tools only for a push that changes C++ (above). `mise x` installs what is missing, so the first push from a new home waits for those downloads. It trusts the checkout's `mise.toml` as `mise x` does by itself: on a CI runner (`CI=true`) without recording it, elsewhere as if you had run `mise trust`, and in mise's paranoid mode not at all, so you run `mise trust` there first. It fetches `vendor/love` when it is empty, since two unit tests read LÖVE's source, and installs the bundle in the checkout's own `vendor/bundle` when it is missing.
+The hook sets up what its checks need, so it also runs in a checkout `bin/setup` never touched, under a home where nothing is installed, as on a fresh CI runner, with only [mise](https://mise.jdx.dev) on the `PATH`. It runs under `mise x`, and asks mise for only the tools its checks use: Ruby, and the REUSE tool, with the Python and uv mise installs it with. It asks for the C++ tools only for a push that changes C++, and for Cutter's command line only for one that changes the changelog or Cutter's settings (above). `mise x` installs what is missing, so the first push from a new home waits for those downloads. It trusts the checkout's `mise.toml` as `mise x` does by itself: on a CI runner (`CI=true`) without recording it, elsewhere as if you had run `mise trust`, and in mise's paranoid mode not at all, so you run `mise trust` there first. It fetches `vendor/love` when it is empty, since two unit tests read LÖVE's source, and installs the bundle in the checkout's own `vendor/bundle` when it is missing.
 
 The hook lives in the clone's shared hooks folder as a stub that runs `.githooks/pre-push` from whichever worktree pushes, so every worktree has it. `bin/setup` leaves alone a `pre-push` it did not write, and says so.
 

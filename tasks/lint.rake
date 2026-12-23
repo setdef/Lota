@@ -137,7 +137,7 @@ namespace :lint do
   task docs: %w[safe_rdoc_coverage rubycritic reuse:lint]
   task code: %w[rubocop rubycritic]
   task licenses: %w[reuse:lint]
-  task all: %w[docs code licenses rbs workflows]
+  task all: %w[docs code licenses rbs workflows changelog]
 
   # actionlint runs shellcheck over each step's script only when it finds
   # it, and passes without a word when it does not, so a missing shellcheck
@@ -149,6 +149,17 @@ namespace :lint do
     abort "❌ lint:workflows needs shellcheck on PATH; mise install puts it there" unless shellcheck
 
     sh "actionlint", "-shellcheck=#{shellcheck}"
+  end
+
+  # A heading Cutter doesn't read, or an entry above the first heading,
+  # stops every release until someone notices, so the pre-push hook runs
+  # this too (tasks/push_check.rb).
+  desc "Check CHANGELOG.md and .config/cutter.yml by the rules Cutter releases by"
+  task :changelog do
+    next puts("lint:changelog: Cutter has no command line for Windows on ARM64; CI checks it") if
+      RbConfig::CONFIG["arch"].start_with?("aarch64-mingw")
+
+    sh "cutter", "lint"
   end
 
   namespace :fix do
