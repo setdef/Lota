@@ -18,9 +18,9 @@
 # daily on its own (that workflow's schedule), since a second copy on
 # every push took two thirds of a run's macOS minutes. So every platform
 # Lota supports that GitHub's free runners can run is checked on
-# trunk, and a red job there stops the line. Each trunk commit's own
-# verdict comes first from the quick gate (quick-gate.yml), and this run
-# follows as often as macOS runners allow (concurrency, below).
+# trunk, and a red job there stops the line. Each push's own verdict
+# comes first from the quick gate (quick-gate.yml), on Linux and Windows,
+# and this run follows as often as macOS runners allow (concurrency, below).
 #
 # macOS: LÖVE's own CI runs its tests on macOS runners with the normal
 # video driver (vendor/love/.github/workflows/main.yml, the macOS job),
@@ -83,24 +83,30 @@ on:
 permissions:
   contents: read
 
-# What proves each commit: every trunk commit gets a run of the quick
-# gate of its own (quick-gate.yml: rake quick_gate on macOS and x86_64 Linux,
-# the Windows checks on x64, and red_before_green), never cancelled.
-# This full run coalesces: one that has started on trunk is never
-# cancelled, but while it runs only the newest push to trunk waits, as
-# GitHub cancels a waiting run when a newer one joins the group. So a
-# trunk commit is proven by a full run of its own or by the first full
-# run on a later commit, which holds it. A tag is a ref of its own, so
-# a run started by hand on it is in a group of its own and runs in full,
-# and the release job reads nothing but that run. A branch run gives way to a
-# newer push. A full run asks for about eight macOS jobs, some 175
-# runner-minutes, and the free plan runs five macOS jobs at once, so a
-# full run for every commit queued hours deep, with the quick gate's macOS
-# job behind it. Coalescing costs a release nothing: the release job
-# releases whichever commit the run that finishes proved.
+# One run at a time tests trunk's pushes, and no push cancels it, so a run
+# finishes and can release however often people push. A push waits for the
+# run in progress, and GitHub cancels a waiting run when a newer push joins
+# its group, so the next run tests every commit pushed meanwhile, from the
+# newest. A run for every push would queue for hours: a full run asks for
+# about eight macOS jobs, some 175 runner-minutes, and GitHub's free plan
+# runs five at once.
+#
+# On trunk, a rerun of a run's failed jobs, and a run someone or a workflow
+# starts, each get a group named for the run and its attempt. In the
+# pushes' group, the next push would cancel either while it waited, and
+# nobody would learn whether the failed jobs pass.
+#
+# On any other branch, a newer push cancels the run before it. A tag's run
+# is never canceled, since it may be publishing.
+#
+# The expressions say trunk, not the default branch, which may become
+# another one.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
+  group: >-
+    ${{ github.workflow }}-${{ github.ref }}${{
+    (github.ref == 'refs/heads/trunk' && (github.event_name == 'workflow_dispatch' || github.run_attempt != '1'))
+    && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' && github.ref_type != 'tag' }}
 
 defaults:
   run:

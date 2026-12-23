@@ -87,7 +87,7 @@ The checks run at once, in lanes (`tasks/gate.rake`). Each check's output prints
 
 Within a check, each build and clang-tidy runs `LOTA_JOBS` processes at once, a whole number you set. Without it, they run one for each core this process may use, fewer where a Linux cgroup, as in a container or on a CI runner, gives it less CPU time or less than 1 GB of memory for each, and fewer where the computer has less memory available than 2 GB for each, since a compiler at the engine's largest source takes a gigabyte or more. It reads that from `MemAvailable` in `/proc/meminfo` on Linux, from `MemFree` there on Windows under MSYS2, which has no `MemAvailable`, from `vm_stat`'s free, inactive, and speculative pages on macOS, and from PowerShell's `FreePhysicalMemory` on Windows without MSYS2's Ruby; where it can read none of these, only the cores and the cgroup limit it. `rake` hands the count to CMake's builds as `CMAKE_BUILD_PARALLEL_LEVEL`, unless you set that yourself, and to the Makefile LÖVE's Linux libraries build with. The lanes run side by side, so while one lane builds the sanitized extension another runs clang-tidy, each with that many processes, and each clang-tidy takes some 600 MB. On a computer that runs several checkouts' checks at once, set `LOTA_JOBS` to each one's share of the cores and memory. `bash .github/windows_checks.sh` takes the same count for its builds.
 
-CI runs the gate on trunk after every push, so don't run it before one, and don't wait on it before you start the next change.
+CI runs the gate on trunk after you push, so don't run it before one, and don't wait on it before you start the next change.
 
 ### On a computer with no desktop
 
@@ -160,7 +160,7 @@ The hook lives in the clone's shared hooks folder as a stub that runs `.githooks
 
 ## What CI does after you push
 
-GitHub Actions runs the gate on every push, on macOS and on Linux for x86_64 and arm64. It then installs each platform's gem on a fresh runner and runs Lövetest from it, builds and tests the Windows gems, builds phone apps in the iOS Simulator and an Android emulator, builds the iOS kit, and fuses four games into apps on all five platforms. Each push to trunk first gets the quick gate on macOS, Linux, and Windows, and `red_before_green` over the commits it brings; with a warm compiler cache that took seven minutes on 2026-11-15. A red job on trunk stops all other work until it is fixed or reverted. A full run still red after its failed jobs ran again has every commit it brought in reverted by CI. [ci.md](ci.md) has the details.
+GitHub Actions runs the gate on trunk's newest push each time the run before it ends, on macOS and on Linux for x86_64 and arm64. It then installs each platform's gem on a fresh runner and runs Lövetest from it, builds and tests the Windows gems, builds phone apps in the iOS Simulator and an Android emulator, builds the iOS kit, and fuses four games into apps on all five platforms. Each push to trunk first gets the quick gate on Linux, the Windows checks, and `red_before_green` over the commits it brings, in about 15 minutes with a warm compiler cache. A red job on trunk stops all other work until it is fixed or reverted. A full run still red after its failed jobs ran again has every commit it brought in reverted by CI. [ci.md](ci.md) has the details.
 
 ## Try a checkout in a game
 
