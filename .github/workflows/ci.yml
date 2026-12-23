@@ -924,8 +924,8 @@ jobs:
   # on the runs that can release or rehearse a release, as the iOS kit
   # called as a game's CI calls it does, and on no other, since nothing
   # else uses the bundles. Every phone build in this run builds its engine
-  # from source, so the bundles' own check against a build from source
-  # (compare_with_source) is left to a run of that workflow by hand.
+  # from source; phone-engine-match.yml, run by hand, checks the bundles
+  # against a build from source.
   phone-engines:
     name: Phone engines
     needs: version

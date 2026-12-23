@@ -1,0 +1,157 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Checks the engines a release publishes for phones (phone-engine.yml)
+# against engines built elsewhere. It builds them as a release does, then a
+# second runner for each system builds the bundles again from the same
+# commit and checks that they are the same bytes, and builds
+# test/games/phone with Fledge twice, once with the engine built from
+# source and once with the engines fetched from this run over HTTP, and
+# checks that the two projects match (.github/phones/engine_match.sh).
+#
+# It takes hours, and someone starts it by hand after a change to how the
+# engines are built. It is a workflow of its own, not optional jobs of
+# phone-engine.yml, because GitHub lists a job that an if: leaves out as
+# skipped, and a run with a skipped job can't be told from one that left a
+# check out.
+
+name: Phone engines, matched against a build from source
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  MISE_DISABLE_TOOLS: ruby,rust
+  NDK_REVISION: 30.0.16248370
+
+jobs:
+  engines:
+    name: Phone engines
+    uses: ./.github/workflows/phone-engine.yml
+
+  ios-match:
+    name: iOS, rebuilt and matched against a build from source
+    needs: engines
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+
+      - uses: ./.github/actions/mise
+        with:
+          install_args: cmake ninja
+
+      - name: Select the newest Xcode
+        run: |
+          xcode=$(find /Applications -maxdepth 1 -name "Xcode_*.app" | sort -V | tail -1)
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      - name: Install XcodeGen, which fledge ios project runs
+        run: brew install xcodegen
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: phone-engines
+          path: ${{ runner.temp }}/engines
+
+      - &rebuild
+        name: Build the engines again on this runner and check they are the same bytes
+        env:
+          PHONE: ${{ github.job == 'ios-match' && 'ios' || 'android' }}
+        run: |
+          bundle install --quiet
+          if [ "$PHONE" = ios ]; then
+            bundle exec rake ios:sdl3
+            targets="ios-arm64 ios-arm64-simulator"
+          else
+            bundle exec rake android:deps || { tail -80 tmp/android/deps/build.log; exit 1; }
+            targets="android-arm64-v8a android-x86_64"
+          fi
+          different=0
+          for target in $targets; do
+            bundle exec rake "phone:engine[$target,$RUNNER_TEMP/again]" > /dev/null \
+              || { tail -80 "tmp/phone-engine/$target/build.log"; exit 1; }
+            asset=lota-engine-$target.tar.gz
+            first=$(grep " $asset\$" "$RUNNER_TEMP/engines/SHA256SUMS" | cut -d' ' -f1)
+            again=$(shasum -a 256 "$RUNNER_TEMP/again/$asset" | cut -d' ' -f1)
+            echo "$asset: $again here, $first in the $PHONE job"
+            [ "$again" = "$first" ] || different=1
+          done
+          [ "$different" -eq 0 ] || { echo "::error::The engines built here are not the bytes the $PHONE job built"; exit 1; }
+
+      - &gem_folder
+        name: Make a folder of the files Lota's gem packages
+        run: |
+          rm -rf tmp/phone
+          mkdir -p tmp/phone
+          gem build lota.gemspec --output tmp/phone/lota.gem
+          gem unpack tmp/phone/lota.gem --target tmp/phone
+          gem specification tmp/phone/lota.gem --ruby > tmp/phone/lota/lota.gemspec
+
+      - &match
+        name: Build test/games/phone from source and from the fetched engines, and compare
+        env:
+          PHONE: ${{ github.job == 'ios-match' && 'ios' || 'android' }}
+        run: bash .github/phones/engine_match.sh "$PHONE" "$RUNNER_TEMP/engines" "$RUNNER_TEMP/match"
+
+      - &logs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: phone-engine-match-${{ github.job }}
+          path: |
+            ${{ runner.temp }}/match/*.log
+            ${{ runner.temp }}/match/dist.diff
+          if-no-files-found: ignore
+          retention-days: 14
+
+  android-match:
+    name: Android, rebuilt and matched against a build from source
+    needs: engines
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+
+      - uses: ./.github/actions/mise
+        with:
+          install_args: cmake ninja
+
+      - name: Install the NDK
+        run: |
+          # yes ends on a broken pipe once sdkmanager stops reading.
+          (yes 2> /dev/null || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;$NDK_REVISION" \
+            > "$RUNNER_TEMP/sdkmanager.log" || { tail -20 "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_REVISION" >> "$GITHUB_ENV"
+          grep Pkg.Revision "$ANDROID_HOME/ndk/$NDK_REVISION/source.properties"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: phone-engines
+          path: ${{ runner.temp }}/engines
+
+      - *rebuild
+
+      - *gem_folder
+
+      - *match
+
+      - *logs
