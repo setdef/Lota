@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: CC0-1.0
+
+# CI runs bin/retry with bash on Windows too, where Git would otherwise
+# check it out with CRLF line endings, which bash can't read.
+bin/retry text eol=lf
