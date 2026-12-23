@@ -6,9 +6,9 @@
 #++
 
 # The tests that need the desktop to themselves on one system, by name and
-# with each one's reason, as WindowsDesktop (tasks/windows_desktop.rb) lists
-# them in GROUPS. What runs beside a person or another program leaves them
-# out.
+# with each one's reason: WindowsDesktop (tasks/windows_desktop.rb) and
+# MacDesktop (tasks/mac_desktop.rb), which list them in GROUPS and extend
+# this. What runs beside a person or another program leaves them out.
 module DesktopTests
   # Tests of one file that need the desktop for one reason: +file+ runs
   # +tests+, each "Class#test", and +reason+ says why.

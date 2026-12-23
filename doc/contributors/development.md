@@ -63,6 +63,22 @@ bundle exec rake test TEST=test/native/font_test.rb N=test_a_size_is_cut_to_a_wh
 
 Every test task reads `TEST` and `N`. A name in `TEST` that matches no file stops the task, rather than run nothing and pass. `rake test` builds what is out of date first, which takes a second or two when nothing changed; `rake test:unit` builds nothing.
 
+### Every test, in a minute: `rake test:at_once`
+
+```sh
+bundle exec rake test:at_once
+```
+
+`rake test:at_once` runs the tests that `rake test` runs in several processes at once, native ones too. It leaves out the unit tests, which `rake test:unit` runs. Each process takes a batch of files. As many run at once as the computer has cores and gigabytes of free memory, and at most 24; `LOTA_JOBS` sets another number. When it ends, it names the slowest processes. A file that would keep its process running after the others end is shared among several, by `AT_ONCE_SLICES` in `tasks/test.rake`, so when a file has become that slow, add it there.
+
+It leaves these to CI:
+
+- `test/tasks/rake_tasks_test.rb`, which runs Lota's Rake tasks, the sanitized suite among them, for minutes.
+- On macOS, the tests that move the pointer, take the keyboard focus, fill the screen, or replace what you copied. `tasks/mac_desktop.rb` lists each one with its reason.
+- On Windows, the tests that do any of those (`tasks/windows_desktop.rb`), and the files that Windows never runs ([windows.md](windows.md)).
+
+On Linux each process opens its windows on an X display of its own, even when you have a desktop, so nothing else is left out there. On macOS and Windows the windows open on your desktop, behind the program you're using.
+
 ### Before every push: `rake push_check`
 
 ```sh
@@ -107,7 +123,7 @@ CI runs the gate on trunk after you push, so don't run it before one, and don't 
 
 ### On a computer with no desktop
 
-On Linux, the tests open their windows on X displays, one for each of the gate's lanes (`LOTA_GATE_DISPLAYS`). When `rake` runs a task that opens windows, such as the gate, `quick_gate`, `red_before_green`, or `test`, and nothing gives it displays, it starts four of its own and runs again inside them: Xvfb with Openbox, the first free displays from `:300` up, so checks running at once on one computer never share one. It ends them when it ends, however it ends. So `bundle exec rake` and `rake quick_gate` need nothing set up for them on a headless machine, a CI runner, or a container, beyond the packages `bin/setup` asks for. CI's Linux jobs start their own displays and set `LOTA_GATE_DISPLAYS`, and `rake` uses those.
+On Linux, the tests open their windows on X displays, one for each of the gate's lanes (`LOTA_GATE_DISPLAYS`). When `rake` runs a task that opens windows, such as the gate, `quick_gate`, `red_before_green`, or `test`, and nothing gives it displays, it starts four of its own, or for `test:at_once` one for each process it runs at once, and runs again inside them: Xvfb with Openbox, the first free displays from `:300` up, so checks running at once on one computer never share one. It ends them when it ends, however it ends. So `bundle exec rake` and `rake quick_gate` need nothing set up for them on a headless machine, a CI runner, or a container, beyond the packages `bin/setup` asks for. CI's Linux jobs start their own displays and set `LOTA_GATE_DISPLAYS`, and `rake` uses those.
 
 Inside its displays `rake` also sets what the checks need with no desktop, unless you set it first: `LP_PERF=no_rast_linear`, because Mesa's llvmpipe after 24.0.5 reads the wrong uniform elements in its linear rasterizer; `LOTA_PARITY_CACHE=0`, as on CI; a desktop input lock of the run's own, kept quiet; and a session bus where there is none. Unless the displays draw with Vulkan, it runs under `bwrap`, where installed, with Vulkan's drivers hidden, since Vulkan cannot present on Xvfb.
 

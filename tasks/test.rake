@@ -5,7 +5,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require_relative "mac_desktop"
 require_relative "test_files"
+require_relative "test_pool"
+require_relative "windows_desktop"
 
 # Clear the default test task created by Minitest::TestTask if it exists
 Rake::Task["test"].clear if Rake::Task.task_defined?("test")
@@ -77,6 +80,7 @@ UNIT_TESTS = %w[
   test/tasks/ruby_header_test.rb
   test/tasks/same_binary_test.rb
   test/tasks/test_files_test.rb
+  test/tasks/test_pool_test.rb
   test/tasks/tool_stamp_test.rb
   test/tasks/windows_desktop_test.rb
   test/tasks/workflow_checkouts_test.rb
@@ -206,6 +210,36 @@ WINDOWS_EXCLUDED = {
     "the closure and load checks read the extension's DLLs instead",
 }.freeze
 
+# The tests a push waits for (rake test:at_once, tasks/push_check.rb): every
+# test of test:ruby but the unit tests, which are a check of their own, and
+# those named here and in MacDesktop and WindowsDesktop, which CI runs after
+# the push. test/tasks/rake_tasks_test.rb runs Lota's Rake tasks, the
+# sanitized suite among them, for minutes.
+AT_ONCE_LEAVES_OUT = %w[test/tasks/rake_tasks_test.rb].freeze
+
+# The files of those tests that would keep one process running after the
+# others end, and how many processes share each.
+AT_ONCE_SLICES = {
+  "test/native/lota_run_test.rb" => 14,
+  "test/native/thread_module_test.rb" => 3,
+  "test/fuse_test.rb" => 6,
+  "test/tasks/bench_test.rb" => 3,
+  "test/tasks/native_gem_test.rb" => 3,
+}.freeze
+
+# The files rake test:at_once runs on this system.
+def at_once_files
+  files = TestFiles.of(TEST_SUITES.fetch(:ruby)) - UNIT_TESTS - AT_ONCE_LEAVES_OUT
+  files.reject! { |file| WINDOWS_EXCLUDED.keys.any? { |left| file.start_with?(left) } } if Gem.win_platform?
+  raise ArgumentError, "test:at_once runs none of the files TEST names" if files.empty?
+
+  files
+end
+
+# The tests that need the desktop to themselves, which rake test:at_once
+# leaves to CI, or nil on Linux, where each process has a display.
+AT_ONCE_DESKTOP = { /darwin/ => MacDesktop, /mingw/ => WindowsDesktop }.find { |system, _| RUBY_PLATFORM.match?(system) }&.last
+
 # test:ruby includes a test that runs test:native (test/tasks/rake_tasks_test.rb),
 # so rake test runs both.
 desc "Run all tests, test:native among them"
@@ -217,6 +251,24 @@ namespace :test do
     t.test_prelude = UNIT_PRELUDE
   end
   Rake::Task["test:unit"].clear_comments.comment = "Run the unit tests, which build nothing and take seconds"
+
+  desc "Run the tests a push waits for, but the unit tests, in several processes at once"
+  task at_once: %w[compile test:at_once:built]
+
+  namespace :at_once do
+    # The same, for rake push_check, which has built what they load.
+    task :built do
+      displays = ENV.fetch("LOTA_GATE_DISPLAYS", "").split
+      workers = displays.empty? ? TestPool.workers : displays.size
+      # Nothing the tests do then asks the person at the computer to step away.
+      environment = TestFiles.environment.merge("DESKTOP_INPUT_QUIET" => "1")
+      passed = TestPool.new(
+        parts: TestPool.parts(at_once_files, slices: AT_ONCE_SLICES, workers:), workers:, displays:, environment:,
+        options: AT_ONCE_DESKTOP ? ["--exclude", AT_ONCE_DESKTOP.leave_out] : []
+      ).run
+      abort "❌ test:at_once failed" unless passed
+    end
+  end
 
   TestFiles::Task.create(:ruby) do |t|
     t.test_globs = TEST_SUITES.fetch(:ruby)

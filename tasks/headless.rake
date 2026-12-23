@@ -6,6 +6,7 @@
 #++
 
 require_relative "headless"
+require_relative "test_pool"
 
 # Before any task runs: rake run from the command line for a task that
 # opens windows, on Linux, with no display to open them on, runs again in
@@ -16,10 +17,12 @@ if RUBY_PLATFORM.include?("linux")
   options = Rake.application.options
   begin
     runs = File.basename($PROGRAM_NAME) == "rake" && !(options.show_tasks || options.show_prereqs || options.dryrun)
-    if runs && Headless.wanted?(env: ENV, tasks: Rake.application.top_level_tasks)
+    tasks = Rake.application.top_level_tasks
+    if runs && Headless.wanted?(env: ENV, tasks:)
       $stdout.sync = true
+      count = tasks.grep(Headless::AT_ONCE).any? ? TestPool.workers : Headless::COUNT
       rake = File.file?($PROGRAM_NAME) ? File.expand_path($PROGRAM_NAME) : Gem.bin_path("rake", "rake")
-      exit Headless::Session.new(env: ENV, root: File.expand_path("..", __dir__)).run([RbConfig.ruby, rake, *ARGV])
+      exit Headless::Session.new(env: ENV, root: File.expand_path("..", __dir__), count:).run([RbConfig.ruby, rake, *ARGV])
     end
   rescue Headless::Failure => e
     abort "❌ #{e.message}"

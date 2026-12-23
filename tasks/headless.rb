@@ -22,7 +22,10 @@ require "tmpdir"
 # Linux gate does, runs rake again inside them, and ends them however that
 # rake ends. Each display is the first free one from FIRST up, clear of a
 # desktop's and of xvfb-run's, and an X server holds its number by its
-# lock, so runs at the same time never share a display.
+# lock, so runs at the same time never share a display. The tests a push
+# waits for (test:at_once) always get displays, one for each process that
+# runs at once, so they neither open a window on a contributor's desktop
+# nor take its pointer or focus.
 #
 # LOTA_HEADLESS=1 makes displays even where DISPLAY names one that works,
 # so no window opens on that desktop, and LOTA_HEADLESS=0 never makes
@@ -46,10 +49,11 @@ class Headless
 
   # The first and last display numbers a Session tries.
   FIRST = 300
-  LAST = 399
+  LAST = 599
 
-  # How many displays a Session starts: one for each of the gate's lanes
-  # that opens windows (tasks/gate.rake), the last the parity harness's.
+  # How many displays a Session starts unless told: one for each of the
+  # gate's lanes that opens windows (tasks/gate.rake), the last the parity
+  # harness's.
   COUNT = 4
 
   # Each display's screen, which holds the 800x600 window a game opens by
@@ -67,6 +71,10 @@ class Headless
   # (UNIT_TESTS in tasks/test.rake).
   UNIT = /\Atest:(?:shard:)?unit(?::|\z)/
 
+  # The tasks whose processes each open windows on a display of their own,
+  # even where DISPLAY names one that works.
+  AT_ONCE = /\Atest:at_once(?::|\z)/
+
   # The render node a GPU mode draws on.
   RENDER_NODE = "/dev/dri/renderD128"
 
@@ -79,8 +87,8 @@ class Headless
   # Whether rake, running the top-level +tasks+ in +env+ on +platform+,
   # should start displays of its own: on Linux, for a task that opens
   # windows, when LOTA_GATE_DISPLAYS names none, and when LOTA_HEADLESS or
-  # LOTA_GATE_GPU asks for them, or +usable+ (called with DISPLAY's value)
-  # says DISPLAY names no display that works.
+  # LOTA_GATE_GPU asks for them, a task is one of AT_ONCE, or +usable+ (called
+  # with DISPLAY's value) says DISPLAY names no display that works.
   def self.wanted?(env:, tasks:, platform: RUBY_PLATFORM, usable: method(:usable?))
     return false unless platform.include?("linux")
     return false unless env.fetch("LOTA_GATE_DISPLAYS", "").strip.empty?
@@ -89,7 +97,7 @@ class Headless
     case env.fetch("LOTA_HEADLESS", "")
     when "1" then true
     when "0" then false
-    when "" then gpu(env) != "off" || !usable.call(env.fetch("DISPLAY", ""))
+    when "" then gpu(env) != "off" || tasks.grep(AT_ONCE).any? || !usable.call(env.fetch("DISPLAY", ""))
     else raise Failure, "LOTA_HEADLESS is #{env['LOTA_HEADLESS'].inspect}; use 1, 0, or leave it unset"
     end
   end
@@ -238,10 +246,12 @@ class Headless
 
     # [env] The environment rake started in.
     # [root] The checkout.
+    # [count] How many displays it starts.
     # [out] Where the session says what it does.
-    def initialize(env:, root:, out: $stdout)
+    def initialize(env:, root:, count: COUNT, out: $stdout)
       @env = env
       @root = root
+      @count = count
       @out = out
       @pids = []
       @numbers = Numbers.new
@@ -277,7 +287,7 @@ class Headless
     end
 
     private def start_xvfb
-      @displays = Array.new(COUNT) do
+      @displays = Array.new(@count) do
         server("Xvfb", "-screen", "0", "#{WIDTH}x#{HEIGHT}x24", "-nolisten", "tcp")
       end
     end
@@ -293,7 +303,7 @@ class Headless
       Dir.mkdir(runtime, 0o700)
       config = File.join(runtime, "weston.ini")
       File.write(config, "[core]\nidle-time=0\nshell=kiosk\n")
-      @displays = Array.new(COUNT) do |index|
+      @displays = Array.new(@count) do |index|
         socket = File.join(runtime, "w#{index}")
         log = File.join(runtime, "weston#{index}.log")
         background({ "XDG_RUNTIME_DIR" => runtime }, "weston", "--config=#{config}", "--backend=headless",

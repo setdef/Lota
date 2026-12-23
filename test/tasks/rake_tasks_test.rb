@@ -273,17 +273,27 @@ class RakeTasksTest < Minitest::Test
     end
   end
 
-  # Likewise the Windows tests that need the desktop to themselves
-  # (tasks/windows_desktop.rb): a test renamed or removed must leave its
+  # Likewise the tests that need the desktop to themselves on Windows and on
+  # macOS (tasks/windows_desktop.rb and tasks/mac_desktop.rb): a test renamed or removed must leave its
   # name behind, or it would come back into the checks before a push, and
   # each is one its group's file runs, as the Windows checks run that file
   # alone for it.
-  def test_every_test_of_the_windows_desktop_set_is_one_its_file_runs
-    WindowsDesktop::GROUPS.group_by(&:file).each do |file, groups|
+  def test_every_test_of_the_desktop_sets_is_one_its_file_runs
+    [*WindowsDesktop::GROUPS, *MacDesktop::GROUPS].group_by(&:file).each do |file, groups|
       tests = minitest_runs([file])
 
       groups.flat_map(&:tests).each { |name| assert_includes tests, name, file }
     end
+  end
+
+  # A push waits for every file of test:ruby, in the unit tests or beside
+  # them, but this one, on each system but Windows.
+  def test_a_push_waits_for_every_test_file_but_this_one
+    waited_for = Dir.chdir(ROOT) { UNIT_TESTS + at_once_files }
+
+    assert_equal %w[test/tasks/rake_tasks_test.rb], Dir.chdir(ROOT) { Dir[*TEST_SUITES.fetch(:ruby)] } - waited_for
+    assert_empty AT_ONCE_SLICES.keys - waited_for
+    assert_equal waited_for.uniq, waited_for
   end
 
   # Each test, as "Class#test", that Minitest would run of +files+.

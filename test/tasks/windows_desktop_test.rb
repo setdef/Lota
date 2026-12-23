@@ -6,10 +6,11 @@
 #++
 
 require_relative "../test_helper"
+require_relative "../../tasks/mac_desktop"
 require_relative "../../tasks/windows_desktop"
 
-# WindowsDesktop names the Windows tests that need the desktop to
-# themselves, and gives Minitest the patterns that run only them or leave
+# WindowsDesktop and MacDesktop name each system's tests that need the
+# desktop to themselves, and give Minitest the patterns that run only them or leave
 # them out.
 class WindowsDesktopTest < Minitest::Test
   def pattern(option) = Regexp.new(option[%r{\A/(.*)/\z}, 1])
@@ -56,8 +57,18 @@ class WindowsDesktopTest < Minitest::Test
     refute_includes WindowsDesktop.files, "test/lovetest/keyboard_test.rb"
   end
 
+  def test_a_mac_leaves_out_what_takes_the_pointer_the_focus_or_the_screen_and_nothing_else
+    left_out = pattern(MacDesktop.leave_out)
+
+    assert_match left_out, "MouseTest#test_set_relative_mode"
+    assert_match left_out, "WindowTest#test_set_fullscreen"
+    refute_match left_out, "MouseTest#test_is_down"
+    refute_match left_out, "WindowTest#test_minimize"
+    refute_match left_out, "LotaRunTest#test_a_game_runs_from_the_current_directory"
+  end
+
   def test_each_group_says_why_its_tests_need_the_desktop
-    WindowsDesktop::GROUPS.each do |group|
+    [*WindowsDesktop::GROUPS, *MacDesktop::GROUPS].each do |group|
       refute_empty group.tests, group.file
       refute_empty group.reason, group.file
       group.tests.each { |name| assert_match(/\A[A-Z]\w*#test_\w+\z/, name) }

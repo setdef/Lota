@@ -57,6 +57,13 @@ class HeadlessTest < Minitest::Test
     end
   end
 
+  # The tests a push waits for take no pointer or focus from the person at a
+  # Linux desktop, so they get displays there too.
+  def test_the_tests_a_push_waits_for_get_displays_even_on_a_desktop
+    %w[test:at_once test:at_once:built].each { |task| assert wanted?({ "DISPLAY" => ":0" }, tasks: [task], usable: true), task }
+    refute wanted?({ "LOTA_HEADLESS" => "0" }, tasks: %w[test:at_once])
+  end
+
   # The unit tests open no window (test/unit_guard.rb), so they start no
   # displays, which would cost them more time than they take.
   def test_the_unit_tests_start_no_displays
@@ -176,9 +183,9 @@ class HeadlessTest < Minitest::Test
     exit 7
   RUBY
 
-  def session(env, command)
+  def session(env, command, **)
     out = StringIO.new
-    status = Headless::Session.new(env: ENV.to_h.merge(env).except("LOTA_GATE_GPU"), root: Dir.pwd, out:)
+    status = Headless::Session.new(env: ENV.to_h.merge(env).except("LOTA_GATE_GPU"), root: Dir.pwd, out:, **)
       .run(command)
     [status, out.string]
   end
@@ -201,6 +208,19 @@ class HeadlessTest < Minitest::Test
       assert_equal [displays.first, displays.last], found.values_at("display", "parity")
       assert_equal [true] * 4, found.fetch("usable")
       refute(displays.any? { |display| Headless.usable?(display) }, "a display outlived its session")
+    end
+  end
+
+  def test_a_session_starts_as_many_displays_as_it_is_told
+    skip "X servers run on Linux" unless RUBY_PLATFORM.include?("linux")
+    skip "Xvfb is not installed" unless Headless.which(ENV, "Xvfb")
+
+    in_tree do |dir|
+      file = File.join(dir, "report.json")
+      status, out = session({}, report(file), count: 2)
+
+      assert_equal 7, status, out
+      assert_equal 2, JSON.parse(File.read(file)).fetch("displays").uniq.size
     end
   end
 
