@@ -313,7 +313,7 @@ jobs:
           [ -z "$IDENTIFIER" ] || options+=(--identifier "$IDENTIFIER")
           [ -z "$ICON" ] || options+=(--icon "$ICON")
           [ -z "$APP_VERSION" ] || options+=(--app-version "$APP_VERSION")
-          bin/retry ruby -I lib exe/lota fuse "$GAME" "${options[@]}" | tee "$RUNNER_TEMP/fuse.out"
+          ruby -I lib exe/lota fuse "$GAME" "${options[@]}" | tee "$RUNNER_TEMP/fuse.out"
           echo "lota fuse took $(( $(date +%s) - start )) s"
           echo "--- the project lota fuse wrote"
           project="$RUNNER_TEMP/dist/fuse-project"
@@ -328,7 +328,7 @@ jobs:
         if: matrix.game == 'fuser'
         run: |
           gem=$(ls "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem)
-          bin/retry ruby -I lib -r ./tasks/fuser_app -e 'FuserApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/fuser"
+          ruby -I lib -r ./tasks/fuser_app -e 'FuserApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/fuser"
           cat "$RUNNER_TEMP/fuser/fuse-project/fledge.kdl" "$RUNNER_TEMP/fuser/fuse-project/main.rb"
           apps="$RUNNER_TEMP/run/My Apps"
           dist="$RUNNER_TEMP/dist"
@@ -385,7 +385,7 @@ jobs:
         if: matrix.game == 'player'
         run: |
           gem=$(ls "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem)
-          bin/retry ruby -I lib -r lota -r ./tasks/player_app -e 'PlayerApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/player"
+          ruby -I lib -r lota -r ./tasks/player_app -e 'PlayerApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/player"
           cat "$RUNNER_TEMP/player/fuse-project/fledge.kdl"
           apps="$RUNNER_TEMP/run/My Apps"
           lota="$RUNNER_TEMP/games/Sample Game.lota"
@@ -535,7 +535,7 @@ jobs:
       - name: Run a fused game under the App Sandbox on macOS
         if: runner.os == 'macOS' && matrix.game == 'fuse' && !inputs.game_repository
         run: |
-          bin/retry ruby -I lib exe/lota fuse test/games/fuse_sandbox --out "$RUNNER_TEMP/sandbox-dist"
+          ruby -I lib exe/lota fuse test/games/fuse_sandbox --out "$RUNNER_TEMP/sandbox-dist"
           archive=$(ls "$RUNNER_TEMP"/sandbox-dist/*.tar.gz)
           place="$RUNNER_TEMP/sandbox-run/My Games"
           mkdir -p "$place"

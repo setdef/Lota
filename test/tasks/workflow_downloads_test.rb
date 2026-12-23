@@ -15,20 +15,18 @@ class WorkflowDownloadsTest < Minitest::Test
   include TreeHelper
 
   # A command in a workflow's script that downloads.
-  DOWNLOAD = %r{
+  DOWNLOAD = /
     \bapt-get\s+(?:update|install)\b | \bbundle\s+(?:install|lock)\b | \bbrew\s+install\b |
     sdkmanager"?\s+--install\b | \bgit\s+(?:submodule\s+update|clone|fetch)\b | \bgh\s+(?:run|release)\s+download\b |
-    \bcurl\s+- | \bpip\s+install\b | gem_command\.rb\s+install\s+(?!--local) | \bgem\s+install\s+(?!--local) |
-    \bfledge\s+(?:ios|android)\s+project\b | \bexe/lota\s+fuse\b | \b(?:FuserApp|PlayerApp)\.new | \btime\b.*\bbuild\[@\]\}"$
-  }x
+    \bcurl\s+- | \bpip\s+install\b | gem_command\.rb\s+install\s+(?!--local) | \bgem\s+install\s+(?!--local)
+  /x
 
-  # Lines that a DOWNLOAD matches and that need no bin/retry.
-  WITHOUT_RETRY = [
-    # The job that shows lota fuse failing with no compiler.
-    '> "$RUNNER_TEMP/fuse.out" 2> "$RUNNER_TEMP/fuse.err"',
-    # Said to a person, not run.
-    'echo "  sudo apt-get install',
-  ].freeze
+  # A command that builds or runs what a job tests, though it may download
+  # on its way.
+  BUILD = %r{
+    \bfledge\s+(?:(?:ios|android)\s+project|build)\b | \bexe/lota\s+fuse\b | \b(?:FuserApp|PlayerApp)\.new |
+    \bgradlew\b | \bbuild\[@\] | \brake\b
+  }x
 
   def yaml(path) = YAML.safe_load_file(File.join(ROOT, path), aliases: true)
 
@@ -62,11 +60,20 @@ class WorkflowDownloadsTest < Minitest::Test
   def test_every_download_in_a_script_goes_through_retry
     bare = scripts.reject { |_, script| spelled_out?(script) }.flat_map do |path, script|
       commands(script).grep(DOWNLOAD).reject { |line| line.include?("bin/retry") }
-        .reject { |line| WITHOUT_RETRY.any? { |allowed| line.include?(allowed) } }
         .map { |line| "#{path}: #{line.strip}" }
     end
 
     assert_empty bare
+  end
+
+  # bin/retry can't tell an outage from a fault, and a second try would
+  # hide a fault that shows only now and then.
+  def test_retry_runs_no_build
+    retried = scripts.flat_map do |path, script|
+      commands(script).grep(%r{bin/retry}).grep(BUILD).map { |line| "#{path}: #{line.strip}" }
+    end
+
+    assert_empty retried
   end
 
   # actions/checkout doesn't try a submodule's download again.

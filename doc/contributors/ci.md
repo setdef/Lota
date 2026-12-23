@@ -33,7 +33,13 @@ Two workflows judge trunk. The quick gate runs on every push, on Linux and Windo
 
 ## Downloads
 
-A download server that fails for a few minutes should fail no job, so each download is tried again for about four minutes. A workflow's script runs it through `bin/retry`, and `test/tasks/workflow_downloads_test.rb` fails on one that doesn't. The rake tasks that fetch sources, and a phone build that fetches Lota's engine, wait as long themselves. An action can't go through a script, so `.github/actions/mise` and each use of `msys2/setup-msys2` are steps written out again after a pause.
+A download server that fails for a few minutes should fail no job, so a step that only fetches or installs something is tried again for about four minutes. A workflow's script runs it through `bin/retry`, and `test/tasks/workflow_downloads_test.rb` fails on one that doesn't, or on a build that does. The rake tasks that fetch sources wait as long themselves, as does a phone build that fetches Lota's engine. An action can't go through a script, so `.github/actions/mise` and each use of `msys2/setup-msys2` are steps written out again after a pause.
+
+What builds or runs the thing a job tests is never tried again, since a second try would hide a fault that shows only now and then. So an outage of a few minutes can still fail a job during a download that such a command makes itself, with no command of its tool that fetches it first:
+
+- `lota fuse`, and the fuser and Lota's app, which build with it, lock the game's gems and install Fledge with Bundler, without the waits above.
+- `fledge build`, `fledge ios project`, and `fledge android project` download Ruby's runtimes and the app's gems with Fledge's waits, which are seconds.
+- Gradle builds offline from a cache of an earlier run's downloads. A run with none, such as the first with a new version of Fledge, downloads as it builds.
 
 `android-emulator-runner` both downloads the emulator and runs the tests in it, and running tests again until they pass would hide a flaky one. So a step before it downloads the emulator and its system image, with retries. The action still asks Google for what it installs, once.
 

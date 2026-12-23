@@ -152,7 +152,7 @@ jobs:
           "$GITHUB_WORKSPACE/bin/retry" bundle lock --add-platform ruby
           "$GITHUB_WORKSPACE/bin/retry" bundle install --quiet
           bundle exec fledge --version
-          time "$GITHUB_WORKSPACE/bin/retry" bundle exec fledge ios project
+          time bundle exec fledge ios project
           ls -la "dist/$APP_NAME-ios"
 
       - name: Build for the Simulator and, unsigned, for devices, and archive
@@ -248,7 +248,7 @@ jobs:
           "$GITHUB_WORKSPACE/bin/retry" bundle lock --add-platform ruby
           "$GITHUB_WORKSPACE/bin/retry" bundle install --quiet
           bundle exec fledge --version
-          time "$GITHUB_WORKSPACE/bin/retry" bundle exec fledge android project
+          time bundle exec fledge android project
           ls -la "dist/$APP_NAME-android"
 
       - name: Show that each ABI's engine compiled the patched Vulkan Graphics.cpp
@@ -297,7 +297,7 @@ jobs:
             if time "${build[@]}" --offline; then exit 0; fi
             echo "::warning::The Android build failed offline, from the downloads an earlier run kept, so it runs again online"
           fi
-          time "$GITHUB_WORKSPACE/bin/retry" "${build[@]}"
+          time "${build[@]}"
 
       # Only trunk saves, as with the compiler's caches (ci.yml), and only
       # what a build that passed used.

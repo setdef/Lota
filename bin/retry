@@ -6,7 +6,9 @@
 # minutes after that, while it fails; the third failure's status is this
 # script's. CI's workflows download through it, so that a server down for
 # a few minutes fails no job. It can't tell an outage from any other
-# failure, so give it only what is safe to run again.
+# failure, so give it only a command that fetches or installs what a job
+# needs, never one that builds or runs what the job tests: a second try
+# would hide a fault that shows only now and then.
 #
 #   bin/retry COMMAND [ARGUMENT...]
 

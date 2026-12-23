@@ -331,7 +331,7 @@ jobs:
           "$GITHUB_WORKSPACE/bin/retry" bundle lock --add-platform ruby
           "$GITHUB_WORKSPACE/bin/retry" bundle install
           bundle exec fledge --version
-          time "$GITHUB_WORKSPACE/bin/retry" bundle exec fledge ios project --out "$RUNNER_TEMP/dist"
+          time bundle exec fledge ios project --out "$RUNNER_TEMP/dist"
           ls -la "$RUNNER_TEMP/dist/$APP_NAME-ios"
 
       - name: Check that the project stands on its own, and finish it

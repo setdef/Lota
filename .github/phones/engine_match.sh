@@ -89,7 +89,7 @@ build() {
     "$repo/bin/retry" bundle install --quiet
     rm -rf dist
     start=$(date +%s)
-    "$repo/bin/retry" bundle exec fledge "$phone" project > "$work/fledge-$label.log" 2>&1 || { tail -60 "$work/fledge-$label.log"; exit 1; }
+    bundle exec fledge "$phone" project > "$work/fledge-$label.log" 2>&1 || { tail -60 "$work/fledge-$label.log"; exit 1; }
     echo "fledge $phone project, engine $label: $(($(date +%s) - start)) seconds"
   )
   mv "$project/dist" "$work/dist-$label"
