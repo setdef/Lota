@@ -11,6 +11,16 @@ module Lota
   # "0.1", and 10.0 as "10".
   type text_or_number = String | Float | Integer
 
+  # What Lua makes of a value where LÖVE's C++ asks for a number or for text
+  # (rule 43 of doc/contributors/design/translation.md).
+  #
+  # LuaJIT, which LÖVE runs, has its own rules for the number it reads from
+  # text and for the text it writes for a number. Ruby's Float() reads what
+  # LuaJIT reads but for the few forms handled here, so Lota needs no parser.
+  #
+  # LÖVE asks what a value is in two ways. +lua_isnumber+ and +lua_isstring+
+  # count what Lua would convert, as number? and text? do. +lua_type+ doesn't,
+  # and neither does Ruby's is_a?.
   module Lua
     REFUSED: Regexp
     INFINITE: Regexp
@@ -20,40 +30,69 @@ module Lota
     TYPE_NAMES: Hash[Class, String]
     LIBRARY: String
 
+    # Whether +value+ is a number, or text Lua reads as one, as
+    # +lua_isnumber+ answers.
     def self.number?: (::Object? value) -> bool
 
+    # The number Lua reads from +value+, or nil where it can't, as
+    # +lua_tonumber+ reads it. A number is returned as it is.
     def self.number: (::Object? value) -> (Integer | Float)?
 
+    # The number Lua reads from +value+, or the TypeError Lota raises where
+    # +luaL_checknumber+ raises LÖVE's error.
     def self.check_number: (::Object? value) -> (Integer | Float)
 
+    # The whole number Lua reads from +value+, cut toward 0, or the TypeError
+    # Lota raises where +luaL_checkinteger+ raises LÖVE's error.
     def self.check_integer: (::Object? value) -> Integer
 
+    # check_number of +value+, or +default+ for +nil+, as +luaL_optnumber+
+    # reads it.
     def self.opt_number: [T] (::Object? value, T default) -> (Integer | Float | T)
                        | (::Object? value) -> (Integer | Float)?
 
+    # check_integer of +value+, or +default+ for +nil+, as +luaL_optinteger+
+    # reads it.
     def self.opt_integer: [T] (::Object? value, T default) -> (Integer | T)
                         | (::Object? value) -> Integer?
 
+    # Whether +value+ is text, or a number Lua writes as text, as
+    # +lua_isstring+ answers.
     def self.text?: (::Object? value) -> bool
 
+    # The text +value+ is, or that Lua writes for the number it is, as
+    # +lua_tostring+ does: 10.0 as "10".
     def self.text: (text_or_number value) -> String
 
+    # The text of +value+, or TypeError where +luaL_checkstring+ raises LÖVE's
+    # error.
     def self.check_text: (::Object? value) -> String
 
+    # Lua's name for +value+'s type.
     def self.type_name: (::Object? value) -> String
 
     private
 
+    # The number LuaJIT reads from the bytes +text+, or nil.
     def self.read: (String text) -> Float?
 
     def self.read_infinite: (String text) -> Float?
 
     def self.read_binary: (String text) -> Float?
 
+    # +number+ as LuaJIT writes it, which is C's "%.14g" of a double.
     def self.write: (Numeric number) -> String
 
+    # LÖVE's words for a bad argument, with the name of the method the game
+    # called where a backtrace shows it. They leave out the argument's
+    # position, which this can't know: a method may pass its arguments to the
+    # engine in another order.
     def self.bad_argument: (String problem) -> String
 
+    # Lota's name for the method the game called: the outermost of the
+    # library's frames that lead here, or nil where that's one of this
+    # module's, as when a test calls it. Ruby names a method Lota takes from
+    # Lota::Info for that module, and a game calls it on Lota.
     def self.called_method: () -> String?
   end
 end
