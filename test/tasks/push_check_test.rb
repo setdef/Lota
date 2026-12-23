@@ -163,6 +163,43 @@ class PushCheckTest < Minitest::Test
     refute names(%w[lib/lota.rb]).any? { |name| name.start_with?("api:check") }
   end
 
+  # CI's quick gate fails over a generated file that its task would write
+  # differently, so a change to one, or to what it is written from, gets the
+  # check that says so and names the task.
+  def test_a_change_to_the_bindings_or_what_writes_them_checks_that_they_are_as_generated
+    %w[
+      vendor/love
+      tasks/bindings/port.rb
+      tasks/engine_sources.rb
+      ext/lota/bindings.rb
+      binding_exceptions.rb
+      ext/.clang-format
+      ext/lota/native/generated/audio.cpp
+      sig/lota/native/generated.rbs
+      lib/lota/error_message/names.rb
+      lib/lota/rubocop/rule_four_methods.rb
+      mise.lock
+    ].each do |path|
+      step = check([path]).steps.find { |candidate| candidate.name == "bindings:check" }
+      assert_equal %w[pipx:clang-format], step&.tools, path
+    end
+    refute_includes names(%w[ext/lota/native/audio.cpp lib/lota.rb]), "bindings:check"
+  end
+
+  def test_a_change_to_the_engines_source_lists_or_what_writes_them_checks_them
+    %w[
+      vendor/love
+      tasks/engine_sources.rb
+      tasks/engine.rake
+      ext/lota/engine/sources_linux.cmake
+      mise.toml
+    ].each do |path|
+      step = check([path]).steps.find { |candidate| candidate.name == "engine:sources:check" }
+      assert_equal %w[cmake ninja], step&.tools, path
+    end
+    refute_includes names(%w[ext/lota/engine/dependencies_linux.cmake]), "engine:sources:check"
+  end
+
   CPP = %w[cpp:format cpp:no_nolint].freeze
 
   # clang-format and the NOLINT check refuse what the push brings to

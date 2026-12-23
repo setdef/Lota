@@ -20,7 +20,8 @@ require_relative "locked_gems"
 # files they change (or of every file git knows, when they change the
 # licenses or their settings), Steep when they change typed code or its
 # signatures, Cutter's check of the changelog when they change it or
-# Cutter's settings, api:check when they change sig/ or the changelog, and
+# Cutter's settings, api:check when they change sig/ or the changelog, the
+# check of a generated file when they change it or what writes it, and
 # the gate's C++ checks that need no build, when they
 # change Lota's C++ or what writes or checks it. clang-tidy takes minutes
 # and is the gate's alone (rake cpp). red_before_green, over the unit
@@ -55,6 +56,25 @@ class PushCheck
   # comments, and the tasks that run those checks.
   CPP = %r{\A(?:ext/.+\.(?:c|cc|cpp|cxx|m|mm|h|hh|hpp|hxx)\z|ext/\.clang-(?:format|tidy)\z|tasks/bindings/|
     tasks/(?:cpp_gates\.rb|cpp\.rake|lint\.rb)\z|cpp_exceptions\.rb\z)}x
+
+  # A change that can change what rake bindings:generate writes, or a file
+  # it wrote: LÖVE's source, the generator, the lists it reads, or the
+  # clang-format it lays the C++ out with.
+  BINDINGS = %r{\A(?:vendor/love\z|tasks/bindings[/.]|tasks/engine_sources\.rb\z|ext/lota/bindings\.rb\z|
+    binding_exceptions\.rb\z|ext/\.clang-format\z|ext/lota/native/generated/|sig/lota/native/generated\.rbs\z|
+    lib/lota/error_message/names\.rb\z|lib/lota/rubocop/rule_four_methods\.rb\z|mise\.(?:toml|lock)\z)}x
+
+  # A change that can change what rake engine:sources writes, or a list it
+  # wrote: LÖVE's source, the task, or the CMake that evaluates LÖVE's.
+  ENGINE_LISTS = %r{\A(?:vendor/love\z|tasks/engine_sources(?:\.rb|_windows\.cmake)\z|tasks/engine\.rake\z|
+    ext/lota/engine/sources_\w+\.cmake\z|mise\.(?:toml|lock)\z)}x
+
+  # The checks that each file a task generates is as the task writes it, and
+  # the tools mise.toml pins that they run.
+  GENERATED_STEPS = {
+    BINDINGS => Step.new(name: "bindings:check", tools: %w[pipx:clang-format]),
+    ENGINE_LISTS => Step.new(name: "engine:sources:check", tools: %w[cmake ninja]),
+  }.freeze
 
   # A change that can change what the licensing check finds in a file that
   # did not change: the REUSE tool's settings, the texts of the licenses, or
@@ -143,6 +163,7 @@ class PushCheck
       *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
       *(CHANGELOG_STEP if @changed.any? { |path| path.match?(RELEASING) }),
       *api_check,
+      *generated_checks,
       *(CPP_STEPS if @changed.any? { |path| path.match?(CPP) }),
       Step.new(name: "red_before_green:apart[#{@range}]"),
     ]
@@ -195,6 +216,10 @@ class PushCheck
     return [] unless @changed.any? { |path| path.match?(API) }
 
     [Step.new(name: "api:check[#{@range.split('..').last}]")]
+  end
+
+  private def generated_checks
+    GENERATED_STEPS.filter_map { |paths, step| step if @changed.any? { |path| path.match?(paths) } }
   end
 
   # The licensing check, of what the REUSE tool finds and of the headers
