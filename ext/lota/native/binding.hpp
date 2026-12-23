@@ -714,15 +714,15 @@ Rice::Data_Type<T> define_engine_class(const Rice::Module &parent, const char *n
           },
       .released_on_main_thread = ReleasedOnMainThread<T>::value,
   };
+  Methods(bound).method(
+      "type_of?",
+      [](VALUE /*self*/, const TextOrNumber &type_name) {
+        const love::Type *type = love::Type::byName(type_name.c_str());
+        return type != nullptr && T::type.isa(*type);
+      },
+      Rice::Arg("name"));
   return bound
       .define_method("object_type", [](VALUE /*self*/) { return std::string(T::type.getName()); })
-      .define_method(
-          "type_of?",
-          [](VALUE /*self*/, const TextOrNumber &type_name) {
-            const love::Type *type = love::Type::byName(type_name.c_str());
-            return type != nullptr && T::type.isa(*type);
-          },
-          Rice::Arg("name"))
       .define_method("to_s",
                      [](VALUE self) {
                        const EngineWrapper *wrapper = EngineWrapper::of(self);

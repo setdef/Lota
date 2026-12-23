@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <barrier>
 #include <bit>
 #include <chrono>
 #include <cstddef>
@@ -119,6 +120,23 @@ static_assert(Signature<void (*)(Rice::Object)>::function);
 static_assert(!Signature<void (*)(const Rice::Object &)>::function);
 static_assert(Signature<void (*)(VALUE, NumberOrText<double>)>::method);
 static_assert(!Signature<void (*)(VALUE, double)>::method);
+
+// And one whose argument or result Rice would keep where another thread's
+// call of the same binding changes it.
+using lota::native::owned_by_call;
+static_assert(owned_by_call<lota::native::OwnedByCall<const TextOrNumber &>>);
+static_assert(owned_by_call<lota::native::OwnedByCall<const std::optional<TextOnly> &>>);
+static_assert(owned_by_call<const RandomGenerator &>);
+static_assert(owned_by_call<RandomGenerator *>);
+static_assert(owned_by_call<lota::native::OwnedByCall<const std::vector<double> &>>);
+static_assert(!owned_by_call<lota::native::OwnedByCall<const std::map<int, int> &>>);
+static_assert(!owned_by_call<TextOrNumber &>);
+static_assert(!owned_by_call<const std::optional<TextOnly> &>);
+static_assert(!owned_by_call<const std::string &>);
+static_assert(!owned_by_call<const int &>);
+static_assert(!owned_by_call<const std::vector<double> &>);
+static_assert(!owned_by_call<std::vector<double> *>);
+static_assert(!owned_by_call<void (*)(int)>);
 
 // Counted objects count per generation, so a test counts only what it
 // made: an object an earlier test left for the collector, destroyed during
@@ -1127,6 +1145,17 @@ double read_only_a_number(NumberOnly<double> number) { return number.value; }
 std::string read_text(const TextOrNumber &text) { return text; }
 std::string read_only_text(const TextOnly &text) { return text; }
 
+// What a binding's call was given, read once two threads' calls have both
+// converted their arguments: the first to arrive waits, without its GVL, for
+// the second.
+std::string read_with_another_call(const TextOrNumber &text,
+                                   const std::optional<TextOrNumber> &other) {
+  static std::barrier<> both(2);
+  auto wait = [] { both.arrive_and_wait(); };
+  ruby::without_gvl(wait);
+  return text + " " + other.value_or(TextOrNumber("nothing"));
+}
+
 // Defines a binding whose default is a double where its parameter is a
 // NumberOrText<double>.
 void define_a_wrong_default() {
@@ -1399,15 +1428,18 @@ extern "C" __attribute__((visibility("default"))) void Init_lota_native_test() {
   Methods(test).function("place_on_displays", &place_on_displays, Rice::Arg("globalx"),
                          Rice::Arg("globaly"), Rice::Arg("bounds"));
 
-  // The overflows run in a Ractor other than the main one too, whose
-  // threads the sanitized Ruby runs 1:1 (tasks/sanitized_build.rb,
-  // ONE_TO_ONE), so they are defined safe for every Ractor, and last, so
-  // that only they are.
+  // These run in a Ractor other than the main one too, so they are defined
+  // safe for every Ractor, and last, so that only they are: the overflows,
+  // since the sanitized Ruby runs such a Ractor's threads 1:1
+  // (tasks/sanitized_build.rb, ONE_TO_ONE), and a call that waits for
+  // another.
   {
     const lota::native::RactorSafety safety(true);
     Methods(test)
         .function("stack_overflow", &stack_overflow, Rice::Arg("index"))
-        .function("heap_overflow", &heap_overflow, Rice::Arg("index"));
+        .function("heap_overflow", &heap_overflow, Rice::Arg("index"))
+        .function("read_with_another_call", &read_with_another_call, Rice::Arg("text"),
+                  Rice::Arg("other") = std::optional<TextOrNumber>());
   }
 
   // Its functions stay found after a test compacts the heap, as

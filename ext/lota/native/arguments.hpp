@@ -26,12 +26,14 @@
 #include <any>
 #include <concepts>
 #include <cstddef>
+#include <functional>
 #include <optional>
 #include <stdexcept>
 #include <string>
 #include <tuple>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace lota::native {
 
@@ -88,6 +90,40 @@ template <typename T>
 inline constexpr bool rice_takes =
     !(std::is_reference_v<T> && std::derived_from<std::remove_cvref_t<T>, Rice::Object>);
 
+// Whether Rice converts a Ruby value to a new T, where it finds an engine
+// object, or a class of LÖVE's or Lota's, inside the Ruby object it's given.
+template <typename T> struct Converted : std::false_type {};
+template <Number T, Reading R> struct Converted<NumberArgument<T, R>> : std::true_type {};
+template <Reading R> struct Converted<TextArgument<R>> : std::true_type {};
+template <typename T> struct Converted<std::optional<T>> : std::true_type {};
+template <typename T> struct Converted<std::vector<T>> : std::true_type {};
+
+// The type Rice converts a parameter of type T to: the value, for a const
+// reference to a converted one, so that each call owns its arguments.
+//
+// Rice makes one converter for each parameter as it defines the binding, and
+// the converter of a reference keeps the value the reference is to. Every
+// call of the binding, from any thread, would then read and write that one
+// value, and one thread's call could take the text of another's.
+template <typename T>
+using OwnedByCall = std::conditional_t<std::is_lvalue_reference_v<T> &&
+                                           std::is_const_v<std::remove_reference_t<T>> &&
+                                           Converted<std::remove_cvref_t<T>>::value,
+                                       std::remove_cvref_t<T>, T>;
+
+// Whether +Converter+, which Rice keeps with a binding, holds nothing between
+// calls but a pointer to the argument's description, which no call changes.
+template <typename Converter>
+inline constexpr bool keeps_nothing = sizeof(Converter) <= sizeof(Rice::Arg *);
+
+// Whether calls of a binding share nothing through its parameter of type T.
+// Rice also keeps what a function pointer calls in a static member.
+template <typename T>
+inline constexpr bool owned_by_call =
+    !(std::is_reference_v<T> && Converted<std::remove_cvref_t<T>>::value) &&
+    !std::is_function_v<std::remove_pointer_t<std::remove_cvref_t<T>>> &&
+    keeps_nothing<Rice::detail::From_Ruby<Rice::detail::remove_cv_recursive_t<T>>>;
+
 // The type of a parameter that sets a field of type T: one that converts,
 // for a number or text.
 template <typename T> struct ConvertingArgument {
@@ -118,11 +154,17 @@ template <typename T>
 struct Signature : Signature<decltype(&std::remove_cvref_t<T>::operator())> {};
 template <typename Result, typename... Parameters> struct Signature<Result (*)(Parameters...)> {
   using Types = std::tuple<std::decay_t<Parameters>...>;
+  using Function = Result (*)(Parameters...);
+  static constexpr bool calls_share_nothing =
+      (owned_by_call<Parameters> && ...) &&
+      keeps_nothing<Rice::detail::To_Ruby<Rice::detail::remove_cv_recursive_t<Result>>>;
   static constexpr bool function = all_say_what_they_take<Parameters...>;
   static constexpr bool method = function;
 };
 template <typename Result, typename... Rest> struct Signature<Result (*)(VALUE, Rest...)> {
   using Types = std::tuple<VALUE, std::decay_t<Rest>...>;
+  using Function = Result (*)(VALUE, Rest...);
+  static constexpr bool calls_share_nothing = Signature<Result (*)(Rest...)>::calls_share_nothing;
   static constexpr bool function = false;
   static constexpr bool method = all_say_what_they_take<Rest...>;
 };
@@ -130,6 +172,26 @@ template <typename Class, typename Result, typename... Parameters>
 struct Signature<Result (Class::*)(Parameters...)> : Signature<Result (*)(Parameters...)> {};
 template <typename Class, typename Result, typename... Parameters>
 struct Signature<Result (Class::*)(Parameters...) const> : Signature<Result (*)(Parameters...)> {};
+
+// +binding+, or a function that calls it with arguments of its own, for one
+// that takes a converted value by reference (OwnedByCall).
+template <typename Binding, typename Result, typename... Parameters>
+auto owning_arguments(Binding binding, Result (* /*signature*/)(Parameters...)) {
+  if constexpr ((std::same_as<OwnedByCall<Parameters>, Parameters> && ...)) {
+    return binding;
+  } else {
+    return [binding = std::move(binding)](OwnedByCall<Parameters>... arguments) -> Result {
+      return std::invoke(binding, std::forward<OwnedByCall<Parameters>>(arguments)...);
+    };
+  }
+}
+template <typename Binding> auto owning_arguments(Binding binding) {
+  if constexpr (std::is_member_function_pointer_v<Binding>) {
+    return binding;
+  } else {
+    return owning_arguments(std::move(binding), typename Signature<Binding>::Function{});
+  }
+}
 
 // Raises unless the default of +argument+, if it has one, is a T, the type of
 // its parameter in the binding +name+. Rice keeps a default in a std::any, so
@@ -177,7 +239,11 @@ public:
                   "a number or text parameter has a type from native/arguments.hpp that says which "
                   "values it takes, and Rice takes a Rice::Object only by value");
     check_defaults<typename Signature<Binding>::Types, 1>(name, arguments...);
-    bound_.define_method(name, std::move(binding), arguments...);
+    auto owning = owning_arguments(std::move(binding));
+    static_assert(Signature<decltype(owning)>::calls_share_nothing,
+                  "Rice keeps this binding's argument or result between calls, where another "
+                  "thread's call changes it: take or return it by value");
+    bound_.define_method(name, std::move(owning), arguments...);
     return *this;
   }
 
@@ -187,7 +253,11 @@ public:
                   "a number or text parameter has a type from native/arguments.hpp that says which "
                   "values it takes, and Rice takes a Rice::Object only by value");
     check_defaults<typename Signature<Binding>::Types, 0>(name, arguments...);
-    bound_.define_singleton_function(name, std::move(binding), arguments...);
+    auto owning = owning_arguments(std::move(binding));
+    static_assert(Signature<decltype(owning)>::calls_share_nothing,
+                  "Rice keeps this binding's argument or result between calls, where another "
+                  "thread's call changes it: take or return it by value");
+    bound_.define_singleton_function(name, std::move(owning), arguments...);
     return *this;
   }
 
@@ -197,6 +267,9 @@ public:
     static_assert(all_say_what_they_take<Parameters...>,
                   "a number or text parameter has a type from native/arguments.hpp that says which "
                   "values it takes, and Rice takes a Rice::Object only by value");
+    static_assert((owned_by_call<Parameters> && ...),
+                  "Rice keeps this constructor's argument between calls, where another thread's "
+                  "call changes it: take it by value");
     bound_.define_constructor(constructor, arguments...);
     return *this;
   }
@@ -276,23 +349,6 @@ public:
     }
     return lota::native::TextArgument<R>(From_Ruby<std::string>().convert(value));
   }
-};
-
-// The same, for a parameter taken by reference, which it outlives.
-template <lota::native::Reading R> class From_Ruby<lota::native::TextArgument<R> &> {
-public:
-  From_Ruby() = default;
-  explicit From_Ruby(Arg * /*arg*/) {}
-
-  static double is_convertible(VALUE /*value*/) { return Convertible::Exact; }
-
-  lota::native::TextArgument<R> &convert(VALUE value) {
-    converted_ = From_Ruby<lota::native::TextArgument<R>>::convert(value);
-    return converted_;
-  }
-
-private:
-  lota::native::TextArgument<R> converted_;
 };
 
 template <lota::native::Reading R> class To_Ruby<lota::native::TextArgument<R>> {

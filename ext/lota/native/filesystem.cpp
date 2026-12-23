@@ -690,7 +690,7 @@ void define_filesystem(const Rice::Module &native) {
               Rice::Arg("size") = std::optional<NumberOrText<long long>>());
 
   Methods(Rice::define_class_under<Lines>(Rice::define_module_under(native, "Filesystem"), "Lines"))
-      .constructor(Rice::Constructor<Lines, const TextOrNumber &>(), Rice::Arg("filename"))
+      .constructor(Rice::Constructor<Lines, TextOrNumber>(), Rice::Arg("filename"))
       .function("of_file", &Lines::of_file, Rice::Arg("file"), Rice::Return().takeOwnership())
       .method("next_line", &Lines::next_line);
 }

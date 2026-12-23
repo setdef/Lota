@@ -181,4 +181,29 @@ class RactorTest < Minitest::Test
 
     assert_equal "[:first, :second, :other]\n", output
   end
+
+  # Each call of a binding has arguments of its own, while another Ractor,
+  # or another thread of the same one, calls it with others. Rice keeps the
+  # value of an argument taken by reference with the binding, where the
+  # second call changed the first's (ext/lota/native/arguments.hpp,
+  # OwnedByCall), so a thread that asked for one channel got another. Each
+  # call here waits until both have their arguments.
+  def test_two_calls_of_one_binding_at_once_each_keep_their_own_arguments
+    native_test = File.dirname(loaded("lota_native_test"))
+    output, status = ruby_of_its_own("-I#{native_test}", "-e", <<~RUBY, timeout: 60)
+      require "lota"
+      require "lota_native_test"
+      Warning[:experimental] = false
+      theirs = Ractor.new { LotaNativeTest.read_with_another_call("their text", "their unit") }
+      p [LotaNativeTest.read_with_another_call("our text", "our unit"), theirs.value]
+      theirs = Thread.new { LotaNativeTest.read_with_another_call("their text") }
+      p [LotaNativeTest.read_with_another_call("our text", 10.0), theirs.value]
+    RUBY
+
+    assert_predicate status, :success?, output
+    assert_equal <<~OUTPUT, output
+      ["our text our unit", "their text their unit"]
+      ["our text 10", "their text nothing"]
+    OUTPUT
+  end
 end

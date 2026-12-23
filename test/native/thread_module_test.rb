@@ -496,6 +496,33 @@ class ThreadModuleTest < Minitest::Test
     assert_match(/\Astring:1:in .*: early \(RuntimeError\)\nstring:2:in .*: later \(RuntimeError\)\n\z/, output)
   end
 
+  # Every thread that starts runs its code, and finds the channel it asks
+  # for, however busy the game is with channels of its own meanwhile. A
+  # thread that took the game's channel for its own popped the game's
+  # message and ended without an error, or waited forever. When one fails,
+  # the test says whether it still runs, and its error.
+  def test_every_thread_started_runs_its_code_while_the_game_uses_other_channels
+    output = run_script(<<~RUBY)
+      own = Lota::Thread.channel("own")
+      results = Lota::Thread.channel("results")
+      500.times do |round|
+        thread = Lota::Thread::Thread.new("Lota::Thread.channel('results').push(Lota::Thread.channel('gate').demand)\\n")
+        thread.start
+        own.push(:own)
+        200.times { Lota::Thread.channel("own").peek }
+        abort "round \#{round} ended early: \#{thread.error.inspect}" unless thread.running?
+        Lota::Thread.channel("gate").push(round)
+        got = results.demand(20)
+        abort "round \#{round} got \#{got.inspect}, running: \#{thread.running?}, error: \#{thread.error.inspect}" unless got == round
+        thread.wait
+        abort "round \#{round} lost the game's message" unless own.pop == :own
+      end
+      puts "every thread ran"
+    RUBY
+
+    assert_equal "every thread ran\n", output
+  end
+
   # Ruby warns once, as a process makes its first Ractor, that Ractors are
   # experimental. Lota turns that warning off while it starts a thread,
   # and puts the setting back as it was.

@@ -49,6 +49,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A game on Vulkan no longer waits for the GPU each time a Buffer, Mesh, or other object with a buffer is freed.
 - A game on Vulkan goes on when the system won't give it a surface to draw to, and draws again once it will, where it raised an error.
 - `Lota::Graphics::ComputeShader.new` no longer leaks memory each time it's called.
+- Two threads that call the same method at once each keep the text they passed, such as a channel's name or a file's. One could get the other's, so a thread that asked for one channel took messages from another, ended early, or waited forever, and `Lota::Thread::Thread#error` was `nil`.
 
 ## [0.8.0] - 2026-11-21
 
