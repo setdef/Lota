@@ -24,7 +24,7 @@ class PushCheckTest < Minitest::Test
   def names(changed) = check(changed).steps.map(&:name)
 
   def test_a_change_to_a_task_is_linted_unit_tested_licensed_and_checked_red_before_green
-    assert_equal [RUBOCOP, "test:unit", LICENSING, RED],
+    assert_equal [RUBOCOP, "test:unit", "test:at_once:built", LICENSING, RED],
       names(%w[tasks/gate.rake])
     assert_equal %w[tasks/gate.rake], check(%w[tasks/gate.rake]).linted
   end
@@ -74,8 +74,8 @@ class PushCheckTest < Minitest::Test
     refute_includes names(%w[README.md test/tasks/changelog_test.rb]), "lint:changelog"
   end
 
-  def test_a_change_to_no_file_git_knows_runs_no_rubocop_but_still_the_unit_tests_and_licensing
-    rest = ["test:unit", LICENSING, "red_before_green:apart[#{RANGE}]"]
+  def test_a_change_to_no_file_git_knows_runs_no_rubocop_but_still_the_tests_and_licensing
+    rest = ["test:unit", "test:at_once:built", LICENSING, "red_before_green:apart[#{RANGE}]"]
     assert_equal rest, names(%w[scratch/out.txt])
     assert_equal rest, names([])
   end
@@ -122,7 +122,7 @@ class PushCheckTest < Minitest::Test
     passed, out, started = run_checks("test:unit" => FakeChild.new(looks: 1, output: "433 runs\n"))
 
     assert passed
-    assert_equal [RUBOCOP, "test:unit", LICENSING, RED], started
+    assert_equal ["push_check:build", RUBOCOP, "test:unit", "test:at_once:built", LICENSING, RED], started
     assert_includes out, "433 runs\npush_check: test:unit passed in 0.0s\n"
   end
 
@@ -136,17 +136,44 @@ class PushCheckTest < Minitest::Test
     assert_includes out, "push_check: #{LICENSING} failed"
   end
 
+  def test_nothing_runs_when_the_build_fails
+    passed, out, started = run_checks("push_check:build" => FakeChild.new(passes: false, output: "no compiler\n"))
+
+    refute passed
+    assert_equal %w[push_check:build], started
+    assert_includes out, "no compiler\npush_check: push_check:build failed"
+  end
+
+  # A computer that has never built Lota takes longer than the checks may.
+  def test_the_build_has_a_limit_of_its_own_and_the_checks_time_starts_after_it
+    passed, out, = run_checks(:clock => SlowClock.new, "push_check:build" => FakeChild.new(looks: 20))
+
+    assert passed, out
+    assert_match(/push_check: push_check:build passed in \d{3}\.0s/, out)
+  end
+
+  def test_a_build_that_hangs_is_ended
+    build = FakeChild.new(looks: 10_000)
+    passed, out, started = run_checks(:clock => SlowClock.new, "push_check:build" => build)
+
+    refute passed
+    assert_predicate build, :ended?
+    assert_equal %w[push_check:build], started
+    assert_includes out, "push_check: ended push_check:build, still running after #{PushCheck::BUILD_LIMIT} seconds"
+  end
+
   # A clock ten seconds later at each look.
   class SlowClock
     def now = @now = (@now || -10) + 10
   end
 
-  def test_checks_that_run_past_the_limit_are_ended_and_named_and_fail
-    unit = FakeChild.new(looks: 1000)
+  def test_checks_that_run_past_the_limit_are_ended_and_named_with_what_they_printed_and_fail
+    unit = FakeChild.new(looks: 1000, output: "running font_test.rb\n")
     passed, out, = run_checks(clock: SlowClock.new, **{ "test:unit" => unit })
 
     refute passed
     assert_predicate unit, :ended?
+    assert_includes out, "running font_test.rb\npush_check: test:unit was still running"
     assert_includes out, "push_check: ended test:unit, still running after 60 seconds"
   end
 

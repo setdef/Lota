@@ -8,7 +8,7 @@
 require_relative "gate"
 require_relative "push_check"
 
-desc "Run the pre-push hook's checks over the commits of RANGE (default: the unpushed ones), building nothing"
+desc "Build what the tests load, then run the pre-push hook's checks over the commits of RANGE (default: the unpushed ones)"
 task :push_check, [:range] do |_task, args|
   check = PushCheck.of(Dir.pwd, args[:range] || red_before_green_range)
   rake = [RbConfig.ruby, Gem.bin_path("rake", "rake")]
@@ -16,6 +16,10 @@ task :push_check, [:range] do |_task, args|
   next puts("push_check: every check passed") if passed
 
   abort "❌ push_check failed; the check that failed says why"
+end
+
+namespace :push_check do
+  task build: %w[sources:fetch compile]
 end
 
 # The most files each RuboCop takes where several run at once.

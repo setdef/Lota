@@ -36,7 +36,12 @@ class PrePushHookTest < Minitest::Test
       end
     end
 
-    namespace(:test) { task(:unit) { stand_in("test:unit") } }
+    task(:compile) { stand_in("compile") }
+    namespace(:sources) { task(:fetch) { stand_in("sources:fetch") } }
+    namespace(:test) do
+      task(:unit) { stand_in("test:unit") }
+      namespace(:at_once) { task(:built) { stand_in("test:at_once") } }
+    end
     namespace(:reuse) do
       task(:changed, [:range]) { stand_in("reuse:changed") }
       task(:lint) { stand_in("reuse:lint") }
@@ -112,7 +117,21 @@ class PrePushHookTest < Minitest::Test
     assert status.success?, output
     assert_includes output, "Inspecting 1 file\n"
     assert_includes output, "push_check: rubocop:changed[#{@base}..#{tip}] passed"
-    assert_equal ["red_before_green:apart[#{@base}..#{tip}]", "reuse:changed", "steep", "test:unit"], ran.sort
+    assert_equal %w[sources:fetch compile], ran.first(2)
+    assert_equal ["red_before_green:apart[#{@base}..#{tip}]", "reuse:changed", "steep", "test:at_once", "test:unit"],
+      ran.drop(2).sort
+  end
+
+  # The tests would otherwise run against what an earlier commit built.
+  def test_a_build_that_fails_refuses_the_push_before_any_check_runs
+    write(@repo, "lib/sample_game.rb", CLEAN.sub("3", "4"))
+    tip = commit("second")
+
+    output, status = push(tip, fail: "abort:compile")
+
+    refute status.success?, output
+    assert_includes output, "push_check: push_check:build failed"
+    assert_equal %w[sources:fetch compile], ran
   end
 
   # Steep reports a call to what a deleted file declared, and the REUSE

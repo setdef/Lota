@@ -9,14 +9,18 @@ require "open3"
 require_relative "locked_gems"
 
 # The checks the pre-push hook runs over the commits it pushes (rake
-# push_check[RANGE]): those that take seconds and build nothing, the same
-# on Linux, macOS, and Windows, so a push is checked alike wherever its
-# hook runs. They show the commits broke nothing they reach; CI's
-# quick gate (rake quick_gate) and the gate check the rest after the push.
+# push_check[RANGE]), the same on Linux, macOS, and Windows, so a push is
+# checked alike wherever its hook runs. They show the commits broke nothing
+# they reach; CI's quick gate (rake quick_gate) and the gate check the rest
+# after the push.
 #
-# They run at once, each in a process of its own: RuboCop over the files
+# First it builds what the tests load, which takes seconds on a computer
+# that has built Lota and many minutes on one that hasn't, so it has a
+# limit of its own. The checks then run at once, each in a process of its
+# own: RuboCop over the files
 # the commits change (or over every file git knows, when they change
-# RuboCop's settings or its gems), the unit tests, the licensing of the
+# RuboCop's settings or its gems), the unit tests, every other test a push
+# waits for (rake test:at_once), the licensing of the
 # files they change (or of every file git knows, when they change the
 # licenses or their settings), Steep when they change typed code or its
 # signatures, Cutter's check of the changelog when they change it or
@@ -26,11 +30,17 @@ require_relative "locked_gems"
 # change Lota's C++ or what writes or checks it. clang-tidy takes minutes
 # and is CI's to run (rake cpp). red_before_green, over the unit
 # tests they add or change, puts other commits' code in the checkout it
-# runs in, so it has one of its own. The unit tests and the licensing
-# always run, so a push is never let through having checked nothing.
+# runs in, so it has one of its own. The tests and the licensing always
+# run: nobody has to say which tests a change can affect.
 class PushCheck
   # One check: the rake task by +name+.
   Step = Data.define(:name)
+
+  # What builds what the tests load.
+  BUILD = Step.new(name: "push_check:build")
+
+  # The seconds the build may take, which only a hang does.
+  BUILD_LIMIT = 60 * 60
 
   # The seconds the checks may take. A push waits for them, so one that
   # waits longer has found a fault in the checks.
@@ -140,6 +150,7 @@ class PushCheck
     [
       *(Step.new(name: "rubocop:changed[#{@range}]") unless linted.empty?),
       Step.new(name: "test:unit"),
+      Step.new(name: "test:at_once:built"),
       Step.new(name: licensing),
       *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
       *(CHANGELOG_STEP if @changed.any? { |path| path.match?(RELEASING) }),
@@ -157,13 +168,17 @@ class PushCheck
     (@linter_changed || @changed.any? { |path| path.match?(LINT_SETTINGS) }) ? @known : @changed & @known
   end
 
-  # Starts every check with +start+, which answers a Gate::Child, and
-  # writes to +out+ what each printed and how long it took as it ends. When
-  # one fails, or some still run after LIMIT seconds, ends those running
-  # and answers false; answers true when every
-  # check passed. +clock+ has the time in seconds as +now+, and +pause+
-  # waits the seconds it is given.
-  def run(out:, clock:, pause: Kernel.method(:sleep), &start)
+  # Builds what the tests load, then runs every check at once, each started
+  # with +start+, which answers a Gate::Child. Writes to +out+ what each
+  # printed and how long it took as it ends. When one fails, or some still
+  # run once their time is up, ends those running and answers false; answers
+  # true when all passed. +clock+ has the time in seconds as +now+, and
+  # +pause+ waits the seconds it is given.
+  def run(out:, clock:, pause: Kernel.method(:sleep), &)
+    run_within(BUILD_LIMIT, [BUILD], out:, clock:, pause:, &) && run_within(LIMIT, steps, out:, clock:, pause:, &)
+  end
+
+  private def run_within(limit, steps, out:, clock:, pause:, &start)
     out.puts "push_check: running #{steps.map(&:name).join(', ')}"
     started = clock.now
     running = steps.to_h { |step| [step, start.call(step)] }
@@ -176,7 +191,7 @@ class PushCheck
           "in #{format('%.1f', clock.now - started)}s"
         return false unless passed
       end
-      return too_slow(running.keys, out) if !running.empty? && clock.now - started >= LIMIT
+      return too_slow(running, limit, out) if !running.empty? && clock.now - started >= limit
 
       pause.call(POLL) if ended.empty?
     end
@@ -185,9 +200,12 @@ class PushCheck
     running&.each_value(&:end_group)
   end
 
-  private def too_slow(steps, out)
-    out.puts "push_check: ended #{steps.map(&:name).join(', ')}, still running after #{LIMIT} seconds, the most the checks " \
-      "may take together. On a computer busy with other work, push again; otherwise make the check faster."
+  # Says what still ran when the time was up, with what each printed, whose
+  # last lines name the tests that were running.
+  private def too_slow(running, limit, out)
+    running.each { |step, child| out.puts "\n#{child.output.chomp}", "push_check: #{step.name} was still running" }
+    out.puts "push_check: ended #{running.keys.map(&:name).join(', ')}, still running after #{limit} seconds, the most " \
+      "allowed. On a computer busy with other work, push again; otherwise make it faster."
     false
   end
 

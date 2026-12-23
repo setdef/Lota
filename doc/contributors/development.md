@@ -85,10 +85,15 @@ On Linux each process opens its windows on an X display of its own, even when yo
 bundle exec rake push_check
 ```
 
-`rake push_check` is what the pre-push hook (below) runs, over the commits you have not pushed, or over the commits of a range you name as `git rev-list` takes it, `rake "push_check[OLD..NEW]"`. It builds nothing, and runs the same checks on Linux, macOS, and Windows:
+`rake push_check` is what the pre-push hook (below) runs, over the commits you have not pushed, or over the commits of a range you name as `git rev-list` takes it, `rake "push_check[OLD..NEW]"`. It's the same on Linux, macOS, and Windows.
+
+First it builds what the tests load, as `rake sources:fetch` and `rake compile` do. That takes seconds when little changed, and many minutes on a computer that has never built Lota, so the build has an hour before `rake push_check` ends it as hung. On Windows, run it, or push, from a UCRT64 shell, whose `PATH` has the compiler ([windows.md](windows.md)).
+
+Then it runs these checks at once:
 
 - RuboCop, `rake rubocop:changed`, over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or the gems RuboCop runs on;
 - the unit tests;
+- `rake test:at_once` (above), every other test but those left to CI;
 - the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml`, `LICENSES/`, or `tasks/ruby_header.rb`. It also fails a Ruby file whose header `rake reuse:normalize_ruby` would rewrite;
 - Steep, when they change `lib/`, `sig/`, `Steepfile`, `rbs_exceptions.rb`, or `Gemfile.lock`;
 - `rake lint:changelog`, when they change `CHANGELOG.md` or `.config/cutter.yml`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over both, by the rules each release's version and notes are made by ([releasing.md](releasing.md));
@@ -97,7 +102,7 @@ bundle exec rake push_check
 - `rake red_before_green:apart` over the commits, which is `red_before_green:unit` (below) in a checkout of its own, since it puts each commit's parent's code where it runs;
 - `rake cpp:format` and `rake cpp:no_nolint`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, `cpp_exceptions.rb`, or the tasks that run those checks. clang-tidy takes minutes, so it's CI's to run, in the quick gate and the gate.
 
-The checks run at once. `rake push_check` prints what each one printed and how long it took as it ends, and when one fails, it ends the rest. Together they may take 60 seconds: `rake push_check` then ends those still running, names them, and fails. On a computer busy with other work, run it again; otherwise a check has become too slow, and needs fixing like a failing test. The unit tests and the licensing check always run, so it never passes having checked nothing. It shows that the commits broke nothing those checks reach, and no more: the build, the integration tests, the parity harness, and how Lota behaves on each system are CI's to check after you push.
+`rake push_check` prints how long the build took, then what each check printed and how long it took as it ends. When one fails, it ends the rest. Together the checks may take 60 seconds: `rake push_check` then ends those still running, prints what they had printed, names them, and fails. The last lines from `rake test:at_once` list the test files it was running. On a computer busy with other work, run it again; otherwise a check has become too slow, and needs fixing like a failing test. The tests and the licensing check run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
 
 ### CI's first verdict: `rake quick_gate`
 
@@ -171,7 +176,7 @@ The hook runs nothing else, and nothing else has to pass before you push: CI run
 
 Pushing a tag or deleting a ref runs nothing. git hands the hook the refs it pushes on standard input, and a hook that runs Lota's, such as a global one in `core.hooksPath`, can read them first. So when the hook gets no refs while `HEAD` has commits the remote lacks, it refuses the push rather than check nothing. In an emergency, such as pushing a revert to a red trunk, `LOTA_PREPUSH=skip git push` skips the checks.
 
-The hook sets up what its checks need, so it also runs in a checkout `bin/setup` never touched, under a home where nothing is installed, as on a fresh CI runner, with only [mise](https://mise.jdx.dev) on the `PATH`. It runs under `mise x`, which installs the tools `mise.toml` pins that are missing, so the first push from a new home waits for those downloads. It trusts the checkout's `mise.toml` as `mise x` does by itself: on a CI runner (`CI=true`) without recording it, elsewhere as if you had run `mise trust`, and in mise's paranoid mode not at all, so you run `mise trust` there first. It fetches `vendor/love` when it is empty, since two unit tests read LÖVE's source, and installs the bundle in the checkout's own `vendor/bundle` when it is missing.
+The hook sets up what its checks need, so it also runs in a checkout `bin/setup` never touched, under a home where nothing is installed, as on a fresh CI runner, with only [mise](https://mise.jdx.dev) on the `PATH`. It runs under `mise x`, which installs the tools `mise.toml` pins that are missing, so the first push from a new home waits for those downloads. It trusts the checkout's `mise.toml` as `mise x` does by itself: on a CI runner (`CI=true`) without recording it, elsewhere as if you had run `mise trust`, and in mise's paranoid mode not at all, so you run `mise trust` there first. It fetches the submodules the engine builds from when they are missing, and installs the bundle in the checkout's own `vendor/bundle` when it is missing.
 
 The hook lives in the clone's shared hooks folder as a stub that runs `.githooks/pre-push` from whichever worktree pushes, so every worktree has it. `bin/setup` leaves alone a `pre-push` it did not write, and says so.
 

@@ -12,8 +12,9 @@
 # is installed: the tools mise.toml pins, under mise x, which installs
 # those missing and trusts the checkout's mise.toml by its own rules
 # (with CI=true without recording it; never in mise's paranoid mode);
-# LÖVE's source, which two unit tests read; and the bundle, in the
-# checkout's own vendor/bundle, where bin/setup puts it.
+# LÖVE's source and what the engine builds against, which are submodules;
+# and the bundle, in the checkout's own vendor/bundle, where bin/setup
+# puts it.
 #
 # Bundler runs as ruby -S bundle: on Windows the Ruby's command for it is
 # bundle.bat, which a shell doesn't find by the name bundle.
@@ -22,7 +23,14 @@ cd "$root" || exit 1
 if [ -z "${LOTA_UNDER_MISE:-}" ] && command -v mise > /dev/null 2>&1; then
   LOTA_UNDER_MISE=1 exec mise x -- sh "$0" "$@"
 fi
-[ -f vendor/love/src/common/version.h ] || git submodule update --init vendor/love || exit 1
+case "$(uname -s)" in
+  Darwin) libraries=vendor/love-apple-dependencies ;;
+  Linux) libraries=vendor/love-appimage-source ;;
+  *) libraries= ;;
+esac
+for submodule in vendor/love $libraries; do
+  [ -e "$submodule/.git" ] || git submodule update --init "$submodule" || exit 1
+done
 ruby -S bundle config set --local path vendor/bundle || exit 1
 ruby -S bundle check > /dev/null 2>&1 || ruby -S bundle install --quiet || exit 1
 exec ruby -S bundle exec ruby tasks/prepush.rb "$@"
