@@ -1,9 +1,9 @@
 # Gotchas for phones, touch, DPI, audio, and input
 
 Two groups. The first is what a Lua developer on LÖVE meets too: LÖVE's
-wiki and community answers apply. The second is where Lota differs from LÖVE
-or has a gap: those can change in a release, so check the CHANGELOG. Names are
-Lota's; the LÖVE function is in the RDoc.
+wiki and community answers apply. The second is where Lota differs from LÖVE:
+that can change in a release, so check the CHANGELOG. Names are Lota's; the
+LÖVE function is in the RDoc.
 
 ## Same as in LÖVE
 
@@ -71,14 +71,6 @@ Lota's; the LÖVE function is in the RDoc.
   `ThreadError` elsewhere.
 
 ## Specific to Lota
-
-**Gaps (not bound or not applied yet; see the CHANGELOG)**
-- Audio effects, queueable sources, and `t.audio.mixwithsystem` in boot (LÖVE
-  applies the last; on iOS set the audio session in the app's host instead:
-  Ambient mixes with other apps and obeys the silent switch).
-- Part of `love.physics` (for example some `Body` and `MouseJoint` setters),
-  and video.
-- A `NoMethodError` on a LÖVE function usually means it is not bound.
 
 **Ruby-specific**
 - A touch id is an Integer (LÖVE's light userdata); compare with `==`, fine as
