@@ -250,7 +250,7 @@ class RedBeforeGreen
       changed = self.class.test_methods(blob(commit, file)).reject { |name, source| before[name] == source }
       next [] if changed.empty?
 
-      # Found once a file, since it can take a git show of every suite file.
+      # Found once a file, not once a test.
       runner = runner(commit, file)
       changed.keys.map { |name| Test.new(name:, file:, runner:) }
     end
@@ -262,9 +262,24 @@ class RedBeforeGreen
   private def runner(commit, file)
     return file if suite_files.include?(file)
 
-    suite_files.find do |candidate|
-      blob(commit, candidate).scan(/require_relative\s+["']([^"']+)["']/).any? do |(path)|
-        File.expand_path("#{path.delete_suffix('.rb')}.rb", File.dirname(candidate)) == File.expand_path(file)
+    loads(commit).find do |candidate, path|
+      File.expand_path("#{path.delete_suffix('.rb')}.rb", File.dirname(candidate)) == File.expand_path(file)
+    end&.first
+  end
+
+  # Each suite file at +commit+ with each path it loads with
+  # require_relative, found by one git grep: a git process for each suite
+  # file, for each changed test file, overran the pre-push hook's time on
+  # Windows.
+  private def loads(commit)
+    (@loads ||= {})[commit] ||= begin
+      output, status = Open3.capture2("git", "grep", "require_relative", commit, "--", *suite_files, chdir: @root)
+      # git grep exits 1 when nothing matches.
+      raise "git grep #{commit} failed" unless [0, 1].include?(status.exitstatus)
+
+      output.each_line.flat_map do |line|
+        _commit, candidate, text = line.split(":", 3)
+        text.to_s.scan(/require_relative\s+["']([^"']+)["']/).map { |(path)| [candidate, path] }
       end
     end
   end
