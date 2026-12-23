@@ -141,6 +141,34 @@ module Bench
   # Raised when a run fails or writes no report.
   class Failure < StandardError; end
 
+  # Raised once every scenario has had its turn, when some failed: its
+  # message is theirs, and +results+ is what the others measured.
+  class Incomplete < Failure
+    attr_reader :results
+
+    def initialize(failures, results)
+      super(failures.join("\n\n"))
+      @results = results
+    end
+  end
+
+  # Writes to +path+, and to +out+, the Report of what +runner+ measures of
+  # +scenarios+, with +report+ as Report takes it. Raises Incomplete, once
+  # the report is written, when some scenario failed.
+  def self.publish(runner, scenarios, path:, out: $stdout, **report)
+    failed = nil
+    results = begin
+      runner.call(scenarios)
+    rescue Incomplete => e
+      failed = e
+      e.results
+    end
+    text = Report.new(results, **report).to_s
+    File.write(path, text)
+    out.puts text
+    raise failed if failed
+  end
+
   # How much each run measures: rectangles a frame, untimed frames, timed
   # frames, iterations of each single call, and runs of each scenario, and
   # the frames of each Game, where 0 runs its whole script.
@@ -324,12 +352,22 @@ module Bench
       @out = out
     end
 
-    # The best Result of each of +scenarios+.
+    # The best Result of each of +scenarios+. A scenario whose run fails
+    # costs the others nothing: each still runs, and then this raises
+    # Incomplete with their Results.
     def call(scenarios = Scenario.all)
       FileUtils.mkdir_p(@directory)
-      scenarios.map do |scenario|
+      failures = []
+      results = scenarios.filter_map do |scenario|
         Array.new(@settings.runs) { |index| run(scenario, index + 1) }.min_by(&:rank)
+      rescue Failure => e
+        @out.puts e.message
+        failures << e.message
+        nil
       end
+      raise Incomplete.new(failures, results) unless failures.empty?
+
+      results
     end
 
     # Runs +scenario+ once, as run number +index+, and returns its Result.

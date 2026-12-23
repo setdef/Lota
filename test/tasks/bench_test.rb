@@ -241,7 +241,8 @@ class BenchTest < Minitest::Test
       draw=$(head -n 1 #{dir}/draws); tail -n +2 #{dir}/draws > #{dir}/rest; mv #{dir}/rest #{dir}/draws
       [ "$draw" = fail ] && { echo broken; exit 3; }
       echo "a warning about the JIT"
-      printf '{"scenario":"%s","jit":"#{jit}","draws":10,"draw":[%s],"frame":[1]}' "$LOTA_BENCH_SCENARIO" "$draw" > "$LOTA_BENCH_REPORT"
+      printf '{"scenario":"%s","jit":"#{jit}","draws":10,"draw":[%s],"frame":[1],"lua":"LuaJIT","renderer":"none"}' \\
+        "$LOTA_BENCH_SCENARIO" "$draw" > "$LOTA_BENCH_REPORT"
     SH
     File.chmod(0o755, path)
     path
@@ -270,6 +271,38 @@ class BenchTest < Minitest::Test
       error = assert_raises(Bench::Failure) { runner.call([scenario]) }
 
       assert_includes error.message, "broken"
+    end
+  end
+
+  def test_the_runner_measures_the_scenarios_after_one_that_fails
+    in_tree do |dir|
+      love = stand_in_love(dir, ["fail", 0.1])
+      out = StringIO.new
+      runner = Bench::Runner.new(settings: Bench::Settings.from("BENCH_RUNS" => "1"), love:,
+        directory: File.join(dir, "runs"), out:)
+      scenarios = %w[rectangle set_color].map { |name| Bench::Scenario.new(engine: "love", jit: "luajit", name:) }
+      error = assert_raises(Bench::Incomplete) { runner.call(scenarios) }
+
+      assert_includes error.message, "love rectangle (luajit) failed"
+      assert_equal ["set_color"], error.results.map { |result| result.scenario.name }
+      assert_includes out.string, "love rectangle (luajit) failed"
+    end
+  end
+
+  def test_publish_writes_the_report_of_what_ran_before_it_raises_for_what_failed
+    in_tree do |dir|
+      love = stand_in_love(dir, [0.1, "fail"])
+      settings = Bench::Settings.from("BENCH_RUNS" => "1")
+      runner = Bench::Runner.new(settings:, love:, directory: File.join(dir, "runs"), out: StringIO.new)
+      scenarios = %w[rectangle set_color].map { |name| Bench::Scenario.new(engine: "love", jit: "luajit", name:) }
+      path = File.join(dir, "report.txt")
+      out = StringIO.new
+      assert_raises(Bench::Incomplete) do
+        Bench.publish(runner, scenarios, path:, out:, settings:, machine: ["Machine: a test"])
+      end
+
+      assert_includes File.read(path), "LÖVE rectangle"
+      assert_equal File.read(path), out.string
     end
   end
 

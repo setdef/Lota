@@ -18,11 +18,9 @@ desc "Benchmark 10,000 draw calls a frame, rules 4 and 6's Arrays, a game's fram
 task bench: %w[compile reference:love] do
   settings = Bench::Settings.from(ENV)
   directory = File.expand_path("tmp/bench")
-  results = Bench::Runner.new(settings:, love: ENV.fetch("LOTA_REFERENCE_LOVE"), directory: File.join(directory, "runs"))
-    .call(Bench::Scenario.from(ENV))
-  report = Bench::Report.new(results, settings:, machine: Bench::Machine.new.lines).to_s
-  File.write(File.join(directory, "report.txt"), report)
-  puts report
+  runner = Bench::Runner.new(settings:, love: ENV.fetch("LOTA_REFERENCE_LOVE"), directory: File.join(directory, "runs"))
+  Bench.publish(runner, Bench::Scenario.from(ENV), path: File.join(directory, "report.txt"), settings:,
+    machine: Bench::Machine.new.lines)
 rescue Bench::Failure => e
   abort "❌ #{e.message}"
 end
@@ -51,11 +49,9 @@ namespace :bench do
     settings = Bench::Settings.from(ENV)
     directory = File.expand_path("tmp/bench/ios")
     runner = Bench::Device.new(device:, apps:, settings:, directory: File.join(directory, "runs"))
-    results = runner.call(Bench::Device.select(Bench::Scenario.from(ENV), apps.keys))
+    scenarios = Bench::Device.select(Bench::Scenario.from(ENV), apps.keys)
     machine = runner.lines(Bench::Machine.new.lines.last)
-    report = Bench::Report.new(results, settings:, machine:).to_s
-    File.write(File.join(directory, "report.txt"), report)
-    puts report
+    Bench.publish(runner, scenarios, path: File.join(directory, "report.txt"), settings:, machine:)
   rescue Bench::Failure => e
     abort "❌ #{e.message}"
   end
