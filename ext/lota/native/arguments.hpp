@@ -26,7 +26,6 @@
 #include <any>
 #include <concepts>
 #include <cstddef>
-#include <functional>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -181,7 +180,9 @@ auto owning_arguments(Binding binding, Result (* /*signature*/)(Parameters...)) 
     return binding;
   } else {
     return [binding = std::move(binding)](OwnedByCall<Parameters>... arguments) -> Result {
-      return std::invoke(binding, std::forward<OwnedByCall<Parameters>>(arguments)...);
+      const std::tuple<OwnedByCall<Parameters>...> owned(
+          std::forward<OwnedByCall<Parameters>>(arguments)...);
+      return std::apply(binding, owned);
     };
   }
 }
@@ -192,6 +193,9 @@ template <typename Binding> auto owning_arguments(Binding binding) {
     return owning_arguments(std::move(binding), typename Signature<Binding>::Function{});
   }
 }
+
+// The type owning_arguments makes of a Binding.
+template <typename Binding> using Owning = decltype(owning_arguments(std::declval<Binding>()));
 
 // Raises unless the default of +argument+, if it has one, is a T, the type of
 // its parameter in the binding +name+. Rice keeps a default in a std::any, so
@@ -240,11 +244,10 @@ public:
                   "a number or text parameter has a type from native/arguments.hpp that says which "
                   "values it takes, and Rice takes a Rice::Object only by value");
     check_defaults<typename Signature<Binding>::Types, 1>(name, arguments...);
-    auto owning = owning_arguments(std::move(binding));
-    static_assert(Signature<decltype(owning)>::calls_share_nothing,
+    static_assert(Signature<Owning<Binding>>::calls_share_nothing,
                   "Rice keeps this binding's argument or result between calls, where another "
                   "thread's call changes it: take or return it by value");
-    bound_.define_method(name, std::move(owning), arguments...);
+    bound_.define_method(name, owning_arguments(std::move(binding)), arguments...);
     return *this;
   }
 
@@ -254,11 +257,10 @@ public:
                   "a number or text parameter has a type from native/arguments.hpp that says which "
                   "values it takes, and Rice takes a Rice::Object only by value");
     check_defaults<typename Signature<Binding>::Types, 0>(name, arguments...);
-    auto owning = owning_arguments(std::move(binding));
-    static_assert(Signature<decltype(owning)>::calls_share_nothing,
+    static_assert(Signature<Owning<Binding>>::calls_share_nothing,
                   "Rice keeps this binding's argument or result between calls, where another "
                   "thread's call changes it: take or return it by value");
-    bound_.define_singleton_function(name, std::move(owning), arguments...);
+    bound_.define_singleton_function(name, owning_arguments(std::move(binding)), arguments...);
     return *this;
   }
 
