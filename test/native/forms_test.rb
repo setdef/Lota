@@ -16,6 +16,7 @@ class TakenFormsTest < Minitest::Test
   FILE = "forms.txt"
 
   def setup
+    skip "Quarantined: it leaves the window and graphics changed for later tests (https://github.com/setdef/Lota/issues/69)"
     EngineHelper.open_window
     @was = EngineHelper.hide_deprecation_notices
     @identity = Lota::Filesystem.identity
@@ -24,7 +25,11 @@ class TakenFormsTest < Minitest::Test
     Lota::Audio.set_effect("cave", type: :reverb)
   end
 
+  # Minitest runs it after a skip too, and settle would change the graphics
+  # state that later tests draw with.
   def teardown
+    return if skipped?
+
     settle
     Lota::Audio.stop
     Lota::Audio.set_effect("cave", false)
