@@ -55,6 +55,38 @@ module Parity
     def gpu_failed?
       diagnostics.include?(" ended with status ")
     end
+
+    # Whether the Metal watch saw the GPU hang. Metal then ignores what the
+    # program sends it, so the engine shows black frames to the end.
+    def gpu_hung?
+      diagnostics.include?("kIOGPUCommandBufferCallbackErrorHang")
+    end
+  end
+
+  # What a test says when the GPU hung under the reference love in two runs
+  # of a game: with no Lota in them, the fault is the computer's, and there
+  # is no reference to compare Lota with.
+  GPU_BROKEN = "the GPU hung under the reference love in two runs of the game, so Lota was not compared with it"
+
+  # Skips the running test for GPU_BROKEN, and on GitHub Actions shows it on
+  # the run's page, since a skipped test leaves the run green.
+  def self.skip_for_broken_gpu
+    puts "::warning::A parity test was skipped: #{GPU_BROKEN}" if ENV["GITHUB_ACTIONS"] == "true"
+    raise Minitest::Skip, GPU_BROKEN
+  end
+
+  # The Output of Lota's run, which the block runs, and whether the GPU is
+  # broken. The GPU of a virtual Mac, as CI's runners are, hangs now and
+  # then whichever engine draws, so a run it hung in says nothing of Lota,
+  # and Lota runs again. A second hang is Lota's, unless the GPU hangs
+  # under the reference love now too, which +love_hangs+ answers.
+  def self.past_hang(love_hangs)
+    output = yield
+    return [output, false] unless output.gpu_hung?
+
+    warn "The GPU hung while Lota drew, so the game runs in Lota again:\n#{output.diagnostics}"
+    output = yield
+    [output, output.gpu_hung? && love_hangs.call]
   end
 
   # A line the Metal watch prints (ext/lota/native_test/metal_watch.mm).
@@ -309,7 +341,7 @@ module Parity
   # A game run in the reference love, whose frames a run in Lota is
   # compared with.
   class LoveRun
-    attr_reader :frames_dir, :output, :home, :audio, :sounds_dir
+    attr_reader :frames_dir, :home, :audio, :sounds_dir
 
     # Runs the game in the folder +game+ under +script+, keeping its frames
     # in +directory+. LÖVE's home directory is +directory+/home
@@ -334,7 +366,22 @@ module Parity
       else
         [run(environment, command), false]
       end
+      @again = -> { LoveRun.new(game, script, Dir.mktmpdir("again-", directory), love:, cache: nil) }
     end
+
+    # What the run printed, and how it ended. Skips the test that asks when
+    # the GPU hung in it (GPU_BROKEN).
+    def output
+      Parity.skip_for_broken_gpu if gpu_hung?
+      @output
+    end
+
+    # Whether the GPU hung in the run this keeps, the second when it failed
+    # in the first.
+    def gpu_hung? = @output.gpu_hung?
+
+    # Whether the GPU hangs when LÖVE runs the game again now.
+    def hangs_again? = @again.call.gpu_hung?
 
     # Whether the run's output came from a ReferenceCache, not from
     # running the reference love.
@@ -353,8 +400,9 @@ module Parity
     # with 0, since it never reads how the command buffer behind a
     # screenshot ended (graphics/metal/Graphics.mm:1768-1773). Such a run
     # is no reference to compare Lota with, so LÖVE runs once more, in an
-    # empty run folder. A second failure is kept, and fails the test with
-    # the Metal watch's report.
+    # empty run folder. A second failure is kept: a hang skips each test that
+    # asks for the run's output (GPU_BROKEN), and any other failure fails it
+    # with the Metal watch's report.
     private def run(environment, command)
       output = run_once(environment, command)
       return output unless output.gpu_failed?
@@ -388,7 +436,7 @@ module Parity
 
   # A translated game run in Lota, each frame compared with a LoveRun's.
   class LotaRun
-    attr_reader :output, :report, :home, :audio, :sounds_dir, :mismatch_dir
+    attr_reader :report, :home, :audio, :sounds_dir, :mismatch_dir
 
     # Runs the game in the folder +game+ under +script+ with
     # test/parity/probe.rb, comparing its frames with +love+'s, and keeps
@@ -396,27 +444,52 @@ module Parity
     # +directory+, as LÖVE's is, so a game that saves starts each run with
     # nothing saved and leaves nothing behind. The first frame that differs
     # goes to a folder of the run's own in MISMATCHES, as LÖVE's and Lota's
-    # PNG files.
-    def initialize(game, script, love, directory)
-      report = File.join(directory, "lota-#{File.basename(game)}-#{object_id}.json")
-      @mismatch_dir = File.join(MISMATCHES, "#{File.basename(game)}-#{Process.pid}-#{object_id}")
-      @home = File.join(directory, "lota-home-#{object_id}")
-      Dir.mkdir(@home)
-      @audio = File.join(directory, "lota-#{File.basename(game)}-#{object_id}.f32")
-      @sounds_dir = File.join(directory, "lota-sounds-#{object_id}")
-      Dir.mkdir(@sounds_dir)
-      progress = File.join(directory, "lota-progress-#{object_id}")
+    # PNG files. A run the GPU hung in runs again (Parity.past_hang), and
+    # what this answers is the last run's. +command+ runs Lota, and the game
+    # follows it.
+    def initialize(game, script, love, directory, command: COMMAND)
+      @love_output = love.output
+      runs = 0
+      @output, @gpu_broken = Parity.past_hang(-> { love.hangs_again? }) do
+        FileUtils.rm_rf(@mismatch_dir) if @mismatch_dir
+        run([*command, game], script, love, File.join(directory, "lota-#{File.basename(game)}-#{object_id}-#{runs += 1}"))
+      end
+    end
+
+    # What the run printed, and how it ended. Skips the test that asks when
+    # the GPU is broken (GPU_BROKEN).
+    def output
+      Parity.skip_for_broken_gpu if @gpu_broken
+      @output
+    end
+
+    # Ruby, with the probe and Lota's program.
+    COMMAND = [
+      RbConfig.ruby,
+      "-w",
+      "-I#{File.join(ROOT, 'lib')}",
+      "-I#{LIB}",
+      "-r#{File.join(ROOT, 'test/parity/probe.rb')}",
+      File.join(ROOT, "exe/lota"),
+    ].freeze
+
+    # Runs +command+ once, keeping what it writes in the new folder
+    # +folder+, and returns its Output.
+    private def run(command, script, love, folder)
+      Dir.mkdir(folder)
+      report = File.join(folder, "report.json")
+      progress = File.join(folder, "progress")
+      @mismatch_dir = File.join(MISMATCHES, "#{File.basename(command.last)}-#{Process.pid}-#{object_id}")
+      @audio = File.join(folder, "audio.f32")
+      Dir.mkdir(@home = File.join(folder, "home"))
+      Dir.mkdir(@sounds_dir = File.join(folder, "sounds"))
       environment = Parity.environment(script.environment.merge("LOTA_PARITY_FRAMES_DIR" => love.frames_dir,
         "LOTA_PARITY_REPORT" => report, "HOME" => @home, **TestHome.environment(@home),
         "LOTA_PARITY_SOUNDS_DIR" => @sounds_dir, "LOTA_PARITY_MISMATCH_DIR" => @mismatch_dir,
         "LOTA_PARITY_PROGRESS" => progress, **Parity.loopback(@audio)))
-      native_test = LIB
-      @output = Parity.run(environment, RbConfig.ruby, "-w", "-I#{File.join(ROOT, 'lib')}", "-I#{native_test}",
-        "-r#{File.join(ROOT, 'test/parity/probe.rb')}", File.join(ROOT, "exe/lota"), game, side: "Lota") do
-        File.exist?(progress) ? File.read(progress).to_i : 0
-      end
+      output = Parity.run(environment, *command, side: "Lota") { File.exist?(progress) ? File.read(progress).to_i : 0 }
       @report = File.exist?(report) ? JSON.parse(File.read(report)) : {}
-      @love_output = love.output
+      output
     end
 
     # How many frames were compared.

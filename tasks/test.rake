@@ -113,6 +113,7 @@ end
 # theirs that does run the reference love goes unchecked there
 # (RedBeforeGreen::NEEDS_REFERENCE).
 PARITY_UNITS = %w[
+  test/parity/gpu_hang_test.rb
   test/parity/mismatch_message_test.rb
   test/parity/reference_cache_test.rb
   test/parity/run_test.rb
