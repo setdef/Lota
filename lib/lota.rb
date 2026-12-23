@@ -46,6 +46,7 @@ at_exit { Lota::Native.drain_release_queue }
 
 require_relative "lota/enum_name"
 require_relative "lota/lua"
+require_relative "lota/argument_count"
 require_relative "lota/list_argument"
 require_relative "lota/object"
 require_relative "lota/record"

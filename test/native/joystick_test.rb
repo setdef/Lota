@@ -211,6 +211,10 @@ class JoystickEventsTest < Minitest::Test
     joystick = Lota::Joystick.joysticks.last
 
     assert_equal "Invalid gamepad axis: up", assert_raises(ArgumentError) { joystick.gamepad_axis(:up) }.message
+    # An extra argument (rule 44 of doc/contributors/design/translation.md).
+    assert_raises(ArgumentError) { joystick.down?([1], 2) }
+    assert_raises(ArgumentError) { joystick.gamepad_down?([:a], :b) }
+    assert_raises(ArgumentError) { joystick.sensor_enabled = :gyroscope, true, 3 }
     assert_equal "Invalid gamepad button: up", assert_raises(ArgumentError) { joystick.gamepad_down?(:up) }.message
     assert_equal "Invalid gamepad axis/button: up",
       assert_raises(ArgumentError) { joystick.gamepad_mapping(:up) }.message

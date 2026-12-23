@@ -200,7 +200,7 @@ module Lota
     #
     #   Lota::Mouse.position = 320, 240
     def self.position=(position)
-      x, y = position
+      x, y = ArgumentCount.several(position, 2)
       Native::Mouse.set_position(x, y)
     end
 

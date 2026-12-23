@@ -123,13 +123,13 @@ module Lota
     # doc/contributors/design/translation.md). Raises RuntimeError
     # (<tt>"Expected at least one argument"</tt>) given neither a size nor a
     # setting, as LÖVE does given nothing, and otherwise raises as set_mode
-    # does.
+    # does. A +nil+ width given alone changes nothing, as in LÖVE.
     #
     # === Examples
     #
     #   Lota::Window.update_mode(460, 364)
     #   Lota::Window.update_mode(resizable: true)
-    def self.update_mode(width = nil, height = nil, fullscreen: nil, fullscreentype: nil, vsync: nil, msaa: nil,
+    def self.update_mode(width = (nothing = true) && nil, height = nil, fullscreen: nil, fullscreentype: nil, vsync: nil, msaa: nil,
       stencil: nil, depth: nil, resizable: nil, minwidth: nil, minheight: nil, borderless: nil, centered: nil,
       displayindex: nil, display: nil, highdpi: nil, usedpiscale: nil, refreshrate: nil, x: nil, y: nil
     )
@@ -155,7 +155,7 @@ module Lota
         x,
         y,
 ]
-      raise "Expected at least one argument" if width.nil? && given.all?(&:nil?)
+      raise "Expected at least one argument" if nothing && given.all?(&:nil?)
 
       if Lua.number?(width)
         w = Lua.check_integer(width)
@@ -471,7 +471,7 @@ module Lota
     #   Lota::Window.position = 100, 100
     #   Lota::Window.position = 0, 0, 2
     def self.position=(position)
-      x, y, displayindex, wait_for_sync = position
+      x, y, displayindex, wait_for_sync = ArgumentCount.several(position, 2..4)
       Native::Window.set_position(x, y, displayindex, wait_for_sync.nil? || wait_for_sync)
     end
 

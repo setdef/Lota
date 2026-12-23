@@ -813,11 +813,30 @@ std::span<std::byte> vertex_at(Mesh &t, long long index, std::size_t *offset) {
   return {data, t.getVertexStride()};
 }
 
+// Raises ArgumentError for more arguments than the vertex format has a
+// component for, which LÖVE ignores (rule 44 of
+// doc/contributors/design/translation.md), and which only it can count.
+void refuse_extra(const Rice::Array &given, std::size_t before, std::size_t components) {
+  const std::size_t count = before + static_cast<std::size_t>(ruby::length(given));
+  if (count > before + components) {
+    ruby::raise_argument_error("wrong number of arguments (given " + std::to_string(count) +
+                               ", expected " + std::to_string(before + components) + ")");
+  }
+}
+
 // w_Mesh_setVertex (lines 125-168): the numbers of +row+ to the vertex
-// +index+, counting from 1.
-void mesh_set_vertex(Mesh &t, NumberOrText<long long> index, Rice::Array row) {
+// +index+, counting from 1. A +table+ may hold more than the vertex has
+// components for.
+void mesh_set_vertex(Mesh &t, NumberOrText<long long> index, Rice::Array row, bool table) {
   require_main_thread(MODULE);
   const Rice::Array numbers = std::move(row);
+  if (!table) {
+    std::size_t components = 0;
+    for (const auto &member : t.getVertexFormat()) {
+      components += components_of(member.decl.format);
+    }
+    refuse_extra(numbers, 1, components);
+  }
   std::size_t offset = 0;
   const std::span<std::byte> vertex = vertex_at(t, index.value, &offset);
   write_element(t.getVertexFormat(), ruby::elements(numbers), vertex);
@@ -850,6 +869,7 @@ void mesh_set_vertex_attribute(Mesh &t, Rice::Array list) {
   const Rice::Array arguments = std::move(list);
   const Values given = ruby::elements(arguments);
   const Buffer::DataMember &member = attribute_at(t, check_integer(at(given, 1)));
+  refuse_extra(arguments, 0, 2 + components_of(member.decl.format));
   std::size_t offset = 0;
   const std::span<std::byte> vertex = vertex_at(t, check_integer(at(given, 0)), &offset);
   write_member(member.decl.format, Cursor{.row = given, .start = 2}, vertex.subspan(member.offset));
@@ -1244,7 +1264,8 @@ void define_buffer(const Rice::Module &native) {
       .method("legacy_vertex_bindings?", &buffer_legacy_vertex_bindings);
   Methods(define_engine_class<Mesh>(native, "Mesh"))
       .method("set_vertices", &mesh_set_vertices, Rice::Arg("arguments"))
-      .method("set_vertex", &mesh_set_vertex, Rice::Arg("index"), Rice::Arg("row"))
+      .method("set_vertex", &mesh_set_vertex, Rice::Arg("index"), Rice::Arg("row"),
+              Rice::Arg("table"))
       .method("vertex", &mesh_vertex, Rice::Arg("index"))
       .method("set_vertex_attribute", &mesh_set_vertex_attribute, Rice::Arg("arguments"))
       .method("vertex_attribute", &mesh_vertex_attribute, Rice::Arg("position"))

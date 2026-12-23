@@ -6,6 +6,7 @@
 #++
 
 require_relative "bindings_helper"
+require_relative "../../native/extra_arguments"
 
 # The generator ports listed wrap functions to Rice bindings, and its
 # drift gate fails when the committed files differ from what it writes.
@@ -983,6 +984,16 @@ class GeneratorTest < Minitest::Test
     registered = survey.catalog.functions.map(&:love_name)
 
     assert_empty registered - listed
+  end
+
+  # Ruby gives a writer everything after its = as one Array, so a writer
+  # of several values (rule 6) must refuse an extra one itself (rule 44),
+  # and test/native/extra_arguments.rb must call it with one.
+  def test_every_writer_of_several_values_is_called_with_one_too_many
+    writers = BindingsHelper.list.love_names.map { |love_name| translation(love_name) }
+      .select { |translation| translation.rules.include?(6) }.map(&:ruby_name)
+
+    assert_empty writers.uniq - ExtraArguments.listed
   end
 
   def test_every_exception_names_a_generated_function

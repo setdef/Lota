@@ -75,6 +75,7 @@ class LotaTest < Minitest::Test
       Lota::Info
       Lota::EnumName
       Lota::Lua
+      Lota::ArgumentCount
       Lota::ListArgument
       Lota::ErrorMessage
       Lota::Restart

@@ -301,7 +301,7 @@ module Lota
       #   fire.emission_area = :borderellipse, 8, 8, 0, true
       #   fire.emission_area = :none
       def emission_area=(area)
-        values = area.is_a?(Array) ? area : [area]
+        values = ArgumentCount.written(area, 1..5)
         distribution = values[0]
         @native.set_emission_area(distribution.nil? ? nil : EnumName.of(distribution), Lua.opt_number(values[1]),
           Lua.opt_number(values[2]), Lua.opt_number(values[3], 0.0), values[4] == true)

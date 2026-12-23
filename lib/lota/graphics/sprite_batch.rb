@@ -177,10 +177,16 @@ module Lota
       # (wrap_SpriteBatch.h:32-64) reads in its place. A +nil+ in place of
       # the quad, with anything after it, is a missing quad.
       private def quad_and_placement(quad, x, y, r, sx, sy, ox, oy, kx, ky)
-        return [nil, quad.native] if quad.is_a?(Math::Transform)
+        if quad.is_a?(Math::Transform)
+          ArgumentCount.none_after(1, x || y || r || sx || sy || ox || oy || kx || ky)
+          return [nil, quad.native]
+        end
 
         raise TypeError, "wrong argument type nil (expected Lota::Graphics::Quad)" if quad.nil? && !x.nil?
-        return [Graphics.__send__(:transform_quad, quad).native, x.native] if x.is_a?(Math::Transform)
+        if x.is_a?(Math::Transform)
+          ArgumentCount.none_after(2, y || r || sx || sy || ox || oy || kx || ky)
+          return [Graphics.__send__(:transform_quad, quad).native, x.native]
+        end
 
         [quad.is_a?(Quad) ? quad.native : nil, Graphics.__send__(:placement_after, quad, x, y, r, sx, sy, ox, oy, kx, ky)]
       end
@@ -250,7 +256,7 @@ module Lota
       # is tinted with, Lota::Graphics.color, tints the whole batch too.
       #
       # An Array is LÖVE's table form, which reads its first four elements
-      # and ignores any after them. Raises TypeError, with LÖVE's message,
+      # (more raise ArgumentError). Raises TypeError, with LÖVE's message,
       # for a red, green, or blue that is not a number, as when the Array
       # has fewer than three elements, and for an alpha that is neither a
       # number nor +nil+. Raises ThreadError off the main thread.
@@ -259,7 +265,7 @@ module Lota
       #
       #   batch.color = 1, 0, 0 # red from now on
       def color=(color)
-        Graphics.__send__(:color_components, color, "Lota::Graphics::SpriteBatch#color=") do |red, green, blue, alpha|
+        Graphics.__send__(:color_components, ArgumentCount.written(color, 3..4), "Lota::Graphics::SpriteBatch#color=") do |red, green, blue, alpha|
           @native.set_color(red, green, blue, alpha)
         end
       end

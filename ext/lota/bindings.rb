@@ -131,7 +131,8 @@ bound_by_hand "Source:getActiveEffects",
   reason: "fills a table in a loop, as love.audio.getActiveEffects"
 bound_by_hand "Source:queue",
   reason: "reads a SoundData or a light userdata, and its offset and length by how many arguments it is " \
-    "given (lua_gettop); Lota binds the SoundData form, whose arguments Lota::Audio::Source#queue counts"
+    "given (lua_gettop); Lota binds each form, and Lota::Audio::Source#queue counts the arguments and takes a " \
+    "Fiddle::Pointer for the light userdata"
 bound_by_hand "RecordingDevice:start",
   reason: "casts its channel count to int twice with C-style casts ((int) (int) luaL_optinteger), which " \
     "clang-tidy's modernize-avoid-c-style-cast refuses"

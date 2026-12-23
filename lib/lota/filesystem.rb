@@ -108,7 +108,7 @@ module Lota
     #   Lota::Filesystem.identity = "asteroids"
     #   Lota::Filesystem.identity = "asteroids", true
     def self.identity=(identity)
-      name, append = identity.is_a?(Array) ? identity : [identity, false]
+      name, append = ArgumentCount.written(identity, 1..2) #: [text_or_number, bool?]
       Native::Filesystem.set_identity(name, append || false)
     end
 
@@ -722,11 +722,19 @@ module Lota
     def self.mount(archive, *rest)
       case archive
       when FileData
-        return mount_data(archive, archive.filename, rest[0], rest[1]) unless Lua.text?(rest[1])
+        unless Lua.text?(rest[1])
+          ArgumentCount.check(rest.size + 1, 2..3)
+          return mount_data(archive, archive.filename, rest[0], rest[1])
+        end
 
+        ArgumentCount.check(rest.size + 1, 3..4)
         mount_data(archive, string!(rest[0]), rest[1], rest[2])
-      when Lota::Data then mount_data(archive, string!(rest[0]), rest[1], rest[2])
-      else mount_archive(archive, rest[0], rest[1])
+      when Lota::Data
+        ArgumentCount.check(rest.size + 1, 3..4)
+        mount_data(archive, string!(rest[0]), rest[1], rest[2])
+      else
+        ArgumentCount.check(rest.size + 1, 2..3)
+        mount_archive(archive, rest[0], rest[1])
       end
     end
 

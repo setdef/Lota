@@ -107,7 +107,7 @@ module Lota
       #
       #   curve.control_point = 2, 3, 2
       def control_point=(point)
-        index, x, y = point
+        index, x, y = ArgumentCount.several(point, 3)
         @native.set_control_point(index, x, y)
       end
 

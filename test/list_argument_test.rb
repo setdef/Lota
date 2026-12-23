@@ -26,9 +26,21 @@ class ListArgumentTest < Minitest::Test
   end
 
   # istable asks only about the first argument, and the loop then reads
-  # the table alone.
-  def test_an_array_that_comes_first_is_read_alone
-    assert_equal %i[a], read(%i[a], :b)
+  # the table alone, so LÖVE ignores what comes after it, and Lota refuses
+  # it (rule 44 of doc/contributors/design/translation.md).
+  def test_an_argument_after_an_array_is_refused
+    error = assert_raises(ArgumentError) { read(%i[a], :b) }
+
+    assert_equal "wrong number of arguments (given 2, expected 1)", error.message
+  end
+
+  # The arguments a method reads ahead of its values count too.
+  def test_values_may_come_after_other_arguments_and_be_none
+    assert_equal [1, 2], Lota::ListArgument.values([[1, 2]], 2)
+    assert_empty Lota::ListArgument.values([])
+    error = assert_raises(ArgumentError) { Lota::ListArgument.values([[1, 2], 3], 2) }
+
+    assert_equal "wrong number of arguments (given 4, expected 3)", error.message
   end
 
   # luaL_argerror's words, with Lota's name for the method.

@@ -64,6 +64,7 @@ A canvas, an image, a cube texture, and a texture view are all LÖVE's Texture, 
 | A function LÖVE keeps for later can be anything that answers `call`. | `world:setContactFilter(f)` | `world.contact_filter = f` |
 | A setter that keeps a function stays a writer. | `world:setCallbacks(b, e, pre, post)` | `world.callbacks = b, e, pre, post` |
 | A number works as text, and text that reads as a number works as one, wherever Lua converts them. | `love.graphics.print(score, "10", 10)` | `Lota::Graphics.print(score, "10", 10)` |
+| An argument past the ones a method reads raises `ArgumentError`. | `love.timer.sleep(1, 2)` ignores the 2 | `Lota::Timer.sleep(1, 2)` raises |
 | A loaded Lua chunk becomes a Proc, and its `...` is its `ARGV`. | `chunk = love.filesystem.load("level.lua")` | `chunk = Lota::Filesystem.load("level.rb").first` |
 
 ## Where Ruby and Lua differ
@@ -83,6 +84,21 @@ Lua passes a function every argument and ignores the ones it does not name. Lota
 `conf.rb`'s settings keep LÖVE's names, which run lowercase words together: `t.window.fullscreentype`, `t.window.minwidth`. A setting LÖVE does not know is accepted and ignored, and a setting never set reads as `nil`, as a missing key does in Lua. With `t.modules.timer = false`, `lota.timer` is `nil`, as `love.timer` is.
 
 A game whose `t.version` names a version of LÖVE that Lota's engine is not compatible with gets LÖVE's compatibility warning, printed and shown in a dialog before the window opens.
+
+### Arguments are counted
+
+LÖVE ignores an argument past the ones a function reads. A Lota method raises `ArgumentError` for it, writers included, so you learn of a call that you translated with one too many:
+
+```ruby
+Lota::Graphics.color = 1, 0.5, 0, 1   # red, green, blue, and alpha
+
+# Wrong: raises ArgumentError, "wrong number of arguments (given 5, expected 3..4)"
+Lota::Graphics.color = 1, 0.5, 0, 1, 255
+```
+
+`texture:renderTo(draw, player)` hands `player` on to `draw`. `texture.render_to` takes a block instead, which sees the variables around it, so write `texture.render_to { draw(player) }`.
+
+A few of LÖVE's functions do something else when they're called with fewer arguments, and there a `nil` that you write counts as one. `Lota::Audio.stop` stops every Source, and `Lota::Audio.stop(@music)` raises `TypeError` when `@music` is `nil`, rather than silence the game. In the same way, `Lota::Graphics.color_mask = true` sets every channel, and `Lota::Graphics.color_mask = true, nil, nil, nil` raises `TypeError`.
 
 ### Several results come back as one Array
 
@@ -138,7 +154,7 @@ An engine object Lota hands back, as `Lota::Graphics.canvas` hands back the canv
 
 A Shader has LÖVE's `send`, which takes the place of Ruby's `Object#send` on a Shader: `glow.send("strength", 1.5)` sends a uniform. Use `__send__` for Ruby's.
 
-A raw pointer, which LÖVE gives Lua from `Data:getPointer`, `Data:getFFIPointer`, and `love.window.getPointer`, is a `Fiddle::Pointer` to the same address, Ruby's own FFI where LuaJIT has its `ffi`: `data.ffi_pointer.to_str` reads a Data's bytes. It is valid only while the Data or the window it points into lives, as in LÖVE. Lota does not depend on Fiddle, so add `gem "fiddle"` to your game's Gemfile to use them.
+A raw pointer, which LÖVE gives Lua from `Data:getPointer`, `Data:getFFIPointer`, and `love.window.getPointer`, is a `Fiddle::Pointer` to the same address, Ruby's own FFI where LuaJIT has its `ffi`: `data.ffi_pointer.to_str` reads a Data's bytes. Where LÖVE takes a raw pointer, so does Lota: `source.queue(pointer, offset, length, 44_100, 16, 1)` queues samples from memory. It is valid only while the Data or the window it points into lives, as in LÖVE. Lota does not depend on Fiddle, so add `gem "fiddle"` to your game's Gemfile to use them.
 
 ### Numbers
 

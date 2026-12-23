@@ -249,7 +249,7 @@ module Lota
       #
       #   steps.position = 120, 40
       def position=(vector)
-        x, y, z = Source.__send__(:numbers, vector)
+        x, y, z = Source.__send__(:numbers, vector, 2..3)
         @native.set_position(Source.__send__(:number, x), Source.__send__(:number, y), Source.__send__(:number, z, 0))
       end
 
@@ -279,7 +279,7 @@ module Lota
       #
       #   car.velocity = 30, 0, 0
       def velocity=(vector)
-        x, y, z = Source.__send__(:numbers, vector)
+        x, y, z = Source.__send__(:numbers, vector, 2..3)
         @native.set_velocity(Source.__send__(:number, x), Source.__send__(:number, y), Source.__send__(:number, z, 0))
       end
 
@@ -308,7 +308,7 @@ module Lota
       #
       #   speaker.direction = 0, 1, 0
       def direction=(vector)
-        x, y, z = Source.__send__(:numbers, vector)
+        x, y, z = Source.__send__(:numbers, vector, 2..3)
         @native.set_direction(Source.__send__(:number, x), Source.__send__(:number, y), Source.__send__(:number, z, 0))
       end
 
@@ -337,7 +337,7 @@ module Lota
       #
       #   speaker.cone = 0, Math::PI / 2, 0.2
       def cone=(cone)
-        inner, outer, volume, gain = Source.__send__(:numbers, cone)
+        inner, outer, volume, gain = Source.__send__(:numbers, cone, 2..4)
         @native.set_cone(Source.__send__(:number, inner), Source.__send__(:number, outer), Source.__send__(:number, volume, 0), Source.__send__(:number, gain, 1))
       end
 
@@ -392,7 +392,7 @@ module Lota
       #
       #   engine.volume_limits = 0.1, 1
       def volume_limits=(limits)
-        least, greatest = Source.__send__(:numbers, limits)
+        least, greatest = Source.__send__(:numbers, limits, 2)
         @native.set_volume_limits(Source.__send__(:number, least), Source.__send__(:number, greatest))
       end
 
@@ -422,7 +422,7 @@ module Lota
       #
       #   campfire.attenuation_distances = 50, 400
       def attenuation_distances=(distances)
-        reference, greatest = Source.__send__(:numbers, distances)
+        reference, greatest = Source.__send__(:numbers, distances, 2)
         @native.set_attenuation_distances(Source.__send__(:number, reference), Source.__send__(:number, greatest))
       end
 
@@ -542,39 +542,64 @@ module Lota
         @native.free_buffer_count
       end
 
-      # Queues +sounddata+'s samples to play after those already queued,
-      # matching Source:queue (src/modules/audio/wrap_Source.cpp,
+      # Queues samples to play after those already queued, from a SoundData
+      # or from raw memory, matching Source:queue (src/modules/audio/wrap_Source.cpp,
       # w_Source_queue), and returns whether it could, as when the Source
       # has a free buffer.
       #
-      # [sounddata] Lota::Sound::SoundData whose sample rate, bit depth,
-      #   and channels match the Source's.
+      # [samples] Lota::Sound::SoundData whose sample rate, bit depth, and
+      #   channels match the Source's, or a Fiddle::Pointer to samples.
       # [offset] Integer byte to start from, given with +length+; 0 when
       #   left out.
-      # [length] Integer bytes to queue; all of +sounddata+'s when left
+      # [length] Integer bytes to queue; all of a SoundData's when left
       #   out.
       #
       # So <tt>queue(sounddata, length)</tt> queues the first +length+
       # bytes, and <tt>queue(sounddata, offset, length)</tt> those from
-      # +offset+, as LÖVE counts its arguments. LÖVE also queues from a
-      # pointer, a light userdata Ruby has no counterpart for. Raises
-      # TypeError for a +sounddata+ that is not a SoundData, and for an
-      # +offset+ or +length+ given that is not a number, +nil+ too. Raises
-      # RuntimeError (<tt>"Data region out of bounds."</tt>) for bytes
-      # +sounddata+ does not hold, and with LÖVE's message for a Source
-      # that is not <tt>:queue</tt> or for samples that do not match it.
+      # +offset+, as LÖVE counts its arguments.
       #
-      # === Example
+      # A pointer says nothing about the samples behind it, so
+      # <tt>queue(pointer, offset, length, samplerate, bitdepth,
+      # channels)</tt> takes all six. The samples are copied before it
+      # returns. Lota, like LÖVE, can't check that the memory holds +length+
+      # bytes from +offset+: a wrong length reads past it, and can crash the
+      # game.
       #
-      #   synth.queue(Lota::Sound::SoundData.new(1024, 44_100, 16, 1)) # => true
-      def queue(sounddata, *region)
-        unless sounddata.is_a?(Sound::SoundData)
-          raise TypeError, "wrong argument type #{sounddata.class} (expected Lota::Sound::SoundData)"
+      # Raises TypeError for +samples+ of any other kind, and for a number
+      # that is missing or is not one, +nil+ too. Raises RuntimeError
+      # (<tt>"Data region out of bounds."</tt>) for bytes a SoundData does
+      # not hold and for a negative +offset+ or +length+, and with LÖVE's
+      # message for a Source that is not <tt>:queue</tt> or for samples that
+      # do not match it.
+      #
+      # === Examples
+      #
+      #   samples = Lota::Sound::SoundData.new(1024, 44_100, 16, 1)
+      #   synth.queue(samples) # => true
+      #   synth.queue(samples.ffi_pointer, 0, samples.size, 44_100, 16, 1) # => true
+      def queue(samples, *region)
+        if Pointer.pointer?(samples)
+          pointer = samples #: Fiddle::Pointer
+          return queue_pointer(pointer, region)
         end
 
-        region.each { |number| Source.__send__(:number, number) } if region.size <= 2
+        unless samples.is_a?(Sound::SoundData)
+          raise TypeError, "wrong argument type #{samples.class} (expected Lota::Sound::SoundData or Fiddle::Pointer)"
+        end
+
+        ArgumentCount.check(region.size + 1, 1..3)
+        region.each { |number| Source.__send__(:number, number) }
         offset, length = (region.size == 2) ? region : [0, region.first]
-        @native.queue(sounddata.native, offset || 0, length)
+        @native.queue(samples.native, offset || 0, length)
+      end
+
+      # Queues the bytes +region+ describes, from the Fiddle::Pointer
+      # +pointer+. :nodoc:
+      private def queue_pointer(pointer, region)
+        ArgumentCount.check(region.size + 1, 6)
+        offset, length, samplerate, bitdepth, channels = region
+        @native.queue_pointer(pointer.to_i, Lua.check_integer(offset), Lua.check_integer(length),
+          Lua.check_integer(samplerate), Lua.check_integer(bitdepth), Lua.check_integer(channels))
       end
 
       # Filters the Source's sound, matching Source:setFilter
@@ -671,9 +696,10 @@ module Lota
       end
 
       # The numbers of a writer of several values (rule 6 of
-      # doc/contributors/design/translation.md), one value or an Array. :nodoc:
-      private_class_method def self.numbers(value)
-        value.is_a?(Array) ? value : [value]
+      # doc/contributors/design/translation.md), one value or an Array, of which
+      # it reads +expected+. :nodoc:
+      private_class_method def self.numbers(value, expected)
+        ArgumentCount.written(value, expected)
       end
 
       # One of those numbers, as luaL_checknumber reads it, or as

@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module ArgumentCount
+    def self.check: (Integer given, Integer | Range[Integer] expected) -> void
+
+    def self.written: [T < ::Object?] (T | Array[T] value, Integer | Range[Integer] expected) -> Array[T]
+
+    def self.several: [A < ::Object?] (A values, Integer | Range[Integer] expected) -> A
+
+    private def self.size_of: (::Object? values) -> Integer
+
+    def self.none_after: (Integer count, ::Object? extra) -> void
+  end
+end

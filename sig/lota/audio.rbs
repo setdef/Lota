@@ -9,7 +9,7 @@ module Lota
 
     private def self.native_of: (Source source) -> Native::Source
 
-    def self.stop: (?(Source | Array[Source])? source, *Source more) -> nil
+    def self.stop: (*Source | Array[Source] sources) -> nil
 
     def self.volume: () -> Float
 
@@ -39,8 +39,8 @@ module Lota
 
     def self.distance_model: () -> Symbol
 
-    def self.pause: (?nil source) -> Array[Source]
-                  | (Source | Array[Source] source, *Source more) -> nil
+    def self.pause: () -> Array[Source]
+                  | (*Source | Array[Source] sources) -> nil
 
     def self.set_effect: (text_or_number name, ?bool? enabled, **Source::setting settings) -> bool
 

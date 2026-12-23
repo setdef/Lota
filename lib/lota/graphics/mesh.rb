@@ -294,9 +294,9 @@ module Lota
       #   mesh.vertex = 2, 32, 0, 1, 0, 1, 1, 1, 1
       #   mesh.vertex = 2, [32, 0, 1, 0, 1, 1, 1, 1]
       def vertex=(arguments)
-        index, *row = arguments
-        row = row.first if row.size == 1 && row.first.is_a?(Array)
-        @native.set_vertex(index, row)
+        index, *numbers = arguments
+        row = ListArgument.values(numbers, 1)
+        @native.set_vertex(index, row, !row.equal?(numbers))
       end
 
       # The numbers of every attribute of a vertex, one after another,
@@ -388,7 +388,7 @@ module Lota
       #
       #   mesh.attribute_enabled = "VertexColor", false
       def attribute_enabled=(arguments)
-        attribute, enable = arguments
+        attribute, enable = ArgumentCount.several(arguments, 2)
         flag = case enable
         when true then true
         when false then false
@@ -516,9 +516,10 @@ module Lota
         if first.nil? && rest.empty?
           @native.clear_vertex_map
         elsif first.is_a?(Lota::Data)
+          ArgumentCount.check(rest.size + 1, 2..3)
           @native.set_vertex_map_data(first.native, Mesh.__send__(:name_of, rest[0]), rest[1])
         else
-          @native.set_vertex_map((first.is_a?(Array) && rest.empty?) ? first : [first, *rest])
+          @native.set_vertex_map(ListArgument.values([first, *rest]))
         end
         nil
       end

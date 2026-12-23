@@ -522,7 +522,7 @@ module Lota
 
       def set_vertices: (Array[::Object?] arguments) -> nil
 
-      def set_vertex: (::Object? index, ::Object? row) -> nil
+      def set_vertex: (::Object? index, ::Object? row, bool table) -> nil
 
       def vertex: (::Object? index) -> Array[Float | Integer]
 
@@ -775,6 +775,8 @@ module Lota
       def active_effects: () -> Array[String]
 
       def queue: (SoundData data, number_or_text offset, ?(number_or_text)? length) -> bool
+
+      def queue_pointer: (Integer address, Integer offset, Integer length, Integer samplerate, Integer bitdepth, Integer channels) -> bool
     end
 
     class RecordingDevice

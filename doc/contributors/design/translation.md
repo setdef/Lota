@@ -57,6 +57,10 @@ Lota does not make Ruby imitate Lua. It translates LÖVE's API by fixed rules, s
 | 41 | A class with its own `getType` has no `type`, only `object_type`. | `body:type()` | `body.object_type` (`"Body"`) |
 | 42 | `type` is also called `object_type`. | `img:type()` | `img.object_type` |
 | 43 | Where LÖVE asks for text, a number is the text Lua writes for it; where LÖVE asks for a number, text is the number Lua reads from it. | `love.graphics.print(42, "10", 10)` | `Lota::Graphics.print(42, "10", 10)` |
+| 44 | A method raises ArgumentError for an argument past the ones it reads, where LÖVE ignores it. | `love.timer.sleep(1, 2)` sleeps a second | `Lota::Timer.sleep(1, 2)` raises ArgumentError |
+| 45 | A block takes none of the arguments LÖVE hands on to the function it stands for. | `canvas:renderTo(draw, player)` | `canvas.render_to { draw(player) }` |
+| 46 | Where LÖVE counts its arguments, a `nil` the caller wrote is one. | `love.audio.stop(nil)` raises an error, and `love.audio.stop()` stops every Source | `Lota::Audio.stop(nil)` raises TypeError, and `Lota::Audio.stop` stops every Source |
+| 47 | A raw pointer is a `Fiddle::Pointer`, given or returned. | `source:queue(data:getFFIPointer(), 0, size, 44100, 16, 1)` | `source.queue(data.ffi_pointer, 0, size, 44_100, 16, 1)` |
 
 ## Why the rules say what they say
 
@@ -85,6 +89,14 @@ Rule 18 names Buffer's class `GraphicsBuffer` because that is the type name LÖV
 Rule 23 passes LÖVE's own error messages on with a module's name rewritten by rule 1 and a function's name rewritten to its exact Ruby name, looked up in the binding generator's name table rather than snake-cased, so a Lota developer never meets a `love.` name.
 
 Rule 43 exists because Lua converts the two for any C function that asks, so tutorials pass a score straight to `print`. It follows the LuaJIT that LÖVE runs, whose text for a number has at most 14 significant digits: `10.0` is `10`, `0.1` is `0.1`, and `100000000000000` is `1e+14`, for a Ruby Integer too. Its numbers include `"0x10"`, `"0b101"`, `" 10 "`, and `"inf"`, but not `"1_000"`, which Ruby reads. Lota converts only where Lua does. Some of LÖVE's functions ask for a value's type with `lua_type`, which tells `"65"` from `65`: `font:getWidth("65")` measures two digits, and `font:getWidth(65)` the letter A. Those that LÖVE writes in Lua, such as `ImageData:getPixel`, `SoundData:getSample`, `love.math.random`, and `love.math.perlinNoise`, don't convert text. A Symbol is a name (rule 9), so it is never text here. Text that reads as no number raises TypeError in LÖVE's words, without the argument's position, which Lota's methods don't always know.
+
+Rule 44 exists because an extra argument in translated code is a mistake, and Ruby's error helps find it. A writer gets everything after its `=` as one Array, and a method with a splat reads fewer arguments in some of its forms, so Ruby can't refuse the extra one in either, and Lota's code does. What a table holds past the elements LÖVE reads isn't an argument, except in a writer, where `color = [1, 0, 0, 1, 5]` and `color = 1, 0, 0, 1, 5` are the same call. `Shader:send` reads one value for each element of an array uniform, and LÖVE counts the elements in the shader's source (`src/modules/graphics/Shader.cpp`, lines 1402-1405), so a game can send every element it declared, whatever the graphics driver leaves out.
+
+Rule 45 is about `Texture:renderTo` alone, and rule 12's block sees the variables around it, so nothing has to be handed on. The functions of `Data:performAtomic`, `Channel:performAtomic`, and the World's queries get their extra arguments in Ruby too, since what they pass on is part of what those methods read.
+
+Rule 46 exists because LÖVE chooses some functions' forms with `lua_gettop` or `lua_isnone`. `love.graphics.setColorMask(true)` sets every channel, and `setColorMask(true, nil, nil, nil)` raises an error. An error is more useful than a mask, or a silence, that the developer didn't ask for. Where LÖVE asks `lua_isnoneornil`, a `nil` and nothing are the same in both.
+
+Rule 47 gives a game back what it got: `Data#ffi_pointer` returns the pointer that `Source#queue` takes. An Integer isn't one, so a number in the wrong place can't be read as an address. A touch's id is a light userdata in LÖVE too, but a game only compares it, so it stays the Integer the events carry.
 
 ## When no rule fits
 

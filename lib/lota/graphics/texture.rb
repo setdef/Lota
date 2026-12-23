@@ -406,7 +406,7 @@ module Lota
       #   card.filter = :linear
       #   card.filter = :linear, :nearest, 4
       def filter=(filter)
-        min, mag, anisotropy = filter.is_a?(Array) ? filter : [filter]
+        min, mag, anisotropy = ArgumentCount.written(filter, 1..3)
         anisotropy = Lua.opt_number(anisotropy, 1)
         @native.set_filter(EnumName.of(min), mag && EnumName.of(mag), anisotropy)
       end
@@ -443,7 +443,7 @@ module Lota
       #   card.mipmap_filter = :nearest, 0.5
       #   card.mipmap_filter = nil
       def mipmap_filter=(filter)
-        mode, sharpness = filter.is_a?(Array) ? filter : [filter]
+        mode, sharpness = ArgumentCount.written(filter, 1..2)
         sharpness = Lua.opt_number(sharpness, 0)
         @native.set_mipmap_filter(mode && EnumName.of(mode), sharpness)
       end
@@ -477,7 +477,7 @@ module Lota
       #   tiles.wrap = :repeat
       #   tiles.wrap = :repeat, :clamp
       def wrap=(wrap)
-        horizontal, vertical, depth = wrap.is_a?(Array) ? wrap : [wrap]
+        horizontal, vertical, depth = ArgumentCount.written(wrap, 1..3)
         @native.set_wrap(EnumName.of(horizontal), vertical && EnumName.of(vertical), depth && EnumName.of(depth))
       end
 

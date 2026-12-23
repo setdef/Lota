@@ -252,7 +252,7 @@ module Lota
       #
       #   shape.filter_data = 1, 65535, 0
       def filter_data=(filter_data)
-        categories, mask, group = filter_data
+        categories, mask, group = ArgumentCount.several(filter_data, 3)
         @native.set_filter_data(categories, mask, group)
       end
 
@@ -295,6 +295,7 @@ module Lota
       #
       #   xn, yn, fraction = shape.ray_cast(-20, -20, 20, 20, 100)
       def ray_cast(x1, y1, x2, y2, max_fraction, *arguments)
+        ArgumentCount.check(arguments.size + 5, 5..9)
         @native.ray_cast([x1, y1, x2, y2, max_fraction], arguments)
       end
 
@@ -446,7 +447,7 @@ module Lota
       #
       #   circle.point = 5, 0
       def point=(point)
-        x, y = point
+        x, y = ArgumentCount.several(point, 2)
         @native.set_point(x, y)
       end
     end
@@ -481,7 +482,7 @@ module Lota
           mark_without_body("Lota::Physics::PolygonShape.new", caller_locations(1, 1))
           numbers = [first, *coordinates]
         end
-        from_native(Native::Physics.new_polygon_shape(body, numbers.flatten))
+        from_native(Native::Physics.new_polygon_shape(body, ListArgument.values(numbers, body ? 1 : 0).flatten))
       end
 
       # Each vertex's x and y, in its Body's frame, as one Array, matching
@@ -535,6 +536,7 @@ module Lota
           mark_without_body("Lota::Physics::EdgeShape.new", caller_locations(1, 1))
           numbers = [first, *arguments]
         end
+        ArgumentCount.check(arguments.size + 1, body ? 5..9 : 4..8)
         from_native(Native::Physics.new_edge_shape(body, numbers))
       end
 
@@ -566,7 +568,7 @@ module Lota
       #
       #   edge.next_vertex = 20, 10
       def next_vertex=(vertex)
-        x, y = vertex
+        x, y = ArgumentCount.several(vertex, 2)
         @native.set_next_vertex(x, y)
       end
 
@@ -588,7 +590,7 @@ module Lota
       #
       #   edge.previous_vertex = -10, 0
       def previous_vertex=(vertex)
-        x, y = vertex
+        x, y = ArgumentCount.several(vertex, 2)
         @native.set_previous_vertex(x, y)
       end
     end
@@ -628,7 +630,7 @@ module Lota
           loop = first
           coordinates = arguments
         end
-        from_native(Native::Physics.new_chain_shape(body, loop, coordinates.flatten))
+        from_native(Native::Physics.new_chain_shape(body, loop, ListArgument.values(coordinates, body ? 2 : 1).flatten))
       end
 
       # Each vertex's x and y, in its Body's frame, as one Array, matching
@@ -694,7 +696,7 @@ module Lota
       #
       #   chain.next_vertex = 20, 10
       def next_vertex=(vertex)
-        x, y = vertex
+        x, y = ArgumentCount.several(vertex, 2)
         @native.set_next_vertex(x, y)
       end
 
@@ -716,7 +718,7 @@ module Lota
       #
       #   chain.previous_vertex = -10, 0
       def previous_vertex=(vertex)
-        x, y = vertex
+        x, y = ArgumentCount.several(vertex, 2)
         @native.set_previous_vertex(x, y)
       end
     end

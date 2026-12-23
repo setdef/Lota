@@ -45,7 +45,7 @@ module Lota
       def set
         first = @canvases.first
         return Native::Graphics.reset_canvas if first.nil? && (@options.empty? || !@canvases.empty?)
-        return set_with_options(first) if first.is_a?(Array)
+        return set_with_options(ListArgument.values(@canvases)) if first.is_a?(Array)
         return set_with_options(@canvases) unless @options.empty?
 
         Native::Graphics.set_canvas(@canvases.map { |target| native(target) })

@@ -177,18 +177,12 @@ class ShapesTest < Minitest::Test
     assert_equal "Invalid line style 'wavy', expected one of: 'rough', 'smooth'", error.message
   end
 
-  # w_setColor reads a table's first four elements, so the elements after
-  # them are ignored, and a table of fewer than three fails at the first
-  # of red, green, and blue it lacks (wrap_Graphics.cpp:2512-2526), with
-  # the slot lua_rawgeti pushed the element to, counting from the top.
-  def test_a_color_reads_four_elements_and_ignores_the_rest
-    Lota::Graphics.color = 1, 0, 0, 0.5, 9, "ignored"
-
-    assert_equal [1.0, 0.0, 0.0, 0.5], Lota::Graphics.color
-  ensure
-    Lota::Graphics.color = 1, 1, 1, 1
-  end
-
+  # w_setColor reads four numbers or a table's first four elements, and
+  # Lota refuses any after them (rule 44 of
+  # doc/contributors/design/translation.md). A table of fewer than three
+  # fails at the first of red, green, and blue it lacks
+  # (wrap_Graphics.cpp:2512-2526), with the slot lua_rawgeti pushed the
+  # element to, counting from the top.
   def test_a_color_with_fewer_than_three_elements_raises_loves_error
     two = assert_raises(TypeError) { Lota::Graphics.color = 1, 0 }
     none = assert_raises(TypeError) { Lota::Graphics.color = [] }

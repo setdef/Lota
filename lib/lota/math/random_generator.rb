@@ -140,7 +140,7 @@ module Lota
       #   generator.seed = 123
       #   generator.seed = 0xCBBF7A44, 0x0139408D
       def seed=(seed)
-        low, high = seed.is_a?(Array) ? seed : [seed]
+        low, high = ArgumentCount.written(seed, 1..2)
         @native.set_seed(Lua.check_number(low), high)
       end
 

@@ -8,7 +8,8 @@
 module Lota
   # The raw pointers Lota gives where LÖVE gives Lua an address, as
   # Lota::Data#pointer, Lota::Data#ffi_pointer, and Lota::Window.pointer
-  # do: each is a Fiddle::Pointer, Ruby's own FFI's.
+  # do, and takes where LÖVE takes one, as Lota::Audio::Source#queue does:
+  # each is a Fiddle::Pointer, Ruby's own FFI's.
   #
   # Fiddle is a gem of its own, bundled with Ruby since 4.0.0, which Lota
   # does not depend on: a game that wants pointers adds
@@ -39,6 +40,17 @@ module Lota
         raise LoadError, "#{MISSING} (#{e.message})"
       end
       Fiddle::Pointer.new(address, size)
+    end
+
+    # Whether +value+ is a Fiddle::Pointer, which only a game that has
+    # loaded Fiddle can make.
+    #
+    # === Example
+    #
+    #   Lota::Pointer.pointer?(16) # => false
+    def self.pointer?(value)
+      loaded = defined?(::Fiddle::Pointer)
+      loaded ? value.is_a?(::Fiddle::Pointer) : false
     end
   end
 end

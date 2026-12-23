@@ -327,8 +327,7 @@ module Lota
     # table in the first argument's place, or else every argument.
     # :nodoc:
     private_class_method def self.coordinates_of(arguments)
-      first = arguments.first
-      first.is_a?(Array) ? first : arguments #: Array[number]
+      ListArgument.values(arguments) #: Array[number]
     end
 
     # LÖVE's own generator, the one wrap_Math.lua draws from

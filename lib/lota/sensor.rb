@@ -77,7 +77,7 @@ module Lota
     #
     #   Lota::Sensor.enabled = :accelerometer, true
     def self.enabled=(setting)
-      sensor_type, enabled = setting
+      sensor_type, enabled = ArgumentCount.several(setting, 2)
       Native::Sensor.set_enabled(EnumName.of(sensor_type), enabled)
     end
 

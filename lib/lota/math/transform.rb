@@ -238,7 +238,7 @@ module Lota
       #
       #   transform.transformation = 4, 4, Math::PI / 2, 2
       def transformation=(placement)
-        x, y, angle, sx, sy, ox, oy, kx, ky = placement.is_a?(Array) ? placement : [placement]
+        x, y, angle, sx, sy, ox, oy, kx, ky = ArgumentCount.written(placement, 0..9)
         @native.set_transformation(x || 0, y || 0, angle || 0, sx || 1, sy, ox || 0, oy || 0, kx || 0, ky || 0)
       end
 

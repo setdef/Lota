@@ -30,7 +30,9 @@
 #endif
 
 #include <array>
+#include <bit>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <iterator>
 #include <map>
@@ -714,6 +716,21 @@ bool source_queue(Source &source, SoundData &data, NumberOrText<double> offset,
                       data.getSampleRate(), data.getBitDepth(), data.getChannelCount());
 }
 
+// w_Source_queue with a light userdata (wrap_Source.cpp:571-586): queues
+// +length+ bytes from +offset+ past +address+, which
+// Lota::Audio::Source#queue reads from a Fiddle::Pointer.
+bool source_queue_pointer(Source &source, NumberOnly<std::uintptr_t> address,
+                          NumberOnly<int> offset, NumberOnly<int> length,
+                          NumberOnly<int> samplerate, NumberOnly<int> bitdepth,
+                          NumberOnly<int> channels) {
+  if (length.value < 0 || offset.value < 0) {
+    throw love::Exception("Data region out of bounds.");
+  }
+  auto *start = std::bit_cast<void *>(address.value + static_cast<std::uintptr_t>(offset.value));
+  return source.queue(start, static_cast<std::size_t>(length.value), samplerate.value,
+                      bitdepth.value, channels.value);
+}
+
 // w_RecordingDevice_start (wrap_RecordingDevice.cpp:35-57): starts
 // recording, with the device's own settings when +samples+ is not given,
 // and LÖVE's defaults for each setting after it left out, and returns
@@ -753,7 +770,10 @@ void define_audio(const Rice::Module &native) {
       .method("effect", &source_effect, Rice::Arg("name"))
       .method("active_effects", &source_active_effects)
       .method("queue", &source_queue, Rice::Arg("data"), Rice::Arg("offset"),
-              Rice::Arg("length") = std::optional<NumberOrText<double>>());
+              Rice::Arg("length") = std::optional<NumberOrText<double>>())
+      .method("queue_pointer", &source_queue_pointer, Rice::Arg("address"), Rice::Arg("offset"),
+              Rice::Arg("length"), Rice::Arg("samplerate"), Rice::Arg("bitdepth"),
+              Rice::Arg("channels"));
 
   Methods(define_engine_class<RecordingDevice>(native, "RecordingDevice"))
       .method("start", &recording_start, Rice::Arg("samples") = std::optional<NumberOrText<int>>(),

@@ -218,6 +218,20 @@ class ShaderTest < Minitest::Test
     assert_color [0.2, 0.6, 0, 1], drawn(shader)
   end
 
+  # A uniform array holds as many values as the shader declares, though it
+  # reads only the first: LÖVE counts them in the shader's source
+  # (Shader.cpp:1402-1405), whatever the graphics driver leaves out.
+  def test_every_element_an_array_declares_can_be_sent
+    shader = Lota::Graphics::Shader.new(<<~GLSL)
+      uniform float values[4];
+      vec4 effect(vec4 color, Image image, vec2 at, vec2 screen) { return color * values[0]; }
+    GLSL
+
+    assert_nil shader.__send__(:send, "values", 1, 2, 3, 4)
+    error = assert_raises(ArgumentError) { shader.__send__(:send, "values", 1, 2, 3, 4, 5) }
+    assert_equal "wrong number of arguments (given 6, expected at most 5)", error.message
+  end
+
   # A Data sends its bytes, a matrix's transposed from rows
   # (wrap_Shader.cpp:330-441).
   def test_a_data_sends_its_bytes

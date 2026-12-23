@@ -106,7 +106,10 @@ module Lota
       def add(text, *placement)
         colored = Graphics.__send__(:colored_text, text, "Lota::Graphics::TextBatch#add")
         transform = placement.first
-        return @native.add_with_transform(colored, transform.native) if transform.is_a?(Math::Transform)
+        if transform.is_a?(Math::Transform)
+          ArgumentCount.check(placement.size + 1, 2)
+          return @native.add_with_transform(colored, transform.native)
+        end
 
         @native.add(colored, Graphics.__send__(:standard_placement, *placement))
       end
@@ -129,7 +132,10 @@ module Lota
         colored = Graphics.__send__(:colored_text, text, "Lota::Graphics::TextBatch#addf")
         align = EnumName.of(align)
         transform = placement.first
-        return @native.addf_with_transform(colored, wraplimit, align, transform.native) if transform.is_a?(Math::Transform)
+        if transform.is_a?(Math::Transform)
+          ArgumentCount.check(placement.size + 3, 4)
+          return @native.addf_with_transform(colored, wraplimit, align, transform.native)
+        end
 
         @native.addf(colored, wraplimit, align, Graphics.__send__(:standard_placement, *placement))
       end

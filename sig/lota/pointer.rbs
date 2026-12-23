@@ -6,5 +6,7 @@ module Lota
     MISSING: String
 
     def self.at: (Integer address, ?Integer size) -> Fiddle::Pointer
+
+    def self.pointer?: (::Object? value) -> bool
   end
 end

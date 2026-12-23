@@ -52,10 +52,10 @@ module Lota
     #   Lota::Audio.play(@click, @thud)
     #   Lota::Audio.play([@click, @thud])
     def self.play(source, *more)
-      return Native::Audio.play_sources(natives_of(source)) if source.is_a?(Array)
-      return Native::Audio.play_sources(natives_of([source, *more])) unless more.empty?
+      return Native::Audio.play(native_of(source)) if more.empty? && !source.is_a?(Array)
 
-      Native::Audio.play(native_of(source))
+      sources = ListArgument.values([source, *more]) #: Array[Source]
+      Native::Audio.play_sources(natives_of(sources))
     end
 
     # Stops +source+, or every Source playing when left out, matching
@@ -64,7 +64,7 @@ module Lota
     #
     # It takes one Source, several Sources, or an Array of them, which
     # LÖVE takes as a table. Raises TypeError for anything but a Source,
-    # and RuntimeError when the audio module is not open.
+    # +nil+ too, and RuntimeError when the audio module is not open.
     #
     # === Examples
     #
@@ -72,12 +72,14 @@ module Lota
     #   Lota::Audio.stop(@music, @ambience)
     #   Lota::Audio.stop([@music, @ambience])
     #   Lota::Audio.stop
-    def self.stop(source = nil, *more)
-      return Native::Audio.stop if source.nil?
-      return Native::Audio.stop_sources(natives_of(source)) if source.is_a?(Array)
-      return Native::Audio.stop_sources(natives_of([source, *more])) unless more.empty?
+    def self.stop(*sources)
+      return Native::Audio.stop if sources.empty?
 
-      Native::Audio.stop_source(native_of(source))
+      source = sources.first
+      return Native::Audio.stop_source(native_of(source)) if sources.size == 1 && !source.is_a?(Array)
+
+      list = ListArgument.values(sources) #: Array[Source]
+      Native::Audio.stop_sources(natives_of(list))
     end
 
     # The engine's Sources of +sources+, each checked. :nodoc:
@@ -141,7 +143,7 @@ module Lota
     #
     #   Lota::Audio.position = player.x, player.y
     def self.position=(position)
-      x, y, z = Audio::Source.__send__(:numbers, position)
+      x, y, z = Audio::Source.__send__(:numbers, position, 2..3)
       Native::Audio.set_position(Source.__send__(:number, x), Source.__send__(:number, y), Source.__send__(:number, z, 0))
     end
 
@@ -168,7 +170,7 @@ module Lota
     #
     #   Lota::Audio.orientation = 0, 0, -1, 0, 1, 0
     def self.orientation=(orientation)
-      fx, fy, fz, ux, uy, uz = Source.__send__(:numbers, orientation)
+      fx, fy, fz, ux, uy, uz = Source.__send__(:numbers, orientation, 6)
       Native::Audio.set_orientation([
         Source.__send__(:number, fx),
         Source.__send__(:number, fy),
@@ -199,7 +201,7 @@ module Lota
     #
     #   Lota::Audio.velocity = 0, 0, 0
     def self.velocity=(velocity)
-      x, y, z = Audio::Source.__send__(:numbers, velocity)
+      x, y, z = Audio::Source.__send__(:numbers, velocity, 2..3)
       Native::Audio.set_velocity(Source.__send__(:number, x), Source.__send__(:number, y), Source.__send__(:number, z, 0))
     end
 
@@ -269,7 +271,7 @@ module Lota
     # an Array where LÖVE returns a table, to play again later. With one
     # Source, several, or an Array of them, which LÖVE takes as a table, it
     # pauses those and returns +nil+. Raises TypeError for anything but a
-    # Source, and RuntimeError when the audio module is not open.
+    # Source, +nil+ too, and RuntimeError when the audio module is not open.
     #
     # === Examples
     #
@@ -278,12 +280,14 @@ module Lota
     #   Lota::Audio.pause(@music) # => nil
     #   Lota::Audio.pause(@music, @ambience) # => nil
     #   Lota::Audio.pause([@music, @ambience]) # => nil
-    def self.pause(source = nil, *more)
-      return Native::Audio.pause.map { |native| Source.__send__(:from_native, native) } if source.nil?
-      return Native::Audio.pause_sources(natives_of(source)) if source.is_a?(Array)
-      return Native::Audio.pause_sources(natives_of([source, *more])) unless more.empty?
+    def self.pause(*sources)
+      return Native::Audio.pause.map { |native| Source.__send__(:from_native, native) } if sources.empty?
 
-      Native::Audio.pause_source(native_of(source))
+      source = sources.first
+      return Native::Audio.pause_source(native_of(source)) if sources.size == 1 && !source.is_a?(Array)
+
+      list = ListArgument.values(sources) #: Array[Source]
+      Native::Audio.pause_sources(natives_of(list))
     end
 
     # Makes, changes, or removes a named effect that Sources can play

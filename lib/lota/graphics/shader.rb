@@ -312,8 +312,8 @@ module Lota
       #
       # Raises RuntimeError with LÖVE's message for a uniform the shader
       # does not have or does not use; TypeError for a value of the wrong
-      # kind; ArgumentError for an unknown layout; and ThreadError off the
-      # main thread.
+      # kind; ArgumentError for an unknown layout, and for more values than
+      # the uniform has elements; and ThreadError off the main thread.
       #
       # === Examples
       #

@@ -110,7 +110,7 @@ module Lota
       #
       #   body.position = 5, 5
       def position=(position)
-        x, y = position
+        x, y = ArgumentCount.several(position, 2)
         @native.set_position(x, y)
       end
 
@@ -149,7 +149,7 @@ module Lota
       #
       #   body.transform = 5, 5, Math::PI / 2
       def transform=(transform)
-        x, y, angle = transform
+        x, y, angle = ArgumentCount.several(transform, 3)
         @native.set_transform([x, y, angle])
       end
 
@@ -171,7 +171,7 @@ module Lota
       #
       #   body.kinematic_state = 0, 0, 0, 10, 0, 1
       def kinematic_state=(state)
-        x, y, angle, dx, dy, da = state
+        x, y, angle, dx, dy, da = ArgumentCount.several(state, 6)
         @native.set_kinematic_state(x, y, angle, dx, dy, da)
       end
 
@@ -533,7 +533,7 @@ module Lota
       #
       #   body.mass_data = 3, 5, 10, 1
       def mass_data=(mass_data)
-        x, y, mass, inertia = mass_data
+        x, y, mass, inertia = ArgumentCount.several(mass_data, 4)
         @native.set_mass_data(x, y, mass, inertia)
       end
 
@@ -653,7 +653,7 @@ module Lota
       #
       #   body.linear_velocity = 4, 5
       def linear_velocity=(velocity)
-        x, y = velocity
+        x, y = ArgumentCount.several(velocity, 2)
         @native.set_linear_velocity(x, y)
       end
 
@@ -672,6 +672,7 @@ module Lota
       #   body.apply_force(2, 3)
       #   body.apply_force(2, 3, 10, 10, false)
       def apply_force(fx, fy, *arguments)
+        ArgumentCount.check(arguments.size + 2, 2..5)
         @native.apply_force(fx, fy, arguments)
       end
 
@@ -682,6 +683,7 @@ module Lota
       #
       #   body.apply_linear_impulse(-4, -59)
       def apply_linear_impulse(jx, jy, *arguments)
+        ArgumentCount.check(arguments.size + 2, 2..5)
         @native.apply_linear_impulse(jx, jy, arguments)
       end
 

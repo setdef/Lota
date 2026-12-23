@@ -739,7 +739,10 @@ module Lota
     #   Lota::Graphics.apply_transform(camera)
     #   Lota::Graphics.apply_transform(100, 50, Math::PI / 4)
     def self.apply_transform(transform = nil, *placement)
-      return Native::Graphics.apply_transform(transform.__send__(:native)) if transform.is_a?(Math::Transform)
+      if transform.is_a?(Math::Transform)
+        ArgumentCount.check(placement.size + 1, 1)
+        return Native::Graphics.apply_transform(transform.__send__(:native))
+      end
 
       Native::Graphics.apply_placement(standard_placement(transform, *placement))
     end
@@ -757,7 +760,10 @@ module Lota
     #
     #   Lota::Graphics.replace_transform(camera)
     def self.replace_transform(transform = nil, *placement)
-      return Native::Graphics.replace_transform(transform.__send__(:native)) if transform.is_a?(Math::Transform)
+      if transform.is_a?(Math::Transform)
+        ArgumentCount.check(placement.size + 1, 1)
+        return Native::Graphics.replace_transform(transform.__send__(:native))
+      end
 
       Native::Graphics.replace_placement(standard_placement(transform, *placement))
     end
@@ -820,8 +826,11 @@ module Lota
     #
     #   Lota::Graphics.projection = :row, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1
     def self.projection=(projection)
-      if projection.is_a?(Math::Transform)
-        Native::Graphics.set_projection(projection.__send__(:native))
+      given = projection.is_a?(Array) ? projection : [projection]
+      transform = given.first
+      if transform.is_a?(Math::Transform)
+        ArgumentCount.check(given.size, 1)
+        Native::Graphics.set_projection(transform.__send__(:native))
       else
         layout, elements = Math::Transform.__send__(:layout_and_elements, projection)
         Native::Graphics.set_projection_matrix(layout, elements)
@@ -885,9 +894,9 @@ module Lota
     # white. LÖVE stores each component as a single-precision float,
     # clamped to 0 through 1, and so does Lota.
     #
-    # An Array is LÖVE's table form, which reads its first four elements
-    # and ignores any after them (<tt>lua_rawgeti</tt> for 1 through 4).
-    # Raises TypeError, with LÖVE's message, for a red, green, or blue that
+    # An Array is LÖVE's table form. Raises ArgumentError for more than four
+    # values, which LÖVE ignores (rule 44 of
+    # doc/contributors/design/translation.md). Raises TypeError, with LÖVE's message, for a red, green, or blue that
     # is not a number, as when the Array has fewer than three elements
     # (<tt>luaL_checknumber</tt> at the table's elements), and for an alpha
     # that is neither a number nor +nil+. Raises ThreadError off the main
@@ -899,7 +908,7 @@ module Lota
     #   Lota::Graphics.color = 0, 0, 1, 0.5  # half-transparent blue
     #   Lota::Graphics.color = [1, 1, 1]     # an Array works too
     def self.color=(color)
-      color_components(color, "Lota::Graphics.color=") do |red, green, blue, alpha|
+      color_components(ArgumentCount.written(color, 3..4), "Lota::Graphics.color=") do |red, green, blue, alpha|
         Native::Graphics.set_color(red, green, blue, alpha)
       end
     end
@@ -908,7 +917,8 @@ module Lota
     # <tt>lua_rawgeti</tt> for 1 through 4 and <tt>luaL_checknumber</tt>
     # read them from a table, which luax_checkcoloredstring,
     # w_setColor, w_setBackgroundColor, and w_SpriteBatch_setColor all do:
-    # the elements after the fourth are ignored, and the alpha is 1 when
+    # the elements after the fourth are ignored, though a writer refuses
+    # them before it gets here (ArgumentCount), and the alpha is 1 when
     # +nil+. +function+ is Lota's name for the function whose argument it
     # is, for the error. It yields the four to the block and returns what
     # the block returns, so a setter called every frame passes them on
@@ -1210,8 +1220,14 @@ module Lota
     #   draw(drawable, transform)
     #   draw(texture, quad, transform)
     def self.draw(drawable, quad = nil, x = nil, y = nil, r = nil, sx = nil, sy = nil, ox = nil, oy = nil, kx = nil, ky = nil)
-      return draw_with_transform(drawable, nil, quad) if quad.is_a?(Math::Transform)
-      return draw_with_transform(drawable, transform_quad(quad), x) if x.is_a?(Math::Transform)
+      if quad.is_a?(Math::Transform)
+        ArgumentCount.none_after(2, x || y || r || sx || sy || ox || oy || kx || ky)
+        return draw_with_transform(drawable, nil, quad)
+      end
+      if x.is_a?(Math::Transform)
+        ArgumentCount.none_after(3, y || r || sx || sy || ox || oy || kx || ky)
+        return draw_with_transform(drawable, transform_quad(quad), x)
+      end
 
       placement = placement_after(quad, x, y, r, sx, sy, ox, oy, kx, ky)
       if quad.is_a?(Quad)
@@ -1306,9 +1322,11 @@ module Lota
       layer = Lua.check_integer(layer)
 
       if quad.is_a?(Math::Transform)
+        ArgumentCount.none_after(3, x || y || r || sx || sy || ox || oy || kx || ky)
         return Native::Graphics.draw_layer_with_transform(texture.__send__(:native), layer, nil, quad.__send__(:native))
       end
       if x.is_a?(Math::Transform)
+        ArgumentCount.none_after(4, y || r || sx || sy || ox || oy || kx || ky)
         return Native::Graphics.draw_layer_with_transform(texture.__send__(:native), layer, transform_quad(quad).__send__(:native),
           x.__send__(:native))
       end
@@ -1345,6 +1363,7 @@ module Lota
       raise TypeError, "wrong argument type #{mesh.class} (expected Lota::Graphics::Mesh)" unless mesh.is_a?(Mesh)
 
       if x.is_a?(Math::Transform)
+        ArgumentCount.none_after(3, y || r || sx || sy || ox || oy || kx || ky)
         return Native::Graphics.draw_instanced_with_transform(mesh.__send__(:native), instancecount, x.__send__(:native))
       end
 
@@ -1380,6 +1399,7 @@ module Lota
       end
 
       if x.is_a?(Math::Transform)
+        ArgumentCount.none_after(4, y || r || sx || sy || ox || oy || kx || ky)
         return Native::Graphics.draw_indirect_with_transform(mesh.__send__(:native), argsbuffer.__send__(:native), argsindex, x.__send__(:native))
       end
 
@@ -1463,10 +1483,12 @@ module Lota
     #   draw_from_shader(indexbuffer, indexcount, instancecount = 1, indexstart = 1, texture = nil)
     def self.draw_from_shader(source, count, instancecount = nil, *rest)
       if source.is_a?(GraphicsBuffer)
+        ArgumentCount.check(rest.size + 3, 2..5)
         indexstart, texture = rest
         Native::Graphics.draw_from_shader_indexed(source.__send__(:native), [count, instancecount, indexstart],
           drawn_texture(texture))
       else
+        ArgumentCount.check(rest.size + 3, 2..4)
         Native::Graphics.draw_from_shader_primitive(EnumName.of(source), [count, instancecount], drawn_texture(rest.first))
       end
     end
@@ -1709,8 +1731,10 @@ module Lota
       ky = nil
     )
       if font.is_a?(Math::Transform)
+        ArgumentCount.none_after(2, x || y || r || sx || sy || ox || oy || kx || ky)
         return Native::Graphics.print_with_transform(colored_text(text, "Lota::Graphics.print"), nil, font.__send__(:native))
       elsif font.is_a?(Font) && x.is_a?(Math::Transform)
+        ArgumentCount.none_after(3, y || r || sx || sy || ox || oy || kx || ky)
         return Native::Graphics.print_with_transform(colored_text(text, "Lota::Graphics.print"), font.__send__(:native), x.__send__(:native))
       end
 
@@ -1766,8 +1790,10 @@ module Lota
       kx = nil, ky = nil
     )
       if font.is_a?(Math::Transform)
+        ArgumentCount.none_after(4, limit || align || r || sx || sy || ox || oy || kx || ky)
         return Native::Graphics.printf_with_transform(colored_text(text, "Lota::Graphics.printf"), nil, font.__send__(:native), number(x), alignment(y))
       elsif font.is_a?(Font) && x.is_a?(Math::Transform)
+        ArgumentCount.none_after(5, align || r || sx || sy || ox || oy || kx || ky)
         return Native::Graphics.printf_with_transform(colored_text(text, "Lota::Graphics.printf"), font.__send__(:native), x.__send__(:native), number(y),
           alignment(limit))
       end
@@ -1883,7 +1909,7 @@ module Lota
     #   Lota::Graphics.default_filter = :nearest
     #   Lota::Graphics.default_filter = :linear, :nearest, 4
     def self.default_filter=(filter)
-      min, mag, anisotropy = filter.is_a?(Array) ? filter : [filter]
+      min, mag, anisotropy = ArgumentCount.written(filter, 1..3)
       anisotropy = Lua.opt_number(anisotropy, 1)
       Native::Graphics.set_default_filter(EnumName.of(min), mag && EnumName.of(mag), anisotropy)
     end
@@ -1923,7 +1949,7 @@ module Lota
     #   Lota::Graphics.default_mipmap_filter = :nearest, 0.5
     #   Lota::Graphics.default_mipmap_filter = nil
     def self.default_mipmap_filter=(filter)
-      mode, sharpness = filter.is_a?(Array) ? filter : [filter]
+      mode, sharpness = ArgumentCount.written(filter, 1..2)
       sharpness = Lua.opt_number(sharpness, 0)
       Native::Graphics.set_default_mipmap_filter(mode && EnumName.of(mode), sharpness)
     end
@@ -1955,7 +1981,7 @@ module Lota
     # as a single-precision float, and so does Lota.
     #
     # An Array is LÖVE's table form, which reads its first four elements
-    # and ignores any after them. Raises TypeError, with LÖVE's message,
+    # (more raise ArgumentError). Raises TypeError, with LÖVE's message,
     # for a red, green, or blue that is not a number, as when the Array has
     # fewer than three elements, and for an alpha that is neither a number
     # nor +nil+. Raises ThreadError off the main thread.
@@ -1965,7 +1991,7 @@ module Lota
     #   Lota::Graphics.background_color = 0.1, 0.1, 0.2
     #   Lota::Graphics.background_color = [1, 1, 1, 0]
     def self.background_color=(color)
-      color_components(color, "Lota::Graphics.background_color=") do |red, green, blue, alpha|
+      color_components(ArgumentCount.written(color, 3..4), "Lota::Graphics.background_color=") do |red, green, blue, alpha|
         Native::Graphics.set_background_color(red, green, blue, alpha)
       end
     end
@@ -1992,7 +2018,7 @@ module Lota
     #   Lota::Graphics.blend_mode = :add
     #   Lota::Graphics.blend_mode = :multiply, :premultiplied
     def self.blend_mode=(mode)
-      blend, alpha = Array(mode)
+      blend, alpha = ArgumentCount.written(mode, 1..2)
       Native::Graphics.set_blend_mode(EnumName.of(blend), alpha && EnumName.of(alpha))
     end
 
@@ -2107,7 +2133,12 @@ module Lota
     #   Lota::Graphics.color_mask = true, true, false, true # leave blue alone
     #   Lota::Graphics.color_mask = nil
     def self.color_mask=(mask)
-      r, g, b, a = mask.is_a?(Array) ? mask : [mask]
+      values = ArgumentCount.written(mask, 1..4)
+      r, g, b, a = values
+      # The binding takes a nil for an argument left out, and LÖVE counts
+      # the nil that a game writes (rule 46).
+      raise TypeError, "wrong argument type NilClass (expected true or false)" if !r.nil? && values.drop(1).include?(nil)
+
       Native::Graphics.set_color_mask(r, g, b, a)
     end
 
@@ -2145,7 +2176,7 @@ module Lota
     #   Lota::Graphics.depth_mode = :lequal, true
     #   Lota::Graphics.depth_mode = nil
     def self.depth_mode=(mode)
-      compare, write = mode
+      compare, write = ArgumentCount.several(mode, 1..2)
       Native::Graphics.set_depth_mode(compare && EnumName.of(compare), write)
     end
 
@@ -2459,7 +2490,10 @@ module Lota
     #   Lota::Graphics.stencil_state = :keep, :greater, 0
     #   Lota::Graphics.stencil_state = nil
     def self.stencil_state=(state)
-      action, compare, value, read_mask, write_mask = state
+      values = ArgumentCount.written(state, 1..5)
+      action, compare, value, read_mask, write_mask = values
+      raise TypeError, "wrong argument type NilClass (expected Symbol)" if action.nil? && compare.nil? && values.size > 1
+
       Native::Graphics.set_stencil_state(action && EnumName.of(action), compare && EnumName.of(compare),
         Lua.opt_integer(value, 0), Lua.opt_number(read_mask), Lua.opt_number(write_mask))
     end
@@ -2505,7 +2539,10 @@ module Lota
     #   Lota::Graphics.draw(picture) # only inside the circle
     #   Lota::Graphics.stencil_mode = nil
     def self.stencil_mode=(mode)
-      name, value = mode.is_a?(Array) ? mode : [mode]
+      values = ArgumentCount.written(mode, 1..2)
+      name, value = values
+      raise TypeError, "wrong argument type NilClass (expected Symbol)" if name.nil? && value.nil? && values.size > 1
+
       Native::Graphics.set_stencil_mode(name && EnumName.of(name), Lua.opt_integer(value))
     end
 
@@ -2592,7 +2629,7 @@ module Lota
     def self.stencil_test=(test)
       Deprecation.mark("Lota::Graphics.stencil_test=", :function, :replaced,
         "Lota::Graphics.stencil_mode= or stencil_state=", where: Deprecation.where(caller_locations(1, 1)))
-      mode, value = test.is_a?(Array) ? test : [test]
+      mode, value = ArgumentCount.written(test, 1..2)
       self.stencil_state = mode.nil? ? nil : [:keep, mode, value].compact
     end
 

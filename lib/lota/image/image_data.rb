@@ -276,6 +276,7 @@ module Lota
       #   image_data.pixel = 0, 0, 1, 0, 0
       #   image_data.pixel = 0, 0, [1, 0, 0, 0.5]
       def pixel=(arguments)
+        ArgumentCount.check(arguments.size, arguments[2].is_a?(Array) ? 3 : 5..6)
         @native.set_pixel(arguments)
       end
 

@@ -4,5 +4,7 @@
 module Lota
   module ListArgument
     def self.read: [T < ::Object] (Array[T | Array[T]] arguments, method: String, expected: String) -> (Array[T | Array[T]] | Array[T])
+
+    def self.values: [T < ::Object?] (Array[T | Array[T]] arguments, ?Integer before) -> (Array[T | Array[T]] | Array[T])
   end
 end

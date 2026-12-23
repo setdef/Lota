@@ -85,8 +85,7 @@ module Lota
       # ArgumentError with a BMFont.
       #
       # Given a Lota::Font::Rasterizer, the font draws the glyphs it
-      # makes, at its size and settings, and the other arguments are
-      # ignored, as LÖVE ignores them.
+      # makes, at its size and settings, and takes no other argument.
       #
       # Raises ArgumentError for an unknown hinting mode or for settings
       # given both ways, RuntimeError with LÖVE's message when the file
@@ -105,16 +104,22 @@ module Lota
       def initialize(*arguments, hinting: nil, dpiscale: nil, sdf: false)
         first = arguments.first
         if first.is_a?(Lota::Font::Rasterizer)
+          ArgumentCount.check(arguments.size, 1)
           @native = Native::Graphics.new_font_of_rasterizer(first.native)
           return
         end
 
-        data = first unless first.nil? || first.is_a?(Numeric)
+        # LÖVE takes its default font only when nothing is given (lua_isnone,
+        # src/modules/font/wrap_Font.cpp:40).
+        raise TypeError, "wrong argument type NilClass (expected filename, File, or FileData)" if first.nil? && !arguments.empty?
+
+        data = first unless first.is_a?(Numeric)
         if data && !arguments[1].nil? && !arguments[1].is_a?(Numeric)
           initialize_bmfont(data, arguments.drop(1), !hinting.nil? || !dpiscale.nil? || sdf)
           return
         end
 
+        ArgumentCount.check(arguments.size, data ? 1..4 : 0..3)
         size, legacy_hinting, legacy_dpiscale = data ? arguments.drop(1) : arguments #: [argument?, argument?, number_or_text?]
         # w_newTrueTypeRasterizer reads the settings after the size only when
         # the first of them is given (src/modules/font/wrap_Font.cpp:118-119
@@ -258,7 +263,7 @@ module Lota
       #   font.filter = :nearest
       #   font.filter = :linear, :nearest, 4
       def filter=(filter)
-        min, mag, anisotropy = filter.is_a?(Array) ? filter : [filter]
+        min, mag, anisotropy = ArgumentCount.written(filter, 1..3)
         anisotropy = Lua.opt_number(anisotropy, 1)
         @native.set_filter(EnumName.of(min), mag && EnumName.of(mag), anisotropy)
       end

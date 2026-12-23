@@ -78,7 +78,9 @@ module Lota
       # first is a number or there is none, and the font in the first
       # otherwise. :nodoc:
       private_class_method def self.native(arguments, hinting, dpiscale, sdf)
-        source = arguments.first unless arguments.empty? || arguments.first.is_a?(Numeric)
+        source = arguments.first unless arguments.first.is_a?(Numeric)
+        raise TypeError, "wrong argument type NilClass (expected filename, File, or FileData)" if source.nil? && !arguments.empty? && !arguments.first.is_a?(Numeric)
+
         rest = source.nil? ? arguments : arguments.drop(1)
         size, *legacy = rest
         if legacy.size > 2

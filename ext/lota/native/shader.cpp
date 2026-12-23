@@ -187,9 +187,24 @@ const Shader::UniformInfo *uniform_info(const Shader &shader, const std::string 
   return info;
 }
 
+// Raises ArgumentError for more +values+ after the uniform's name than the
+// +most+ a send reads, which LÖVE ignores (rule 44 of
+// doc/contributors/design/translation.md).
+void refuse_extra(const Values &values, int most) {
+  if (std::cmp_greater(values.size(), most)) {
+    ruby::raise_argument_error("wrong number of arguments (given " +
+                               std::to_string(values.size() + 1) + ", expected at most " +
+                               std::to_string(most + 1) + ")");
+  }
+}
+
 // _getCount (lines 50-53): how many elements of the uniform the values
-// from +start+ on fill, at least one.
+// from +start+ on fill, at least one. An array uniform's count is the size
+// the shader declares, on every backend (graphics/Shader.cpp:1402-1405):
+// LÖVE uses the count OpenGL's driver gives for nothing
+// (opengl/Shader.cpp:107-109).
 int count_of(const Values &values, int start, const Uniform &uniform) {
+  refuse_extra(values, start + uniform.info->count);
   return std::min(std::max(static_cast<int>(values.size()) - start, 1), uniform.info->count);
 }
 
@@ -500,6 +515,8 @@ void send_data(const Values &values, int start, Shader &shader, const Uniform &u
 
   const DataLayout layout = data_layout(values, start, uniform);
   start = layout.start;
+  // The Data, its offset, and its size.
+  refuse_extra(values, start + 3);
   const bool columnmajor = layout.layout == Transform::MATRIX_COLUMN_MAJOR;
 
   const Rice::Object argument = at(values, layout.dataidx);

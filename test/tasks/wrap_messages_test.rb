@@ -47,14 +47,6 @@ require_relative "../../lib/lota/error_message"
 class WrapMessagesTest < Minitest::Test
   LOVE = File.join(TreeHelper::ROOT, "vendor/love")
 
-  # Messages known to be missing from Lota, by function and message, with
-  # why each is still open. The check fails for a message named here
-  # that Lota has since gained, so the list shrinks as each is settled.
-  OPEN = {
-    ["Source:queue", "SoundData or lightuserdata"] =>
-      "Lota binds the SoundData form only; the translation rules do not say what Ruby passes for a light userdata",
-  }.freeze
-
   # A LÖVE error call or throw whose message is a string literal, the
   # literal in :message.
   STRING = /"(?:[^"\\\n]|\\.)*"/
@@ -119,14 +111,15 @@ class WrapMessagesTest < Minitest::Test
   # for it: a type to its class, from the names ErrorMessage gives LÖVE's
   # methods, by its name or that name in lowercase ("data" in File:write's
   # "string or data expected"); Lua's string to String; and Lua's number
-  # to Integer, Float, or Numeric, by what the engine reads (rule 14).
+  # to Integer, Float, or Numeric, by what the engine reads (rule 14); and
+  # its light userdata to Fiddle::Pointer (rule 47).
   def self.classes
     @classes ||= Lota::ErrorMessage::NAMES.each_with_object({}) do |(love, ruby), classes|
       next unless love.include?(":") && ruby.include?("#")
 
       type = love.split(":").first
       classes[type] = classes[type.downcase] = [ruby.split("#").first]
-    end.merge("string" => ["String"], "number" => %w[Integer Float Numeric])
+    end.merge("string" => ["String"], "lightuserdata" => ["Fiddle::Pointer"], "number" => %w[Integer Float Numeric])
   end
 
   # The module functions' names, by module.
@@ -167,17 +160,11 @@ class WrapMessagesTest < Minitest::Test
 
   def test_every_message_a_wrap_function_raises_is_in_lota_or_excused
     missing = self.class.unmatched.reject do |message|
-      self.class.list.unraised(message.love_name).key?(message.text) || OPEN.key?([message.love_name, message.text])
+      self.class.list.unraised(message.love_name).key?(message.text)
     end
 
     assert_empty missing.map { |message| "#{message.love_name}: #{message.text.inspect} (#{message.location})" },
       "LÖVE raises these messages, Lota has none like them, and ext/lota/bindings.rb excuses none of them"
-  end
-
-  def test_a_message_named_open_is_still_missing_from_lota
-    missing = self.class.unmatched.map { |message| [message.love_name, message.text] }
-
-    assert_empty OPEN.keys - missing, "Lota now has these messages, so OPEN need not name them"
   end
 
   def test_an_excused_message_is_one_its_function_raises_and_lota_lacks

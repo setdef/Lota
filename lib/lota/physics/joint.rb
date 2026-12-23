@@ -248,7 +248,7 @@ module Lota
       #
       #   joint.target = Lota::Mouse.position
       def target=(target)
-        x, y = target
+        x, y = ArgumentCount.several(target, 2)
         @native.set_target(x, y)
       end
 
@@ -500,7 +500,7 @@ module Lota
       #
       #   joint.limits = -1, 1
       def limits=(limits)
-        lower, upper = limits
+        lower, upper = ArgumentCount.several(limits, 2)
         @native.set_limits(lower, upper)
       end
 
@@ -820,7 +820,7 @@ module Lota
       #
       #   joint.limits = -1, 1
       def limits=(limits)
-        lower, upper = limits
+        lower, upper = ArgumentCount.several(limits, 2)
         @native.set_limits(lower, upper)
       end
 
@@ -1212,7 +1212,7 @@ module Lota
       #
       #   joint.linear_offset = 10, 0
       def linear_offset=(offset)
-        x, y = offset
+        x, y = ArgumentCount.several(offset, 2)
         @native.set_linear_offset(x, y)
       end
 
@@ -1306,6 +1306,7 @@ module Lota
       # factory with no reference angle reads nothing there. :nodoc:
       private_class_method def self.anchored(arguments, short, reference: false)
         long = short + 2
+        ArgumentCount.check(arguments.size + 2, (short + 2)..(long + (reference ? 4 : 3)))
         count = (arguments.size >= long) ? long : short
         angle = (reference && count == long && arguments.size > count + 1) ? number(arguments[count + 1]) : nil
         [arguments.first(count).map { |value| number(value) }, arguments[count], angle]

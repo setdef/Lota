@@ -100,13 +100,6 @@ class SpriteBatchTest < Minitest::Test
 
   # w_SpriteBatch_setColor reads a table as w_setColor does
   # (wrap_SpriteBatch.cpp:154-179).
-  def test_a_batch_color_reads_four_elements_and_ignores_the_rest
-    batch = Lota::Graphics::SpriteBatch.new(texture)
-    batch.color = 1, 0, 0, 0.5, 9, "ignored"
-
-    assert_equal [1.0, 0.0, 0.0, 0.5], batch.color
-  end
-
   def test_a_batch_color_with_fewer_than_three_elements_raises_loves_error
     batch = Lota::Graphics::SpriteBatch.new(texture)
     two = assert_raises(TypeError) { batch.color = 1, 0 }

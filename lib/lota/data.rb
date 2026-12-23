@@ -166,9 +166,11 @@ module Lota
       return super() if arguments.empty?
 
       container, function, source = arguments
+      ArgumentCount.check(arguments.size, 3)
       if Native::Data.hash_function?(EnumName.of(container))
         Deprecation.mark("Lota::Data.hash", :functionvariant, :replaced, "variant with container return type parameter",
           where: Deprecation.where(caller_locations(1, 1)))
+        ArgumentCount.check(arguments.size, 2)
         container, function, source = :string, container, function #: [Symbol, Symbol | String, source]
       end
       result_of(Native::Data.hash_bytes(EnumName.of(container), source_of(source), EnumName.of(function)))

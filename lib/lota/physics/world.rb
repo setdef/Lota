@@ -131,7 +131,7 @@ module Lota
       #   world.callbacks = ->(a, b, contact) { hits << contact }, nil, nil,
       #     ->(a, b, contact, normal_impulse) { thuds << normal_impulse }
       def callbacks=(callbacks)
-        given = (callbacks.is_a?(Array) ? callbacks : [callbacks]).first(4)
+        given = ArgumentCount.written(callbacks, 0..4)
         given.each { |callable| check_callable(callable) }
         @native.set_callbacks(Array.new(4) { |index| contact_function(given[index]) })
       end
@@ -246,7 +246,7 @@ module Lota
       #
       #   world.gravity = 0, 300
       def gravity=(gravity)
-        x, y = gravity
+        x, y = ArgumentCount.several(gravity, 2)
         @native.set_gravity(x, y)
       end
 

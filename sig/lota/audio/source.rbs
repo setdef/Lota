@@ -78,7 +78,9 @@ module Lota
 
       def free_buffer_count: () -> Integer
 
-      def queue: (Sound::SoundData sounddata, *number_or_text region) -> bool
+      def queue: (Sound::SoundData | Fiddle::Pointer samples, *number_or_text region) -> bool
+
+      private def queue_pointer: (Fiddle::Pointer pointer, Array[number_or_text] region) -> bool
 
       type setting = Float | Integer | bool | Symbol | String
 
@@ -92,7 +94,7 @@ module Lota
 
       def active_effects: () -> Array[String]
 
-      private def self.numbers: (numbers value) -> Array[Float | Integer]
+      private def self.numbers: (numbers value, Integer | Range[Integer] expected) -> Array[Float | Integer]
 
       private def self.number: (::Object? value, ?(Float | Integer)? default) -> (Float | Integer)
 

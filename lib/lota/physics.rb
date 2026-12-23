@@ -225,7 +225,7 @@ module Lota
     #
     #   body, triangle = Lota::Physics.new_polygon_body(world, :dynamic, 0, 0, 30, 0, 0, 30)
     def self.new_polygon_body(world, type, *coordinates)
-      body, shape = Native::Physics.new_polygon_body(world.__send__(:native), EnumName.of(type), coordinates.flatten)
+      body, shape = Native::Physics.new_polygon_body(world.__send__(:native), EnumName.of(type), ListArgument.values(coordinates, 2).flatten)
       [Body.__send__(:from_native, body), PolygonShape.__send__(:from_native, shape)]
     end
 
@@ -276,7 +276,7 @@ module Lota
     #
     #   hill, chain = Lota::Physics.new_chain_body(world, :static, false, 0, 600, 400, 500, 800, 600)
     def self.new_chain_body(world, type, loop, *coordinates)
-      body, shape = Native::Physics.new_chain_body(world.__send__(:native), EnumName.of(type), loop, coordinates.flatten)
+      body, shape = Native::Physics.new_chain_body(world.__send__(:native), EnumName.of(type), loop, ListArgument.values(coordinates, 3).flatten)
       [Body.__send__(:from_native, body), ChainShape.__send__(:from_native, shape)]
     end
 

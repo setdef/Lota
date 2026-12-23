@@ -406,7 +406,7 @@ module Lota
       #
       #   joystick.sensor_enabled = :accelerometer, true
       def sensor_enabled=(setting)
-        sensor_type, enabled = setting
+        sensor_type, enabled = ArgumentCount.several(setting, 2)
         @native.set_sensor_enabled(EnumName.of(sensor_type), enabled)
       end
 

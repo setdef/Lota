@@ -22,8 +22,18 @@ module Lota
     def self.read(arguments, method:, expected:)
       raise ArgumentError, "bad argument #1 to '#{method}' (#{expected})" if arguments.empty?
 
+      values(arguments)
+    end
+
+    # The values in +arguments+, as read returns them, where LÖVE takes none
+    # too. The method reads +before+ arguments ahead of them. Raises
+    # ArgumentError for an argument after an Array, which LÖVE ignores.
+    def self.values(arguments, before = 0)
       first = arguments.first
-      first.is_a?(Array) ? first : arguments
+      return arguments unless first.is_a?(Array)
+
+      ArgumentCount.check(before + arguments.size, before + 1)
+      first
     end
   end
 end

@@ -89,7 +89,7 @@ module Lota
       #   data.string = "love!", 5
       #   data.string = "hello"
       def string=(string_and_offset)
-        string, offset = string_and_offset.is_a?(Array) ? string_and_offset : [string_and_offset, 0]
+        string, offset = ArgumentCount.written(string_and_offset, 1..2) #: [text_or_number, number_or_text?]
         @native.set_string(string, offset.nil? ? 0 : offset)
       end
 
@@ -208,8 +208,7 @@ module Lota
       # otherwise every argument after the offset. :nodoc:
       private_class_method def self.offset_and_values(arguments)
         offset, *rest = arguments
-        first = rest.first
-        [offset, first.is_a?(Array) ? first : rest] #: [Float | Integer, Array[Float | Integer]]
+        [offset, ListArgument.values(rest, 1)] #: [Float | Integer, Array[Float | Integer]]
       end
     end
   end

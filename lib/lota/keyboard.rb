@@ -139,7 +139,10 @@ module Lota
     #   Lota::Keyboard.text_input = true, 10, 200, 300, 24
     def self.text_input=(enable)
       if enable.is_a?(Array)
-        flag, x, y, width, height = enable
+        flag, x, y, width, height = ArgumentCount.several(enable, 1..5)
+        # The binding takes a nil for no area, and LÖVE counts the nil that
+        # a game writes (rule 46).
+        Lua.check_number(x) if enable.size > 1
         Native::Keyboard.set_text_input(flag, x, y, width, height)
       else
         Native::Keyboard.set_text_input(enable)

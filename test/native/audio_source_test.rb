@@ -235,6 +235,25 @@ class AudioSourceTest < Minitest::Test
     assert_empty mono.active_effects
   end
 
+  # w_Source_queue's other form (wrap_Source.cpp:571-586) takes a light
+  # userdata, which is a Fiddle::Pointer in Ruby, and all five numbers.
+  def test_queue_takes_a_pointer_to_samples
+    synth = Lota::Audio::QueueableSource.new(44_100, 16, 1, 3)
+    data = Lota::Sound::SoundData.new(64, 44_100, 16, 1)
+    pointer = data.ffi_pointer
+
+    assert synth.queue(pointer, 0, 128, 44_100, 16, 1)
+    assert synth.queue(pointer, 64, "64", 44_100.0, 16, 1)
+    assert_equal 1, synth.free_buffer_count
+    assert_equal "Data region out of bounds.", assert_raises(RuntimeError) { synth.queue(pointer, -1, 64, 44_100, 16, 1) }.message
+    assert_equal "Data region out of bounds.", assert_raises(RuntimeError) { synth.queue(pointer, 0, -1, 44_100, 16, 1) }.message
+    assert_raises(RuntimeError) { synth.queue(pointer, 0, 64, 22_050, 16, 1) }
+    error = assert_raises(TypeError) { synth.queue(pointer, 0, 64, 44_100, 16) }
+    assert_equal "bad argument to 'Lota::Audio::Source#queue' (number expected, got nil)", error.message
+    error = assert_raises(TypeError) { synth.queue(pointer.to_i, 0, 64, 44_100, 16, 1) }
+    assert_equal "wrong argument type Integer (expected Lota::Sound::SoundData or Fiddle::Pointer)", error.message
+  end
+
   # w_Source_queue (wrap_Source.cpp:540-585) reads the length, or the
   # offset and length, with luaL_checknumber when given them, so nil
   # raises, and refuses anything but a SoundData with luax_typerror.
@@ -243,7 +262,7 @@ class AudioSourceTest < Minitest::Test
     data = Lota::Sound::SoundData.new(1024, 44_100, 16, 1)
 
     error = assert_raises(TypeError) { synth.queue("samples") }
-    assert_equal "wrong argument type String (expected Lota::Sound::SoundData)", error.message
+    assert_equal "wrong argument type String (expected Lota::Sound::SoundData or Fiddle::Pointer)", error.message
     error = assert_raises(TypeError) { synth.queue(data, nil) }
     assert_equal "bad argument to 'Lota::Audio::Source#queue' (number expected, got nil)", error.message
     assert_raises(TypeError) { synth.queue(data, 0, nil) }
