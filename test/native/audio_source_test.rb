@@ -100,9 +100,9 @@ class AudioSourceTest < Minitest::Test
   end
 
   def test_anything_else_is_not_a_source
-    error = assert_raises(TypeError) { Source.new(42, :static) }
+    error = assert_raises(TypeError) { Source.new(true, :static) }
 
-    assert_equal "wrong argument type Integer (expected Lota::Sound::Decoder or Lota::Sound::SoundData)", error.message
+    assert_equal "wrong argument type TrueClass (expected Lota::Sound::Decoder or Lota::Sound::SoundData)", error.message
   end
 
   # A looping Source stays playing for as long as a test looks at it.
@@ -247,7 +247,7 @@ class AudioSourceTest < Minitest::Test
     error = assert_raises(TypeError) { synth.queue(data, nil) }
     assert_equal "wrong argument type NilClass (expected Float or Integer)", error.message
     assert_raises(TypeError) { synth.queue(data, 0, nil) }
-    assert_raises(TypeError) { synth.queue(data, "0", 16) }
+    assert_raises(TypeError) { synth.queue(data, "start", 16) }
     assert synth.queue(data, 16)
   end
 

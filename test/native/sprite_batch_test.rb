@@ -110,7 +110,7 @@ class SpriteBatchTest < Minitest::Test
   def test_a_batch_color_with_fewer_than_three_elements_raises_loves_error
     batch = Lota::Graphics::SpriteBatch.new(texture)
     two = assert_raises(TypeError) { batch.color = 1, 0 }
-    alpha = assert_raises(TypeError) { batch.color = 1, 0, 0, "1" }
+    alpha = assert_raises(TypeError) { batch.color = 1, 0, 0, "clear" }
 
     assert_equal "bad argument #-2 to 'Lota::Graphics::SpriteBatch#color=' (number expected, got nil)", two.message
     assert_equal "bad argument #-1 to 'Lota::Graphics::SpriteBatch#color=' (number expected, got string)", alpha.message

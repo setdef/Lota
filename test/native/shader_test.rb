@@ -76,7 +76,7 @@ class ShaderTest < Minitest::Test
     assert_color [0, 1, 0, 1], drawn(Lota::Graphics::Shader.new(Lota::Filesystem.new_file_data(code, "x.glsl").first))
     assert_equal "Could not open file missing.glsl. Does not exist.", missing.message
     assert_raises(TypeError) { Lota::Graphics::Shader.new(nil) }
-    assert_raises(TypeError) { Lota::Graphics::Shader.new(1) }
+    assert_raises(TypeError) { Lota::Graphics::Shader.new(true) }
   end
 
   # SPDX-SnippetBegin
@@ -136,7 +136,7 @@ class ShaderTest < Minitest::Test
     assert_raises(ArgumentError) { Lota::Graphics::Shader.new(effect, defines: { 1 => "x" }) }
     assert_raises(ArgumentError) { Lota::Graphics::Shader.new(effect, defines: { "X" => nil }) }
     assert_raises(ArgumentError) { Lota::Graphics::Shader.new(effect, defines: "X") }
-    assert_raises(TypeError) { Lota::Graphics::Shader.new(effect, debugname: 1) }
+    assert_raises(TypeError) { Lota::Graphics::Shader.new(effect, debugname: true) }
   end
 
   def effect
@@ -252,7 +252,7 @@ class ShaderTest < Minitest::Test
 
     assert_color [0.25, 0.75, 1, 0], drawn(ints)
     assert_raises(TypeError) { ints.__send__(:send, "b", [1, 0]) }
-    assert_raises(TypeError) { ints.__send__(:send, "i", "1") }
+    assert_raises(TypeError) { ints.__send__(:send, "i", "one") }
   end
 
   # sendColor clamps each component (luax_checknumberclamped01) and

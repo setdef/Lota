@@ -145,7 +145,7 @@ class DataModuleFunctionsTest < Minitest::Test
     error = assert_raises(ArgumentError) { Lota::Data.decode(:string, :base32, "x") }
     assert_match(/\AInvalid decode format 'base32', expected one of: /, error.message)
     assert_raises(ArgumentError) { Lota::Data.pack(:table, "b", 1) }
-    assert_raises(TypeError) { Lota::Data.encode(:string, :hex, 12) }
+    assert_raises(TypeError) { Lota::Data.encode(:string, :hex, true) }
   end
 
   def test_encode_breaks_base64_into_lines_and_takes_any_data

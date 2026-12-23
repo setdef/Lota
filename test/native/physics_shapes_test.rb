@@ -169,8 +169,8 @@ class PhysicsShapesTest < Minitest::Test
   end
 
   def test_a_setter_takes_only_numbers
-    assert_raises(TypeError) { Physics::CircleShape.new(@body, 5).radius = "5" }
-    assert_raises(TypeError) { Physics::CircleShape.new(@body, 5).filter_data = "1", 1, 1 }
+    assert_raises(TypeError) { Physics::CircleShape.new(@body, 5).radius = "wide" }
+    assert_raises(TypeError) { Physics::CircleShape.new(@body, 5).filter_data = "one", 1, 1 }
   end
 
   private def with_deprecation_output

@@ -86,7 +86,7 @@ class TextureSettingsTest < Minitest::Test
   end
 
   def test_a_size_that_is_not_a_number_raises
-    assert_raises(TypeError) { Graphics::Canvas.new("4", 4) }
+    assert_raises(TypeError) { Graphics::Canvas.new("wide", 4) }
     assert_raises(ArgumentError) { Graphics::Texture.new(4) }
     assert_raises(TypeError) { Graphics::ArrayImage.new(4, 4, :three) }
   end

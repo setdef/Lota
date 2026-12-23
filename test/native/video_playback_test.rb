@@ -37,8 +37,8 @@ class VideoPlaybackTest < Minitest::Test
       assert_raises(RuntimeError) { Lota::Video::VideoStream.new("resources/missing.ogv") }.message)
     assert_equal "Invalid video file, video is not theora",
       assert_raises(RuntimeError) { Lota::Video::VideoStream.new("resources/click.ogg") }.message
-    assert_equal "wrong argument type Integer (expected String or Lota::Filesystem::File)",
-      assert_raises(TypeError) { Lota::Video::VideoStream.new(3) }.message
+    assert_equal "wrong argument type TrueClass (expected String or Lota::Filesystem::File)",
+      assert_raises(TypeError) { Lota::Video::VideoStream.new(true) }.message
   end
 
   def test_a_stream_keeps_time_by_a_source_another_stream_or_its_own_clock

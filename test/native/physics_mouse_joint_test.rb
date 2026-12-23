@@ -95,7 +95,7 @@ class PhysicsMouseJointTest < Minitest::Test
   end
 
   def test_a_setter_takes_only_numbers
-    assert_raises(TypeError) { @joint.target = "1", 2 }
+    assert_raises(TypeError) { @joint.target = "left", 2 }
     assert_raises(TypeError) { @joint.max_force = nil }
   end
 end

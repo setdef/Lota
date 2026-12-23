@@ -94,7 +94,7 @@ class ShapesTest < Minitest::Test
   end
 
   def test_coordinates_must_be_numbers
-    assert_raises(TypeError) { Lota::Graphics.rectangle(:fill, "0", 0, 1, 1) }
+    assert_raises(TypeError) { Lota::Graphics.rectangle(:fill, "left", 0, 1, 1) }
     assert_raises(TypeError) { Lota::Graphics.circle(:fill, 0, 0, nil) }
   end
 
@@ -111,7 +111,7 @@ class ShapesTest < Minitest::Test
   end
 
   def test_a_count_of_segments_must_be_an_integer
-    assert_raises(TypeError) { Lota::Graphics.circle(:fill, 8, 8, 8, "4") }
+    assert_raises(TypeError) { Lota::Graphics.circle(:fill, 8, 8, 8, "four") }
   end
 
   def test_the_color_is_white_until_set
@@ -157,7 +157,7 @@ class ShapesTest < Minitest::Test
     Lota::Graphics.line_width = 0.1
 
     assert_equal [0.1].pack("f").unpack1("f"), Lota::Graphics.line_width
-    assert_raises(TypeError) { Lota::Graphics.line_width = "2" }
+    assert_raises(TypeError) { Lota::Graphics.line_width = "wide" }
   ensure
     Lota::Graphics.line_width = 1
   end
@@ -192,8 +192,8 @@ class ShapesTest < Minitest::Test
   def test_a_color_with_fewer_than_three_elements_raises_loves_error
     two = assert_raises(TypeError) { Lota::Graphics.color = 1, 0 }
     none = assert_raises(TypeError) { Lota::Graphics.color = [] }
-    text = assert_raises(TypeError) { Lota::Graphics.color = 1, "0", 0 }
-    alpha = assert_raises(TypeError) { Lota::Graphics.color = 1, 0, 0, "1" }
+    text = assert_raises(TypeError) { Lota::Graphics.color = 1, "green", 0 }
+    alpha = assert_raises(TypeError) { Lota::Graphics.color = 1, 0, 0, "clear" }
 
     assert_equal "bad argument #-2 to 'Lota::Graphics.color=' (number expected, got nil)", two.message
     assert_equal "bad argument #-4 to 'Lota::Graphics.color=' (number expected, got nil)", none.message
@@ -214,7 +214,7 @@ class ShapesTest < Minitest::Test
   end
 
   def test_a_rectangles_corners_take_a_count_of_segments
-    assert_raises(TypeError) { Lota::Graphics.rectangle(:fill, 0, 0, 8, 8, 4, 4, "2") }
+    assert_raises(TypeError) { Lota::Graphics.rectangle(:fill, 0, 0, 8, 8, 4, 4, "two") }
   end
 
   # w_ellipse takes two radii, the second the first unless given, and an
@@ -235,7 +235,7 @@ class ShapesTest < Minitest::Test
     error = assert_raises(ArgumentError) { Lota::Graphics.ellipse(:outline, 0, 0, 1) }
 
     assert_equal "Invalid draw mode 'outline', expected one of: 'line', 'fill'", error.message
-    assert_raises(TypeError) { Lota::Graphics.ellipse(:fill, 0, 0, "1") }
+    assert_raises(TypeError) { Lota::Graphics.ellipse(:fill, 0, 0, "one") }
   end
 
   # Angles run clockwise from the right, since y points down, so a pie
@@ -267,7 +267,7 @@ class ShapesTest < Minitest::Test
     assert_equal "Invalid draw mode 'outline', expected one of: 'line', 'fill'", draw.message
     assert_equal "Invalid arc mode 'wedge', expected one of: 'open', 'closed', 'pie'", arc.message
     assert_raises(ArgumentError) { Lota::Graphics.arc(:fill, 8, 8, 8, 0) }
-    assert_raises(TypeError) { Lota::Graphics.arc(:fill, 8, 8, "8", 0, 1) }
+    assert_raises(TypeError) { Lota::Graphics.arc(:fill, 8, 8, "wide", 0, 1) }
   end
 
   # w_line takes its coordinates as numbers or in one table, which Lota
@@ -288,7 +288,7 @@ class ShapesTest < Minitest::Test
     assert_equal "Number of vertex components must be a multiple of two.", odd.message
     assert_equal "Need at least two vertices to draw a line.", one.message
     assert_raises(TypeError) { Lota::Graphics.line("0", 0, 8, 8) }
-    assert_raises(TypeError) { Lota::Graphics.line(0, 0, 8, "8") }
+    assert_raises(TypeError) { Lota::Graphics.line(0, 0, 8, "right") }
   end
 
   # w_draw places a drawable by luax_checkstandardtransform's numbers: a
@@ -326,10 +326,10 @@ class ShapesTest < Minitest::Test
     assert_equal 0, blended(sharp, 16)
   end
 
-  # luax_intflag reads msaa only when it is a number, so anything else
-  # leaves LÖVE's one sample.
+  # luax_intflag reads msaa only when it is a number, or text that reads as
+  # one, so anything else leaves LÖVE's one sample.
   def test_an_msaa_that_is_not_a_number_is_ignored
-    canvas = Lota::Graphics::Canvas.new(16, 16, msaa: "4")
+    canvas = Lota::Graphics::Canvas.new(16, 16, msaa: "four")
     draw_into(canvas) { Lota::Graphics.ellipse(:fill, 8, 8, 6, 6) }
 
     assert_equal 0, blended(drawn(16) { Lota::Graphics.draw(canvas) }, 16)

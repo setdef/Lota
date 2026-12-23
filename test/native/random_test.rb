@@ -106,7 +106,7 @@ class RandomTest < Minitest::Test
   end
 
   def test_a_seed_must_be_a_number
-    assert_raises(TypeError) { Lota::Math.random_seed = "1" }
+    assert_raises(TypeError) { Lota::Math.random_seed = "one" }
     assert_raises(TypeError) { Lota::Math.random_seed = [] }
   end
 

@@ -191,8 +191,8 @@ class ImageDataTest < Minitest::Test
     assert_equal "Invalid image size.", assert_raises(RuntimeError) { ImageData.new(0, 1) }.message
     assert_equal "Invalid image size.", assert_raises(RuntimeError) { ImageData.new(0, 1, :rgba7, 42) }.message
     assert_raises(ArgumentError) { ImageData.new(1, 1, :rgba7, 42) }
-    error = assert_raises(TypeError) { ImageData.new(1, 1, :rgba8, 42) }
-    assert_equal "wrong argument type Integer (expected String or Lota::Data)", error.message
+    error = assert_raises(TypeError) { ImageData.new(1, 1, :rgba8, true) }
+    assert_equal "wrong argument type TrueClass (expected String or Lota::Data)", error.message
     assert_match(/\AInvalid pixel format: rgba7/, assert_raises(ArgumentError) { ImageData.new(1, 1, :rgba7) }.message)
     error = assert_raises(RuntimeError) { ImageData.new(1, 1, :rgba8, "\x00".b) }
 

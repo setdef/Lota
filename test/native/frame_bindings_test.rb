@@ -60,8 +60,8 @@ class FrameBindingsTest < Minitest::Test
 
   def test_a_background_color_with_fewer_than_three_elements_raises_loves_error
     two = assert_raises(TypeError) { Lota::Graphics.background_color = 1, 0 }
-    text = assert_raises(TypeError) { Lota::Graphics.background_color = 1, "0", 0 }
-    alpha = assert_raises(TypeError) { Lota::Graphics.background_color = 1, 0, 0, "1" }
+    text = assert_raises(TypeError) { Lota::Graphics.background_color = 1, "green", 0 }
+    alpha = assert_raises(TypeError) { Lota::Graphics.background_color = 1, 0, 0, "clear" }
 
     assert_equal "bad argument #-2 to 'Lota::Graphics.background_color=' (number expected, got nil)", two.message
     assert_equal "bad argument #-3 to 'Lota::Graphics.background_color=' (number expected, got string)", text.message

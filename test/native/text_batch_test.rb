@@ -64,7 +64,7 @@ class TextBatchTest < Minitest::Test
   def test_a_batch_is_made_with_a_font_only
     assert_raises(TypeError) { TextBatch.new("font") }
     assert_raises(TypeError) { TextBatch.new(nil, "text") }
-    assert_raises(TypeError) { TextBatch.new(Lovetest.font, 5) }
+    assert_raises(TypeError) { TextBatch.new(Lovetest.font, true) }
     assert_raises(TypeError) { batch.font = nil }
   end
 
@@ -291,8 +291,8 @@ class TextBatchTest < Minitest::Test
   def test_an_image_font_raises_loves_errors
     assert_raises(TypeError) { ImageFont.new("resources/font-letters-ab.png", nil) }
     assert_raises(TypeError) { ImageFont.new(:image, "AB") }
-    assert_raises(TypeError) { ImageFont.new("resources/font-letters-ab.png", "AB", "1") }
-    assert_raises(TypeError) { ImageFont.new("resources/font-letters-ab.png", "AB", 0, "1") }
+    assert_raises(TypeError) { ImageFont.new("resources/font-letters-ab.png", "AB", "one") }
+    assert_raises(TypeError) { ImageFont.new("resources/font-letters-ab.png", "AB", 0, "one") }
     assert_raises(RuntimeError) { ImageFont.new("resources/missing.png", "AB") }
   end
 
@@ -375,7 +375,7 @@ class TextBatchTest < Minitest::Test
   def test_a_bmfont_raises_loves_errors
     assert_raises(TypeError) { Font.new(bmfont_definition, :image) }
     assert_raises(TypeError) { Font.new(bmfont_definition, [nil]) }
-    assert_raises(TypeError) { Font.new(bmfont_definition, "resources/font-letters-ab.png", "2") }
+    assert_raises(TypeError) { Font.new(bmfont_definition, "resources/font-letters-ab.png", "two") }
     assert_raises(ArgumentError) { Font.new(bmfont_definition, "resources/font-letters-ab.png", 1, 2) }
     assert_raises(ArgumentError) { Font.new(bmfont_definition, "resources/font-letters-ab.png", hinting: :mono) }
     outside = Lota::Filesystem.new_file_data(BMFONT.sub("x=0 y=0", "x=100 y=0"), "outside.fnt").first

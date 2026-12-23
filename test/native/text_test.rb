@@ -124,8 +124,8 @@ class TextTest < Minitest::Test
   end
 
   def test_text_must_be_a_string_or_colored_text
-    assert_raises(TypeError) { Lota::Graphics.print(5, 0, 0) }
-    assert_raises(TypeError) { Lota::Graphics.printf([[1, 0, 0], 5], 0, 0, 32) }
+    assert_raises(TypeError) { Lota::Graphics.print(true, 0, 0) }
+    assert_raises(TypeError) { Lota::Graphics.printf([[1, 0, 0], true], 0, 0, 32) }
   end
 
   # Graphics::getFont (Graphics.cpp:1002-1006) makes LÖVE's default font

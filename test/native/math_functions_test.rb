@@ -147,7 +147,7 @@ class MathFunctionsTest < Minitest::Test
     assert_equal [0xCBBF7A44, 0x0139408D], Lota::Math::RandomGenerator.new.seed
     assert_equal [1, 2], Lota::Math::RandomGenerator.new(1, 2).seed
     assert_raises(ArgumentError) { Lota::Math::RandomGenerator.new(Float::NAN) }
-    assert_raises(TypeError) { Lota::Math::RandomGenerator.new("5") }
+    assert_raises(TypeError) { Lota::Math::RandomGenerator.new("five") }
   end
 
   def test_a_generators_state_restores_its_sequence

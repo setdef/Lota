@@ -56,7 +56,7 @@ class CompressedImageDataTest < Minitest::Test
     error = assert_raises(TypeError) { Image::CompressedData.new(:dxt1) }
 
     assert_equal "wrong argument type Symbol (expected filename, File, or Data)", error.message
-    assert_raises(TypeError) { Image.compressed?(64) }
+    assert_raises(TypeError) { Image.compressed?(true) }
   end
 
   # CompressedImageData's constructor (src/modules/image/

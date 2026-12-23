@@ -86,7 +86,7 @@ class WindowModeTest < Minitest::Test
     assert_equal 1, flags.displayindex
     assert_equal allowed, Lota::Window.high_dpi_allowed?, "highdpi changes nothing once a window is open"
     assert_raises(TypeError) { Lota::Window.set_mode(360, 240, highdpi: 1) }
-    assert_raises(TypeError) { Lota::Window.update_mode(display: "1") }
+    assert_raises(TypeError) { Lota::Window.update_mode(display: "first") }
     Lota::Window.set_mode(360, 240, depth: 24)
     assert Lota::Window.mode.last.depth, "a depth that is not zero"
     where = "#{__FILE__}:#{line}: "

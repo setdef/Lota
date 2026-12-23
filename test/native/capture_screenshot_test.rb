@@ -156,8 +156,8 @@ class CaptureScreenshotTest < Minitest::Test
 
   def test_a_target_and_a_block_together_or_neither_are_refused
     assert_raises(ArgumentError) { Lota::Graphics.capture_screenshot("shot.png") { nil } }
-    error = assert_raises(TypeError) { Lota::Graphics.capture_screenshot(3) }
-    assert_equal "wrong argument type Integer (expected String, Lota::Thread::Channel, or an object that answers call)",
+    error = assert_raises(TypeError) { Lota::Graphics.capture_screenshot(true) }
+    assert_equal "wrong argument type TrueClass (expected String, Lota::Thread::Channel, or an object that answers call)",
       error.message
     assert_raises(TypeError) { Lota::Graphics.capture_screenshot }
   end

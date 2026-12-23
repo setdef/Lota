@@ -120,8 +120,8 @@ class FontModuleFunctionsTest < Minitest::Test
     assert_raises(ArgumentError) { TrueTypeRasterizer.new(12, :mono, hinting: :mono) }
     assert_raises(ArgumentError) { TrueTypeRasterizer.new(12, :mono, 1, 2) }
     assert_raises(TypeError) { TrueTypeRasterizer.new(12, 1) }
-    assert_raises(TypeError) { TrueTypeRasterizer.new(12, :mono, "2") }
-    assert_raises(TypeError) { TrueTypeRasterizer.new(font_data, "12") }
+    assert_raises(TypeError) { TrueTypeRasterizer.new(12, :mono, "two") }
+    assert_raises(TypeError) { TrueTypeRasterizer.new(font_data, "large") }
     assert_raises(TypeError) { TrueTypeRasterizer.new(:font, 12) }
     error = assert_raises(RuntimeError) { TrueTypeRasterizer.new(file_data("junk.ttf", "not a font"), 12) }
     assert_match(/\ATrueType Font loading error: FT_New_Face failed: 0x\h+ \(problem with font file\?\)\z/,
@@ -175,7 +175,7 @@ class FontModuleFunctionsTest < Minitest::Test
   def test_a_bmfont_rasterizer_raises_loves_errors
     assert_raises(TypeError) { BMFontRasterizer.new(bmfont_definition, :image) }
     assert_raises(TypeError) { BMFontRasterizer.new(bmfont_definition, [nil]) }
-    assert_raises(TypeError) { BMFontRasterizer.new(bmfont_definition, nil, "2") }
+    assert_raises(TypeError) { BMFontRasterizer.new(bmfont_definition, nil, "two") }
     assert_raises(TypeError) { BMFontRasterizer.new(:definition) }
     gray = Lota::Image::ImageData.new(18, 10, :r8)
     error = assert_raises(RuntimeError) { BMFontRasterizer.new(bmfont_definition, gray) }
@@ -210,8 +210,8 @@ class FontModuleFunctionsTest < Minitest::Test
     image = Lota::Image::ImageData.new("resources/font-letters-ab.png")
 
     assert_raises(TypeError) { ImageRasterizer.new(image, :AB) }
-    assert_raises(TypeError) { ImageRasterizer.new(image, "AB", "2") }
-    assert_raises(TypeError) { ImageRasterizer.new(image, "AB", 0, "1") }
+    assert_raises(TypeError) { ImageRasterizer.new(image, "AB", "two") }
+    assert_raises(TypeError) { ImageRasterizer.new(image, "AB", 0, "one") }
     assert_raises(TypeError) { ImageRasterizer.new(:image, "AB") }
     error = assert_raises(RuntimeError) { ImageRasterizer.new(image, "A\xFF") }
     assert_match(/\AUTF-8 decoding error: /, error.message)

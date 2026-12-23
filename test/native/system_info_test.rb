@@ -59,10 +59,9 @@ class SystemInfoTest < Minitest::Test
   end
 
   # Opening a URL would open the person's browser, so this checks that the
-  # binding reads a String (luax_checkstring, wrap_System.cpp:92) and
-  # nothing else.
+  # binding refuses what isn't text (luax_checkstring, wrap_System.cpp:92).
   def test_a_url_is_a_string
-    assert_raises(TypeError) { Lota::System.open_url(1) }
+    assert_raises(TypeError) { Lota::System.open_url(true) }
     assert_raises(TypeError) { Lota::System.open_url(nil) }
   end
 

@@ -109,7 +109,7 @@ class WindowQueriesTest < Minitest::Test
     assert_vsync(1) { Lota::Window.vsync = true }
     assert_vsync(0) { Lota::Window.vsync = 0.0 }
 
-    error = assert_raises(TypeError) { Lota::Window.vsync = "1" }
+    error = assert_raises(TypeError) { Lota::Window.vsync = "on" }
     assert_equal "wrong argument type String for vsync (expected Integer, true, or false)", error.message
   end
 

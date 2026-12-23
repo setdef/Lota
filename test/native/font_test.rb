@@ -80,7 +80,7 @@ class FontTest < Minitest::Test
 
     assert_equal font.kerning("A", "V"), font.kerning(65, 86)
     assert_kind_of Float, font.kerning("A", "V")
-    assert_raises(TypeError) { font.kerning("A", 86) }
+    assert_raises(TypeError) { font.kerning(65, "V") }
   end
 
   # w_Font_getWrap reads colored text as print does and returns its

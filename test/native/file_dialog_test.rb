@@ -107,7 +107,7 @@ class FileDialogTest < Minitest::Test
     assert_raises(TypeError) { Lota::Window.show_file_dialog(:openfile) }
     assert_raises(TypeError) { Lota::Window.show_file_dialog(:openfile, "file.txt") }
     assert_raises(ArgumentError) { Lota::Window.show_file_dialog(:openfile, -> {}) { nil } }
-    assert_raises(TypeError) { Lota::Window.show_file_dialog(:openfile, title: 1) { nil } }
+    assert_raises(TypeError) { Lota::Window.show_file_dialog(:openfile, title: true) { nil } }
     assert_raises(TypeError) { Lota::Window.show_file_dialog(:openfile, filters: [%w[Text txt]]) { nil } }
     assert_raises(TypeError) { Lota::Window.show_file_dialog(:openfile, filters: { text: "txt" }) { nil } }
     assert_raises(TypeError) { Lota::Window.show_file_dialog(:openfile, multiselect: 1) { nil } }

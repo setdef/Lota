@@ -244,7 +244,7 @@ class SaveDirectoryTest < Minitest::Test
 
     assert_equal [true], Lota::Filesystem.write("hello.txt", data, 64)
     assert_equal "helloworld", File.binread(File.join(save_directory, "hello.txt"))
-    assert_raises(TypeError) { Lota::Filesystem.write("hello.txt", 42) }
+    assert_raises(TypeError) { Lota::Filesystem.write("hello.txt", true) }
   end
 
   # LÖVE passes a negative size on to File::write, which throws "Invalid
@@ -272,17 +272,18 @@ class SaveDirectoryTest < Minitest::Test
     assert_equal [true], Lota::Filesystem.append("bytes.bin", Lota::Data::ByteData.new(" data"))
 
     assert_equal "byte data", File.binread(File.join(save_directory, "bytes.bin"))
-    assert_raises(TypeError) { Lota::Filesystem.append("bytes.bin", 42) }
+    assert_raises(TypeError) { Lota::Filesystem.append("bytes.bin", true) }
   end
 
   # w_mount reads its append with luax_optboolean (wrap_Filesystem.cpp:147;
   # src/common/runtime.cpp:270-275), which takes anything but a boolean
-  # for its default, false, so Lövetest's zip mounts.
+  # for its default, false, so Lövetest's zip mounts. After a FileData, text
+  # or a number there would be the mount point instead (line 122).
   def test_mount_reads_an_append_that_is_not_a_boolean_as_false
     zip = File.binread(File.expand_path("../../vendor/love/testing/resources/test.zip", __dir__))
     data, = Lota::Filesystem.new_file_data(zip, "test.zip")
 
-    assert Lota::Filesystem.mount(data, "mounted", 1)
+    assert Lota::Filesystem.mount(data, "mounted", [])
     assert_equal :file, Lota::Filesystem.info("mounted/test.txt").type
   ensure
     Lota::Filesystem.unmount(data) if data
@@ -329,8 +330,8 @@ class SaveDirectoryTest < Minitest::Test
     game_file, = Lota::Filesystem.open_file("notes.txt", :c)
 
     assert_raises(TypeError) { Lota::Filesystem.mount(game_file, "dlc") }
-    assert_raises(TypeError) { Lota::Filesystem.mount(42, "dlc") }
-    assert_raises(TypeError) { Lota::Filesystem.unmount(42) }
+    assert_raises(TypeError) { Lota::Filesystem.mount(true, "dlc") }
+    assert_raises(TypeError) { Lota::Filesystem.unmount(true) }
   end
 
   # SPDX-SnippetEnd
@@ -553,9 +554,9 @@ class SaveDirectoryTest < Minitest::Test
   end
 
   def test_new_file_data_raises_for_arguments_of_the_wrong_type_or_number
-    assert_raises(TypeError) { Lota::Filesystem.new_file_data(42) }
-    assert_raises(TypeError) { Lota::Filesystem.new_file_data(42, "x") }
-    assert_raises(TypeError) { Lota::Filesystem.new_file_data("x", 42) }
+    assert_raises(TypeError) { Lota::Filesystem.new_file_data(true) }
+    assert_raises(TypeError) { Lota::Filesystem.new_file_data(true, "x") }
+    assert_raises(TypeError) { Lota::Filesystem.new_file_data("x", true) }
     assert_equal "wrong number of arguments (given 3, expected 1..2)",
       assert_raises(ArgumentError) { Lota::Filesystem.new_file_data("x", "y", "z") }.message
     refute_respond_to Lota::Filesystem::FileData, :new
