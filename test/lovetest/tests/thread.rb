@@ -102,7 +102,10 @@ class ThreadTest < Lovetest::TestMethod
   # isRunning becomes running? (rule 8) and getError error (rule 3). The
   # bad thread's Lua adds a string to a number, which Ruby's raises
   # TypeError for, as Lua's raises its arithmetic error. assertEquals(nil,
-  # ...) becomes assert_nil, which Minitest asks for nil.
+  # ...) becomes assert_nil, which Minitest asks for nil. LÖVE's isRunning
+  # is false once a thread's code has ended (sdl/Thread.cpp, thread_runner),
+  # and on a busy computer the sum can end before the check, so here the
+  # thread waits to be checked, which Lövetest's doesn't.
   def test_thread
     # create thread
     threadcode = <<~RUBY
@@ -110,6 +113,7 @@ class ThreadTest < Lovetest::TestMethod
       (1..100000).each do |a|
         b = b + a
       end
+      Lota::Thread.channel("checked").demand
     RUBY
     thread = Lota::Thread::Thread.new(threadcode)
     assert_object(thread)
@@ -117,6 +121,7 @@ class ThreadTest < Lovetest::TestMethod
     # check thread runs
     thread.start
     assert_true(thread.running?, "check started")
+    Lota::Thread.channel("checked").push(true)
     thread.wait
     assert_false(thread.running?, "check finished")
     assert_nil(thread.error, "check no errors")
