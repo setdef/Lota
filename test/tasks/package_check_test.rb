@@ -253,6 +253,25 @@ class PackageCheckTest < Minitest::Test
     end
   end
 
+  # The folder the check globs can be spelled other than the load path's, as
+  # a short name is on Windows, so a file required by that folder's path
+  # would load a second time.
+  def test_the_smoke_script_requires_each_file_by_its_name_from_the_load_path
+    in_tree do |dir|
+      %w[loaded globbed].each do |folder|
+        write(dir, "#{folder}/lib/pkg/part.rb", "puts __FILE__\n")
+        write(dir, "#{folder}/lib/pkg.rb", "require \"pkg/part\"\n")
+        write(dir, "#{folder}/lib/lota/rubocop.rb", "abort \"loaded lota/rubocop\"\n")
+      end
+
+      output, status = Open3.capture2e(PackageCheck::UNBUNDLED, RbConfig.ruby, "-I", File.join(dir, "loaded/lib"),
+        "-e", PackageCheck::REQUIRE_ALL, File.join(dir, "globbed"))
+
+      assert_predicate status, :success?, output
+      assert_equal "#{File.join(dir, 'loaded/lib/pkg/part.rb')}\n", output
+    end
+  end
+
   def test_delivery_refuses_a_file_that_is_not_a_gem
     in_tree do |dir|
       junk = write(dir, "junk.gem", "junk")

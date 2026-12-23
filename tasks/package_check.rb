@@ -136,13 +136,17 @@ class PackageCheck
   # files that names a file the package lacks fails here. The files of
   # lota/rubocop are left out, since they need RuboCop, which a game adds
   # to its own Gemfile as it adds Fiddle, and which the package does not
-  # depend on.
+  # depend on. Each is required by its name, as a program that uses the gem
+  # requires it, so it loads from the load path's one spelling of the
+  # package's folder. Ruby takes two spellings of one file for two files and
+  # loads it twice, and the folder's path here can be spelled another way:
+  # Dir.glob on Windows expands a short name, such as RUNNER~1, which
+  # GEM_HOME and so the load path keep.
   REQUIRE_ALL = <<~RUBY
-    spec_dir = ARGV.fetch(0)
-    Dir.glob("lib/**/*.rb", base: spec_dir).sort.each do |file|
-      next if file.end_with?("/version.rb") || file.start_with?("lib/lota/rubocop")
+    Dir.glob("**/*.rb", base: File.join(ARGV.fetch(0), "lib")).sort.each do |file|
+      next if file.end_with?("/version.rb") || file.start_with?("lota/rubocop")
 
-      require File.join(spec_dir, file)
+      require file.delete_suffix(".rb")
     end
   RUBY
 
