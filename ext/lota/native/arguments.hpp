@@ -1,0 +1,214 @@
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// The types of a binding's number and text parameters, and the one way to
+// define a binding.
+//
+// Lua turns text into a number, and a number into text, where LÖVE's C++
+// asks for the other (rule 43 of doc/contributors/design/translation.md),
+// and Ruby doesn't. So a binding's signature says which of LÖVE's readings
+// each parameter takes, and Methods, below, refuses to compile one that
+// doesn't say:
+//
+//   NumberOrText<double>  luaL_checknumber, luaL_optnumber, and the like
+//   TextOrNumber          luaL_checkstring, luaL_optstring, and the like
+//   NumberOnly<double>    a number LÖVE asks lua_type for, or one that
+//   TextOnly              Lota's Ruby has read already; and text likewise
+//
+// A binding reads a number as its value, and uses text as the std::string it
+// is.
+
+#ifndef LOTA_NATIVE_ARGUMENTS_HPP
+#define LOTA_NATIVE_ARGUMENTS_HPP
+
+#include "native/rice.hpp"
+
+#include <concepts>
+#include <optional>
+#include <string>
+#include <type_traits>
+#include <utility>
+
+namespace lota::native {
+
+template <typename T>
+concept Number = std::is_arithmetic_v<T> && !std::same_as<T, bool>;
+
+// Whether a parameter takes what Lua converts, or only its own kind.
+enum class Reading : bool { ONLY, CONVERTS };
+
+template <Number T, Reading> struct NumberArgument {
+  T value{};
+};
+
+template <Reading> struct TextArgument : std::string {
+  using std::string::string;
+  explicit TextArgument(std::string text) : std::string(std::move(text)) {}
+};
+
+template <Number T> using NumberOrText = NumberArgument<T, Reading::CONVERTS>;
+template <Number T> using NumberOnly = NumberArgument<T, Reading::ONLY>;
+using TextOrNumber = TextArgument<Reading::CONVERTS>;
+using TextOnly = TextArgument<Reading::ONLY>;
+
+// The number an argument was given, or +fallback+ when it was left out.
+template <Number T, Reading R>
+constexpr T value_or(const std::optional<NumberArgument<T, R>> &argument, Number auto fallback) {
+  return argument.has_value() ? argument->value : static_cast<T>(fallback);
+}
+
+// Whether a parameter of type T says which values it takes: every type
+// does but a bare number or std::string, and a std::optional of one.
+template <typename T> struct SaysWhatItTakes {
+  static constexpr bool value = !Number<T> && !std::same_as<T, std::string>;
+};
+template <typename T> struct SaysWhatItTakes<std::optional<T>> : SaysWhatItTakes<T> {};
+template <typename T>
+inline constexpr bool says_what_it_takes = SaysWhatItTakes<std::remove_cvref_t<T>>::value;
+
+// Lota::Lua (lib/lota/lua.rb), which holds Lua's rules, for the few values
+// that need them.
+inline VALUE ask_lua(const char *question, VALUE value) {
+  const Rice::Object lua(Rice::detail::protect(rb_path2class, "Lota::Lua"));
+  return lua.call(question, Rice::Object(value)).value();
+}
+
+// Every parameter of a binding says which values it takes, but a first one
+// of type VALUE that Rice fills with the receiver, which is a number to C++.
+template <typename... Parameters>
+inline constexpr bool all_say_what_they_take = (says_what_it_takes<Parameters> && ...);
+
+template <typename T>
+struct Signature : Signature<decltype(&std::remove_cvref_t<T>::operator())> {};
+template <typename Result, typename... Parameters> struct Signature<Result (*)(Parameters...)> {
+  static constexpr bool function = all_say_what_they_take<Parameters...>;
+  static constexpr bool method = function;
+};
+template <typename Result, typename... Rest> struct Signature<Result (*)(VALUE, Rest...)> {
+  static constexpr bool function = false;
+  static constexpr bool method = all_say_what_they_take<Rest...>;
+};
+template <typename Class, typename Result, typename... Parameters>
+struct Signature<Result (Class::*)(Parameters...)> : Signature<Result (*)(Parameters...)> {};
+template <typename Class, typename Result, typename... Parameters>
+struct Signature<Result (Class::*)(Parameters...) const> : Signature<Result (*)(Parameters...)> {};
+
+// Defines bindings on +Bound+, a Rice::Module or a Rice::Data_Type, as
+// Rice's define_method and define_singleton_function do.
+template <typename Bound> class Methods {
+public:
+  explicit Methods(Bound bound) : bound_(std::move(bound)) {}
+
+  template <typename Binding, typename... Arguments>
+  Methods &method(const char *name, Binding binding, const Arguments &...arguments) {
+    static_assert(Signature<Binding>::method,
+                  "a number or text parameter has a type from "
+                  "native/arguments.hpp that says which values it takes");
+    bound_.define_method(name, std::move(binding), arguments...);
+    return *this;
+  }
+
+  template <typename Binding, typename... Arguments>
+  Methods &function(const char *name, Binding binding, const Arguments &...arguments) {
+    static_assert(Signature<Binding>::function,
+                  "a number or text parameter has a type from "
+                  "native/arguments.hpp that says which values it takes");
+    bound_.define_singleton_function(name, std::move(binding), arguments...);
+    return *this;
+  }
+
+private:
+  Bound bound_;
+};
+
+} // namespace lota::native
+
+namespace Rice::detail {
+
+template <typename T, lota::native::Reading R> struct Type<lota::native::NumberArgument<T, R>> {
+  static bool verify() { return true; }
+  static VALUE rubyKlass() { return rb_cNumeric; }
+};
+
+// A number, or text Lua reads as one, which costs a number one test of its
+// type.
+template <typename T, lota::native::Reading R> class From_Ruby<lota::native::NumberArgument<T, R>> {
+public:
+  From_Ruby() = default;
+  explicit From_Ruby(Arg * /*arg*/) {}
+
+  static double is_convertible(VALUE /*value*/) { return Convertible::Exact; }
+
+  static lota::native::NumberArgument<T, R> convert(VALUE value) {
+    if constexpr (R == lota::native::Reading::CONVERTS) {
+      if (RB_TYPE_P(value, T_STRING)) {
+        value = lota::native::ask_lua("check_number", value);
+      }
+    }
+    return {From_Ruby<T>().convert(value)};
+  }
+};
+
+template <typename T, lota::native::Reading R> class To_Ruby<lota::native::NumberArgument<T, R>> {
+public:
+  To_Ruby() = default;
+  explicit To_Ruby(Arg * /*arg*/) {}
+
+  static VALUE convert(const lota::native::NumberArgument<T, R> &argument) {
+    return To_Ruby<T>().convert(argument.value);
+  }
+};
+
+template <lota::native::Reading R> struct Type<lota::native::TextArgument<R>> {
+  static bool verify() { return true; }
+  static VALUE rubyKlass() { return rb_cString; }
+};
+
+// A String, or a number as the text Lua writes for it.
+template <lota::native::Reading R> class From_Ruby<lota::native::TextArgument<R>> {
+public:
+  From_Ruby() = default;
+  explicit From_Ruby(Arg * /*arg*/) {}
+
+  static double is_convertible(VALUE /*value*/) { return Convertible::Exact; }
+
+  static lota::native::TextArgument<R> convert(VALUE value) {
+    if constexpr (R == lota::native::Reading::CONVERTS) {
+      if (!RB_TYPE_P(value, T_STRING) && rb_obj_is_kind_of(value, rb_cNumeric) == Qtrue) {
+        value = lota::native::ask_lua("text", value);
+      }
+    }
+    return lota::native::TextArgument<R>(From_Ruby<std::string>().convert(value));
+  }
+};
+
+// The same, for a parameter taken by reference, which it outlives.
+template <lota::native::Reading R> class From_Ruby<lota::native::TextArgument<R> &> {
+public:
+  From_Ruby() = default;
+  explicit From_Ruby(Arg * /*arg*/) {}
+
+  static double is_convertible(VALUE /*value*/) { return Convertible::Exact; }
+
+  lota::native::TextArgument<R> &convert(VALUE value) {
+    converted_ = From_Ruby<lota::native::TextArgument<R>>::convert(value);
+    return converted_;
+  }
+
+private:
+  lota::native::TextArgument<R> converted_;
+};
+
+template <lota::native::Reading R> class To_Ruby<lota::native::TextArgument<R>> {
+public:
+  To_Ruby() = default;
+  explicit To_Ruby(Arg * /*arg*/) {}
+
+  static VALUE convert(const lota::native::TextArgument<R> &text) {
+    return To_Ruby<std::string>().convert(text);
+  }
+};
+
+} // namespace Rice::detail
+
+#endif // LOTA_NATIVE_ARGUMENTS_HPP

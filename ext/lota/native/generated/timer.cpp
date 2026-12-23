@@ -62,12 +62,12 @@ double w_getTime() { return Timer::getTime(); }
 } // namespace
 
 void define_generated_timer(const Rice::Module &native) {
-  Rice::define_module_under(native, "Timer")
-      .define_singleton_function("step", &w_step)
-      .define_singleton_function("delta", &w_getDelta)
-      .define_singleton_function("fps", &w_getFPS)
-      .define_singleton_function("average_delta", &w_getAverageDelta)
-      .define_singleton_function("time", &w_getTime);
+  Methods(Rice::define_module_under(native, "Timer"))
+      .function("step", &w_step)
+      .function("delta", &w_getDelta)
+      .function("fps", &w_getFPS)
+      .function("average_delta", &w_getAverageDelta)
+      .function("time", &w_getTime);
 }
 
 } // namespace lota::native

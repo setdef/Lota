@@ -50,7 +50,7 @@ Filesystem *instance() {
 // stack made a parameter and each push the result.
 
 // File:open: w_File_open (wrap_File.cpp:75-94).
-Rice::Array w_File_open(File &file, const std::string &mode) {
+Rice::Array w_File_open(File &file, const TextOrNumber &mode) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   File::Mode mode_value{};
@@ -89,7 +89,7 @@ Rice::Array w_File_flush(File &file) {
 bool w_File_isEOF(File &file) { return file.isEOF(); }
 
 // File:setBuffer: w_File_setBuffer (wrap_File.cpp:374-396).
-Rice::Array w_File_setBuffer(File &file, const std::string &bufmode, double size) {
+Rice::Array w_File_setBuffer(File &file, const TextOrNumber &bufmode, NumberOrText<double> size) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   File::BufferMode bufmode_value{};
@@ -98,7 +98,7 @@ Rice::Array w_File_setBuffer(File &file, const std::string &bufmode, double size
   }
   bool success = false;
   try {
-    success = file.setBuffer(bufmode_value, static_cast<love::int64>(size));
+    success = file.setBuffer(bufmode_value, static_cast<love::int64>(size.value));
   } catch (love::Exception &e) {
     return io_error("%s", e.what());
   }
@@ -154,7 +154,7 @@ std::string w_FileData_getFilename(const FileData &t) { return t.getFilename(); 
 std::string w_FileData_getExtension(const FileData &t) { return t.getExtension(); }
 
 // love.filesystem.init: w_init (wrap_Filesystem.cpp:52-57).
-void w_init(const std::string &arg0) { instance()->init(arg0.c_str()); }
+void w_init(const TextOrNumber &arg0) { instance()->init(arg0.c_str()); }
 
 // love.filesystem.setFused: w_setFused (wrap_Filesystem.cpp:59-65).
 void w_setFused(bool fused) { instance()->setFused(fused); }
@@ -163,7 +163,7 @@ void w_setFused(bool fused) { instance()->setFused(fused); }
 bool w_isFused() { return instance()->isFused(); }
 
 // love.filesystem.setIdentity: w_setIdentity (wrap_Filesystem.cpp:80-89).
-void w_setIdentity(const std::string &arg, BooleanArgument append) {
+void w_setIdentity(const TextOrNumber &arg, BooleanArgument append) {
   if (!instance()->setIdentity(arg.c_str(), opt_boolean(append, false))) {
     throw love::Exception("Could not set write directory.");
   }
@@ -173,7 +173,7 @@ void w_setIdentity(const std::string &arg, BooleanArgument append) {
 std::string w_getIdentity() { return instance()->getIdentity(); }
 
 // love.filesystem.setSource: w_setSource (wrap_Filesystem.cpp:97-105).
-void w_setSource(const std::string &arg) {
+void w_setSource(const TextOrNumber &arg) {
   if (!instance()->setSource(arg.c_str())) {
     throw love::Exception("Could not set source.");
   }
@@ -183,8 +183,8 @@ void w_setSource(const std::string &arg) {
 std::string w_getSource() { return instance()->getSource(); }
 
 // love.filesystem.mountFullPath: w_mountFullPath (wrap_Filesystem.cpp:155-172).
-bool w_mountFullPath(const std::string &fullpath, const std::string &mountpoint,
-                     const std::optional<std::string> &permissions, BooleanArgument append) {
+bool w_mountFullPath(const TextOrNumber &fullpath, const TextOrNumber &mountpoint,
+                     const std::optional<TextOrNumber> &permissions, BooleanArgument append) {
   auto permissions_value = Filesystem::MOUNT_PERMISSIONS_READ;
   if (permissions.has_value()) {
     const char *const permissionstr_value = required(permissions, "permissions").c_str();
@@ -198,8 +198,8 @@ bool w_mountFullPath(const std::string &fullpath, const std::string &mountpoint,
 }
 
 // love.filesystem.mountCommonPath: w_mountCommonPath (wrap_Filesystem.cpp:174-195).
-bool w_mountCommonPath(const std::string &commonpath, const std::string &mountpoint,
-                       const std::optional<std::string> &permissions, BooleanArgument append) {
+bool w_mountCommonPath(const TextOrNumber &commonpath, const TextOrNumber &mountpoint,
+                       const std::optional<TextOrNumber> &permissions, BooleanArgument append) {
   Filesystem::CommonPath commonpath_value{};
   if (!Filesystem::getConstant(commonpath.c_str(), commonpath_value)) {
     raise_enum_error("common path", Filesystem::getConstants(commonpath_value), commonpath);
@@ -217,12 +217,12 @@ bool w_mountCommonPath(const std::string &commonpath, const std::string &mountpo
 }
 
 // love.filesystem.unmountFullPath: w_unmountFullPath (wrap_Filesystem.cpp:212-217).
-bool w_unmountFullPath(const std::string &fullpath) {
+bool w_unmountFullPath(const TextOrNumber &fullpath) {
   return instance()->unmountFullPath(fullpath.c_str());
 }
 
 // love.filesystem.unmountCommonPath: w_unmountCommonPath (wrap_Filesystem.cpp:219-228).
-bool w_unmountCommonPath(const std::string &commonpath) {
+bool w_unmountCommonPath(const TextOrNumber &commonpath) {
   Filesystem::CommonPath commonpath_value{};
   if (!Filesystem::getConstant(commonpath.c_str(), commonpath_value)) {
     raise_enum_error("common path", Filesystem::getConstants(commonpath_value), commonpath);
@@ -231,7 +231,7 @@ bool w_unmountCommonPath(const std::string &commonpath) {
 }
 
 // love.filesystem.openFile: w_openFile (wrap_Filesystem.cpp:230-252).
-Rice::Array w_openFile(const std::string &filename, const std::string &mode) {
+Rice::Array w_openFile(const TextOrNumber &filename, const TextOrNumber &mode) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   File::Mode mode_value = File::MODE_CLOSED;
@@ -249,7 +249,7 @@ Rice::Array w_openFile(const std::string &filename, const std::string &mode) {
 }
 
 // love.filesystem.openNativeFile: w_openNativeFile (wrap_Filesystem.cpp:254-276).
-Rice::Array w_openNativeFile(const std::string &path, const std::string &mode) {
+Rice::Array w_openNativeFile(const TextOrNumber &path, const TextOrNumber &mode) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   File::Mode mode_value = File::MODE_CLOSED;
@@ -267,7 +267,7 @@ Rice::Array w_openNativeFile(const std::string &path, const std::string &mode) {
 }
 
 // love.filesystem.getFullCommonPath: w_getFullCommonPath (wrap_Filesystem.cpp:465-474).
-std::string w_getFullCommonPath(const std::string &commonpath) {
+std::string w_getFullCommonPath(const TextOrNumber &commonpath) {
   Filesystem::CommonPath commonpath_value{};
   if (!Filesystem::getConstant(commonpath.c_str(), commonpath_value)) {
     raise_enum_error("common path", Filesystem::getConstants(commonpath_value), commonpath);
@@ -291,7 +291,7 @@ std::string w_getSaveDirectory() { return instance()->getSaveDirectory(); }
 std::string w_getSourceBaseDirectory() { return instance()->getSourceBaseDirectory(); }
 
 // love.filesystem.getRealDirectory: w_getRealDirectory (wrap_Filesystem.cpp:506-522).
-Rice::Array w_getRealDirectory(const std::string &filename) {
+Rice::Array w_getRealDirectory(const TextOrNumber &filename) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   std::string dir{};
@@ -305,7 +305,7 @@ Rice::Array w_getRealDirectory(const std::string &filename) {
 }
 
 // love.filesystem.canonicalizeRealPath: w_canonicalizeRealPath (wrap_Filesystem.cpp:524-529).
-std::string w_canonicalizeRealPath(const std::string &path) {
+std::string w_canonicalizeRealPath(const TextOrNumber &path) {
   return instance()->canonicalizeRealPath(path);
 }
 
@@ -313,13 +313,13 @@ std::string w_canonicalizeRealPath(const std::string &path) {
 std::string w_getExecutablePath() { return instance()->getExecutablePath(); }
 
 // love.filesystem.exists: w_exists (wrap_Filesystem.cpp:537-542).
-bool w_exists(const std::string &path) { return instance()->exists(path.c_str()); }
+bool w_exists(const TextOrNumber &path) { return instance()->exists(path.c_str()); }
 
 // love.filesystem.createDirectory: w_createDirectory (wrap_Filesystem.cpp:604-609).
-bool w_createDirectory(const std::string &arg) { return instance()->createDirectory(arg.c_str()); }
+bool w_createDirectory(const TextOrNumber &arg) { return instance()->createDirectory(arg.c_str()); }
 
 // love.filesystem.remove: w_remove (wrap_Filesystem.cpp:611-616).
-bool w_remove(const std::string &arg) { return instance()->remove(arg.c_str()); }
+bool w_remove(const TextOrNumber &arg) { return instance()->remove(arg.c_str()); }
 
 // love.filesystem.setSymlinksEnabled: w_setSymlinksEnabled (wrap_Filesystem.cpp:803-807).
 void w_setSymlinksEnabled(BooleanArgument enable) {
@@ -334,60 +334,57 @@ bool w_areSymlinksEnabled() { return instance()->areSymlinksEnabled(); }
 } // namespace
 
 void define_generated_filesystem(const Rice::Module &native) {
-  Rice::define_module_under(native, "Filesystem")
-      .define_singleton_function("init", &w_init, Rice::Arg("arg0"))
-      .define_singleton_function("set_source", &w_setSource, Rice::Arg("arg"))
-      .define_singleton_function("set_fused", &w_setFused, Rice::Arg("fused"))
-      .define_singleton_function("fused?", &w_isFused)
-      .define_singleton_function("set_identity", &w_setIdentity, Rice::Arg("arg"),
-                                 Rice::Arg("append") = BooleanArgument())
-      .define_singleton_function("identity", &w_getIdentity)
-      .define_singleton_function("save_directory", &w_getSaveDirectory)
-      .define_singleton_function("create_directory", &w_createDirectory, Rice::Arg("arg"))
-      .define_singleton_function("remove", &w_remove, Rice::Arg("arg"))
-      .define_singleton_function("source", &w_getSource)
-      .define_singleton_function("mount_full_path", &w_mountFullPath, Rice::Arg("fullpath"),
-                                 Rice::Arg("mountpoint"),
-                                 Rice::Arg("permissions") = std::optional<std::string>(),
-                                 Rice::Arg("append") = BooleanArgument())
-      .define_singleton_function("mount_common_path", &w_mountCommonPath, Rice::Arg("commonpath"),
-                                 Rice::Arg("mountpoint"),
-                                 Rice::Arg("permissions") = std::optional<std::string>(),
-                                 Rice::Arg("append") = BooleanArgument())
-      .define_singleton_function("unmount_full_path", &w_unmountFullPath, Rice::Arg("fullpath"))
-      .define_singleton_function("unmount_common_path", &w_unmountCommonPath,
-                                 Rice::Arg("commonpath"))
-      .define_singleton_function("full_common_path", &w_getFullCommonPath, Rice::Arg("commonpath"))
-      .define_singleton_function("working_directory", &w_getWorkingDirectory)
-      .define_singleton_function("user_directory", &w_getUserDirectory)
-      .define_singleton_function("appdata_directory", &w_getAppdataDirectory)
-      .define_singleton_function("source_base_directory", &w_getSourceBaseDirectory)
-      .define_singleton_function("real_directory", &w_getRealDirectory, Rice::Arg("filename"))
-      .define_singleton_function("canonicalize_real_path", &w_canonicalizeRealPath,
-                                 Rice::Arg("path"))
-      .define_singleton_function("executable_path", &w_getExecutablePath)
-      .define_singleton_function("exists", &w_exists, Rice::Arg("path"))
-      .define_singleton_function("set_symlinks_enabled", &w_setSymlinksEnabled, Rice::Arg("enable"))
-      .define_singleton_function("symlinks_enabled?", &w_areSymlinksEnabled)
-      .define_singleton_function("open_file", &w_openFile, Rice::Arg("filename"), Rice::Arg("mode"),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("open_native_file", &w_openNativeFile, Rice::Arg("path"),
-                                 Rice::Arg("mode"), Rice::Return().takeOwnership());
-  Rice::define_class_under<File>(native, "File")
-      .define_method("close", &w_File_close)
-      .define_method("open", &w_File_open, Rice::Arg("mode"))
-      .define_method("open?", &w_File_isOpen)
-      .define_method("flush", &w_File_flush)
-      .define_method("eof?", &w_File_isEOF)
-      .define_method("set_buffer", &w_File_setBuffer, Rice::Arg("bufmode"), Rice::Arg("size") = 0.0)
-      .define_method("buffer", &w_File_getBuffer)
-      .define_method("mode", &w_File_getMode)
-      .define_method("filename", &w_File_getFilename)
-      .define_method("extension", &w_File_getExtension);
-  Rice::define_class_under<FileData>(native, "FileData")
-      .define_method("clone", &w_FileData_clone, Rice::Return().takeOwnership())
-      .define_method("filename", &w_FileData_getFilename)
-      .define_method("extension", &w_FileData_getExtension);
+  Methods(Rice::define_module_under(native, "Filesystem"))
+      .function("init", &w_init, Rice::Arg("arg0"))
+      .function("set_source", &w_setSource, Rice::Arg("arg"))
+      .function("set_fused", &w_setFused, Rice::Arg("fused"))
+      .function("fused?", &w_isFused)
+      .function("set_identity", &w_setIdentity, Rice::Arg("arg"),
+                Rice::Arg("append") = BooleanArgument())
+      .function("identity", &w_getIdentity)
+      .function("save_directory", &w_getSaveDirectory)
+      .function("create_directory", &w_createDirectory, Rice::Arg("arg"))
+      .function("remove", &w_remove, Rice::Arg("arg"))
+      .function("source", &w_getSource)
+      .function("mount_full_path", &w_mountFullPath, Rice::Arg("fullpath"), Rice::Arg("mountpoint"),
+                Rice::Arg("permissions") = std::optional<TextOrNumber>(),
+                Rice::Arg("append") = BooleanArgument())
+      .function("mount_common_path", &w_mountCommonPath, Rice::Arg("commonpath"),
+                Rice::Arg("mountpoint"), Rice::Arg("permissions") = std::optional<TextOrNumber>(),
+                Rice::Arg("append") = BooleanArgument())
+      .function("unmount_full_path", &w_unmountFullPath, Rice::Arg("fullpath"))
+      .function("unmount_common_path", &w_unmountCommonPath, Rice::Arg("commonpath"))
+      .function("full_common_path", &w_getFullCommonPath, Rice::Arg("commonpath"))
+      .function("working_directory", &w_getWorkingDirectory)
+      .function("user_directory", &w_getUserDirectory)
+      .function("appdata_directory", &w_getAppdataDirectory)
+      .function("source_base_directory", &w_getSourceBaseDirectory)
+      .function("real_directory", &w_getRealDirectory, Rice::Arg("filename"))
+      .function("canonicalize_real_path", &w_canonicalizeRealPath, Rice::Arg("path"))
+      .function("executable_path", &w_getExecutablePath)
+      .function("exists", &w_exists, Rice::Arg("path"))
+      .function("set_symlinks_enabled", &w_setSymlinksEnabled, Rice::Arg("enable"))
+      .function("symlinks_enabled?", &w_areSymlinksEnabled)
+      .function("open_file", &w_openFile, Rice::Arg("filename"), Rice::Arg("mode"),
+                Rice::Return().takeOwnership())
+      .function("open_native_file", &w_openNativeFile, Rice::Arg("path"), Rice::Arg("mode"),
+                Rice::Return().takeOwnership());
+  Methods(Rice::define_class_under<File>(native, "File"))
+      .method("close", &w_File_close)
+      .method("open", &w_File_open, Rice::Arg("mode"))
+      .method("open?", &w_File_isOpen)
+      .method("flush", &w_File_flush)
+      .method("eof?", &w_File_isEOF)
+      .method("set_buffer", &w_File_setBuffer, Rice::Arg("bufmode"),
+              Rice::Arg("size") = NumberOrText<double>{0.0})
+      .method("buffer", &w_File_getBuffer)
+      .method("mode", &w_File_getMode)
+      .method("filename", &w_File_getFilename)
+      .method("extension", &w_File_getExtension);
+  Methods(Rice::define_class_under<FileData>(native, "FileData"))
+      .method("clone", &w_FileData_clone, Rice::Return().takeOwnership())
+      .method("filename", &w_FileData_getFilename)
+      .method("extension", &w_FileData_getExtension);
 }
 
 } // namespace lota::native

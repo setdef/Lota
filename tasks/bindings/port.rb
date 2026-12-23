@@ -31,7 +31,7 @@ module Bindings
     # [index] Its Lua stack position.
     # [name] Its C++ and Ruby name, in snake_case.
     # [kind] Its Analysis::Read kind.
-    # [cpp] Its C++ type, before std::optional.
+    # [cpp] The C++ type LÖVE reads it as, before std::optional.
     # [object] The class of an :object parameter.
     # [optional] Whether the binding tests for it at run time
     #   (lua_isnoneornil), so it is a std::optional.
@@ -48,8 +48,9 @@ module Bindings
       def declaration
         return "const std::optional<#{base}> &#{name}" if optional && cpp.end_with?("&")
         return "std::optional<#{base}> #{name}" if optional
+        return "const #{base} &#{name}" if kind == :string
 
-        cpp.end_with?("&", "*") ? "#{cpp}#{name}" : "#{cpp} #{name}"
+        cpp.end_with?("*") ? "#{cpp}#{name}" : "#{base} #{name}"
       end
 
       # The numbers clang-tidy's readability-magic-numbers lets stand in a
@@ -67,7 +68,7 @@ module Bindings
       # named constant +constant+ (Port#default_constants).
       def rice_arg(constant = nil)
         return %(Rice::Arg("#{name}") = std::optional<#{base}>()) if optional
-        return %(Rice::Arg("#{name}") = #{constant || default}) if default
+        return %(Rice::Arg("#{name}") = #{default_value(constant || default)}) if default
 
         %(Rice::Arg("#{name}"))
       end
@@ -91,9 +92,27 @@ object:,
         "#{type} #{name}"
       end
 
-      # Its type without references and const, for std::optional.
+      # Its type without references and const, for std::optional. A number or
+      # text has the type that says which values it takes
+      # (native/arguments.hpp): LÖVE's readers convert between the two, but a
+      # touch's id is a light userdata, which Lua converts to neither.
       def base
-        cpp.sub(/\Aconst\s+/, "").delete("&").strip
+        case kind
+        when :number, :integer then "NumberOrText<#{cpp}>"
+        when :touch_id then "NumberOnly<#{cpp}>"
+        when :string then "TextOrNumber"
+        else cpp.sub(/\Aconst\s+/, "").delete("&").strip
+        end
+      end
+
+      # Whether it's a number, whose C++ type holds it as its value.
+      def number?
+        kind in :number | :integer | :touch_id
+      end
+
+      # Its default as a value of its type, which Rice asks for.
+      private def default_value(value)
+        number? ? "#{base}{#{value}}" : value
       end
     end
 
@@ -223,7 +242,7 @@ object:,
     def registration
       args = parameters.map { |parameter| parameter.rice_arg(default_constant(parameter)) }
       args << "Rice::Return().takeOwnership()" if owned?
-      kind = singleton? ? "define_singleton_function" : "define_method"
+      kind = singleton? ? "function" : "method"
       ".#{kind}(#{[%("#{native_name}"), "&#{cpp_name}", *args].join(', ')})"
     end
 
@@ -1051,12 +1070,14 @@ line: node.line,
         # std::string can hold.
         return "#{parameter.name}.has_value() ? #{parameter.name}->c_str() : nullptr"
       elsif parameter.optional && call.base_name.match?(/opt/)
-        "#{parameter.name}.value_or(#{rewrite(call.arguments.last)})"
+        fallback = rewrite(call.arguments.last)
+        parameter.number? ? "value_or(#{parameter.name}, #{fallback})" : "#{parameter.name}.value_or(#{fallback})"
       elsif parameter.optional
         "#{parameter.name}.value()"
       else
         parameter.name
       end
+      value = "#{value}.value" if parameter.number? && !value.start_with?("value_or(")
       value = "#{value}.c_str()" if STRING_READERS[call.base_name] == :c_str
       # luax_checktouchid turns the light userdata back into LÖVE's int64
       # through intptr_t (wrap_Touch.cpp:36-42), which the port does to the

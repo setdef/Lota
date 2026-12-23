@@ -16,7 +16,6 @@
 #include "mouse/Mouse.h"
 
 #include <optional>
-#include <string>
 
 namespace lota::native {
 
@@ -48,7 +47,7 @@ Mouse *instance() {
 // stack made a parameter and each push the result.
 
 // love.mouse.getSystemCursor: w_getSystemCursor (wrap_Mouse.cpp:94-107).
-Cursor *w_getSystemCursor(const std::string &system_cursor) {
+Cursor *w_getSystemCursor(const TextOrNumber &system_cursor) {
   Cursor::SystemCursor system_cursor_value{};
   if (!Cursor::getConstant(system_cursor.c_str(), system_cursor_value)) {
     raise_enum_error("system cursor type", system_cursor);
@@ -109,25 +108,27 @@ Rice::Array w_getPosition() {
 }
 
 // love.mouse.setX: w_setX (wrap_Mouse.cpp:166-173).
-void w_setX(double argument1) {
+void w_setX(NumberOrText<double> argument1) {
   double x{};
   double y{};
   instance()->getPosition(x, y);
-  x = argument1;
+  x = argument1.value;
   instance()->setPosition(x, y);
 }
 
 // love.mouse.setY: w_setY (wrap_Mouse.cpp:175-182).
-void w_setY(double argument1) {
+void w_setY(NumberOrText<double> argument1) {
   double x{};
   double y{};
   instance()->getPosition(x, y);
-  y = argument1;
+  y = argument1.value;
   instance()->setPosition(x, y);
 }
 
 // love.mouse.setPosition: w_setPosition (wrap_Mouse.cpp:184-190).
-void w_setPosition(double x, double y) { instance()->setPosition(x, y); }
+void w_setPosition(NumberOrText<double> x, NumberOrText<double> y) {
+  instance()->setPosition(x.value, y.value);
+}
 
 // love.mouse.setVisible: w_setVisible (wrap_Mouse.cpp:233-238).
 void w_setVisible(BooleanArgument b) {
@@ -161,24 +162,23 @@ bool w_getRelativeMode() { return instance()->getRelativeMode(); }
 } // namespace
 
 void define_generated_mouse(const Rice::Module &native) {
-  Rice::define_module_under(native, "Mouse")
-      .define_singleton_function("system_cursor", &w_getSystemCursor, Rice::Arg("system_cursor"))
-      .define_singleton_function("set_cursor", &w_setCursor,
-                                 Rice::Arg("cursor") = std::optional<Cursor *>())
-      .define_singleton_function("x", &w_getX)
-      .define_singleton_function("y", &w_getY)
-      .define_singleton_function("position", &w_getPosition)
-      .define_singleton_function("set_x", &w_setX, Rice::Arg("argument1"))
-      .define_singleton_function("set_y", &w_setY, Rice::Arg("argument1"))
-      .define_singleton_function("set_position", &w_setPosition, Rice::Arg("x"), Rice::Arg("y"))
-      .define_singleton_function("set_visible", &w_setVisible, Rice::Arg("b"))
-      .define_singleton_function("visible?", &w_isVisible)
-      .define_singleton_function("set_grabbed", &w_setGrabbed, Rice::Arg("b"))
-      .define_singleton_function("grabbed?", &w_isGrabbed)
-      .define_singleton_function("set_relative_mode", &w_setRelativeMode, Rice::Arg("relative"))
-      .define_singleton_function("relative_mode", &w_getRelativeMode)
-      .define_singleton_function("cursor_supported?", &w_isCursorSupported)
-      .define_singleton_function("cursor", &w_getCursor);
+  Methods(Rice::define_module_under(native, "Mouse"))
+      .function("system_cursor", &w_getSystemCursor, Rice::Arg("system_cursor"))
+      .function("set_cursor", &w_setCursor, Rice::Arg("cursor") = std::optional<Cursor *>())
+      .function("x", &w_getX)
+      .function("y", &w_getY)
+      .function("position", &w_getPosition)
+      .function("set_x", &w_setX, Rice::Arg("argument1"))
+      .function("set_y", &w_setY, Rice::Arg("argument1"))
+      .function("set_position", &w_setPosition, Rice::Arg("x"), Rice::Arg("y"))
+      .function("set_visible", &w_setVisible, Rice::Arg("b"))
+      .function("visible?", &w_isVisible)
+      .function("set_grabbed", &w_setGrabbed, Rice::Arg("b"))
+      .function("grabbed?", &w_isGrabbed)
+      .function("set_relative_mode", &w_setRelativeMode, Rice::Arg("relative"))
+      .function("relative_mode", &w_getRelativeMode)
+      .function("cursor_supported?", &w_isCursorSupported)
+      .function("cursor", &w_getCursor);
 }
 
 } // namespace lota::native

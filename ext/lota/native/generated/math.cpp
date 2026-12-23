@@ -60,27 +60,31 @@ BezierCurve *w_BezierCurve_getDerivative(const BezierCurve &curve) {
 }
 
 // BezierCurve:setControlPoint: w_BezierCurve_setControlPoint (wrap_BezierCurve.cpp:69-81).
-void w_BezierCurve_setControlPoint(BezierCurve &curve, int idx, double vx, double vy) {
-  if (idx > 0) {
-    idx--;
+void w_BezierCurve_setControlPoint(BezierCurve &curve, NumberOrText<int> idx,
+                                   NumberOrText<double> vx, NumberOrText<double> vy) {
+  if (idx.value > 0) {
+    idx.value--;
   }
-  curve.setControlPoint(idx, Vector2(static_cast<float>(vx), static_cast<float>(vy)));
+  curve.setControlPoint(idx.value,
+                        Vector2(static_cast<float>(vx.value), static_cast<float>(vy.value)));
 }
 
 // BezierCurve:insertControlPoint: w_BezierCurve_insertControlPoint (wrap_BezierCurve.cpp:83-95).
-void w_BezierCurve_insertControlPoint(BezierCurve &curve, double vx, double vy, int idx) {
-  if (idx > 0) {
-    idx--;
+void w_BezierCurve_insertControlPoint(BezierCurve &curve, NumberOrText<double> vx,
+                                      NumberOrText<double> vy, NumberOrText<int> idx) {
+  if (idx.value > 0) {
+    idx.value--;
   }
-  curve.insertControlPoint(Vector2(static_cast<float>(vx), static_cast<float>(vy)), idx);
+  curve.insertControlPoint(Vector2(static_cast<float>(vx.value), static_cast<float>(vy.value)),
+                           idx.value);
 }
 
 // BezierCurve:removeControlPoint: w_BezierCurve_removeControlPoint (wrap_BezierCurve.cpp:97-107).
-void w_BezierCurve_removeControlPoint(BezierCurve &curve, int idx) {
-  if (idx > 0) {
-    idx--;
+void w_BezierCurve_removeControlPoint(BezierCurve &curve, NumberOrText<int> idx) {
+  if (idx.value > 0) {
+    idx.value--;
   }
-  curve.removeControlPoint(idx);
+  curve.removeControlPoint(idx.value);
 }
 
 // BezierCurve:getControlPointCount: w_BezierCurve_getControlPointCount
@@ -90,56 +94,63 @@ size_t w_BezierCurve_getControlPointCount(const BezierCurve &curve) {
 }
 
 // BezierCurve:translate: w_BezierCurve_translate (wrap_BezierCurve.cpp:116-123).
-void w_BezierCurve_translate(BezierCurve &curve, double dx, double dy) {
-  curve.translate(Vector2(static_cast<float>(dx), static_cast<float>(dy)));
+void w_BezierCurve_translate(BezierCurve &curve, NumberOrText<double> dx, NumberOrText<double> dy) {
+  curve.translate(Vector2(static_cast<float>(dx.value), static_cast<float>(dy.value)));
 }
 
 // BezierCurve:rotate: w_BezierCurve_rotate (wrap_BezierCurve.cpp:125-133).
-void w_BezierCurve_rotate(BezierCurve &curve, double phi, double ox, double oy) {
-  curve.rotate(phi, Vector2(static_cast<float>(ox), static_cast<float>(oy)));
+void w_BezierCurve_rotate(BezierCurve &curve, NumberOrText<double> phi, NumberOrText<double> ox,
+                          NumberOrText<double> oy) {
+  curve.rotate(phi.value, Vector2(static_cast<float>(ox.value), static_cast<float>(oy.value)));
 }
 
 // BezierCurve:scale: w_BezierCurve_scale (wrap_BezierCurve.cpp:135-143).
-void w_BezierCurve_scale(BezierCurve &curve, double s, double ox, double oy) {
-  curve.scale(s, Vector2(static_cast<float>(ox), static_cast<float>(oy)));
+void w_BezierCurve_scale(BezierCurve &curve, NumberOrText<double> s, NumberOrText<double> ox,
+                         NumberOrText<double> oy) {
+  curve.scale(s.value, Vector2(static_cast<float>(ox.value), static_cast<float>(oy.value)));
 }
 
 // BezierCurve:evaluate: w_BezierCurve_evaluate (wrap_BezierCurve.cpp:145-158).
-Rice::Array w_BezierCurve_evaluate(const BezierCurve &curve, double t) {
+Rice::Array w_BezierCurve_evaluate(const BezierCurve &curve, NumberOrText<double> t) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
-  const Vector2 v = curve.evaluate(t);
+  const Vector2 v = curve.evaluate(t.value);
   results.push(static_cast<double>(v.x), false);
   results.push(static_cast<double>(v.y), false);
   return results;
 }
 
 // BezierCurve:getSegment: w_BezierCurve_getSegment (wrap_BezierCurve.cpp:160-172).
-BezierCurve *w_BezierCurve_getSegment(const BezierCurve &curve, double t1, double t2) {
+BezierCurve *w_BezierCurve_getSegment(const BezierCurve &curve, NumberOrText<double> t1,
+                                      NumberOrText<double> t2) {
   BezierCurve *segment = nullptr;
-  segment = curve.getSegment(t1, t2);
+  segment = curve.getSegment(t1.value, t2.value);
   return segment;
 }
 
 // love.math.newTransform: w_newTransform (wrap_Math.cpp:123-146).
-Transform *w_newTransform(std::optional<double> x, std::optional<double> y, double a, double sx,
-                          std::optional<double> sy, double ox, double oy, double kx, double ky) {
+Transform *w_newTransform(std::optional<NumberOrText<double>> x,
+                          std::optional<NumberOrText<double>> y, NumberOrText<double> a,
+                          NumberOrText<double> sx, std::optional<NumberOrText<double>> sy,
+                          NumberOrText<double> ox, NumberOrText<double> oy, NumberOrText<double> kx,
+                          NumberOrText<double> ky) {
   Transform *t = nullptr;
   if (!x.has_value()) {
     t = instance()->newTransform();
   } else {
-    const float x_value = static_cast<float>(required(x, "x"));
-    const float y_value = static_cast<float>(required(y, "y"));
-    t = instance()->newTransform(x_value, y_value, static_cast<float>(a), static_cast<float>(sx),
-                                 static_cast<float>(sy.value_or(static_cast<float>(sx))),
-                                 static_cast<float>(ox), static_cast<float>(oy),
-                                 static_cast<float>(kx), static_cast<float>(ky));
+    const float x_value = static_cast<float>(required(x, "x").value);
+    const float y_value = static_cast<float>(required(y, "y").value);
+    t = instance()->newTransform(x_value, y_value, static_cast<float>(a.value),
+                                 static_cast<float>(sx.value),
+                                 static_cast<float>(value_or(sy, static_cast<float>(sx.value))),
+                                 static_cast<float>(ox.value), static_cast<float>(oy.value),
+                                 static_cast<float>(kx.value), static_cast<float>(ky.value));
   }
   return t;
 }
 
 // RandomGenerator:setState: w_RandomGenerator_setState (wrap_RandomGenerator.cpp:104-109).
-void w_RandomGenerator_setState(RandomGenerator &rng, const std::string &statestr) {
+void w_RandomGenerator_setState(RandomGenerator &rng, const TextOrNumber &statestr) {
   rng.setState(statestr);
 }
 
@@ -172,34 +183,41 @@ bool w_Transform_isAffine2DTransform(const Transform &t) {
 }
 
 // Transform:translate: w_Transform_translate (wrap_Transform.cpp:169-177).
-void w_Transform_translate(Transform &t, double x, double y) {
-  t.translate(static_cast<float>(x), static_cast<float>(y));
+void w_Transform_translate(Transform &t, NumberOrText<double> x, NumberOrText<double> y) {
+  t.translate(static_cast<float>(x.value), static_cast<float>(y.value));
 }
 
 // Transform:rotate: w_Transform_rotate (wrap_Transform.cpp:179-186).
-void w_Transform_rotate(Transform &t, double angle) { t.rotate(static_cast<float>(angle)); }
+void w_Transform_rotate(Transform &t, NumberOrText<double> angle) {
+  t.rotate(static_cast<float>(angle.value));
+}
 
 // Transform:scale: w_Transform_scale (wrap_Transform.cpp:188-196).
-void w_Transform_scale(Transform &t, double sx, std::optional<double> sy) {
-  t.scale(static_cast<float>(sx), static_cast<float>(sy.value_or(static_cast<float>(sx))));
+void w_Transform_scale(Transform &t, NumberOrText<double> sx,
+                       std::optional<NumberOrText<double>> sy) {
+  t.scale(static_cast<float>(sx.value),
+          static_cast<float>(value_or(sy, static_cast<float>(sx.value))));
 }
 
 // Transform:shear: w_Transform_shear (wrap_Transform.cpp:198-206).
-void w_Transform_shear(Transform &t, double kx, double ky) {
-  t.shear(static_cast<float>(kx), static_cast<float>(ky));
+void w_Transform_shear(Transform &t, NumberOrText<double> kx, NumberOrText<double> ky) {
+  t.shear(static_cast<float>(kx.value), static_cast<float>(ky.value));
 }
 
 // Transform:reset: w_Transform_reset (wrap_Transform.cpp:208-214).
 void w_Transform_reset(Transform &t) { t.reset(); }
 
 // Transform:setTransformation: w_Transform_setTransformation (wrap_Transform.cpp:216-231).
-void w_Transform_setTransformation(Transform &t, double x, double y, double a, double sx,
-                                   std::optional<double> sy, double ox, double oy, double kx,
-                                   double ky) {
-  t.setTransformation(
-      static_cast<float>(x), static_cast<float>(y), static_cast<float>(a), static_cast<float>(sx),
-      static_cast<float>(sy.value_or(static_cast<float>(sx))), static_cast<float>(ox),
-      static_cast<float>(oy), static_cast<float>(kx), static_cast<float>(ky));
+void w_Transform_setTransformation(Transform &t, NumberOrText<double> x, NumberOrText<double> y,
+                                   NumberOrText<double> a, NumberOrText<double> sx,
+                                   std::optional<NumberOrText<double>> sy, NumberOrText<double> ox,
+                                   NumberOrText<double> oy, NumberOrText<double> kx,
+                                   NumberOrText<double> ky) {
+  t.setTransformation(static_cast<float>(x.value), static_cast<float>(y.value),
+                      static_cast<float>(a.value), static_cast<float>(sx.value),
+                      static_cast<float>(value_or(sy, static_cast<float>(sx.value))),
+                      static_cast<float>(ox.value), static_cast<float>(oy.value),
+                      static_cast<float>(kx.value), static_cast<float>(ky.value));
 }
 
 // Transform:__mul: w_Transform__mul (wrap_Transform.cpp:296-304).
@@ -213,49 +231,57 @@ Transform *w_Transform_mul(const Transform &t1, const Transform *t2) {
 } // namespace
 
 void define_generated_math(const Rice::Module &native) {
-  Rice::define_module_under(native, "Math")
-      .define_singleton_function(
-          "new_transform", &w_newTransform, Rice::Arg("x") = std::optional<double>(),
-          Rice::Arg("y") = std::optional<double>(), Rice::Arg("a") = 0.0, Rice::Arg("sx") = 1.0,
-          Rice::Arg("sy") = std::optional<double>(), Rice::Arg("ox") = 0.0, Rice::Arg("oy") = 0.0,
-          Rice::Arg("kx") = 0.0, Rice::Arg("ky") = 0.0, Rice::Return().takeOwnership());
-  Rice::define_class_under<BezierCurve>(native, "BezierCurve")
-      .define_method("degree", &w_BezierCurve_getDegree)
-      .define_method("derivative", &w_BezierCurve_getDerivative, Rice::Return().takeOwnership())
-      .define_method("set_control_point", &w_BezierCurve_setControlPoint, Rice::Arg("idx"),
-                     Rice::Arg("vx"), Rice::Arg("vy"))
-      .define_method("insert_control_point", &w_BezierCurve_insertControlPoint, Rice::Arg("vx"),
-                     Rice::Arg("vy"), Rice::Arg("idx") = -1)
-      .define_method("remove_control_point", &w_BezierCurve_removeControlPoint, Rice::Arg("idx"))
-      .define_method("control_point_count", &w_BezierCurve_getControlPointCount)
-      .define_method("translate", &w_BezierCurve_translate, Rice::Arg("dx"), Rice::Arg("dy"))
-      .define_method("rotate", &w_BezierCurve_rotate, Rice::Arg("phi"), Rice::Arg("ox") = 0.0,
-                     Rice::Arg("oy") = 0.0)
-      .define_method("scale", &w_BezierCurve_scale, Rice::Arg("s"), Rice::Arg("ox") = 0.0,
-                     Rice::Arg("oy") = 0.0)
-      .define_method("evaluate", &w_BezierCurve_evaluate, Rice::Arg("t"))
-      .define_method("segment", &w_BezierCurve_getSegment, Rice::Arg("t1"), Rice::Arg("t2"),
-                     Rice::Return().takeOwnership());
-  Rice::define_class_under<RandomGenerator>(native, "RandomGenerator")
-      .define_method("state", &w_RandomGenerator_getState)
-      .define_method("state=", &w_RandomGenerator_setState, Rice::Arg("statestr"));
-  Rice::define_class_under<Transform>(native, "Transform")
-      .define_method("clone", &w_Transform_clone, Rice::Return().takeOwnership())
-      .define_method("inverse", &w_Transform_inverse, Rice::Return().takeOwnership())
-      .define_method("inverse_of", &w_Transform_inverseOf, Rice::Arg("source"))
-      .define_method("apply", &w_Transform_apply, Rice::Arg("other"))
-      .define_method("affine2d_transform?", &w_Transform_isAffine2DTransform)
-      .define_method("*", &w_Transform_mul, Rice::Arg("t2"), Rice::Return().takeOwnership())
-      .define_method("translate", &w_Transform_translate, Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("rotate", &w_Transform_rotate, Rice::Arg("angle"))
-      .define_method("scale", &w_Transform_scale, Rice::Arg("sx"),
-                     Rice::Arg("sy") = std::optional<double>())
-      .define_method("shear", &w_Transform_shear, Rice::Arg("kx"), Rice::Arg("ky"))
-      .define_method("reset", &w_Transform_reset)
-      .define_method("set_transformation", &w_Transform_setTransformation, Rice::Arg("x") = 0.0,
-                     Rice::Arg("y") = 0.0, Rice::Arg("a") = 0.0, Rice::Arg("sx") = 1.0,
-                     Rice::Arg("sy") = std::optional<double>(), Rice::Arg("ox") = 0.0,
-                     Rice::Arg("oy") = 0.0, Rice::Arg("kx") = 0.0, Rice::Arg("ky") = 0.0);
+  Methods(Rice::define_module_under(native, "Math"))
+      .function(
+          "new_transform", &w_newTransform, Rice::Arg("x") = std::optional<NumberOrText<double>>(),
+          Rice::Arg("y") = std::optional<NumberOrText<double>>(),
+          Rice::Arg("a") = NumberOrText<double>{0.0}, Rice::Arg("sx") = NumberOrText<double>{1.0},
+          Rice::Arg("sy") = std::optional<NumberOrText<double>>(),
+          Rice::Arg("ox") = NumberOrText<double>{0.0}, Rice::Arg("oy") = NumberOrText<double>{0.0},
+          Rice::Arg("kx") = NumberOrText<double>{0.0}, Rice::Arg("ky") = NumberOrText<double>{0.0},
+          Rice::Return().takeOwnership());
+  Methods(Rice::define_class_under<BezierCurve>(native, "BezierCurve"))
+      .method("degree", &w_BezierCurve_getDegree)
+      .method("derivative", &w_BezierCurve_getDerivative, Rice::Return().takeOwnership())
+      .method("set_control_point", &w_BezierCurve_setControlPoint, Rice::Arg("idx"),
+              Rice::Arg("vx"), Rice::Arg("vy"))
+      .method("insert_control_point", &w_BezierCurve_insertControlPoint, Rice::Arg("vx"),
+              Rice::Arg("vy"), Rice::Arg("idx") = NumberOrText<int>{-1})
+      .method("remove_control_point", &w_BezierCurve_removeControlPoint, Rice::Arg("idx"))
+      .method("control_point_count", &w_BezierCurve_getControlPointCount)
+      .method("translate", &w_BezierCurve_translate, Rice::Arg("dx"), Rice::Arg("dy"))
+      .method("rotate", &w_BezierCurve_rotate, Rice::Arg("phi"),
+              Rice::Arg("ox") = NumberOrText<double>{0.0},
+              Rice::Arg("oy") = NumberOrText<double>{0.0})
+      .method("scale", &w_BezierCurve_scale, Rice::Arg("s"),
+              Rice::Arg("ox") = NumberOrText<double>{0.0},
+              Rice::Arg("oy") = NumberOrText<double>{0.0})
+      .method("evaluate", &w_BezierCurve_evaluate, Rice::Arg("t"))
+      .method("segment", &w_BezierCurve_getSegment, Rice::Arg("t1"), Rice::Arg("t2"),
+              Rice::Return().takeOwnership());
+  Methods(Rice::define_class_under<RandomGenerator>(native, "RandomGenerator"))
+      .method("state", &w_RandomGenerator_getState)
+      .method("state=", &w_RandomGenerator_setState, Rice::Arg("statestr"));
+  Methods(Rice::define_class_under<Transform>(native, "Transform"))
+      .method("clone", &w_Transform_clone, Rice::Return().takeOwnership())
+      .method("inverse", &w_Transform_inverse, Rice::Return().takeOwnership())
+      .method("inverse_of", &w_Transform_inverseOf, Rice::Arg("source"))
+      .method("apply", &w_Transform_apply, Rice::Arg("other"))
+      .method("affine2d_transform?", &w_Transform_isAffine2DTransform)
+      .method("*", &w_Transform_mul, Rice::Arg("t2"), Rice::Return().takeOwnership())
+      .method("translate", &w_Transform_translate, Rice::Arg("x"), Rice::Arg("y"))
+      .method("rotate", &w_Transform_rotate, Rice::Arg("angle"))
+      .method("scale", &w_Transform_scale, Rice::Arg("sx"),
+              Rice::Arg("sy") = std::optional<NumberOrText<double>>())
+      .method("shear", &w_Transform_shear, Rice::Arg("kx"), Rice::Arg("ky"))
+      .method("reset", &w_Transform_reset)
+      .method(
+          "set_transformation", &w_Transform_setTransformation,
+          Rice::Arg("x") = NumberOrText<double>{0.0}, Rice::Arg("y") = NumberOrText<double>{0.0},
+          Rice::Arg("a") = NumberOrText<double>{0.0}, Rice::Arg("sx") = NumberOrText<double>{1.0},
+          Rice::Arg("sy") = std::optional<NumberOrText<double>>(),
+          Rice::Arg("ox") = NumberOrText<double>{0.0}, Rice::Arg("oy") = NumberOrText<double>{0.0},
+          Rice::Arg("kx") = NumberOrText<double>{0.0}, Rice::Arg("ky") = NumberOrText<double>{0.0});
 }
 
 } // namespace lota::native

@@ -55,24 +55,26 @@ Audio *instance() {
 int w_getActiveSourceCount() { return instance()->getActiveSourceCount(); }
 
 // love.audio.newQueueableSource: w_newQueueableSource (wrap_Audio.cpp:104-117).
-Source *w_newQueueableSource(int samplerate, int bitdepth, int channels, int buffers) {
+Source *w_newQueueableSource(NumberOrText<int> samplerate, NumberOrText<int> bitdepth,
+                             NumberOrText<int> channels, NumberOrText<int> buffers) {
   Source *t = nullptr;
-  t = instance()->newSource(samplerate, bitdepth, channels, buffers);
+  t = instance()->newSource(samplerate.value, bitdepth.value, channels.value, buffers.value);
   return t;
 }
 
 // love.audio.setVolume: w_setVolume (wrap_Audio.cpp:211-216).
-void w_setVolume(double v) { instance()->setVolume(static_cast<float>(v)); }
+void w_setVolume(NumberOrText<double> v) { instance()->setVolume(static_cast<float>(v.value)); }
 
 // love.audio.getVolume: w_getVolume (wrap_Audio.cpp:218-222).
 double w_getVolume() { return static_cast<double>(instance()->getVolume()); }
 
 // love.audio.setPosition: w_setPosition (wrap_Audio.cpp:224-232).
-void w_setPosition(double argument1, double argument2, double argument3) {
+void w_setPosition(NumberOrText<double> argument1, NumberOrText<double> argument2,
+                   NumberOrText<double> argument3) {
   std::array<float, 3> v{};
-  v.at(0) = static_cast<float>(argument1);
-  v.at(1) = static_cast<float>(argument2);
-  v.at(2) = static_cast<float>(argument3);
+  v.at(0) = static_cast<float>(argument1.value);
+  v.at(1) = static_cast<float>(argument2.value);
+  v.at(2) = static_cast<float>(argument3.value);
   instance()->setPosition(v.data());
 }
 
@@ -89,11 +91,12 @@ Rice::Array w_getPosition() {
 }
 
 // love.audio.setVelocity: w_setVelocity (wrap_Audio.cpp:270-278).
-void w_setVelocity(double argument1, double argument2, double argument3) {
+void w_setVelocity(NumberOrText<double> argument1, NumberOrText<double> argument2,
+                   NumberOrText<double> argument3) {
   std::array<float, 3> v{};
-  v.at(0) = static_cast<float>(argument1);
-  v.at(1) = static_cast<float>(argument2);
-  v.at(2) = static_cast<float>(argument3);
+  v.at(0) = static_cast<float>(argument1.value);
+  v.at(1) = static_cast<float>(argument2.value);
+  v.at(2) = static_cast<float>(argument3.value);
   instance()->setVelocity(v.data());
 }
 
@@ -110,13 +113,15 @@ Rice::Array w_getVelocity() {
 }
 
 // love.audio.setDopplerScale: w_setDopplerScale (wrap_Audio.cpp:290-294).
-void w_setDopplerScale(double scale) { instance()->setDopplerScale(static_cast<float>(scale)); }
+void w_setDopplerScale(NumberOrText<double> scale) {
+  instance()->setDopplerScale(static_cast<float>(scale.value));
+}
 
 // love.audio.getDopplerScale: w_getDopplerScale (wrap_Audio.cpp:296-300).
 double w_getDopplerScale() { return static_cast<double>(instance()->getDopplerScale()); }
 
 // love.audio.setDistanceModel: w_setDistanceModel (wrap_Audio.cpp:314-322).
-void w_setDistanceModel(const std::string &distance_model) {
+void w_setDistanceModel(const TextOrNumber &distance_model) {
   Audio::DistanceModel distance_model_value{};
   if (!Audio::getConstant(distance_model.c_str(), distance_model_value)) {
     raise_enum_error("distance model", Audio::getConstants(distance_model_value), distance_model);
@@ -134,7 +139,7 @@ int w_getMaxSourceEffects() { return instance()->getMaxSourceEffects(); }
 bool w_isEffectsSupported() { return instance()->isEFXsupported(); }
 
 // love.audio.setOutputSpatialization: w_setOutputSpatialization (wrap_Audio.cpp:543-550).
-bool w_setOutputSpatialization(BooleanArgument enable, const std::optional<std::string> &filter) {
+bool w_setOutputSpatialization(BooleanArgument enable, const std::optional<TextOrNumber> &filter) {
   const bool enable_value = check_boolean(enable);
   const bool success = instance()->setOutputSpatialization(
       enable_value, filter.has_value() ? filter->c_str() : nullptr);
@@ -169,7 +174,7 @@ std::string w_getPlaybackDevice() {
 }
 
 // love.audio.setPlaybackDevice: w_setPlaybackDevice (wrap_Audio.cpp:609-628).
-Rice::Array w_setPlaybackDevice(const std::optional<std::string> &device) {
+Rice::Array w_setPlaybackDevice(const std::optional<TextOrNumber> &device) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   try {
@@ -243,31 +248,35 @@ void w_Source_stop(Source &t) { t.stop(); }
 void w_Source_pause(Source &t) { t.pause(); }
 
 // Source:setPitch: w_Source_setPitch (wrap_Source.cpp:70-81).
-void w_Source_setPitch(Source &t, double p) {
-  if (static_cast<float>(p) != static_cast<float>(p)) {
+void w_Source_setPitch(Source &t, NumberOrText<double> p) {
+  if (static_cast<float>(p.value) != static_cast<float>(p.value)) {
     throw love::Exception("Pitch cannot be NaN.");
   }
-  if (static_cast<float>(p) > std::numeric_limits<double>::max() || static_cast<float>(p) <= 0.0F) {
+  if (static_cast<float>(p.value) > std::numeric_limits<double>::max() ||
+      static_cast<float>(p.value) <= 0.0F) {
     throw love::Exception("Pitch has to be non-zero, positive, finite number.");
   }
-  t.setPitch(static_cast<float>(p));
+  t.setPitch(static_cast<float>(p.value));
 }
 
 // Source:getPitch: w_Source_getPitch (wrap_Source.cpp:83-88).
 double w_Source_getPitch(const Source &t) { return static_cast<double>(t.getPitch()); }
 
 // Source:setVolume: w_Source_setVolume (wrap_Source.cpp:90-96).
-void w_Source_setVolume(Source &t, double p) { t.setVolume(static_cast<float>(p)); }
+void w_Source_setVolume(Source &t, NumberOrText<double> p) {
+  t.setVolume(static_cast<float>(p.value));
+}
 
 // Source:getVolume: w_Source_getVolume (wrap_Source.cpp:98-103).
 double w_Source_getVolume(const Source &t) { return static_cast<double>(t.getVolume()); }
 
 // Source:setPosition: w_Source_setPosition (wrap_Source.cpp:147-156).
-void w_Source_setPosition(Source &t, double argument1, double argument2, double argument3) {
+void w_Source_setPosition(Source &t, NumberOrText<double> argument1, NumberOrText<double> argument2,
+                          NumberOrText<double> argument3) {
   std::array<float, 3> v{};
-  v.at(0) = static_cast<float>(argument1);
-  v.at(1) = static_cast<float>(argument2);
-  v.at(2) = static_cast<float>(argument3);
+  v.at(0) = static_cast<float>(argument1.value);
+  v.at(1) = static_cast<float>(argument2.value);
+  v.at(2) = static_cast<float>(argument3.value);
   t.setPosition(v.data());
 }
 
@@ -284,11 +293,12 @@ Rice::Array w_Source_getPosition(const Source &t) {
 }
 
 // Source:setVelocity: w_Source_setVelocity (wrap_Source.cpp:169-178).
-void w_Source_setVelocity(Source &t, double argument1, double argument2, double argument3) {
+void w_Source_setVelocity(Source &t, NumberOrText<double> argument1, NumberOrText<double> argument2,
+                          NumberOrText<double> argument3) {
   std::array<float, 3> v{};
-  v.at(0) = static_cast<float>(argument1);
-  v.at(1) = static_cast<float>(argument2);
-  v.at(2) = static_cast<float>(argument3);
+  v.at(0) = static_cast<float>(argument1.value);
+  v.at(1) = static_cast<float>(argument2.value);
+  v.at(2) = static_cast<float>(argument3.value);
   t.setVelocity(v.data());
 }
 
@@ -305,11 +315,12 @@ Rice::Array w_Source_getVelocity(const Source &t) {
 }
 
 // Source:setDirection: w_Source_setDirection (wrap_Source.cpp:191-200).
-void w_Source_setDirection(Source &t, double argument1, double argument2, double argument3) {
+void w_Source_setDirection(Source &t, NumberOrText<double> argument1,
+                           NumberOrText<double> argument2, NumberOrText<double> argument3) {
   std::array<float, 3> v{};
-  v.at(0) = static_cast<float>(argument1);
-  v.at(1) = static_cast<float>(argument2);
-  v.at(2) = static_cast<float>(argument3);
+  v.at(0) = static_cast<float>(argument1.value);
+  v.at(1) = static_cast<float>(argument2.value);
+  v.at(2) = static_cast<float>(argument3.value);
   t.setDirection(v.data());
 }
 
@@ -326,10 +337,10 @@ Rice::Array w_Source_getDirection(const Source &t) {
 }
 
 // Source:setCone: w_Source_setCone (wrap_Source.cpp:213-222).
-void w_Source_setCone(Source &t, double inner_angle, double outer_angle, double outer_volume,
-                      double outer_high_gain) {
-  t.setCone(static_cast<float>(inner_angle), static_cast<float>(outer_angle),
-            static_cast<float>(outer_volume), static_cast<float>(outer_high_gain));
+void w_Source_setCone(Source &t, NumberOrText<double> inner_angle, NumberOrText<double> outer_angle,
+                      NumberOrText<double> outer_volume, NumberOrText<double> outer_high_gain) {
+  t.setCone(static_cast<float>(inner_angle.value), static_cast<float>(outer_angle.value),
+            static_cast<float>(outer_volume.value), static_cast<float>(outer_high_gain.value));
 }
 
 // Source:getCone: w_Source_getCone (wrap_Source.cpp:224-234).
@@ -368,14 +379,14 @@ bool w_Source_isLooping(const Source &t) { return t.isLooping(); }
 bool w_Source_isPlaying(const Source &t) { return t.isPlaying(); }
 
 // Source:setVolumeLimits: w_Source_setVolumeLimits (wrap_Source.cpp:271-281).
-void w_Source_setVolumeLimits(Source &t, double vmin, double vmax) {
-  if (static_cast<float>(vmin) < .0F || static_cast<float>(vmin) > 1.F ||
-      static_cast<float>(vmax) < .0F) {
+void w_Source_setVolumeLimits(Source &t, NumberOrText<double> vmin, NumberOrText<double> vmax) {
+  if (static_cast<float>(vmin.value) < .0F || static_cast<float>(vmin.value) > 1.F ||
+      static_cast<float>(vmax.value) < .0F) {
     throw love::Exception("Invalid volume limits: [%f:%f]. Must be in [0:1]",
-                          static_cast<float>(vmin), static_cast<float>(vmax));
+                          static_cast<float>(vmin.value), static_cast<float>(vmax.value));
   }
-  t.setMinVolume(static_cast<float>(vmin));
-  t.setMaxVolume(static_cast<float>(vmax));
+  t.setMinVolume(static_cast<float>(vmin.value));
+  t.setMaxVolume(static_cast<float>(vmax.value));
 }
 
 // Source:getVolumeLimits: w_Source_getVolumeLimits (wrap_Source.cpp:283-289).
@@ -388,13 +399,14 @@ Rice::Array w_Source_getVolumeLimits(const Source &t) {
 }
 
 // Source:setAttenuationDistances: w_Source_setAttenuationDistances (wrap_Source.cpp:291-303).
-void w_Source_setAttenuationDistances(Source &t, double dref, double dmax) {
-  if (static_cast<float>(dref) < .0F || static_cast<float>(dmax) < .0F) {
-    throw love::Exception("Invalid distances: %f, %f. Must be > 0", static_cast<float>(dref),
-                          static_cast<float>(dmax));
+void w_Source_setAttenuationDistances(Source &t, NumberOrText<double> dref,
+                                      NumberOrText<double> dmax) {
+  if (static_cast<float>(dref.value) < .0F || static_cast<float>(dmax.value) < .0F) {
+    throw love::Exception("Invalid distances: %f, %f. Must be > 0", static_cast<float>(dref.value),
+                          static_cast<float>(dmax.value));
   }
-  t.setReferenceDistance(static_cast<float>(dref));
-  t.setMaxDistance(static_cast<float>(dmax));
+  t.setReferenceDistance(static_cast<float>(dref.value));
+  t.setMaxDistance(static_cast<float>(dmax.value));
 }
 
 // Source:getAttenuationDistances: w_Source_getAttenuationDistances (wrap_Source.cpp:305-313).
@@ -407,23 +419,23 @@ Rice::Array w_Source_getAttenuationDistances(const Source &t) {
 }
 
 // Source:setRolloff: w_Source_setRolloff (wrap_Source.cpp:315-323).
-void w_Source_setRolloff(Source &t, double rolloff) {
-  if (static_cast<float>(rolloff) < .0F) {
-    throw love::Exception("Invalid rolloff: %f. Must be > 0.", static_cast<float>(rolloff));
+void w_Source_setRolloff(Source &t, NumberOrText<double> rolloff) {
+  if (static_cast<float>(rolloff.value) < .0F) {
+    throw love::Exception("Invalid rolloff: %f. Must be > 0.", static_cast<float>(rolloff.value));
   }
-  t.setRolloffFactor(static_cast<float>(rolloff));
+  t.setRolloffFactor(static_cast<float>(rolloff.value));
 }
 
 // Source:getRolloff: w_Source_getRolloff (wrap_Source.cpp:325-330).
 double w_Source_getRolloff(const Source &t) { return static_cast<double>(t.getRolloffFactor()); }
 
 // Source:setAirAbsorption: w_Source_setAirAbsorption (wrap_Source.cpp:332-340).
-void w_Source_setAirAbsorption(Source &t, double factor) {
-  if (static_cast<float>(factor) < 0.0F) {
+void w_Source_setAirAbsorption(Source &t, NumberOrText<double> factor) {
+  if (static_cast<float>(factor.value) < 0.0F) {
     throw love::Exception("Invalid air absorption factor: %f. Must be > 0.",
-                          static_cast<float>(factor));
+                          static_cast<float>(factor.value));
   }
-  t.setAirAbsorptionFactor(static_cast<float>(factor));
+  t.setAirAbsorptionFactor(static_cast<float>(factor.value));
 }
 
 // Source:getAirAbsorption: w_Source_getAirAbsorption (wrap_Source.cpp:342-347).
@@ -452,84 +464,80 @@ std::string w_Source_getType(const Source &t) {
 } // namespace
 
 void define_generated_audio(const Rice::Module &native) {
-  Rice::define_module_under(native, "Audio")
-      .define_singleton_function("active_source_count", &w_getActiveSourceCount)
-      .define_singleton_function("set_volume", &w_setVolume, Rice::Arg("v"))
-      .define_singleton_function("volume", &w_getVolume)
-      .define_singleton_function("set_position", &w_setPosition, Rice::Arg("argument1"),
-                                 Rice::Arg("argument2"), Rice::Arg("argument3") = 0.0)
-      .define_singleton_function("position", &w_getPosition)
-      .define_singleton_function("set_velocity", &w_setVelocity, Rice::Arg("argument1"),
-                                 Rice::Arg("argument2"), Rice::Arg("argument3") = 0.0)
-      .define_singleton_function("velocity", &w_getVelocity)
-      .define_singleton_function("set_doppler_scale", &w_setDopplerScale, Rice::Arg("scale"))
-      .define_singleton_function("doppler_scale", &w_getDopplerScale)
-      .define_singleton_function("set_distance_model", &w_setDistanceModel,
-                                 Rice::Arg("distance_model"))
-      .define_singleton_function("new_queueable_source", &w_newQueueableSource,
-                                 Rice::Arg("samplerate"), Rice::Arg("bitdepth"),
-                                 Rice::Arg("channels"), Rice::Arg("buffers") = 0,
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("max_scene_effects", &w_getMaxSceneEffects)
-      .define_singleton_function("max_source_effects", &w_getMaxSourceEffects)
-      .define_singleton_function("effects_supported?", &w_isEffectsSupported)
-      .define_singleton_function("set_mix_with_system", &w_setMixWithSystem, Rice::Arg("argument1"))
-      .define_singleton_function("playback_device", &w_getPlaybackDevice)
-      .define_singleton_function("set_playback_device", &w_setPlaybackDevice,
-                                 Rice::Arg("device") = std::optional<std::string>())
-      .define_singleton_function("set_output_spatialization", &w_setOutputSpatialization,
-                                 Rice::Arg("enable"),
-                                 Rice::Arg("filter") = std::optional<std::string>())
-      .define_singleton_function("output_spatialization", &w_getOutputSpatialization);
-  Rice::define_class_under<RecordingDevice>(native, "RecordingDevice")
-      .define_method("stop", &w_RecordingDevice_stop, Rice::Return().takeOwnership())
-      .define_method("data", &w_RecordingDevice_getData, Rice::Return().takeOwnership())
-      .define_method("sample_count", &w_RecordingDevice_getSampleCount)
-      .define_method("sample_rate", &w_RecordingDevice_getSampleRate)
-      .define_method("bit_depth", &w_RecordingDevice_getBitDepth)
-      .define_method("channel_count", &w_RecordingDevice_getChannelCount)
-      .define_method("name", &w_RecordingDevice_getName)
-      .define_method("recording?", &w_RecordingDevice_isRecording);
-  Rice::define_class_under<Source>(native, "Source")
-      .define_method("play", &w_Source_play)
-      .define_method("stop", &w_Source_stop)
-      .define_method("pause", &w_Source_pause)
-      .define_method("set_pitch", &w_Source_setPitch, Rice::Arg("p"))
-      .define_method("pitch", &w_Source_getPitch)
-      .define_method("set_volume", &w_Source_setVolume, Rice::Arg("p"))
-      .define_method("volume", &w_Source_getVolume)
-      .define_method("set_looping", &w_Source_setLooping, Rice::Arg("looping"))
-      .define_method("looping?", &w_Source_isLooping)
-      .define_method("playing?", &w_Source_isPlaying)
-      .define_method("channel_count", &w_Source_getChannelCount)
-      .define_method("get_type", &w_Source_getType)
-      .define_method("clone", &w_Source_clone, Rice::Return().takeOwnership())
-      .define_method("set_position", &w_Source_setPosition, Rice::Arg("argument1"),
-                     Rice::Arg("argument2"), Rice::Arg("argument3") = 0.0)
-      .define_method("position", &w_Source_getPosition)
-      .define_method("set_velocity", &w_Source_setVelocity, Rice::Arg("argument1"),
-                     Rice::Arg("argument2"), Rice::Arg("argument3") = 0.0)
-      .define_method("velocity", &w_Source_getVelocity)
-      .define_method("set_direction", &w_Source_setDirection, Rice::Arg("argument1"),
-                     Rice::Arg("argument2"), Rice::Arg("argument3") = 0.0)
-      .define_method("direction", &w_Source_getDirection)
-      .define_method("set_cone", &w_Source_setCone, Rice::Arg("inner_angle"),
-                     Rice::Arg("outer_angle"), Rice::Arg("outer_volume") = 0.0,
-                     Rice::Arg("outer_high_gain") = 1.0)
-      .define_method("cone", &w_Source_getCone)
-      .define_method("set_relative", &w_Source_setRelative, Rice::Arg("enable"))
-      .define_method("relative?", &w_Source_isRelative)
-      .define_method("set_volume_limits", &w_Source_setVolumeLimits, Rice::Arg("vmin"),
-                     Rice::Arg("vmax"))
-      .define_method("volume_limits", &w_Source_getVolumeLimits)
-      .define_method("set_attenuation_distances", &w_Source_setAttenuationDistances,
-                     Rice::Arg("dref"), Rice::Arg("dmax"))
-      .define_method("attenuation_distances", &w_Source_getAttenuationDistances)
-      .define_method("set_rolloff", &w_Source_setRolloff, Rice::Arg("rolloff"))
-      .define_method("rolloff", &w_Source_getRolloff)
-      .define_method("set_air_absorption", &w_Source_setAirAbsorption, Rice::Arg("factor"))
-      .define_method("air_absorption", &w_Source_getAirAbsorption)
-      .define_method("free_buffer_count", &w_Source_getFreeBufferCount);
+  Methods(Rice::define_module_under(native, "Audio"))
+      .function("active_source_count", &w_getActiveSourceCount)
+      .function("set_volume", &w_setVolume, Rice::Arg("v"))
+      .function("volume", &w_getVolume)
+      .function("set_position", &w_setPosition, Rice::Arg("argument1"), Rice::Arg("argument2"),
+                Rice::Arg("argument3") = NumberOrText<double>{0.0})
+      .function("position", &w_getPosition)
+      .function("set_velocity", &w_setVelocity, Rice::Arg("argument1"), Rice::Arg("argument2"),
+                Rice::Arg("argument3") = NumberOrText<double>{0.0})
+      .function("velocity", &w_getVelocity)
+      .function("set_doppler_scale", &w_setDopplerScale, Rice::Arg("scale"))
+      .function("doppler_scale", &w_getDopplerScale)
+      .function("set_distance_model", &w_setDistanceModel, Rice::Arg("distance_model"))
+      .function("new_queueable_source", &w_newQueueableSource, Rice::Arg("samplerate"),
+                Rice::Arg("bitdepth"), Rice::Arg("channels"),
+                Rice::Arg("buffers") = NumberOrText<int>{0}, Rice::Return().takeOwnership())
+      .function("max_scene_effects", &w_getMaxSceneEffects)
+      .function("max_source_effects", &w_getMaxSourceEffects)
+      .function("effects_supported?", &w_isEffectsSupported)
+      .function("set_mix_with_system", &w_setMixWithSystem, Rice::Arg("argument1"))
+      .function("playback_device", &w_getPlaybackDevice)
+      .function("set_playback_device", &w_setPlaybackDevice,
+                Rice::Arg("device") = std::optional<TextOrNumber>())
+      .function("set_output_spatialization", &w_setOutputSpatialization, Rice::Arg("enable"),
+                Rice::Arg("filter") = std::optional<TextOrNumber>())
+      .function("output_spatialization", &w_getOutputSpatialization);
+  Methods(Rice::define_class_under<RecordingDevice>(native, "RecordingDevice"))
+      .method("stop", &w_RecordingDevice_stop, Rice::Return().takeOwnership())
+      .method("data", &w_RecordingDevice_getData, Rice::Return().takeOwnership())
+      .method("sample_count", &w_RecordingDevice_getSampleCount)
+      .method("sample_rate", &w_RecordingDevice_getSampleRate)
+      .method("bit_depth", &w_RecordingDevice_getBitDepth)
+      .method("channel_count", &w_RecordingDevice_getChannelCount)
+      .method("name", &w_RecordingDevice_getName)
+      .method("recording?", &w_RecordingDevice_isRecording);
+  Methods(Rice::define_class_under<Source>(native, "Source"))
+      .method("play", &w_Source_play)
+      .method("stop", &w_Source_stop)
+      .method("pause", &w_Source_pause)
+      .method("set_pitch", &w_Source_setPitch, Rice::Arg("p"))
+      .method("pitch", &w_Source_getPitch)
+      .method("set_volume", &w_Source_setVolume, Rice::Arg("p"))
+      .method("volume", &w_Source_getVolume)
+      .method("set_looping", &w_Source_setLooping, Rice::Arg("looping"))
+      .method("looping?", &w_Source_isLooping)
+      .method("playing?", &w_Source_isPlaying)
+      .method("channel_count", &w_Source_getChannelCount)
+      .method("get_type", &w_Source_getType)
+      .method("clone", &w_Source_clone, Rice::Return().takeOwnership())
+      .method("set_position", &w_Source_setPosition, Rice::Arg("argument1"), Rice::Arg("argument2"),
+              Rice::Arg("argument3") = NumberOrText<double>{0.0})
+      .method("position", &w_Source_getPosition)
+      .method("set_velocity", &w_Source_setVelocity, Rice::Arg("argument1"), Rice::Arg("argument2"),
+              Rice::Arg("argument3") = NumberOrText<double>{0.0})
+      .method("velocity", &w_Source_getVelocity)
+      .method("set_direction", &w_Source_setDirection, Rice::Arg("argument1"),
+              Rice::Arg("argument2"), Rice::Arg("argument3") = NumberOrText<double>{0.0})
+      .method("direction", &w_Source_getDirection)
+      .method("set_cone", &w_Source_setCone, Rice::Arg("inner_angle"), Rice::Arg("outer_angle"),
+              Rice::Arg("outer_volume") = NumberOrText<double>{0.0},
+              Rice::Arg("outer_high_gain") = NumberOrText<double>{1.0})
+      .method("cone", &w_Source_getCone)
+      .method("set_relative", &w_Source_setRelative, Rice::Arg("enable"))
+      .method("relative?", &w_Source_isRelative)
+      .method("set_volume_limits", &w_Source_setVolumeLimits, Rice::Arg("vmin"), Rice::Arg("vmax"))
+      .method("volume_limits", &w_Source_getVolumeLimits)
+      .method("set_attenuation_distances", &w_Source_setAttenuationDistances, Rice::Arg("dref"),
+              Rice::Arg("dmax"))
+      .method("attenuation_distances", &w_Source_getAttenuationDistances)
+      .method("set_rolloff", &w_Source_setRolloff, Rice::Arg("rolloff"))
+      .method("rolloff", &w_Source_getRolloff)
+      .method("set_air_absorption", &w_Source_setAirAbsorption, Rice::Arg("factor"))
+      .method("air_absorption", &w_Source_getAirAbsorption)
+      .method("free_buffer_count", &w_Source_getFreeBufferCount);
 }
 
 } // namespace lota::native

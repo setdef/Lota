@@ -53,7 +53,7 @@ void w_setKeyRepeat(BooleanArgument enable) { instance()->setKeyRepeat(check_boo
 bool w_hasKeyRepeat() { return instance()->hasKeyRepeat(); }
 
 // love.keyboard.getScancodeFromKey: w_getScancodeFromKey (wrap_Keyboard.cpp:132-147).
-std::string w_getScancodeFromKey(const std::string &key) {
+std::string w_getScancodeFromKey(const TextOrNumber &key) {
   Keyboard::Key key_value{};
   if (!Keyboard::getConstant(key.c_str(), key_value)) {
     raise_enum_error("key constant", key);
@@ -67,7 +67,7 @@ std::string w_getScancodeFromKey(const std::string &key) {
 }
 
 // love.keyboard.getKeyFromScancode: w_getKeyFromScancode (wrap_Keyboard.cpp:149-164).
-std::string w_getKeyFromScancode(const std::string &scancode) {
+std::string w_getKeyFromScancode(const TextOrNumber &scancode) {
   Keyboard::Scancode scancode_value{};
   if (!Keyboard::getConstant(scancode.c_str(), scancode_value)) {
     raise_enum_error("scancode", scancode);
@@ -81,16 +81,17 @@ std::string w_getKeyFromScancode(const std::string &scancode) {
 }
 
 // love.keyboard.setTextInput: w_setTextInput (wrap_Keyboard.cpp:166-182).
-void w_setTextInput(BooleanArgument enable, std::optional<double> x, std::optional<double> y,
-                    std::optional<double> w, std::optional<double> h) {
+void w_setTextInput(BooleanArgument enable, std::optional<NumberOrText<double>> x,
+                    std::optional<NumberOrText<double>> y, std::optional<NumberOrText<double>> w,
+                    std::optional<NumberOrText<double>> h) {
   const bool enable_value = check_boolean(enable);
   if (!x.has_value()) {
     instance()->setTextInput(enable_value);
   } else {
-    const double x_value = required(x, "x");
-    const double y_value = required(y, "y");
-    const double w_value = required(w, "w");
-    const double h_value = required(h, "h");
+    const double x_value = required(x, "x").value;
+    const double y_value = required(y, "y").value;
+    const double w_value = required(w, "w").value;
+    const double h_value = required(h, "h").value;
     instance()->setTextInput(enable_value, x_value, y_value, w_value, h_value);
   }
 }
@@ -105,7 +106,7 @@ bool w_hasScreenKeyboard() { return instance()->hasScreenKeyboard(); }
 bool w_isScreenKeyboardVisible() { return instance()->isScreenKeyboardVisible(); }
 
 // love.keyboard.isModifierActive: w_isModifierActive (wrap_Keyboard.cpp:202-211).
-bool w_isModifierActive(const std::string &key) {
+bool w_isModifierActive(const TextOrNumber &key) {
   Keyboard::ModifierKey key_value{};
   if (!Keyboard::getConstant(key.c_str(), key_value)) {
     raise_enum_error("modifier keys", key);
@@ -118,19 +119,20 @@ bool w_isModifierActive(const std::string &key) {
 } // namespace
 
 void define_generated_keyboard(const Rice::Module &native) {
-  Rice::define_module_under(native, "Keyboard")
-      .define_singleton_function("set_key_repeat", &w_setKeyRepeat, Rice::Arg("enable"))
-      .define_singleton_function("key_repeat?", &w_hasKeyRepeat)
-      .define_singleton_function(
-          "set_text_input", &w_setTextInput, Rice::Arg("enable"),
-          Rice::Arg("x") = std::optional<double>(), Rice::Arg("y") = std::optional<double>(),
-          Rice::Arg("w") = std::optional<double>(), Rice::Arg("h") = std::optional<double>())
-      .define_singleton_function("text_input?", &w_hasTextInput)
-      .define_singleton_function("screen_keyboard?", &w_hasScreenKeyboard)
-      .define_singleton_function("screen_keyboard_visible?", &w_isScreenKeyboardVisible)
-      .define_singleton_function("scancode_from_key", &w_getScancodeFromKey, Rice::Arg("key"))
-      .define_singleton_function("key_from_scancode", &w_getKeyFromScancode, Rice::Arg("scancode"))
-      .define_singleton_function("modifier_active?", &w_isModifierActive, Rice::Arg("key"));
+  Methods(Rice::define_module_under(native, "Keyboard"))
+      .function("set_key_repeat", &w_setKeyRepeat, Rice::Arg("enable"))
+      .function("key_repeat?", &w_hasKeyRepeat)
+      .function("set_text_input", &w_setTextInput, Rice::Arg("enable"),
+                Rice::Arg("x") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("y") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("w") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("h") = std::optional<NumberOrText<double>>())
+      .function("text_input?", &w_hasTextInput)
+      .function("screen_keyboard?", &w_hasScreenKeyboard)
+      .function("screen_keyboard_visible?", &w_isScreenKeyboardVisible)
+      .function("scancode_from_key", &w_getScancodeFromKey, Rice::Arg("key"))
+      .function("key_from_scancode", &w_getKeyFromScancode, Rice::Arg("scancode"))
+      .function("modifier_active?", &w_isModifierActive, Rice::Arg("key"));
 }
 
 } // namespace lota::native

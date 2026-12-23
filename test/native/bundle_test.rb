@@ -149,12 +149,13 @@ class BundleTest < Minitest::Test
     assert_includes libraries(loaded("lota/native")), sdl
   end
 
-  # Every binding reaches Rice through native/binding.hpp, so no binding
-  # can wrap a love::Object with Rice's deleting Wrapper.
-  def test_only_binding_hpp_includes_rice
+  # Every binding reaches Rice through native/binding.hpp, which sets Rice up
+  # for LÖVE's objects after native/rice.hpp includes it, so no binding can
+  # wrap a love::Object with Rice's deleting Wrapper.
+  def test_only_one_header_includes_rice
     sources = Dir.glob("ext/**/*.{cpp,hpp,h}", base: ROOT)
     includers = sources.select { |path| File.read(File.join(ROOT, path)).match?(%r{#include\s*<rice/}) }
 
-    assert_equal ["ext/lota/native/binding.hpp"], includers
+    assert_equal ["ext/lota/native/rice.hpp"], includers
   end
 end

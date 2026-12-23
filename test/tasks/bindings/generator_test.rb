@@ -26,7 +26,7 @@ class GeneratorTest < Minitest::Test
   def test_a_port_keeps_lovees_statements_in_order
     code = port("love.graphics.setLineStyle").definition
 
-    assert_includes code, "void w_setLineStyle(const std::string &style)"
+    assert_includes code, "void w_setLineStyle(const TextOrNumber &style)"
     assert_operator code.index("raise_enum_error(\"line style\", Graphics::getConstants(style_value), style)"), :<,
       code.index("instance()->setLineStyle(style_value)")
   end
@@ -37,8 +37,8 @@ class GeneratorTest < Minitest::Test
   def test_an_optional_string_is_taken_by_reference
     port = port("love.graphics.setDefaultFilter")
 
-    assert_includes port.definition, "const std::optional<std::string> &magstr"
-    assert_includes port.registration, %(Rice::Arg("magstr") = std::optional<std::string>())
+    assert_includes port.definition, "const std::optional<TextOrNumber> &magstr"
+    assert_includes port.registration, %(Rice::Arg("magstr") = std::optional<TextOrNumber>())
   end
 
   # Timer::getTime is static, and clang-tidy's
@@ -57,9 +57,9 @@ class GeneratorTest < Minitest::Test
     port = port("love.system.vibrate")
 
     assert_equal ["constexpr double W_VIBRATE_SECONDS = 0.5;"], port.default_constants
-    assert_includes port.registration, %(Rice::Arg("seconds") = W_VIBRATE_SECONDS)
+    assert_includes port.registration, %(Rice::Arg("seconds") = NumberOrText<double>{W_VIBRATE_SECONDS})
     assert_empty port("love.event.pump").default_constants
-    assert_includes port("love.event.pump").registration, %(Rice::Arg("wait_timeout") = 0.0)
+    assert_includes port("love.event.pump").registration, %(Rice::Arg("wait_timeout") = NumberOrText<double>{0.0})
   end
 
   # luax_checktouchid reads a touch's id from a light userdata, the
@@ -71,9 +71,9 @@ class GeneratorTest < Minitest::Test
   def test_a_touch_id_is_read_as_the_integer_its_pointer_holds
     port = port("love.touch.getPressure")
 
-    assert_includes port.definition, "double w_getPressure(std::uintptr_t id)"
+    assert_includes port.definition, "double w_getPressure(NumberOnly<std::uintptr_t> id)"
     assert_includes port.definition,
-      "instance()->getTouch(static_cast<love::int64>(static_cast<std::intptr_t>(id)))"
+      "instance()->getTouch(static_cast<love::int64>(static_cast<std::intptr_t>(id.value)))"
     assert_includes port.registration, %(Rice::Arg("id"))
     assert_includes port.rbs, ": (Integer id) -> Float"
     list = Bindings::BindingList.new
@@ -165,7 +165,8 @@ class GeneratorTest < Minitest::Test
   # port takes as LÖVE declares it.
   def test_an_object_read_as_const_is_taken_const
     assert_includes port("SoundData:copyFrom").definition,
-      "void w_SoundData_copyFrom(SoundData &dst, const SoundData *src, int src_start, int count, int dst_start)"
+      "void w_SoundData_copyFrom(SoundData &dst, const SoundData *src, " \
+        "NumberOrText<int> src_start, NumberOrText<int> count, NumberOrText<int> dst_start)"
   end
 
   # w_Transform_inverseOf reads its source as a Transform * but calls only
@@ -226,7 +227,7 @@ class GeneratorTest < Minitest::Test
     list.generate("love.graphics.readbackBuffer")
     code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics.cpp")
 
-    assert_includes code, "long long offset"
+    assert_includes code, "NumberOrText<long long> offset"
     refute_includes code, "lua_Integer"
   end
 
@@ -249,7 +250,7 @@ class GeneratorTest < Minitest::Test
     list.generate("Buffer:clear")
     code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics.cpp")
 
-    assert_includes code, "const double offsetp_value = static_cast<double>(required(offsetp, \"offsetp\"));"
+    assert_includes code, "const double offsetp_value = static_cast<double>(required(offsetp, \"offsetp\").value);"
     refute_includes code, "lua_Number"
   end
 
@@ -283,7 +284,7 @@ class GeneratorTest < Minitest::Test
   def test_an_optional_boolean_takes_its_default_for_anything_but_true_or_false
     port = port("love.physics.newWorld")
 
-    assert_includes port.definition, "w_newWorld(double gx, double gy, BooleanArgument sleep)"
+    assert_includes port.definition, "w_newWorld(NumberOrText<double> gx, NumberOrText<double> gy, BooleanArgument sleep)"
     assert_includes port.definition, "opt_boolean(sleep, true)"
     assert_includes port.registration, %(Rice::Arg("sleep") = BooleanArgument())
     assert_match(/\?bool\? sleep\) -> World\z/, port.rbs)
@@ -301,9 +302,9 @@ class GeneratorTest < Minitest::Test
   def test_a_runtime_test_of_an_argument_makes_it_optional
     port = port("love.graphics.circle")
 
-    assert_includes port.definition, "std::optional<int> points"
+    assert_includes port.definition, "std::optional<NumberOrText<int>> points"
     assert_includes port.definition, "if (!points.has_value())"
-    assert_includes port.registration, %(Rice::Arg("points") = std::optional<int>())
+    assert_includes port.registration, %(Rice::Arg("points") = std::optional<NumberOrText<int>>())
     assert_equal "def native: (String mode, Float | Integer x, Float | Integer y, Float | Integer radius, " \
       "?Integer? points) -> nil", port.rbs.sub("self.", "")
   end
@@ -315,7 +316,7 @@ class GeneratorTest < Minitest::Test
   # LÖVE reads it, rather than inlined into the call.
   def test_a_checked_read_is_read_where_lovee_reads_it
     code = port("love.keyboard.setTextInput").definition
-    reads = %w[x y w h].map { |name| code.index(%(const double #{name}_value = required(#{name}, "#{name}");)) }
+    reads = %w[x y w h].map { |name| code.index(%(const double #{name}_value = required(#{name}, "#{name}").value;)) }
 
     assert_equal 4, reads.compact.size, code
     assert_equal reads.sort, reads
@@ -327,8 +328,8 @@ class GeneratorTest < Minitest::Test
   # counts from 0, so the port keeps the subtraction the declaration
   # makes, as w_Quad_setLayer's does.
   def test_a_variable_read_with_arithmetic_keeps_it
-    assert_includes port("SpriteBatch:setDrawRange").definition, %(const int start_value = (required(start, "start") - 1);)
-    assert_includes port("Quad:setLayer").definition, "quad.setLayer((layer - 1));"
+    assert_includes port("SpriteBatch:setDrawRange").definition, %(const int start_value = (required(start, "start").value - 1);)
+    assert_includes port("Quad:setLayer").definition, "quad.setLayer((layer.value - 1));"
   end
 
   # w_Quad_setViewport reads the texture's height (argument 7) only when
@@ -339,9 +340,9 @@ class GeneratorTest < Minitest::Test
   def test_an_argument_after_an_optional_one_is_optional_and_required_where_read
     port = port("Quad:setViewport")
 
-    assert_includes port.registration, %(Rice::Arg("sw") = std::optional<double>(), ) +
-      %(Rice::Arg("sh") = std::optional<double>())
-    assert_includes port.definition, %(const double sw_value = required(sw, "sw");\nconst double sh_value = required(sh, "sh");\n) +
+    assert_includes port.registration, %(Rice::Arg("sw") = std::optional<NumberOrText<double>>(), ) +
+      %(Rice::Arg("sh") = std::optional<NumberOrText<double>>())
+    assert_includes port.definition, %(const double sw_value = required(sw, "sw").value;\nconst double sh_value = required(sh, "sh").value;\n) +
       "quad.refresh(v, sw_value, sh_value);"
     assert_match(/\?\(Float \| Integer\)\? sw, \?\(Float \| Integer\)\? sh\) -> nil\z/, port.rbs)
   end
@@ -350,19 +351,19 @@ class GeneratorTest < Minitest::Test
     code = port("love.graphics.rectangle", arguments: 5).definition
 
     refute_includes code, "rx"
-    assert_includes code, "instance()->rectangle(mode_value, static_cast<float>(x), static_cast<float>(y), " \
-      "static_cast<float>(w), static_cast<float>(h))"
+    assert_includes code, "instance()->rectangle(mode_value, static_cast<float>(x.value), " \
+      "static_cast<float>(y.value), static_cast<float>(w.value), static_cast<float>(h.value))"
   end
 
   def test_an_assumed_condition_picks_the_form
     code = port("love.graphics.setColor", arguments: 4, assume: { "lua_istable(L, 1)" => false }).definition
 
-    assert_includes code, "c.r = static_cast<float>(r)"
+    assert_includes code, "c.r = static_cast<float>(r.value)"
     refute_includes code, "rawgeti"
   end
 
   def test_an_optional_reader_with_a_literal_default_becomes_a_rice_default
-    assert_includes port("love.event.pump").registration, %(Rice::Arg("wait_timeout") = 0.0)
+    assert_includes port("love.event.pump").registration, %(Rice::Arg("wait_timeout") = NumberOrText<double>{0.0})
   end
 
   # Rule 14: a float result is widened to a Float, an int stays an Integer.
@@ -399,7 +400,7 @@ class GeneratorTest < Minitest::Test
 
     assert_includes code, "bool w_Texture_isCanvas(const Texture &t)"
     assert_includes code, "require_main_thread(MODULE);"
-    assert_includes port("RandomGenerator:setState").definition, "(RandomGenerator &rng, const std::string &statestr)"
+    assert_includes port("RandomGenerator:setState").definition, "(RandomGenerator &rng, const TextOrNumber &statestr)"
   end
 
   # Rule 4: w_SpriteBatch_getDrawRange returns nothing when the batch
@@ -473,7 +474,7 @@ class GeneratorTest < Minitest::Test
   def test_a_try_block_and_its_catch_are_ported
     port = port("File:open")
 
-    assert_includes port.definition, "Rice::Array w_File_open(File &file, const std::string &mode) {\nconstexpr long most_results = 2;\nRice::Array results(rb_ary_new_capa(most_results));"
+    assert_includes port.definition, "Rice::Array w_File_open(File &file, const TextOrNumber &mode) {\nconstexpr long most_results = 2;\nRice::Array results(rb_ary_new_capa(most_results));"
     assert_includes port.definition, "try {\nresults.push(file.open(mode_value), false);\n}\n" \
       "catch (love::Exception &e) {\nreturn io_error(\"%s\", e.what());\n}\nreturn results;\n}"
     assert_match(/-> Array\[bool \| nil \| String\]\z/, port.rbs)
@@ -537,8 +538,8 @@ class GeneratorTest < Minitest::Test
   def test_a_method_that_pushes_its_own_object_returns_nothing
     port = port("Transform:translate")
 
-    assert_includes port.definition, "void w_Transform_translate(Transform &t, double x, double y) {\n" \
-      "t.translate(static_cast<float>(x), static_cast<float>(y));\n}"
+    assert_includes port.definition, "void w_Transform_translate(Transform &t, NumberOrText<double> x, NumberOrText<double> y) {\n" \
+      "t.translate(static_cast<float>(x.value), static_cast<float>(y.value));\n}"
     assert_equal "def native: (Float | Integer x, Float | Integer y) -> nil", port.rbs
   end
 
@@ -555,7 +556,7 @@ class GeneratorTest < Minitest::Test
   # statement, and w_getDesktopDimensions its width and height with their
   # initializers; the port declares each apart, with its own.
   def test_variables_declared_together_with_initializers_are_declared_apart
-    assert_includes port("SoundData:slice").definition, "SoundData *c = nullptr;\nc = t.slice(start, length);"
+    assert_includes port("SoundData:slice").definition, "SoundData *c = nullptr;\nc = t.slice(start.value, length.value);"
     assert_includes port("love.window.getDesktopDimensions", main_thread: "Lota::Window").definition,
       "int width = 0;\nint height = 0;\n"
   end
@@ -593,7 +594,7 @@ class GeneratorTest < Minitest::Test
     assert_match(/if \(!comparestr\.has_value\(\) &&\s*!actionstr\.has_value\(\)\) \{/, stencil)
     assert_includes stencil, %(const char *const comparestr_value = required(comparestr, "comparestr").c_str();\n) +
       "if (!getConstant(comparestr_value, s.compare)) {"
-    assert_includes stencil, "s.readMask = static_cast<love::uint32>(read_mask.value_or(LOVE_UINT32_MAX));"
+    assert_includes stencil, "s.readMask = static_cast<love::uint32>(value_or(read_mask, LOVE_UINT32_MAX));"
   end
 
   # w_setDepthMode reads the compare mode's name and the write flag
@@ -708,7 +709,7 @@ class GeneratorTest < Minitest::Test
 
     assert_includes code, %(#include "box2d/b2_body.h")
     assert_includes code, %(#include "box2d/b2_math.h")
-    assert_includes code, "double damping_ratio, const Body *body1,"
+    assert_includes code, "NumberOrText<double> damping_ratio, const Body *body1,"
   end
 
   # LÖVE registers w_WheelJoint_setStiffness as both setSpringStiffness
@@ -721,8 +722,8 @@ class GeneratorTest < Minitest::Test
     code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/physics.cpp")
 
     assert_equal 1, code.scan("void w_WheelJoint_setStiffness(").size
-    assert_includes code, '.define_method("set_spring_stiffness", &w_WheelJoint_setStiffness'
-    assert_includes code, '.define_method("set_stiffness", &w_WheelJoint_setStiffness'
+    assert_includes code, '.method("set_spring_stiffness", &w_WheelJoint_setStiffness'
+    assert_includes code, '.method("set_stiffness", &w_WheelJoint_setStiffness'
   end
 
   # luax_pushjoint pushes a Joint as the class its type names, or nil
@@ -740,7 +741,7 @@ class GeneratorTest < Minitest::Test
   # own read is passed as (CircleShape.h:75, setPoint(float x, float y)).
   def test_reads_inside_one_engine_call_take_their_own_parameters_names
     assert_includes port("CircleShape:setPoint").definition,
-      "void w_CircleShape_setPoint(CircleShape &c, double x, double y) {"
+      "void w_CircleShape_setPoint(CircleShape &c, NumberOrText<double> x, NumberOrText<double> y) {"
   end
 
   # luax_markdeprecated prints a notice naming the game's line that called
@@ -836,7 +837,7 @@ class GeneratorTest < Minitest::Test
   def test_redundant_copies_and_casts_are_left_out
     assert_includes port("ImageData:encode").definition, %(std::string filename = "Image." + format;)
     assert_includes port("FileData:getFilename").definition, "return t.getFilename();"
-    assert_includes port("ImageData:paste").definition, "t.paste(src, dx, dy, sx, sy,"
+    assert_includes port("ImageData:paste").definition, "t.paste(src, dx.value, dy.value, sx.value, sy.value,"
   end
 
   # w_Texture_setWrap fills the sampler state's fields through
@@ -882,7 +883,7 @@ class GeneratorTest < Minitest::Test
   # a float, so the port casts the double Rice passes to one, as clang-tidy's
   # narrowing-conversions check asks.
   def test_a_float_read_is_cast_to_float
-    assert_includes port("love.audio.setDopplerScale").definition, "setDopplerScale(static_cast<float>(scale))"
+    assert_includes port("love.audio.setDopplerScale").definition, "setDopplerScale(static_cast<float>(scale.value))"
   end
 
   # w_Texture_getMipmapFilter pushes the negated lodBias, a float.

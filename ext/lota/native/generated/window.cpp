@@ -53,9 +53,9 @@ Window *instance() {
 int w_getDisplayCount() { return instance()->getDisplayCount(); }
 
 // love.window.getDisplayName: w_getDisplayName (wrap_Window.cpp:38-47).
-std::string w_getDisplayName(int index) {
+std::string w_getDisplayName(NumberOrText<int> index) {
   const char *name = nullptr;
-  name = instance()->getDisplayName((index - 1));
+  name = instance()->getDisplayName((index.value - 1));
   return name;
 }
 
@@ -63,10 +63,10 @@ std::string w_getDisplayName(int index) {
 bool w_isHighDPIAllowed() { return isHighDPIAllowed(); }
 
 // love.window.getDisplayOrientation: w_getDisplayOrientation (wrap_Window.cpp:253-270).
-std::string w_getDisplayOrientation(std::optional<int> argument1) {
+std::string w_getDisplayOrientation(std::optional<NumberOrText<int>> argument1) {
   int displayindex = 0;
   if (argument1.has_value()) {
-    displayindex = required(argument1, "argument1") - 1;
+    displayindex = required(argument1, "argument1").value - 1;
   } else {
     int x{};
     int y{};
@@ -80,7 +80,7 @@ std::string w_getDisplayOrientation(std::optional<int> argument1) {
 }
 
 // love.window.setFullscreen: w_setFullscreen (wrap_Window.cpp:311-330).
-bool w_setFullscreen(BooleanArgument fullscreen, const std::optional<std::string> &argument2) {
+bool w_setFullscreen(BooleanArgument fullscreen, const std::optional<TextOrNumber> &argument2) {
   const bool fullscreen_value = check_boolean(fullscreen);
   Window::FullscreenType fstype = Window::FULLSCREEN_MAX_ENUM;
   const char *typestr = !argument2.has_value() ? nullptr : required(argument2, "argument2").c_str();
@@ -100,14 +100,14 @@ bool w_setFullscreen(BooleanArgument fullscreen, const std::optional<std::string
 bool w_isOpen() { return instance()->isOpen(); }
 
 // love.window.getDesktopDimensions: w_getDesktopDimensions (wrap_Window.cpp:360-375).
-Rice::Array w_getDesktopDimensions(std::optional<int> argument1) {
+Rice::Array w_getDesktopDimensions(std::optional<NumberOrText<int>> argument1) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   int width = 0;
   int height = 0;
   int displayindex = 0;
   if (argument1.has_value()) {
-    displayindex = required(argument1, "argument1") - 1;
+    displayindex = required(argument1, "argument1").value - 1;
   } else {
     int x{};
     int y{};
@@ -120,16 +120,17 @@ Rice::Array w_getDesktopDimensions(std::optional<int> argument1) {
 }
 
 // love.window.setPosition: w_setPosition (wrap_Window.cpp:377-394).
-void w_setPosition(int x, int y, std::optional<int> argument3, BooleanArgument wait_for_sync) {
+void w_setPosition(NumberOrText<int> x, NumberOrText<int> y,
+                   std::optional<NumberOrText<int>> argument3, BooleanArgument wait_for_sync) {
   int displayindex = 0;
   if (argument3.has_value()) {
-    displayindex = required(argument3, "argument3") - 1;
+    displayindex = required(argument3, "argument3").value - 1;
   } else {
     int x_unused{};
     int y_unused{};
     instance()->getPosition(x_unused, y_unused, displayindex);
   }
-  instance()->setPosition(x, y, displayindex, opt_boolean(wait_for_sync, true));
+  instance()->setPosition(x.value, y.value, displayindex, opt_boolean(wait_for_sync, true));
 }
 
 // love.window.getPosition: w_getPosition (wrap_Window.cpp:396-406).
@@ -183,7 +184,7 @@ void w_setDisplaySleepEnabled(BooleanArgument enable) {
 bool w_isDisplaySleepEnabled() { return instance()->isDisplaySleepEnabled(); }
 
 // love.window.setTitle: w_setTitle (wrap_Window.cpp:463-468).
-void w_setTitle(const std::string &title) { instance()->setWindowTitle(title); }
+void w_setTitle(const TextOrNumber &title) { instance()->setWindowTitle(title); }
 
 // love.window.getTitle: w_getTitle (wrap_Window.cpp:470-474).
 std::string w_getTitle() { return instance()->getWindowTitle(); }
@@ -207,34 +208,34 @@ double w_getDPIScale() { return instance()->getDPIScale(); }
 double w_getNativeDPIScale() { return instance()->getNativeDPIScale(); }
 
 // love.window.toPixels: w_toPixels (wrap_Window.cpp:512-531).
-Rice::Array w_toPixels(double wx, std::optional<double> wy) {
+Rice::Array w_toPixels(NumberOrText<double> wx, std::optional<NumberOrText<double>> wy) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (!wy.has_value()) {
-    results.push(instance()->toPixels(wx), false);
+    results.push(instance()->toPixels(wx.value), false);
     return results;
   }
-  const double wy_value = required(wy, "wy");
+  const double wy_value = required(wy, "wy").value;
   double px = 0.0;
   double py = 0.0;
-  instance()->toPixels(wx, wy_value, px, py);
+  instance()->toPixels(wx.value, wy_value, px, py);
   results.push(px, false);
   results.push(py, false);
   return results;
 }
 
 // love.window.fromPixels: w_fromPixels (wrap_Window.cpp:533-552).
-Rice::Array w_fromPixels(double px, std::optional<double> py) {
+Rice::Array w_fromPixels(NumberOrText<double> px, std::optional<NumberOrText<double>> py) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (!py.has_value()) {
-    results.push(instance()->fromPixels(px), false);
+    results.push(instance()->fromPixels(px.value), false);
     return results;
   }
-  const double py_value = required(py, "py");
+  const double py_value = required(py, "py").value;
   double wx = 0.0;
   double wy = 0.0;
-  instance()->fromPixels(px, py_value, wx, wy);
+  instance()->fromPixels(px.value, py_value, wx, wy);
   results.push(wx, false);
   results.push(wy, false);
   return results;
@@ -276,49 +277,48 @@ std::string w_getSystemTheme() {
 } // namespace
 
 void define_generated_window(const Rice::Module &native) {
-  Rice::define_module_under(native, "Window")
-      .define_singleton_function("safe_area", &w_getSafeArea)
-      .define_singleton_function("desktop_dimensions", &w_getDesktopDimensions,
-                                 Rice::Arg("argument1") = std::optional<int>())
-      .define_singleton_function("set_title", &w_setTitle, Rice::Arg("title"))
-      .define_singleton_function("title", &w_getTitle)
-      .define_singleton_function("window_open?", &w_isOpen)
-      .define_singleton_function("high_dpi_allowed?", &w_isHighDPIAllowed)
-      .define_singleton_function("display_count", &w_getDisplayCount)
-      .define_singleton_function("display_name", &w_getDisplayName, Rice::Arg("index"))
-      .define_singleton_function("display_orientation", &w_getDisplayOrientation,
-                                 Rice::Arg("argument1") = std::optional<int>())
-      .define_singleton_function("set_fullscreen", &w_setFullscreen, Rice::Arg("fullscreen"),
-                                 Rice::Arg("argument2") = std::optional<std::string>())
-      .define_singleton_function("set_position", &w_setPosition, Rice::Arg("x"), Rice::Arg("y"),
-                                 Rice::Arg("argument3") = std::optional<int>(),
-                                 Rice::Arg("wait_for_sync") = BooleanArgument())
-      .define_singleton_function("position", &w_getPosition)
-      .define_singleton_function("set_icon", &w_setIcon, Rice::Arg("i"))
-      .define_singleton_function("icon", &w_getIcon)
-      .define_singleton_function("vsync", &w_getVSync)
-      .define_singleton_function("set_display_sleep_enabled", &w_setDisplaySleepEnabled,
-                                 Rice::Arg("enable"))
-      .define_singleton_function("display_sleep_enabled?", &w_isDisplaySleepEnabled)
-      .define_singleton_function("focus?", &w_hasFocus)
-      .define_singleton_function("mouse_focus?", &w_hasMouseFocus)
-      .define_singleton_function("visible?", &w_isVisible)
-      .define_singleton_function("occluded?", &w_isOccluded)
-      .define_singleton_function("dpi_scale", &w_getDPIScale)
-      .define_singleton_function("native_dpi_scale", &w_getNativeDPIScale)
-      .define_singleton_function("to_pixels", &w_toPixels, Rice::Arg("wx"),
-                                 Rice::Arg("wy") = std::optional<double>())
-      .define_singleton_function("from_pixels", &w_fromPixels, Rice::Arg("px"),
-                                 Rice::Arg("py") = std::optional<double>())
-      .define_singleton_function("minimize", &w_minimize)
-      .define_singleton_function("maximize", &w_maximize)
-      .define_singleton_function("restore", &w_restore)
-      .define_singleton_function("focus", &w_focus)
-      .define_singleton_function("maximized?", &w_isMaximized)
-      .define_singleton_function("minimized?", &w_isMinimized)
-      .define_singleton_function("request_attention", &w_requestAttention,
-                                 Rice::Arg("continuous") = BooleanArgument())
-      .define_singleton_function("system_theme", &w_getSystemTheme);
+  Methods(Rice::define_module_under(native, "Window"))
+      .function("safe_area", &w_getSafeArea)
+      .function("desktop_dimensions", &w_getDesktopDimensions,
+                Rice::Arg("argument1") = std::optional<NumberOrText<int>>())
+      .function("set_title", &w_setTitle, Rice::Arg("title"))
+      .function("title", &w_getTitle)
+      .function("window_open?", &w_isOpen)
+      .function("high_dpi_allowed?", &w_isHighDPIAllowed)
+      .function("display_count", &w_getDisplayCount)
+      .function("display_name", &w_getDisplayName, Rice::Arg("index"))
+      .function("display_orientation", &w_getDisplayOrientation,
+                Rice::Arg("argument1") = std::optional<NumberOrText<int>>())
+      .function("set_fullscreen", &w_setFullscreen, Rice::Arg("fullscreen"),
+                Rice::Arg("argument2") = std::optional<TextOrNumber>())
+      .function("set_position", &w_setPosition, Rice::Arg("x"), Rice::Arg("y"),
+                Rice::Arg("argument3") = std::optional<NumberOrText<int>>(),
+                Rice::Arg("wait_for_sync") = BooleanArgument())
+      .function("position", &w_getPosition)
+      .function("set_icon", &w_setIcon, Rice::Arg("i"))
+      .function("icon", &w_getIcon)
+      .function("vsync", &w_getVSync)
+      .function("set_display_sleep_enabled", &w_setDisplaySleepEnabled, Rice::Arg("enable"))
+      .function("display_sleep_enabled?", &w_isDisplaySleepEnabled)
+      .function("focus?", &w_hasFocus)
+      .function("mouse_focus?", &w_hasMouseFocus)
+      .function("visible?", &w_isVisible)
+      .function("occluded?", &w_isOccluded)
+      .function("dpi_scale", &w_getDPIScale)
+      .function("native_dpi_scale", &w_getNativeDPIScale)
+      .function("to_pixels", &w_toPixels, Rice::Arg("wx"),
+                Rice::Arg("wy") = std::optional<NumberOrText<double>>())
+      .function("from_pixels", &w_fromPixels, Rice::Arg("px"),
+                Rice::Arg("py") = std::optional<NumberOrText<double>>())
+      .function("minimize", &w_minimize)
+      .function("maximize", &w_maximize)
+      .function("restore", &w_restore)
+      .function("focus", &w_focus)
+      .function("maximized?", &w_isMaximized)
+      .function("minimized?", &w_isMinimized)
+      .function("request_attention", &w_requestAttention,
+                Rice::Arg("continuous") = BooleanArgument())
+      .function("system_theme", &w_getSystemTheme);
 }
 
 } // namespace lota::native

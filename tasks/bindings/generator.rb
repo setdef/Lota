@@ -295,11 +295,11 @@ module Bindings
       singleton, methods = ports.partition(&:singleton?)
       lines = []
       if singleton.any?
-        lines << %(Rice::define_module_under(native, "#{name.capitalize}")#{singleton.map(&:registration).join}; )
+        lines << %(Methods(Rice::define_module_under(native, "#{name.capitalize}"))#{singleton.map(&:registration).join}; )
       end
       methods.group_by { |port| port.function.type_name }.sort.each do |type, list|
         parent = home(type, list) ? %(Rice::define_module_under(native, "#{home(type, list)}")) : "native"
-        lines << %(Rice::define_class_under<#{type}>(#{parent}, "#{type}")#{list.map(&:registration).join};)
+        lines << %(Methods(Rice::define_class_under<#{type}>(#{parent}, "#{type}"))#{list.map(&:registration).join};)
       end
       lines.join("\n")
     end

@@ -106,9 +106,9 @@ double w_Font_getHeight(const Font &t) {
 }
 
 // Font:setLineHeight: w_Font_setLineHeight (wrap_Font.cpp:135-141).
-void w_Font_setLineHeight(Font &t, double h) {
+void w_Font_setLineHeight(Font &t, NumberOrText<double> h) {
   require_main_thread(MODULE);
-  t.setLineHeight(static_cast<float>(h));
+  t.setLineHeight(static_cast<float>(h.value));
 }
 
 // Font:getLineHeight: w_Font_getLineHeight (wrap_Font.cpp:143-148).
@@ -118,8 +118,9 @@ double w_Font_getLineHeight(const Font &t) {
 }
 
 // Font:setFilter: w_Font_setFilter (wrap_Font.cpp:150-167).
-void w_Font_setFilter(Font &t, const std::string &minstr, const std::optional<std::string> &magstr,
-                      double max_anisotropy) {
+void w_Font_setFilter(Font &t, const TextOrNumber &minstr,
+                      const std::optional<TextOrNumber> &magstr,
+                      NumberOrText<double> max_anisotropy) {
   require_main_thread(MODULE);
   SamplerState s = t.getSamplerState();
   if (!SamplerState::getConstant(minstr.c_str(), s.minFilter)) {
@@ -129,7 +130,7 @@ void w_Font_setFilter(Font &t, const std::string &minstr, const std::optional<st
     raise_enum_error("filter mode", SamplerState::getConstants(s.magFilter),
                      magstr.value_or(minstr.c_str()));
   }
-  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy)), LOVE_UINT8_MAX);
+  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy.value)), LOVE_UINT8_MAX);
   t.setSamplerState(s);
 }
 
@@ -240,7 +241,8 @@ Rice::Array w_getScissor() {
 }
 
 // love.graphics.setStencilMode: w_setStencilMode (wrap_Graphics.cpp:634-651).
-void w_setStencilMode(const std::optional<std::string> &mode, std::optional<int> value) {
+void w_setStencilMode(const std::optional<TextOrNumber> &mode,
+                      std::optional<NumberOrText<int>> value) {
   if (!value.has_value() && !mode.has_value()) {
     instance()->setStencilMode();
     return;
@@ -250,7 +252,7 @@ void w_setStencilMode(const std::optional<std::string> &mode, std::optional<int>
   if (!getConstant(modestr_value, mode_value)) {
     raise_enum_error("stencil mode", getConstants(mode_value), modestr_value);
   }
-  instance()->setStencilMode(mode_value, value.value_or(1));
+  instance()->setStencilMode(mode_value, value_or(value, 1));
 }
 
 // love.graphics.getStencilMode: w_getStencilMode (wrap_Graphics.cpp:653-665).
@@ -269,9 +271,10 @@ Rice::Array w_getStencilMode() {
 }
 
 // love.graphics.setStencilState: w_setStencilState (wrap_Graphics.cpp:667-691).
-void w_setStencilState(const std::optional<std::string> &actionstr,
-                       const std::optional<std::string> &comparestr, int value,
-                       std::optional<double> read_mask, std::optional<double> write_mask) {
+void w_setStencilState(const std::optional<TextOrNumber> &actionstr,
+                       const std::optional<TextOrNumber> &comparestr, NumberOrText<int> value,
+                       std::optional<NumberOrText<double>> read_mask,
+                       std::optional<NumberOrText<double>> write_mask) {
   if (!comparestr.has_value() && !actionstr.has_value()) {
     instance()->setStencilState();
     return;
@@ -285,9 +288,9 @@ void w_setStencilState(const std::optional<std::string> &actionstr,
   if (!getConstant(comparestr_value, s.compare)) {
     raise_enum_error("compare mode", getConstants(s.compare), comparestr_value);
   }
-  s.value = value;
-  s.readMask = static_cast<love::uint32>(read_mask.value_or(LOVE_UINT32_MAX));
-  s.writeMask = static_cast<love::uint32>(write_mask.value_or(LOVE_UINT32_MAX));
+  s.value = value.value;
+  s.readMask = static_cast<love::uint32>(value_or(read_mask, LOVE_UINT32_MAX));
+  s.writeMask = static_cast<love::uint32>(value_or(write_mask, LOVE_UINT32_MAX));
   instance()->setStencilState(s);
 }
 
@@ -313,34 +316,36 @@ Rice::Array w_getStencilState() {
 }
 
 // love.graphics.readbackBuffer: w_readbackBuffer (wrap_Graphics.cpp:2388-2408).
-love::data::ByteData *w_readbackBuffer(Buffer *b, long long offset, std::optional<long long> size,
+love::data::ByteData *w_readbackBuffer(Buffer *b, NumberOrText<long long> offset,
+                                       std::optional<NumberOrText<long long>> size,
                                        std::optional<data::ByteData *> argument4,
-                                       size_t argument5) {
+                                       NumberOrText<size_t> argument5) {
   data::ByteData *dest = nullptr;
   size_t destoffset = 0;
   if (argument4.has_value()) {
     dest = required(argument4, "argument4");
-    destoffset = argument5;
+    destoffset = argument5.value;
   }
   love::data::ByteData *data = nullptr;
-  data =
-      instance()->readbackBuffer(b, offset, size.value_or(b->getSize() - offset), dest, destoffset);
+  data = instance()->readbackBuffer(b, offset.value, value_or(size, b->getSize() - offset.value),
+                                    dest, destoffset);
   return data;
 }
 
 // love.graphics.readbackBufferAsync: w_readbackBufferAsync (wrap_Graphics.cpp:2410-2430).
-GraphicsReadback *w_readbackBufferAsync(Buffer *b, long long offset, std::optional<long long> size,
+GraphicsReadback *w_readbackBufferAsync(Buffer *b, NumberOrText<long long> offset,
+                                        std::optional<NumberOrText<long long>> size,
                                         std::optional<data::ByteData *> argument4,
-                                        size_t argument5) {
+                                        NumberOrText<size_t> argument5) {
   data::ByteData *dest = nullptr;
   size_t destoffset = 0;
   if (argument4.has_value()) {
     dest = required(argument4, "argument4");
-    destoffset = argument5;
+    destoffset = argument5.value;
   }
   GraphicsReadback *r = nullptr;
-  r = instance()->readbackBufferAsync(b, offset, size.value_or(b->getSize() - offset), dest,
-                                      destoffset);
+  r = instance()->readbackBufferAsync(b, offset.value, value_or(size, b->getSize() - offset.value),
+                                      dest, destoffset);
   return r;
 }
 
@@ -413,7 +418,7 @@ Rice::Array w_getColorMask() {
 }
 
 // love.graphics.setBlendMode: w_setBlendMode (wrap_Graphics.cpp:2650-2667).
-void w_setBlendMode(const std::string &mode, const std::optional<std::string> &alphamode) {
+void w_setBlendMode(const TextOrNumber &mode, const std::optional<TextOrNumber> &alphamode) {
   BlendMode mode_value{};
   if (!getConstant(mode.c_str(), mode_value)) {
     raise_enum_error("blend mode", getConstants(mode_value), mode);
@@ -448,8 +453,8 @@ Rice::Array w_getBlendMode() {
 }
 
 // love.graphics.setDefaultFilter: w_setDefaultFilter (wrap_Graphics.cpp:2772-2788).
-void w_setDefaultFilter(const std::string &minstr, const std::optional<std::string> &magstr,
-                        double max_anisotropy) {
+void w_setDefaultFilter(const TextOrNumber &minstr, const std::optional<TextOrNumber> &magstr,
+                        NumberOrText<double> max_anisotropy) {
   SamplerState s = instance()->getDefaultSamplerState();
   if (!SamplerState::getConstant(minstr.c_str(), s.minFilter)) {
     raise_enum_error("filter mode", SamplerState::getConstants(s.minFilter), minstr);
@@ -458,7 +463,7 @@ void w_setDefaultFilter(const std::string &minstr, const std::optional<std::stri
     raise_enum_error("filter mode", SamplerState::getConstants(s.magFilter),
                      magstr.value_or(minstr.c_str()));
   }
-  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy)), LOVE_UINT8_MAX);
+  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy.value)), LOVE_UINT8_MAX);
   instance()->setDefaultSamplerState(s);
 }
 
@@ -482,7 +487,8 @@ Rice::Array w_getDefaultFilter() {
 }
 
 // love.graphics.setDefaultMipmapFilter: w_setDefaultMipmapFilter (wrap_Graphics.cpp:2805-2820).
-void w_setDefaultMipmapFilter(const std::optional<std::string> &str, double lod_bias) {
+void w_setDefaultMipmapFilter(const std::optional<TextOrNumber> &str,
+                              NumberOrText<double> lod_bias) {
   SamplerState s = instance()->getDefaultSamplerState();
   s.mipmapFilter = SamplerState::MIPMAP_FILTER_NONE;
   if (str.has_value()) {
@@ -491,7 +497,7 @@ void w_setDefaultMipmapFilter(const std::optional<std::string> &str, double lod_
       raise_enum_error("filter mode", SamplerState::getConstants(s.mipmapFilter), str_value);
     }
   }
-  s.lodBias = -(static_cast<float>(lod_bias));
+  s.lodBias = -(static_cast<float>(lod_bias.value));
   instance()->setDefaultSamplerState(s);
 }
 
@@ -511,10 +517,12 @@ Rice::Array w_getDefaultMipmapFilter() {
 }
 
 // love.graphics.setLineWidth: w_setLineWidth (wrap_Graphics.cpp:2837-2842).
-void w_setLineWidth(double width) { instance()->setLineWidth(static_cast<float>(width)); }
+void w_setLineWidth(NumberOrText<double> width) {
+  instance()->setLineWidth(static_cast<float>(width.value));
+}
 
 // love.graphics.setLineStyle: w_setLineStyle (wrap_Graphics.cpp:2844-2853).
-void w_setLineStyle(const std::string &style) {
+void w_setLineStyle(const TextOrNumber &style) {
   Graphics::LineStyle style_value{};
   if (!Graphics::getConstant(style.c_str(), style_value)) {
     raise_enum_error("line style", Graphics::getConstants(style_value), style);
@@ -523,7 +531,7 @@ void w_setLineStyle(const std::string &style) {
 }
 
 // love.graphics.setLineJoin: w_setLineJoin (wrap_Graphics.cpp:2855-2864).
-void w_setLineJoin(const std::string &join) {
+void w_setLineJoin(const TextOrNumber &join) {
   Graphics::LineJoin join_value{};
   if (!Graphics::getConstant(join.c_str(), join_value)) {
     raise_enum_error("line join", Graphics::getConstants(join_value), join);
@@ -555,13 +563,15 @@ std::string w_getLineJoin() {
 }
 
 // love.graphics.setPointSize: w_setPointSize (wrap_Graphics.cpp:2892-2897).
-void w_setPointSize(double size) { instance()->setPointSize(static_cast<float>(size)); }
+void w_setPointSize(NumberOrText<double> size) {
+  instance()->setPointSize(static_cast<float>(size.value));
+}
 
 // love.graphics.getPointSize: w_getPointSize (wrap_Graphics.cpp:2899-2903).
 double w_getPointSize() { return static_cast<double>(instance()->getPointSize()); }
 
 // love.graphics.setDepthMode: w_setDepthMode (wrap_Graphics.cpp:2905-2922).
-void w_setDepthMode(const std::optional<std::string> &compare,
+void w_setDepthMode(const std::optional<TextOrNumber> &compare,
                     std::optional<BooleanArgument> write) {
   if (!compare.has_value() && !write.has_value()) {
     instance()->setDepthMode();
@@ -593,7 +603,7 @@ Rice::Array w_getDepthMode() {
 }
 
 // love.graphics.setMeshCullMode: w_setMeshCullMode (wrap_Graphics.cpp:2939-2949).
-void w_setMeshCullMode(const std::string &mode) {
+void w_setMeshCullMode(const TextOrNumber &mode) {
   CullMode mode_value{};
   if (!getConstant(mode.c_str(), mode_value)) {
     raise_enum_error("cull mode", getConstants(mode_value), mode);
@@ -612,7 +622,7 @@ std::string w_getMeshCullMode() {
 }
 
 // love.graphics.setFrontFaceWinding: w_setFrontFaceWinding (wrap_Graphics.cpp:2961-2971).
-void w_setFrontFaceWinding(const std::string &winding) {
+void w_setFrontFaceWinding(const TextOrNumber &winding) {
   Winding winding_value{};
   if (!getConstant(winding.c_str(), winding_value)) {
     raise_enum_error("vertex winding", getConstants(winding_value), winding);
@@ -669,64 +679,68 @@ Rice::Array w_getRendererInfo() {
 }
 
 // love.graphics.rectangle: w_rectangle (wrap_Graphics.cpp:3649-3679).
-void w_rectangle(const std::string &mode, double x, double y, double w, double h,
-                 std::optional<double> rx, std::optional<double> ry, std::optional<int> points) {
+void w_rectangle(const TextOrNumber &mode, NumberOrText<double> x, NumberOrText<double> y,
+                 NumberOrText<double> w, NumberOrText<double> h,
+                 std::optional<NumberOrText<double>> rx, std::optional<NumberOrText<double>> ry,
+                 std::optional<NumberOrText<int>> points) {
   Graphics::DrawMode mode_value{};
   if (!Graphics::getConstant(mode.c_str(), mode_value)) {
     raise_enum_error("draw mode", Graphics::getConstants(mode_value), mode);
   }
   if (!rx.has_value()) {
-    instance()->rectangle(mode_value, static_cast<float>(x), static_cast<float>(y),
-                          static_cast<float>(w), static_cast<float>(h));
+    instance()->rectangle(mode_value, static_cast<float>(x.value), static_cast<float>(y.value),
+                          static_cast<float>(w.value), static_cast<float>(h.value));
     return;
   }
   if (!points.has_value()) {
-    instance()->rectangle(mode_value, static_cast<float>(x), static_cast<float>(y),
-                          static_cast<float>(w), static_cast<float>(h),
-                          static_cast<float>(rx.value_or(0.0)),
-                          static_cast<float>(ry.value_or(static_cast<float>(rx.value_or(0.0)))));
+    instance()->rectangle(mode_value, static_cast<float>(x.value), static_cast<float>(y.value),
+                          static_cast<float>(w.value), static_cast<float>(h.value),
+                          static_cast<float>(value_or(rx, 0.0)),
+                          static_cast<float>(value_or(ry, static_cast<float>(value_or(rx, 0.0)))));
   } else {
-    const int points_value = required(points, "points");
-    instance()->rectangle(
-        mode_value, static_cast<float>(x), static_cast<float>(y), static_cast<float>(w),
-        static_cast<float>(h), static_cast<float>(rx.value_or(0.0)),
-        static_cast<float>(ry.value_or(static_cast<float>(rx.value_or(0.0)))), points_value);
+    const int points_value = required(points, "points").value;
+    instance()->rectangle(mode_value, static_cast<float>(x.value), static_cast<float>(y.value),
+                          static_cast<float>(w.value), static_cast<float>(h.value),
+                          static_cast<float>(value_or(rx, 0.0)),
+                          static_cast<float>(value_or(ry, static_cast<float>(value_or(rx, 0.0)))),
+                          points_value);
   }
 }
 
 // love.graphics.circle: w_circle (wrap_Graphics.cpp:3681-3701).
-void w_circle(const std::string &mode, double x, double y, double radius,
-              std::optional<int> points) {
+void w_circle(const TextOrNumber &mode, NumberOrText<double> x, NumberOrText<double> y,
+              NumberOrText<double> radius, std::optional<NumberOrText<int>> points) {
   Graphics::DrawMode mode_value{};
   if (!Graphics::getConstant(mode.c_str(), mode_value)) {
     raise_enum_error("draw mode", Graphics::getConstants(mode_value), mode);
   }
   if (!points.has_value()) {
-    instance()->circle(mode_value, static_cast<float>(x), static_cast<float>(y),
-                       static_cast<float>(radius));
+    instance()->circle(mode_value, static_cast<float>(x.value), static_cast<float>(y.value),
+                       static_cast<float>(radius.value));
   } else {
-    const int points_value = required(points, "points");
-    instance()->circle(mode_value, static_cast<float>(x), static_cast<float>(y),
-                       static_cast<float>(radius), points_value);
+    const int points_value = required(points, "points").value;
+    instance()->circle(mode_value, static_cast<float>(x.value), static_cast<float>(y.value),
+                       static_cast<float>(radius.value), points_value);
   }
 }
 
 // love.graphics.ellipse: w_ellipse (wrap_Graphics.cpp:3703-3724).
-void w_ellipse(const std::string &mode, double x, double y, double a, std::optional<double> b,
-               std::optional<int> points) {
+void w_ellipse(const TextOrNumber &mode, NumberOrText<double> x, NumberOrText<double> y,
+               NumberOrText<double> a, std::optional<NumberOrText<double>> b,
+               std::optional<NumberOrText<int>> points) {
   Graphics::DrawMode mode_value{};
   if (!Graphics::getConstant(mode.c_str(), mode_value)) {
     raise_enum_error("draw mode", Graphics::getConstants(mode_value), mode);
   }
   if (!points.has_value()) {
-    instance()->ellipse(mode_value, static_cast<float>(x), static_cast<float>(y),
-                        static_cast<float>(a),
-                        static_cast<float>(b.value_or(static_cast<float>(a))));
+    instance()->ellipse(mode_value, static_cast<float>(x.value), static_cast<float>(y.value),
+                        static_cast<float>(a.value),
+                        static_cast<float>(value_or(b, static_cast<float>(a.value))));
   } else {
-    const int points_value = required(points, "points");
-    instance()->ellipse(mode_value, static_cast<float>(x), static_cast<float>(y),
-                        static_cast<float>(a),
-                        static_cast<float>(b.value_or(static_cast<float>(a))), points_value);
+    const int points_value = required(points, "points").value;
+    instance()->ellipse(mode_value, static_cast<float>(x.value), static_cast<float>(y.value),
+                        static_cast<float>(a.value),
+                        static_cast<float>(value_or(b, static_cast<float>(a.value))), points_value);
   }
 }
 
@@ -740,22 +754,22 @@ size_t w_getStackDepth() { return instance()->getStackDepth(); }
 void w_pop() { instance()->pop(); }
 
 // love.graphics.rotate: w_rotate (wrap_Graphics.cpp:3955-3960).
-void w_rotate(double angle) { instance()->rotate(static_cast<float>(angle)); }
+void w_rotate(NumberOrText<double> angle) { instance()->rotate(static_cast<float>(angle.value)); }
 
 // love.graphics.scale: w_scale (wrap_Graphics.cpp:3962-3968).
-void w_scale(double sx, std::optional<double> sy) {
-  instance()->scale(static_cast<float>(sx),
-                    static_cast<float>(sy.value_or(static_cast<float>(sx))));
+void w_scale(NumberOrText<double> sx, std::optional<NumberOrText<double>> sy) {
+  instance()->scale(static_cast<float>(sx.value),
+                    static_cast<float>(value_or(sy, static_cast<float>(sx.value))));
 }
 
 // love.graphics.translate: w_translate (wrap_Graphics.cpp:3970-3976).
-void w_translate(double x, double y) {
-  instance()->translate(static_cast<float>(x), static_cast<float>(y));
+void w_translate(NumberOrText<double> x, NumberOrText<double> y) {
+  instance()->translate(static_cast<float>(x.value), static_cast<float>(y.value));
 }
 
 // love.graphics.shear: w_shear (wrap_Graphics.cpp:3978-3984).
-void w_shear(double kx, double ky) {
-  instance()->shear(static_cast<float>(kx), static_cast<float>(ky));
+void w_shear(NumberOrText<double> kx, NumberOrText<double> ky) {
+  instance()->shear(static_cast<float>(kx.value), static_cast<float>(ky.value));
 }
 
 // love.graphics.origin: w_origin (wrap_Graphics.cpp:3986-3990).
@@ -795,7 +809,7 @@ size_t w_Mesh_getVertexCount(const Mesh &t) {
 }
 
 // Mesh:detachAttribute: w_Mesh_detachAttribute (wrap_Mesh.cpp:364-372).
-bool w_Mesh_detachAttribute(Mesh &t, const std::string &name) {
+bool w_Mesh_detachAttribute(Mesh &t, const TextOrNumber &name) {
   require_main_thread(MODULE);
   bool success = false;
   success = t.detachAttribute(name);
@@ -852,7 +866,7 @@ Texture *w_Mesh_getTexture(const Mesh &t) {
 }
 
 // Mesh:setDrawMode: w_Mesh_setDrawMode (wrap_Mesh.cpp:559-570).
-void w_Mesh_setDrawMode(Mesh &t, const std::string &mode) {
+void w_Mesh_setDrawMode(Mesh &t, const TextOrNumber &mode) {
   require_main_thread(MODULE);
   PrimitiveType mode_value{};
   if (!getConstant(mode.c_str(), mode_value)) {
@@ -873,13 +887,14 @@ std::string w_Mesh_getDrawMode(const Mesh &t) {
 }
 
 // Mesh:setDrawRange: w_Mesh_setDrawRange (wrap_Mesh.cpp:585-599).
-void w_Mesh_setDrawRange(Mesh &t, std::optional<int> start, std::optional<int> count) {
+void w_Mesh_setDrawRange(Mesh &t, std::optional<NumberOrText<int>> start,
+                         std::optional<NumberOrText<int>> count) {
   require_main_thread(MODULE);
   if (!start.has_value()) {
     t.setDrawRange();
   } else {
-    const int start_value = (required(start, "start") - 1);
-    const int count_value = required(count, "count");
+    const int start_value = (required(start, "start").value - 1);
+    const int count_value = required(count, "count").value;
     t.setDrawRange(start_value, count_value);
   }
 }
@@ -926,7 +941,7 @@ love::uint32 w_ParticleSystem_getBufferSize(const ParticleSystem &t) {
 }
 
 // ParticleSystem:setInsertMode: w_ParticleSystem_setInsertMode (wrap_ParticleSystem.cpp:86-95).
-void w_ParticleSystem_setInsertMode(ParticleSystem &t, const std::string &mode) {
+void w_ParticleSystem_setInsertMode(ParticleSystem &t, const TextOrNumber &mode) {
   require_main_thread(MODULE);
   ParticleSystem::InsertMode mode_value{};
   if (!ParticleSystem::getConstant(mode.c_str(), mode_value)) {
@@ -949,9 +964,9 @@ std::string w_ParticleSystem_getInsertMode(const ParticleSystem &t) {
 
 // ParticleSystem:setEmissionRate: w_ParticleSystem_setEmissionRate
 // (wrap_ParticleSystem.cpp:109-115).
-void w_ParticleSystem_setEmissionRate(ParticleSystem &t, double arg1) {
+void w_ParticleSystem_setEmissionRate(ParticleSystem &t, NumberOrText<double> arg1) {
   require_main_thread(MODULE);
-  t.setEmissionRate(static_cast<float>(arg1));
+  t.setEmissionRate(static_cast<float>(arg1.value));
 }
 
 // ParticleSystem:getEmissionRate: w_ParticleSystem_getEmissionRate
@@ -963,9 +978,9 @@ double w_ParticleSystem_getEmissionRate(const ParticleSystem &t) {
 
 // ParticleSystem:setEmitterLifetime: w_ParticleSystem_setEmitterLifetime
 // (wrap_ParticleSystem.cpp:124-130).
-void w_ParticleSystem_setEmitterLifetime(ParticleSystem &t, double arg1) {
+void w_ParticleSystem_setEmitterLifetime(ParticleSystem &t, NumberOrText<double> arg1) {
   require_main_thread(MODULE);
-  t.setEmitterLifetime(static_cast<float>(arg1));
+  t.setEmitterLifetime(static_cast<float>(arg1.value));
 }
 
 // ParticleSystem:getEmitterLifetime: w_ParticleSystem_getEmitterLifetime
@@ -977,15 +992,15 @@ double w_ParticleSystem_getEmitterLifetime(const ParticleSystem &t) {
 
 // ParticleSystem:setParticleLifetime: w_ParticleSystem_setParticleLifetime
 // (wrap_ParticleSystem.cpp:139-150).
-void w_ParticleSystem_setParticleLifetime(ParticleSystem &t, double arg1,
-                                          std::optional<double> arg2) {
+void w_ParticleSystem_setParticleLifetime(ParticleSystem &t, NumberOrText<double> arg1,
+                                          std::optional<NumberOrText<double>> arg2) {
   require_main_thread(MODULE);
-  if (static_cast<float>(arg1) < 0.0F ||
-      static_cast<float>(arg2.value_or(static_cast<float>(arg1))) < 0.0F) {
+  if (static_cast<float>(arg1.value) < 0.0F ||
+      static_cast<float>(value_or(arg2, static_cast<float>(arg1.value))) < 0.0F) {
     throw love::Exception("Invalid particle lifetime (must be >= 0)");
   }
-  t.setParticleLifetime(static_cast<float>(arg1),
-                        static_cast<float>(arg2.value_or(static_cast<float>(arg1))));
+  t.setParticleLifetime(static_cast<float>(arg1.value),
+                        static_cast<float>(value_or(arg2, static_cast<float>(arg1.value))));
 }
 
 // ParticleSystem:getParticleLifetime: w_ParticleSystem_getParticleLifetime
@@ -1003,24 +1018,26 @@ Rice::Array w_ParticleSystem_getParticleLifetime(const ParticleSystem &t) {
 }
 
 // ParticleSystem:setPosition: w_ParticleSystem_setPosition (wrap_ParticleSystem.cpp:162-169).
-void w_ParticleSystem_setPosition(ParticleSystem &t, double arg1, double arg2) {
+void w_ParticleSystem_setPosition(ParticleSystem &t, NumberOrText<double> arg1,
+                                  NumberOrText<double> arg2) {
   require_main_thread(MODULE);
-  t.setPosition(static_cast<float>(arg1), static_cast<float>(arg2));
+  t.setPosition(static_cast<float>(arg1.value), static_cast<float>(arg2.value));
 }
 
 // ParticleSystem:moveTo: w_ParticleSystem_moveTo (wrap_ParticleSystem.cpp:180-187).
-void w_ParticleSystem_moveTo(ParticleSystem &t, double arg1, double arg2) {
+void w_ParticleSystem_moveTo(ParticleSystem &t, NumberOrText<double> arg1,
+                             NumberOrText<double> arg2) {
   require_main_thread(MODULE);
-  t.moveTo(static_cast<float>(arg1), static_cast<float>(arg2));
+  t.moveTo(static_cast<float>(arg1.value), static_cast<float>(arg2.value));
 }
 
 // ParticleSystem:setEmissionArea: w_ParticleSystem_setEmissionArea
 // (wrap_ParticleSystem.cpp:189-215).
 void w_ParticleSystem_setEmissionArea(ParticleSystem &t,
-                                      const std::optional<std::string> &argument1,
-                                      std::optional<double> argument2,
-                                      std::optional<double> argument3, double argument4,
-                                      BooleanArgument argument5) {
+                                      const std::optional<TextOrNumber> &argument1,
+                                      std::optional<NumberOrText<double>> argument2,
+                                      std::optional<NumberOrText<double>> argument3,
+                                      NumberOrText<double> argument4, BooleanArgument argument5) {
   require_main_thread(MODULE);
   ParticleSystem::AreaSpreadDistribution distribution = ParticleSystem::DISTRIBUTION_NONE;
   float x = 0.F;
@@ -1032,12 +1049,12 @@ void w_ParticleSystem_setEmissionArea(ParticleSystem &t,
     raise_enum_error("particle distribution", ParticleSystem::getConstants(distribution), str);
   }
   if (distribution != ParticleSystem::DISTRIBUTION_NONE) {
-    x = static_cast<float>(required(argument2, "argument2"));
-    y = static_cast<float>(required(argument3, "argument3"));
+    x = static_cast<float>(required(argument2, "argument2").value);
+    y = static_cast<float>(required(argument3, "argument3").value);
     if (x < 0.0F || y < 0.0F) {
       throw love::Exception("Invalid area spread parameters (must be >= 0)");
     }
-    angle = static_cast<float>(argument4);
+    angle = static_cast<float>(argument4.value);
     directionRelativeToCenter = opt_boolean(argument5, false);
   }
   t.setEmissionArea(distribution, x, y, angle, directionRelativeToCenter);
@@ -1065,9 +1082,9 @@ Rice::Array w_ParticleSystem_getEmissionArea(const ParticleSystem &t) {
 }
 
 // ParticleSystem:setDirection: w_ParticleSystem_setDirection (wrap_ParticleSystem.cpp:236-242).
-void w_ParticleSystem_setDirection(ParticleSystem &t, double arg1) {
+void w_ParticleSystem_setDirection(ParticleSystem &t, NumberOrText<double> arg1) {
   require_main_thread(MODULE);
-  t.setDirection(static_cast<float>(arg1));
+  t.setDirection(static_cast<float>(arg1.value));
 }
 
 // ParticleSystem:getDirection: w_ParticleSystem_getDirection (wrap_ParticleSystem.cpp:244-249).
@@ -1077,9 +1094,9 @@ double w_ParticleSystem_getDirection(const ParticleSystem &t) {
 }
 
 // ParticleSystem:setSpread: w_ParticleSystem_setSpread (wrap_ParticleSystem.cpp:251-257).
-void w_ParticleSystem_setSpread(ParticleSystem &t, double arg1) {
+void w_ParticleSystem_setSpread(ParticleSystem &t, NumberOrText<double> arg1) {
   require_main_thread(MODULE);
-  t.setSpread(static_cast<float>(arg1));
+  t.setSpread(static_cast<float>(arg1.value));
 }
 
 // ParticleSystem:getSpread: w_ParticleSystem_getSpread (wrap_ParticleSystem.cpp:259-264).
@@ -1089,9 +1106,11 @@ double w_ParticleSystem_getSpread(const ParticleSystem &t) {
 }
 
 // ParticleSystem:setSpeed: w_ParticleSystem_setSpeed (wrap_ParticleSystem.cpp:266-273).
-void w_ParticleSystem_setSpeed(ParticleSystem &t, double arg1, std::optional<double> arg2) {
+void w_ParticleSystem_setSpeed(ParticleSystem &t, NumberOrText<double> arg1,
+                               std::optional<NumberOrText<double>> arg2) {
   require_main_thread(MODULE);
-  t.setSpeed(static_cast<float>(arg1), static_cast<float>(arg2.value_or(static_cast<float>(arg1))));
+  t.setSpeed(static_cast<float>(arg1.value),
+             static_cast<float>(value_or(arg2, static_cast<float>(arg1.value))));
 }
 
 // ParticleSystem:getSpeed: w_ParticleSystem_getSpeed (wrap_ParticleSystem.cpp:275-283).
@@ -1109,13 +1128,14 @@ Rice::Array w_ParticleSystem_getSpeed(const ParticleSystem &t) {
 
 // ParticleSystem:setLinearAcceleration: w_ParticleSystem_setLinearAcceleration
 // (wrap_ParticleSystem.cpp:285-294).
-void w_ParticleSystem_setLinearAcceleration(ParticleSystem &t, double xmin, double ymin,
-                                            std::optional<double> xmax,
-                                            std::optional<double> ymax) {
+void w_ParticleSystem_setLinearAcceleration(ParticleSystem &t, NumberOrText<double> xmin,
+                                            NumberOrText<double> ymin,
+                                            std::optional<NumberOrText<double>> xmax,
+                                            std::optional<NumberOrText<double>> ymax) {
   require_main_thread(MODULE);
-  t.setLinearAcceleration(static_cast<float>(xmin), static_cast<float>(ymin),
-                          static_cast<float>(xmax.value_or(static_cast<float>(xmin))),
-                          static_cast<float>(ymax.value_or(static_cast<float>(ymin))));
+  t.setLinearAcceleration(static_cast<float>(xmin.value), static_cast<float>(ymin.value),
+                          static_cast<float>(value_or(xmax, static_cast<float>(xmin.value))),
+                          static_cast<float>(value_or(ymax, static_cast<float>(ymin.value))));
 }
 
 // ParticleSystem:getLinearAcceleration: w_ParticleSystem_getLinearAcceleration
@@ -1136,11 +1156,11 @@ Rice::Array w_ParticleSystem_getLinearAcceleration(const ParticleSystem &t) {
 
 // ParticleSystem:setRadialAcceleration: w_ParticleSystem_setRadialAcceleration
 // (wrap_ParticleSystem.cpp:308-315).
-void w_ParticleSystem_setRadialAcceleration(ParticleSystem &t, double arg1,
-                                            std::optional<double> arg2) {
+void w_ParticleSystem_setRadialAcceleration(ParticleSystem &t, NumberOrText<double> arg1,
+                                            std::optional<NumberOrText<double>> arg2) {
   require_main_thread(MODULE);
-  t.setRadialAcceleration(static_cast<float>(arg1),
-                          static_cast<float>(arg2.value_or(static_cast<float>(arg1))));
+  t.setRadialAcceleration(static_cast<float>(arg1.value),
+                          static_cast<float>(value_or(arg2, static_cast<float>(arg1.value))));
 }
 
 // ParticleSystem:getRadialAcceleration: w_ParticleSystem_getRadialAcceleration
@@ -1159,11 +1179,11 @@ Rice::Array w_ParticleSystem_getRadialAcceleration(const ParticleSystem &t) {
 
 // ParticleSystem:setTangentialAcceleration: w_ParticleSystem_setTangentialAcceleration
 // (wrap_ParticleSystem.cpp:327-334).
-void w_ParticleSystem_setTangentialAcceleration(ParticleSystem &t, double arg1,
-                                                std::optional<double> arg2) {
+void w_ParticleSystem_setTangentialAcceleration(ParticleSystem &t, NumberOrText<double> arg1,
+                                                std::optional<NumberOrText<double>> arg2) {
   require_main_thread(MODULE);
-  t.setTangentialAcceleration(static_cast<float>(arg1),
-                              static_cast<float>(arg2.value_or(static_cast<float>(arg1))));
+  t.setTangentialAcceleration(static_cast<float>(arg1.value),
+                              static_cast<float>(value_or(arg2, static_cast<float>(arg1.value))));
 }
 
 // ParticleSystem:getTangentialAcceleration: w_ParticleSystem_getTangentialAcceleration
@@ -1182,10 +1202,11 @@ Rice::Array w_ParticleSystem_getTangentialAcceleration(const ParticleSystem &t) 
 
 // ParticleSystem:setLinearDamping: w_ParticleSystem_setLinearDamping
 // (wrap_ParticleSystem.cpp:346-353).
-void w_ParticleSystem_setLinearDamping(ParticleSystem &t, double arg1, std::optional<double> arg2) {
+void w_ParticleSystem_setLinearDamping(ParticleSystem &t, NumberOrText<double> arg1,
+                                       std::optional<NumberOrText<double>> arg2) {
   require_main_thread(MODULE);
-  t.setLinearDamping(static_cast<float>(arg1),
-                     static_cast<float>(arg2.value_or(static_cast<float>(arg1))));
+  t.setLinearDamping(static_cast<float>(arg1.value),
+                     static_cast<float>(value_or(arg2, static_cast<float>(arg1.value))));
 }
 
 // ParticleSystem:getLinearDamping: w_ParticleSystem_getLinearDamping
@@ -1204,12 +1225,12 @@ Rice::Array w_ParticleSystem_getLinearDamping(const ParticleSystem &t) {
 
 // ParticleSystem:setSizeVariation: w_ParticleSystem_setSizeVariation
 // (wrap_ParticleSystem.cpp:400-409).
-void w_ParticleSystem_setSizeVariation(ParticleSystem &t, double arg1) {
+void w_ParticleSystem_setSizeVariation(ParticleSystem &t, NumberOrText<double> arg1) {
   require_main_thread(MODULE);
-  if (static_cast<float>(arg1) < 0.0F || static_cast<float>(arg1) > 1.0F) {
+  if (static_cast<float>(arg1.value) < 0.0F || static_cast<float>(arg1.value) > 1.0F) {
     throw love::Exception("Size variation has to be between 0 and 1, inclusive.");
   }
-  t.setSizeVariation(static_cast<float>(arg1));
+  t.setSizeVariation(static_cast<float>(arg1.value));
 }
 
 // ParticleSystem:getSizeVariation: w_ParticleSystem_getSizeVariation
@@ -1220,10 +1241,11 @@ double w_ParticleSystem_getSizeVariation(const ParticleSystem &t) {
 }
 
 // ParticleSystem:setRotation: w_ParticleSystem_setRotation (wrap_ParticleSystem.cpp:418-425).
-void w_ParticleSystem_setRotation(ParticleSystem &t, double arg1, std::optional<double> arg2) {
+void w_ParticleSystem_setRotation(ParticleSystem &t, NumberOrText<double> arg1,
+                                  std::optional<NumberOrText<double>> arg2) {
   require_main_thread(MODULE);
-  t.setRotation(static_cast<float>(arg1),
-                static_cast<float>(arg2.value_or(static_cast<float>(arg1))));
+  t.setRotation(static_cast<float>(arg1.value),
+                static_cast<float>(value_or(arg2, static_cast<float>(arg1.value))));
 }
 
 // ParticleSystem:getRotation: w_ParticleSystem_getRotation (wrap_ParticleSystem.cpp:427-435).
@@ -1240,9 +1262,11 @@ Rice::Array w_ParticleSystem_getRotation(const ParticleSystem &t) {
 }
 
 // ParticleSystem:setSpin: w_ParticleSystem_setSpin (wrap_ParticleSystem.cpp:437-444).
-void w_ParticleSystem_setSpin(ParticleSystem &t, double arg1, std::optional<double> arg2) {
+void w_ParticleSystem_setSpin(ParticleSystem &t, NumberOrText<double> arg1,
+                              std::optional<NumberOrText<double>> arg2) {
   require_main_thread(MODULE);
-  t.setSpin(static_cast<float>(arg1), static_cast<float>(arg2.value_or(static_cast<float>(arg1))));
+  t.setSpin(static_cast<float>(arg1.value),
+            static_cast<float>(value_or(arg2, static_cast<float>(arg1.value))));
 }
 
 // ParticleSystem:getSpin: w_ParticleSystem_getSpin (wrap_ParticleSystem.cpp:446-454).
@@ -1260,9 +1284,9 @@ Rice::Array w_ParticleSystem_getSpin(const ParticleSystem &t) {
 
 // ParticleSystem:setSpinVariation: w_ParticleSystem_setSpinVariation
 // (wrap_ParticleSystem.cpp:456-462).
-void w_ParticleSystem_setSpinVariation(ParticleSystem &t, double arg1) {
+void w_ParticleSystem_setSpinVariation(ParticleSystem &t, NumberOrText<double> arg1) {
   require_main_thread(MODULE);
-  t.setSpinVariation(static_cast<float>(arg1));
+  t.setSpinVariation(static_cast<float>(arg1.value));
 }
 
 // ParticleSystem:getSpinVariation: w_ParticleSystem_getSpinVariation
@@ -1273,9 +1297,9 @@ double w_ParticleSystem_getSpinVariation(const ParticleSystem &t) {
 }
 
 // ParticleSystem:setOffset: w_ParticleSystem_setOffset (wrap_ParticleSystem.cpp:471-478).
-void w_ParticleSystem_setOffset(ParticleSystem &t, double x, double y) {
+void w_ParticleSystem_setOffset(ParticleSystem &t, NumberOrText<double> x, NumberOrText<double> y) {
   require_main_thread(MODULE);
-  t.setOffset(static_cast<float>(x), static_cast<float>(y));
+  t.setOffset(static_cast<float>(x.value), static_cast<float>(y.value));
 }
 
 // ParticleSystem:getOffset: w_ParticleSystem_getOffset (wrap_ParticleSystem.cpp:480-487).
@@ -1334,9 +1358,9 @@ void w_ParticleSystem_reset(ParticleSystem &t) {
 }
 
 // ParticleSystem:emit: w_ParticleSystem_emit (wrap_ParticleSystem.cpp:669-675).
-void w_ParticleSystem_emit(ParticleSystem &t, int num) {
+void w_ParticleSystem_emit(ParticleSystem &t, NumberOrText<int> num) {
   require_main_thread(MODULE);
-  t.emit(num);
+  t.emit(num.value);
 }
 
 // ParticleSystem:isActive: w_ParticleSystem_isActive (wrap_ParticleSystem.cpp:677-682).
@@ -1358,9 +1382,9 @@ bool w_ParticleSystem_isStopped(const ParticleSystem &t) {
 }
 
 // ParticleSystem:update: w_ParticleSystem_update (wrap_ParticleSystem.cpp:698-704).
-void w_ParticleSystem_update(ParticleSystem &t, double dt) {
+void w_ParticleSystem_update(ParticleSystem &t, NumberOrText<double> dt) {
   require_main_thread(MODULE);
-  t.update(static_cast<float>(dt));
+  t.update(static_cast<float>(dt.value));
 }
 
 // Quad:getViewport: w_Quad_getViewport (wrap_Quad.cpp:56-65).
@@ -1389,9 +1413,9 @@ Rice::Array w_Quad_getTextureDimensions(const Quad &quad) {
 }
 
 // Quad:setLayer: w_Quad_setLayer (wrap_Quad.cpp:77-83).
-void w_Quad_setLayer(Quad &quad, int layer) {
+void w_Quad_setLayer(Quad &quad, NumberOrText<int> layer) {
   require_main_thread(MODULE);
-  quad.setLayer((layer - 1));
+  quad.setLayer((layer.value - 1));
 }
 
 // Quad:getLayer: w_Quad_getLayer (wrap_Quad.cpp:85-90).
@@ -1408,13 +1432,13 @@ std::string w_Shader_getWarnings(const Shader &shader) {
 }
 
 // Shader:hasUniform: w_Shader_hasUniform (wrap_Shader.cpp:479-485).
-bool w_Shader_hasUniform(const Shader &shader, const std::string &name) {
+bool w_Shader_hasUniform(const Shader &shader, const TextOrNumber &name) {
   require_main_thread(MODULE);
   return shader.hasUniform(name);
 }
 
 // Shader:hasStage: w_Shader_hasStage (wrap_Shader.cpp:487-497).
-bool w_Shader_hasStage(Shader &shader, const std::string &stage) {
+bool w_Shader_hasStage(Shader &shader, const TextOrNumber &stage) {
   require_main_thread(MODULE);
   ShaderStageType stage_value{};
   if (!ShaderStage::getConstant(stage.c_str(), stage_value)) {
@@ -1502,14 +1526,14 @@ int w_SpriteBatch_getBufferSize(const SpriteBatch &t) {
 }
 
 // SpriteBatch:setDrawRange: w_SpriteBatch_setDrawRange (wrap_SpriteBatch.cpp:233-247).
-void w_SpriteBatch_setDrawRange(SpriteBatch &t, std::optional<int> start,
-                                std::optional<int> count) {
+void w_SpriteBatch_setDrawRange(SpriteBatch &t, std::optional<NumberOrText<int>> start,
+                                std::optional<NumberOrText<int>> count) {
   require_main_thread(MODULE);
   if (!start.has_value()) {
     t.setDrawRange();
   } else {
-    const int start_value = (required(start, "start") - 1);
-    const int count_value = required(count, "count");
+    const int start_value = (required(start, "start").value - 1);
+    const int count_value = required(count, "count").value;
     t.setDrawRange(start_value, count_value);
   }
 }
@@ -1549,24 +1573,24 @@ Font *w_TextBatch_getFont(const TextBatch &t) {
 }
 
 // TextBatch:getWidth: w_TextBatch_getWidth (wrap_TextBatch.cpp:164-170).
-double w_TextBatch_getWidth(const TextBatch &t, int index) {
+double w_TextBatch_getWidth(const TextBatch &t, NumberOrText<int> index) {
   require_main_thread(MODULE);
-  return static_cast<double>(t.getWidth((index - 1)));
+  return static_cast<double>(t.getWidth((index.value - 1)));
 }
 
 // TextBatch:getHeight: w_TextBatch_getHeight (wrap_TextBatch.cpp:172-178).
-double w_TextBatch_getHeight(const TextBatch &t, int index) {
+double w_TextBatch_getHeight(const TextBatch &t, NumberOrText<int> index) {
   require_main_thread(MODULE);
-  return static_cast<double>(t.getHeight((index - 1)));
+  return static_cast<double>(t.getHeight((index.value - 1)));
 }
 
 // TextBatch:getDimensions: w_TextBatch_getDimensions (wrap_TextBatch.cpp:180-187).
-Rice::Array w_TextBatch_getDimensions(const TextBatch &t, int index) {
+Rice::Array w_TextBatch_getDimensions(const TextBatch &t, NumberOrText<int> index) {
   require_main_thread(MODULE);
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
-  results.push(static_cast<double>(t.getWidth((index - 1))), false);
-  results.push(static_cast<double>(t.getHeight((index - 1))), false);
+  results.push(static_cast<double>(t.getWidth((index.value - 1))), false);
+  results.push(static_cast<double>(t.getHeight((index.value - 1))), false);
   return results;
 }
 
@@ -1617,8 +1641,9 @@ int w_Texture_getMSAA(const Texture &t) {
 }
 
 // Texture:setFilter: w_Texture_setFilter (wrap_Texture.cpp:154-171).
-void w_Texture_setFilter(Texture &t, const std::string &minstr,
-                         const std::optional<std::string> &magstr, double max_anisotropy) {
+void w_Texture_setFilter(Texture &t, const TextOrNumber &minstr,
+                         const std::optional<TextOrNumber> &magstr,
+                         NumberOrText<double> max_anisotropy) {
   require_main_thread(MODULE);
   SamplerState s = t.getSamplerState();
   if (!SamplerState::getConstant(minstr.c_str(), s.minFilter)) {
@@ -1628,7 +1653,7 @@ void w_Texture_setFilter(Texture &t, const std::string &minstr,
     raise_enum_error("filter mode", SamplerState::getConstants(s.magFilter),
                      magstr.value_or(minstr.c_str()));
   }
-  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy)), LOVE_UINT8_MAX);
+  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy.value)), LOVE_UINT8_MAX);
   t.setSamplerState(s);
 }
 
@@ -1653,8 +1678,8 @@ Rice::Array w_Texture_getFilter(const Texture &t) {
 }
 
 // Texture:setMipmapFilter: w_Texture_setMipmapFilter (wrap_Texture.cpp:192-211).
-void w_Texture_setMipmapFilter(Texture &t, const std::optional<std::string> &mipmapstr,
-                               double lod_bias) {
+void w_Texture_setMipmapFilter(Texture &t, const std::optional<TextOrNumber> &mipmapstr,
+                               NumberOrText<double> lod_bias) {
   require_main_thread(MODULE);
   SamplerState s = t.getSamplerState();
   if (!mipmapstr.has_value()) {
@@ -1665,7 +1690,7 @@ void w_Texture_setMipmapFilter(Texture &t, const std::optional<std::string> &mip
       raise_enum_error("filter mode", SamplerState::getConstants(s.mipmapFilter), mipmapstr_value);
     }
   }
-  s.lodBias = -(static_cast<float>(lod_bias));
+  s.lodBias = -(static_cast<float>(lod_bias.value));
   t.setSamplerState(s);
 }
 
@@ -1686,8 +1711,9 @@ Rice::Array w_Texture_getMipmapFilter(const Texture &t) {
 }
 
 // Texture:setWrap: w_Texture_setWrap (wrap_Texture.cpp:228-246).
-void w_Texture_setWrap(Texture &t, const std::string &sstr, const std::optional<std::string> &tstr,
-                       const std::optional<std::string> &rstr) {
+void w_Texture_setWrap(Texture &t, const TextOrNumber &sstr,
+                       const std::optional<TextOrNumber> &tstr,
+                       const std::optional<TextOrNumber> &rstr) {
   require_main_thread(MODULE);
   SamplerState s = t.getSamplerState();
   if (!SamplerState::getConstant(sstr.c_str(), s.wrapU)) {
@@ -1756,7 +1782,7 @@ bool w_Texture_isReadable(const Texture &t) {
 }
 
 // Texture:setDepthSampleMode: w_Texture_setDepthSampleMode (wrap_Texture.cpp:321-338).
-void w_Texture_setDepthSampleMode(Texture &t, const std::optional<std::string> &str) {
+void w_Texture_setDepthSampleMode(Texture &t, const std::optional<TextOrNumber> &str) {
   require_main_thread(MODULE);
   SamplerState s = t.getSamplerState();
   s.depthSampleMode.hasValue = false;
@@ -1871,8 +1897,9 @@ Rice::Array w_Video_getPixelDimensions(const Video &video) {
 }
 
 // Video:setFilter: w_Video_setFilter (wrap_Video.cpp:113-130).
-void w_Video_setFilter(Video &video, const std::string &minstr,
-                       const std::optional<std::string> &magstr, double max_anisotropy) {
+void w_Video_setFilter(Video &video, const TextOrNumber &minstr,
+                       const std::optional<TextOrNumber> &magstr,
+                       NumberOrText<double> max_anisotropy) {
   require_main_thread(MODULE);
   SamplerState s = video.getSamplerState();
   if (!SamplerState::getConstant(minstr.c_str(), s.minFilter)) {
@@ -1882,7 +1909,7 @@ void w_Video_setFilter(Video &video, const std::string &minstr,
     raise_enum_error("filter mode", SamplerState::getConstants(s.magFilter),
                      magstr.value_or(minstr.c_str()));
   }
-  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy)), LOVE_UINT8_MAX);
+  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy.value)), LOVE_UINT8_MAX);
   video.setSamplerState(s);
 }
 
@@ -1911,288 +1938,282 @@ Rice::Array w_Video_getFilter(const Video &video) {
 } // namespace
 
 void define_generated_graphics(const Rice::Module &native) {
-  Rice::define_module_under(native, "Graphics")
-      .define_singleton_function("active?", &w_isActive)
-      .define_singleton_function("created?", &w_isCreated)
-      .define_singleton_function("reset", &w_reset)
-      .define_singleton_function("origin", &w_origin)
-      .define_singleton_function("pop", &w_pop)
-      .define_singleton_function("translate", &w_translate, Rice::Arg("x"), Rice::Arg("y"))
-      .define_singleton_function("scale", &w_scale, Rice::Arg("sx") = 1.0,
-                                 Rice::Arg("sy") = std::optional<double>())
-      .define_singleton_function("shear", &w_shear, Rice::Arg("kx"), Rice::Arg("ky"))
-      .define_singleton_function("background_color", &w_getBackgroundColor)
-      .define_singleton_function("width", &w_getWidth)
-      .define_singleton_function("height", &w_getHeight)
-      .define_singleton_function("dimensions", &w_getDimensions)
-      .define_singleton_function("color", &w_getColor)
-      .define_singleton_function("set_line_width", &w_setLineWidth, Rice::Arg("width"))
-      .define_singleton_function("line_width", &w_getLineWidth)
-      .define_singleton_function("set_line_style", &w_setLineStyle, Rice::Arg("style"))
-      .define_singleton_function("line_style", &w_getLineStyle)
-      .define_singleton_function(
-          "rectangle", &w_rectangle, Rice::Arg("mode"), Rice::Arg("x"), Rice::Arg("y"),
-          Rice::Arg("w"), Rice::Arg("h"), Rice::Arg("rx") = std::optional<double>(),
-          Rice::Arg("ry") = std::optional<double>(), Rice::Arg("points") = std::optional<int>())
-      .define_singleton_function(
-          "ellipse", &w_ellipse, Rice::Arg("mode"), Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("a"),
-          Rice::Arg("b") = std::optional<double>(), Rice::Arg("points") = std::optional<int>())
-      .define_singleton_function("circle", &w_circle, Rice::Arg("mode"), Rice::Arg("x"),
-                                 Rice::Arg("y"), Rice::Arg("radius"),
-                                 Rice::Arg("points") = std::optional<int>())
-      .define_singleton_function("set_font", &w_setFont, Rice::Arg("font"))
-      .define_singleton_function("set_default_filter", &w_setDefaultFilter, Rice::Arg("minstr"),
-                                 Rice::Arg("magstr") = std::optional<std::string>(),
-                                 Rice::Arg("max_anisotropy") = 1.0)
-      .define_singleton_function("font", &w_getFont)
-      .define_singleton_function("default_filter", &w_getDefaultFilter)
-      .define_singleton_function("set_blend_mode", &w_setBlendMode, Rice::Arg("mode"),
-                                 Rice::Arg("alphamode") = std::optional<std::string>())
-      .define_singleton_function("blend_mode", &w_getBlendMode)
-      .define_singleton_function("set_color_mask", &w_setColorMask,
-                                 Rice::Arg("r") = std::optional<BooleanArgument>(),
-                                 Rice::Arg("g") = std::optional<BooleanArgument>(),
-                                 Rice::Arg("b") = std::optional<BooleanArgument>(),
-                                 Rice::Arg("a") = std::optional<BooleanArgument>())
-      .define_singleton_function("color_mask", &w_getColorMask)
-      .define_singleton_function("set_depth_mode", &w_setDepthMode,
-                                 Rice::Arg("compare") = std::optional<std::string>(),
-                                 Rice::Arg("write") = std::optional<BooleanArgument>())
-      .define_singleton_function("depth_mode", &w_getDepthMode)
-      .define_singleton_function("set_front_face_winding", &w_setFrontFaceWinding,
-                                 Rice::Arg("winding"))
-      .define_singleton_function("front_face_winding", &w_getFrontFaceWinding)
-      .define_singleton_function("set_line_join", &w_setLineJoin, Rice::Arg("join"))
-      .define_singleton_function("line_join", &w_getLineJoin)
-      .define_singleton_function("set_mesh_cull_mode", &w_setMeshCullMode, Rice::Arg("mode"))
-      .define_singleton_function("mesh_cull_mode", &w_getMeshCullMode)
-      .define_singleton_function("set_point_size", &w_setPointSize, Rice::Arg("size"))
-      .define_singleton_function("point_size", &w_getPointSize)
-      .define_singleton_function("scissor", &w_getScissor)
-      .define_singleton_function("stack_depth", &w_getStackDepth)
-      .define_singleton_function("set_stencil_state", &w_setStencilState,
-                                 Rice::Arg("actionstr") = std::optional<std::string>(),
-                                 Rice::Arg("comparestr") = std::optional<std::string>(),
-                                 Rice::Arg("value") = 0,
-                                 Rice::Arg("read_mask") = std::optional<double>(),
-                                 Rice::Arg("write_mask") = std::optional<double>())
-      .define_singleton_function("stencil_state", &w_getStencilState)
-      .define_singleton_function("gamma_correct?", &w_isGammaCorrect)
-      .define_singleton_function("set_wireframe", &w_setWireframe, Rice::Arg("enable"))
-      .define_singleton_function("wireframe?", &w_isWireframe)
-      .define_singleton_function("renderer_info", &w_getRendererInfo)
-      .define_singleton_function("rotate", &w_rotate, Rice::Arg("angle"))
-      .define_singleton_function("reset_projection", &w_resetProjection)
-      .define_singleton_function("dpi_scale", &w_getDPIScale)
-      .define_singleton_function("pixel_width", &w_getPixelWidth)
-      .define_singleton_function("pixel_height", &w_getPixelHeight)
-      .define_singleton_function("pixel_dimensions", &w_getPixelDimensions)
-      .define_singleton_function("flush_batch", &w_flushBatch)
-      .define_singleton_function("set_shader", &w_setShader,
-                                 Rice::Arg("shader") = std::optional<Shader *>())
-      .define_singleton_function("shader", &w_getShader)
-      .define_singleton_function("readback_buffer", &w_readbackBuffer, Rice::Arg("b"),
-                                 Rice::Arg("offset") = 0,
-                                 Rice::Arg("size") = std::optional<long long>(),
-                                 Rice::Arg("argument4") = std::optional<data::ByteData *>(),
-                                 Rice::Arg("argument5") = 0, Rice::Return().takeOwnership())
-      .define_singleton_function("readback_buffer_async", &w_readbackBufferAsync, Rice::Arg("b"),
-                                 Rice::Arg("offset") = 0,
-                                 Rice::Arg("size") = std::optional<long long>(),
-                                 Rice::Arg("argument4") = std::optional<data::ByteData *>(),
-                                 Rice::Arg("argument5") = 0, Rice::Return().takeOwnership())
-      .define_singleton_function("quad_index_buffer", &w_getQuadIndexBuffer)
-      .define_singleton_function("set_stencil_mode", &w_setStencilMode,
-                                 Rice::Arg("mode") = std::optional<std::string>(),
-                                 Rice::Arg("value") = std::optional<int>())
-      .define_singleton_function("stencil_mode", &w_getStencilMode)
-      .define_singleton_function("set_default_mipmap_filter", &w_setDefaultMipmapFilter,
-                                 Rice::Arg("str") = std::optional<std::string>(),
-                                 Rice::Arg("lod_bias") = 0.0)
-      .define_singleton_function("default_mipmap_filter", &w_getDefaultMipmapFilter)
-      .define_singleton_function("low_power_preferred?", &w_isLowPowerPreferred);
-  Rice::define_class_under<Buffer>(native, "Buffer")
-      .define_method("element_count", &w_Buffer_getElementCount)
-      .define_method("element_stride", &w_Buffer_getElementStride)
-      .define_method("size", &w_Buffer_getSize)
-      .define_method("debug_name", &w_Buffer_getDebugName);
-  Rice::define_class_under<Font>(Rice::define_module_under(native, "Graphics"), "Font")
-      .define_method("height", &w_Font_getHeight)
-      .define_method("line_height", &w_Font_getLineHeight)
-      .define_method("set_line_height", &w_Font_setLineHeight, Rice::Arg("h"))
-      .define_method("ascent", &w_Font_getAscent)
-      .define_method("descent", &w_Font_getDescent)
-      .define_method("baseline", &w_Font_getBaseline)
-      .define_method("dpi_scale", &w_Font_getDPIScale)
-      .define_method("set_filter", &w_Font_setFilter, Rice::Arg("minstr"),
-                     Rice::Arg("magstr") = std::optional<std::string>(),
-                     Rice::Arg("max_anisotropy") = 1.0)
-      .define_method("filter", &w_Font_getFilter);
-  Rice::define_class_under<GraphicsReadback>(native, "GraphicsReadback")
-      .define_method("complete?", &w_GraphicsReadback_isComplete)
-      .define_method("error?", &w_GraphicsReadback_hasError)
-      .define_method("wait", &w_GraphicsReadback_wait)
-      .define_method("update", &w_GraphicsReadback_update);
-  Rice::define_class_under<Mesh>(native, "Mesh")
-      .define_method("vertex_count", &w_Mesh_getVertexCount)
-      .define_method("detach_attribute", &w_Mesh_detachAttribute, Rice::Arg("name"))
-      .define_method("vertex_buffer", &w_Mesh_getVertexBuffer)
-      .define_method("flush", &w_Mesh_flush)
-      .define_method("set_index_buffer", &w_Mesh_setIndexBuffer,
-                     Rice::Arg("argument1") = std::optional<Buffer *>())
-      .define_method("index_buffer", &w_Mesh_getIndexBuffer)
-      .define_method("set_texture", &w_Mesh_setTexture,
-                     Rice::Arg("tex") = std::optional<Texture *>())
-      .define_method("texture", &w_Mesh_getTexture)
-      .define_method("set_draw_mode", &w_Mesh_setDrawMode, Rice::Arg("mode"))
-      .define_method("draw_mode", &w_Mesh_getDrawMode)
-      .define_method("set_draw_range", &w_Mesh_setDrawRange,
-                     Rice::Arg("start") = std::optional<int>(),
-                     Rice::Arg("count") = std::optional<int>())
-      .define_method("draw_range", &w_Mesh_getDrawRange);
-  Rice::define_class_under<ParticleSystem>(native, "ParticleSystem")
-      .define_method("clone", &w_ParticleSystem_clone, Rice::Return().takeOwnership())
-      .define_method("set_texture", &w_ParticleSystem_setTexture, Rice::Arg("tex"))
-      .define_method("texture", &w_ParticleSystem_getTexture)
-      .define_method("buffer_size", &w_ParticleSystem_getBufferSize)
-      .define_method("set_insert_mode", &w_ParticleSystem_setInsertMode, Rice::Arg("mode"))
-      .define_method("insert_mode", &w_ParticleSystem_getInsertMode)
-      .define_method("set_emission_rate", &w_ParticleSystem_setEmissionRate, Rice::Arg("arg1"))
-      .define_method("emission_rate", &w_ParticleSystem_getEmissionRate)
-      .define_method("set_emitter_lifetime", &w_ParticleSystem_setEmitterLifetime,
-                     Rice::Arg("arg1"))
-      .define_method("emitter_lifetime", &w_ParticleSystem_getEmitterLifetime)
-      .define_method("set_particle_lifetime", &w_ParticleSystem_setParticleLifetime,
-                     Rice::Arg("arg1"), Rice::Arg("arg2") = std::optional<double>())
-      .define_method("particle_lifetime", &w_ParticleSystem_getParticleLifetime)
-      .define_method("set_position", &w_ParticleSystem_setPosition, Rice::Arg("arg1"),
-                     Rice::Arg("arg2"))
-      .define_method("move_to", &w_ParticleSystem_moveTo, Rice::Arg("arg1"), Rice::Arg("arg2"))
-      .define_method("set_emission_area", &w_ParticleSystem_setEmissionArea,
-                     Rice::Arg("argument1") = std::optional<std::string>(),
-                     Rice::Arg("argument2") = std::optional<double>(),
-                     Rice::Arg("argument3") = std::optional<double>(), Rice::Arg("argument4") = 0.0,
-                     Rice::Arg("argument5") = BooleanArgument())
-      .define_method("emission_area", &w_ParticleSystem_getEmissionArea)
-      .define_method("set_direction", &w_ParticleSystem_setDirection, Rice::Arg("arg1"))
-      .define_method("direction", &w_ParticleSystem_getDirection)
-      .define_method("set_spread", &w_ParticleSystem_setSpread, Rice::Arg("arg1"))
-      .define_method("spread", &w_ParticleSystem_getSpread)
-      .define_method("set_speed", &w_ParticleSystem_setSpeed, Rice::Arg("arg1"),
-                     Rice::Arg("arg2") = std::optional<double>())
-      .define_method("speed", &w_ParticleSystem_getSpeed)
-      .define_method("set_linear_acceleration", &w_ParticleSystem_setLinearAcceleration,
-                     Rice::Arg("xmin"), Rice::Arg("ymin"),
-                     Rice::Arg("xmax") = std::optional<double>(),
-                     Rice::Arg("ymax") = std::optional<double>())
-      .define_method("linear_acceleration", &w_ParticleSystem_getLinearAcceleration)
-      .define_method("set_radial_acceleration", &w_ParticleSystem_setRadialAcceleration,
-                     Rice::Arg("arg1"), Rice::Arg("arg2") = std::optional<double>())
-      .define_method("radial_acceleration", &w_ParticleSystem_getRadialAcceleration)
-      .define_method("set_tangential_acceleration", &w_ParticleSystem_setTangentialAcceleration,
-                     Rice::Arg("arg1"), Rice::Arg("arg2") = std::optional<double>())
-      .define_method("tangential_acceleration", &w_ParticleSystem_getTangentialAcceleration)
-      .define_method("set_linear_damping", &w_ParticleSystem_setLinearDamping, Rice::Arg("arg1"),
-                     Rice::Arg("arg2") = std::optional<double>())
-      .define_method("linear_damping", &w_ParticleSystem_getLinearDamping)
-      .define_method("set_size_variation", &w_ParticleSystem_setSizeVariation, Rice::Arg("arg1"))
-      .define_method("size_variation", &w_ParticleSystem_getSizeVariation)
-      .define_method("set_rotation", &w_ParticleSystem_setRotation, Rice::Arg("arg1"),
-                     Rice::Arg("arg2") = std::optional<double>())
-      .define_method("rotation", &w_ParticleSystem_getRotation)
-      .define_method("set_spin", &w_ParticleSystem_setSpin, Rice::Arg("arg1"),
-                     Rice::Arg("arg2") = std::optional<double>())
-      .define_method("spin", &w_ParticleSystem_getSpin)
-      .define_method("set_spin_variation", &w_ParticleSystem_setSpinVariation, Rice::Arg("arg1"))
-      .define_method("spin_variation", &w_ParticleSystem_getSpinVariation)
-      .define_method("set_offset", &w_ParticleSystem_setOffset, Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("offset", &w_ParticleSystem_getOffset)
-      .define_method("set_relative_rotation", &w_ParticleSystem_setRelativeRotation,
-                     Rice::Arg("enable"))
-      .define_method("relative_rotation?", &w_ParticleSystem_hasRelativeRotation)
-      .define_method("count", &w_ParticleSystem_getCount)
-      .define_method("start", &w_ParticleSystem_start)
-      .define_method("stop", &w_ParticleSystem_stop)
-      .define_method("pause", &w_ParticleSystem_pause)
-      .define_method("reset", &w_ParticleSystem_reset)
-      .define_method("emit", &w_ParticleSystem_emit, Rice::Arg("num"))
-      .define_method("active?", &w_ParticleSystem_isActive)
-      .define_method("paused?", &w_ParticleSystem_isPaused)
-      .define_method("stopped?", &w_ParticleSystem_isStopped)
-      .define_method("update", &w_ParticleSystem_update, Rice::Arg("dt"));
-  Rice::define_class_under<Quad>(native, "Quad")
-      .define_method("viewport", &w_Quad_getViewport)
-      .define_method("texture_dimensions", &w_Quad_getTextureDimensions)
-      .define_method("set_layer", &w_Quad_setLayer, Rice::Arg("layer"))
-      .define_method("layer", &w_Quad_getLayer);
-  Rice::define_class_under<Shader>(native, "Shader")
-      .define_method("warnings", &w_Shader_getWarnings)
-      .define_method("uniform?", &w_Shader_hasUniform, Rice::Arg("name"))
-      .define_method("stage?", &w_Shader_hasStage, Rice::Arg("stage"))
-      .define_method("local_threadgroup_size", &w_Shader_getLocalThreadgroupSize)
-      .define_method("debug_name", &w_Shader_getDebugName);
-  Rice::define_class_under<SpriteBatch>(native, "SpriteBatch")
-      .define_method("clear", &w_SpriteBatch_clear)
-      .define_method("flush", &w_SpriteBatch_flush)
-      .define_method("set_texture", &w_SpriteBatch_setTexture, Rice::Arg("tex"))
-      .define_method("color", &w_SpriteBatch_getColor)
-      .define_method("count", &w_SpriteBatch_getCount)
-      .define_method("buffer_size", &w_SpriteBatch_getBufferSize)
-      .define_method("set_draw_range", &w_SpriteBatch_setDrawRange,
-                     Rice::Arg("start") = std::optional<int>(),
-                     Rice::Arg("count") = std::optional<int>())
-      .define_method("texture", &w_SpriteBatch_getTexture)
-      .define_method("draw_range", &w_SpriteBatch_getDrawRange);
-  Rice::define_class_under<TextBatch>(native, "TextBatch")
-      .define_method("clear", &w_TextBatch_clear)
-      .define_method("set_font", &w_TextBatch_setFont, Rice::Arg("f"))
-      .define_method("font", &w_TextBatch_getFont)
-      .define_method("width", &w_TextBatch_getWidth, Rice::Arg("index") = 0)
-      .define_method("height", &w_TextBatch_getHeight, Rice::Arg("index") = 0)
-      .define_method("dimensions", &w_TextBatch_getDimensions, Rice::Arg("index") = 0);
-  Rice::define_class_under<Texture>(native, "Texture")
-      .define_method("canvas?", &w_Texture_isCanvas)
-      .define_method("texture_type", &w_Texture_getTextureType)
-      .define_method("layer_count", &w_Texture_getLayerCount)
-      .define_method("mipmap_count", &w_Texture_getMipmapCount)
-      .define_method("dpi_scale", &w_Texture_getDPIScale)
-      .define_method("format_linear?", &w_Texture_isFormatLinear)
-      .define_method("compressed?", &w_Texture_isCompressed)
-      .define_method("msaa", &w_Texture_getMSAA)
-      .define_method("set_filter", &w_Texture_setFilter, Rice::Arg("minstr"),
-                     Rice::Arg("magstr") = std::optional<std::string>(),
-                     Rice::Arg("max_anisotropy") = 1.0)
-      .define_method("filter", &w_Texture_getFilter)
-      .define_method("set_mipmap_filter", &w_Texture_setMipmapFilter,
-                     Rice::Arg("mipmapstr") = std::optional<std::string>(),
-                     Rice::Arg("lod_bias") = 0.0)
-      .define_method("mipmap_filter", &w_Texture_getMipmapFilter)
-      .define_method("set_wrap", &w_Texture_setWrap, Rice::Arg("sstr"),
-                     Rice::Arg("tstr") = std::optional<std::string>(),
-                     Rice::Arg("rstr") = std::optional<std::string>())
-      .define_method("wrap", &w_Texture_getWrap)
-      .define_method("format", &w_Texture_getFormat)
-      .define_method("compute_writable?", &w_Texture_isComputeWritable)
-      .define_method("readable?", &w_Texture_isReadable)
-      .define_method("mipmap_mode", &w_Texture_getMipmapMode)
-      .define_method("depth_sample_mode", &w_Texture_getDepthSampleMode)
-      .define_method("set_depth_sample_mode", &w_Texture_setDepthSampleMode,
-                     Rice::Arg("str") = std::optional<std::string>())
-      .define_method("generate_mipmaps", &w_Texture_generateMipmaps)
-      .define_method("debug_name", &w_Texture_getDebugName);
-  Rice::define_class_under<Video>(Rice::define_module_under(native, "Graphics"), "Video")
-      .define_method("stream", &w_Video_getStream)
-      .define_method("source", &w_Video_getSource)
-      .define_method("width", &w_Video_getWidth)
-      .define_method("height", &w_Video_getHeight)
-      .define_method("dimensions", &w_Video_getDimensions)
-      .define_method("pixel_width", &w_Video_getPixelWidth)
-      .define_method("pixel_height", &w_Video_getPixelHeight)
-      .define_method("pixel_dimensions", &w_Video_getPixelDimensions)
-      .define_method("set_filter", &w_Video_setFilter, Rice::Arg("minstr"),
-                     Rice::Arg("magstr") = std::optional<std::string>(),
-                     Rice::Arg("max_anisotropy") = 1.0)
-      .define_method("filter", &w_Video_getFilter);
+  Methods(Rice::define_module_under(native, "Graphics"))
+      .function("active?", &w_isActive)
+      .function("created?", &w_isCreated)
+      .function("reset", &w_reset)
+      .function("origin", &w_origin)
+      .function("pop", &w_pop)
+      .function("translate", &w_translate, Rice::Arg("x"), Rice::Arg("y"))
+      .function("scale", &w_scale, Rice::Arg("sx") = NumberOrText<double>{1.0},
+                Rice::Arg("sy") = std::optional<NumberOrText<double>>())
+      .function("shear", &w_shear, Rice::Arg("kx"), Rice::Arg("ky"))
+      .function("background_color", &w_getBackgroundColor)
+      .function("width", &w_getWidth)
+      .function("height", &w_getHeight)
+      .function("dimensions", &w_getDimensions)
+      .function("color", &w_getColor)
+      .function("set_line_width", &w_setLineWidth, Rice::Arg("width"))
+      .function("line_width", &w_getLineWidth)
+      .function("set_line_style", &w_setLineStyle, Rice::Arg("style"))
+      .function("line_style", &w_getLineStyle)
+      .function("rectangle", &w_rectangle, Rice::Arg("mode"), Rice::Arg("x"), Rice::Arg("y"),
+                Rice::Arg("w"), Rice::Arg("h"),
+                Rice::Arg("rx") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("ry") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("points") = std::optional<NumberOrText<int>>())
+      .function("ellipse", &w_ellipse, Rice::Arg("mode"), Rice::Arg("x"), Rice::Arg("y"),
+                Rice::Arg("a"), Rice::Arg("b") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("points") = std::optional<NumberOrText<int>>())
+      .function("circle", &w_circle, Rice::Arg("mode"), Rice::Arg("x"), Rice::Arg("y"),
+                Rice::Arg("radius"), Rice::Arg("points") = std::optional<NumberOrText<int>>())
+      .function("set_font", &w_setFont, Rice::Arg("font"))
+      .function("set_default_filter", &w_setDefaultFilter, Rice::Arg("minstr"),
+                Rice::Arg("magstr") = std::optional<TextOrNumber>(),
+                Rice::Arg("max_anisotropy") = NumberOrText<double>{1.0})
+      .function("font", &w_getFont)
+      .function("default_filter", &w_getDefaultFilter)
+      .function("set_blend_mode", &w_setBlendMode, Rice::Arg("mode"),
+                Rice::Arg("alphamode") = std::optional<TextOrNumber>())
+      .function("blend_mode", &w_getBlendMode)
+      .function("set_color_mask", &w_setColorMask,
+                Rice::Arg("r") = std::optional<BooleanArgument>(),
+                Rice::Arg("g") = std::optional<BooleanArgument>(),
+                Rice::Arg("b") = std::optional<BooleanArgument>(),
+                Rice::Arg("a") = std::optional<BooleanArgument>())
+      .function("color_mask", &w_getColorMask)
+      .function("set_depth_mode", &w_setDepthMode,
+                Rice::Arg("compare") = std::optional<TextOrNumber>(),
+                Rice::Arg("write") = std::optional<BooleanArgument>())
+      .function("depth_mode", &w_getDepthMode)
+      .function("set_front_face_winding", &w_setFrontFaceWinding, Rice::Arg("winding"))
+      .function("front_face_winding", &w_getFrontFaceWinding)
+      .function("set_line_join", &w_setLineJoin, Rice::Arg("join"))
+      .function("line_join", &w_getLineJoin)
+      .function("set_mesh_cull_mode", &w_setMeshCullMode, Rice::Arg("mode"))
+      .function("mesh_cull_mode", &w_getMeshCullMode)
+      .function("set_point_size", &w_setPointSize, Rice::Arg("size"))
+      .function("point_size", &w_getPointSize)
+      .function("scissor", &w_getScissor)
+      .function("stack_depth", &w_getStackDepth)
+      .function("set_stencil_state", &w_setStencilState,
+                Rice::Arg("actionstr") = std::optional<TextOrNumber>(),
+                Rice::Arg("comparestr") = std::optional<TextOrNumber>(),
+                Rice::Arg("value") = NumberOrText<int>{0},
+                Rice::Arg("read_mask") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("write_mask") = std::optional<NumberOrText<double>>())
+      .function("stencil_state", &w_getStencilState)
+      .function("gamma_correct?", &w_isGammaCorrect)
+      .function("set_wireframe", &w_setWireframe, Rice::Arg("enable"))
+      .function("wireframe?", &w_isWireframe)
+      .function("renderer_info", &w_getRendererInfo)
+      .function("rotate", &w_rotate, Rice::Arg("angle"))
+      .function("reset_projection", &w_resetProjection)
+      .function("dpi_scale", &w_getDPIScale)
+      .function("pixel_width", &w_getPixelWidth)
+      .function("pixel_height", &w_getPixelHeight)
+      .function("pixel_dimensions", &w_getPixelDimensions)
+      .function("flush_batch", &w_flushBatch)
+      .function("set_shader", &w_setShader, Rice::Arg("shader") = std::optional<Shader *>())
+      .function("shader", &w_getShader)
+      .function("readback_buffer", &w_readbackBuffer, Rice::Arg("b"),
+                Rice::Arg("offset") = NumberOrText<long long>{0},
+                Rice::Arg("size") = std::optional<NumberOrText<long long>>(),
+                Rice::Arg("argument4") = std::optional<data::ByteData *>(),
+                Rice::Arg("argument5") = NumberOrText<size_t>{0}, Rice::Return().takeOwnership())
+      .function("readback_buffer_async", &w_readbackBufferAsync, Rice::Arg("b"),
+                Rice::Arg("offset") = NumberOrText<long long>{0},
+                Rice::Arg("size") = std::optional<NumberOrText<long long>>(),
+                Rice::Arg("argument4") = std::optional<data::ByteData *>(),
+                Rice::Arg("argument5") = NumberOrText<size_t>{0}, Rice::Return().takeOwnership())
+      .function("quad_index_buffer", &w_getQuadIndexBuffer)
+      .function("set_stencil_mode", &w_setStencilMode,
+                Rice::Arg("mode") = std::optional<TextOrNumber>(),
+                Rice::Arg("value") = std::optional<NumberOrText<int>>())
+      .function("stencil_mode", &w_getStencilMode)
+      .function("set_default_mipmap_filter", &w_setDefaultMipmapFilter,
+                Rice::Arg("str") = std::optional<TextOrNumber>(),
+                Rice::Arg("lod_bias") = NumberOrText<double>{0.0})
+      .function("default_mipmap_filter", &w_getDefaultMipmapFilter)
+      .function("low_power_preferred?", &w_isLowPowerPreferred);
+  Methods(Rice::define_class_under<Buffer>(native, "Buffer"))
+      .method("element_count", &w_Buffer_getElementCount)
+      .method("element_stride", &w_Buffer_getElementStride)
+      .method("size", &w_Buffer_getSize)
+      .method("debug_name", &w_Buffer_getDebugName);
+  Methods(Rice::define_class_under<Font>(Rice::define_module_under(native, "Graphics"), "Font"))
+      .method("height", &w_Font_getHeight)
+      .method("line_height", &w_Font_getLineHeight)
+      .method("set_line_height", &w_Font_setLineHeight, Rice::Arg("h"))
+      .method("ascent", &w_Font_getAscent)
+      .method("descent", &w_Font_getDescent)
+      .method("baseline", &w_Font_getBaseline)
+      .method("dpi_scale", &w_Font_getDPIScale)
+      .method("set_filter", &w_Font_setFilter, Rice::Arg("minstr"),
+              Rice::Arg("magstr") = std::optional<TextOrNumber>(),
+              Rice::Arg("max_anisotropy") = NumberOrText<double>{1.0})
+      .method("filter", &w_Font_getFilter);
+  Methods(Rice::define_class_under<GraphicsReadback>(native, "GraphicsReadback"))
+      .method("complete?", &w_GraphicsReadback_isComplete)
+      .method("error?", &w_GraphicsReadback_hasError)
+      .method("wait", &w_GraphicsReadback_wait)
+      .method("update", &w_GraphicsReadback_update);
+  Methods(Rice::define_class_under<Mesh>(native, "Mesh"))
+      .method("vertex_count", &w_Mesh_getVertexCount)
+      .method("detach_attribute", &w_Mesh_detachAttribute, Rice::Arg("name"))
+      .method("vertex_buffer", &w_Mesh_getVertexBuffer)
+      .method("flush", &w_Mesh_flush)
+      .method("set_index_buffer", &w_Mesh_setIndexBuffer,
+              Rice::Arg("argument1") = std::optional<Buffer *>())
+      .method("index_buffer", &w_Mesh_getIndexBuffer)
+      .method("set_texture", &w_Mesh_setTexture, Rice::Arg("tex") = std::optional<Texture *>())
+      .method("texture", &w_Mesh_getTexture)
+      .method("set_draw_mode", &w_Mesh_setDrawMode, Rice::Arg("mode"))
+      .method("draw_mode", &w_Mesh_getDrawMode)
+      .method("set_draw_range", &w_Mesh_setDrawRange,
+              Rice::Arg("start") = std::optional<NumberOrText<int>>(),
+              Rice::Arg("count") = std::optional<NumberOrText<int>>())
+      .method("draw_range", &w_Mesh_getDrawRange);
+  Methods(Rice::define_class_under<ParticleSystem>(native, "ParticleSystem"))
+      .method("clone", &w_ParticleSystem_clone, Rice::Return().takeOwnership())
+      .method("set_texture", &w_ParticleSystem_setTexture, Rice::Arg("tex"))
+      .method("texture", &w_ParticleSystem_getTexture)
+      .method("buffer_size", &w_ParticleSystem_getBufferSize)
+      .method("set_insert_mode", &w_ParticleSystem_setInsertMode, Rice::Arg("mode"))
+      .method("insert_mode", &w_ParticleSystem_getInsertMode)
+      .method("set_emission_rate", &w_ParticleSystem_setEmissionRate, Rice::Arg("arg1"))
+      .method("emission_rate", &w_ParticleSystem_getEmissionRate)
+      .method("set_emitter_lifetime", &w_ParticleSystem_setEmitterLifetime, Rice::Arg("arg1"))
+      .method("emitter_lifetime", &w_ParticleSystem_getEmitterLifetime)
+      .method("set_particle_lifetime", &w_ParticleSystem_setParticleLifetime, Rice::Arg("arg1"),
+              Rice::Arg("arg2") = std::optional<NumberOrText<double>>())
+      .method("particle_lifetime", &w_ParticleSystem_getParticleLifetime)
+      .method("set_position", &w_ParticleSystem_setPosition, Rice::Arg("arg1"), Rice::Arg("arg2"))
+      .method("move_to", &w_ParticleSystem_moveTo, Rice::Arg("arg1"), Rice::Arg("arg2"))
+      .method("set_emission_area", &w_ParticleSystem_setEmissionArea,
+              Rice::Arg("argument1") = std::optional<TextOrNumber>(),
+              Rice::Arg("argument2") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("argument3") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("argument4") = NumberOrText<double>{0.0},
+              Rice::Arg("argument5") = BooleanArgument())
+      .method("emission_area", &w_ParticleSystem_getEmissionArea)
+      .method("set_direction", &w_ParticleSystem_setDirection, Rice::Arg("arg1"))
+      .method("direction", &w_ParticleSystem_getDirection)
+      .method("set_spread", &w_ParticleSystem_setSpread, Rice::Arg("arg1"))
+      .method("spread", &w_ParticleSystem_getSpread)
+      .method("set_speed", &w_ParticleSystem_setSpeed, Rice::Arg("arg1"),
+              Rice::Arg("arg2") = std::optional<NumberOrText<double>>())
+      .method("speed", &w_ParticleSystem_getSpeed)
+      .method("set_linear_acceleration", &w_ParticleSystem_setLinearAcceleration, Rice::Arg("xmin"),
+              Rice::Arg("ymin"), Rice::Arg("xmax") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("ymax") = std::optional<NumberOrText<double>>())
+      .method("linear_acceleration", &w_ParticleSystem_getLinearAcceleration)
+      .method("set_radial_acceleration", &w_ParticleSystem_setRadialAcceleration, Rice::Arg("arg1"),
+              Rice::Arg("arg2") = std::optional<NumberOrText<double>>())
+      .method("radial_acceleration", &w_ParticleSystem_getRadialAcceleration)
+      .method("set_tangential_acceleration", &w_ParticleSystem_setTangentialAcceleration,
+              Rice::Arg("arg1"), Rice::Arg("arg2") = std::optional<NumberOrText<double>>())
+      .method("tangential_acceleration", &w_ParticleSystem_getTangentialAcceleration)
+      .method("set_linear_damping", &w_ParticleSystem_setLinearDamping, Rice::Arg("arg1"),
+              Rice::Arg("arg2") = std::optional<NumberOrText<double>>())
+      .method("linear_damping", &w_ParticleSystem_getLinearDamping)
+      .method("set_size_variation", &w_ParticleSystem_setSizeVariation, Rice::Arg("arg1"))
+      .method("size_variation", &w_ParticleSystem_getSizeVariation)
+      .method("set_rotation", &w_ParticleSystem_setRotation, Rice::Arg("arg1"),
+              Rice::Arg("arg2") = std::optional<NumberOrText<double>>())
+      .method("rotation", &w_ParticleSystem_getRotation)
+      .method("set_spin", &w_ParticleSystem_setSpin, Rice::Arg("arg1"),
+              Rice::Arg("arg2") = std::optional<NumberOrText<double>>())
+      .method("spin", &w_ParticleSystem_getSpin)
+      .method("set_spin_variation", &w_ParticleSystem_setSpinVariation, Rice::Arg("arg1"))
+      .method("spin_variation", &w_ParticleSystem_getSpinVariation)
+      .method("set_offset", &w_ParticleSystem_setOffset, Rice::Arg("x"), Rice::Arg("y"))
+      .method("offset", &w_ParticleSystem_getOffset)
+      .method("set_relative_rotation", &w_ParticleSystem_setRelativeRotation, Rice::Arg("enable"))
+      .method("relative_rotation?", &w_ParticleSystem_hasRelativeRotation)
+      .method("count", &w_ParticleSystem_getCount)
+      .method("start", &w_ParticleSystem_start)
+      .method("stop", &w_ParticleSystem_stop)
+      .method("pause", &w_ParticleSystem_pause)
+      .method("reset", &w_ParticleSystem_reset)
+      .method("emit", &w_ParticleSystem_emit, Rice::Arg("num"))
+      .method("active?", &w_ParticleSystem_isActive)
+      .method("paused?", &w_ParticleSystem_isPaused)
+      .method("stopped?", &w_ParticleSystem_isStopped)
+      .method("update", &w_ParticleSystem_update, Rice::Arg("dt"));
+  Methods(Rice::define_class_under<Quad>(native, "Quad"))
+      .method("viewport", &w_Quad_getViewport)
+      .method("texture_dimensions", &w_Quad_getTextureDimensions)
+      .method("set_layer", &w_Quad_setLayer, Rice::Arg("layer"))
+      .method("layer", &w_Quad_getLayer);
+  Methods(Rice::define_class_under<Shader>(native, "Shader"))
+      .method("warnings", &w_Shader_getWarnings)
+      .method("uniform?", &w_Shader_hasUniform, Rice::Arg("name"))
+      .method("stage?", &w_Shader_hasStage, Rice::Arg("stage"))
+      .method("local_threadgroup_size", &w_Shader_getLocalThreadgroupSize)
+      .method("debug_name", &w_Shader_getDebugName);
+  Methods(Rice::define_class_under<SpriteBatch>(native, "SpriteBatch"))
+      .method("clear", &w_SpriteBatch_clear)
+      .method("flush", &w_SpriteBatch_flush)
+      .method("set_texture", &w_SpriteBatch_setTexture, Rice::Arg("tex"))
+      .method("color", &w_SpriteBatch_getColor)
+      .method("count", &w_SpriteBatch_getCount)
+      .method("buffer_size", &w_SpriteBatch_getBufferSize)
+      .method("set_draw_range", &w_SpriteBatch_setDrawRange,
+              Rice::Arg("start") = std::optional<NumberOrText<int>>(),
+              Rice::Arg("count") = std::optional<NumberOrText<int>>())
+      .method("texture", &w_SpriteBatch_getTexture)
+      .method("draw_range", &w_SpriteBatch_getDrawRange);
+  Methods(Rice::define_class_under<TextBatch>(native, "TextBatch"))
+      .method("clear", &w_TextBatch_clear)
+      .method("set_font", &w_TextBatch_setFont, Rice::Arg("f"))
+      .method("font", &w_TextBatch_getFont)
+      .method("width", &w_TextBatch_getWidth, Rice::Arg("index") = NumberOrText<int>{0})
+      .method("height", &w_TextBatch_getHeight, Rice::Arg("index") = NumberOrText<int>{0})
+      .method("dimensions", &w_TextBatch_getDimensions, Rice::Arg("index") = NumberOrText<int>{0});
+  Methods(Rice::define_class_under<Texture>(native, "Texture"))
+      .method("canvas?", &w_Texture_isCanvas)
+      .method("texture_type", &w_Texture_getTextureType)
+      .method("layer_count", &w_Texture_getLayerCount)
+      .method("mipmap_count", &w_Texture_getMipmapCount)
+      .method("dpi_scale", &w_Texture_getDPIScale)
+      .method("format_linear?", &w_Texture_isFormatLinear)
+      .method("compressed?", &w_Texture_isCompressed)
+      .method("msaa", &w_Texture_getMSAA)
+      .method("set_filter", &w_Texture_setFilter, Rice::Arg("minstr"),
+              Rice::Arg("magstr") = std::optional<TextOrNumber>(),
+              Rice::Arg("max_anisotropy") = NumberOrText<double>{1.0})
+      .method("filter", &w_Texture_getFilter)
+      .method("set_mipmap_filter", &w_Texture_setMipmapFilter,
+              Rice::Arg("mipmapstr") = std::optional<TextOrNumber>(),
+              Rice::Arg("lod_bias") = NumberOrText<double>{0.0})
+      .method("mipmap_filter", &w_Texture_getMipmapFilter)
+      .method("set_wrap", &w_Texture_setWrap, Rice::Arg("sstr"),
+              Rice::Arg("tstr") = std::optional<TextOrNumber>(),
+              Rice::Arg("rstr") = std::optional<TextOrNumber>())
+      .method("wrap", &w_Texture_getWrap)
+      .method("format", &w_Texture_getFormat)
+      .method("compute_writable?", &w_Texture_isComputeWritable)
+      .method("readable?", &w_Texture_isReadable)
+      .method("mipmap_mode", &w_Texture_getMipmapMode)
+      .method("depth_sample_mode", &w_Texture_getDepthSampleMode)
+      .method("set_depth_sample_mode", &w_Texture_setDepthSampleMode,
+              Rice::Arg("str") = std::optional<TextOrNumber>())
+      .method("generate_mipmaps", &w_Texture_generateMipmaps)
+      .method("debug_name", &w_Texture_getDebugName);
+  Methods(Rice::define_class_under<Video>(Rice::define_module_under(native, "Graphics"), "Video"))
+      .method("stream", &w_Video_getStream)
+      .method("source", &w_Video_getSource)
+      .method("width", &w_Video_getWidth)
+      .method("height", &w_Video_getHeight)
+      .method("dimensions", &w_Video_getDimensions)
+      .method("pixel_width", &w_Video_getPixelWidth)
+      .method("pixel_height", &w_Video_getPixelHeight)
+      .method("pixel_dimensions", &w_Video_getPixelDimensions)
+      .method("set_filter", &w_Video_setFilter, Rice::Arg("minstr"),
+              Rice::Arg("magstr") = std::optional<TextOrNumber>(),
+              Rice::Arg("max_anisotropy") = NumberOrText<double>{1.0})
+      .method("filter", &w_Video_getFilter);
 }
 
 } // namespace lota::native

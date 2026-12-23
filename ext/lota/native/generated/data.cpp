@@ -75,15 +75,15 @@ DataView *w_DataView_clone(const DataView &t) {
 } // namespace
 
 void define_generated_data(const Rice::Module &native) {
-  Rice::define_class_under<ByteData>(native, "ByteData")
-      .define_method("clone", &w_ByteData_clone, Rice::Return().takeOwnership());
-  Rice::define_class_under<CompressedData>(native, "CompressedData")
-      .define_method("clone", &w_CompressedData_clone, Rice::Return().takeOwnership())
-      .define_method("format", &w_CompressedData_getFormat);
-  Rice::define_class_under<Data>(Rice::define_module_under(native, "Data"), "Data")
-      .define_method("size", &w_Data_getSize);
-  Rice::define_class_under<DataView>(native, "DataView")
-      .define_method("clone", &w_DataView_clone, Rice::Return().takeOwnership());
+  Methods(Rice::define_class_under<ByteData>(native, "ByteData"))
+      .method("clone", &w_ByteData_clone, Rice::Return().takeOwnership());
+  Methods(Rice::define_class_under<CompressedData>(native, "CompressedData"))
+      .method("clone", &w_CompressedData_clone, Rice::Return().takeOwnership())
+      .method("format", &w_CompressedData_getFormat);
+  Methods(Rice::define_class_under<Data>(Rice::define_module_under(native, "Data"), "Data"))
+      .method("size", &w_Data_getSize);
+  Methods(Rice::define_class_under<DataView>(native, "DataView"))
+      .method("clone", &w_DataView_clone, Rice::Return().takeOwnership());
 }
 
 } // namespace lota::native

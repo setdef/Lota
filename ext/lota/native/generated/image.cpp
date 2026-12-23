@@ -45,29 +45,30 @@ CompressedImageData *w_CompressedImageData_clone(const CompressedImageData &t) {
 
 // CompressedImageData:getWidth: w_CompressedImageData_getWidth
 // (wrap_CompressedImageData.cpp:43-53).
-int w_CompressedImageData_getWidth(const CompressedImageData &t, int miplevel) {
+int w_CompressedImageData_getWidth(const CompressedImageData &t, NumberOrText<int> miplevel) {
   int width = 0;
-  width = t.getWidth(miplevel - 1);
+  width = t.getWidth(miplevel.value - 1);
   return width;
 }
 
 // CompressedImageData:getHeight: w_CompressedImageData_getHeight
 // (wrap_CompressedImageData.cpp:55-65).
-int w_CompressedImageData_getHeight(const CompressedImageData &t, int miplevel) {
+int w_CompressedImageData_getHeight(const CompressedImageData &t, NumberOrText<int> miplevel) {
   int height = 0;
-  height = t.getHeight(miplevel - 1);
+  height = t.getHeight(miplevel.value - 1);
   return height;
 }
 
 // CompressedImageData:getDimensions: w_CompressedImageData_getDimensions
 // (wrap_CompressedImageData.cpp:67-82).
-Rice::Array w_CompressedImageData_getDimensions(const CompressedImageData &t, int miplevel) {
+Rice::Array w_CompressedImageData_getDimensions(const CompressedImageData &t,
+                                                NumberOrText<int> miplevel) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   int width = 0;
   int height = 0;
-  width = t.getWidth(miplevel - 1);
-  height = t.getHeight(miplevel - 1);
+  width = t.getWidth(miplevel.value - 1);
+  height = t.getHeight(miplevel.value - 1);
   results.push(width, false);
   results.push(height, false);
   return results;
@@ -116,14 +117,16 @@ void w_ImageData_setLinear(ImageData &t, BooleanArgument linear) {
 bool w_ImageData_isLinear(const ImageData &t) { return t.isLinear(); }
 
 // ImageData:paste: w_ImageData_paste (wrap_ImageData.cpp:223-235).
-void w_ImageData_paste(ImageData &t, ImageData *src, int dx, int dy, int sx, int sy,
-                       std::optional<int> sw, std::optional<int> sh) {
-  t.paste(src, dx, dy, sx, sy, sw.value_or(src->getWidth()), sh.value_or(src->getHeight()));
+void w_ImageData_paste(ImageData &t, ImageData *src, NumberOrText<int> dx, NumberOrText<int> dy,
+                       NumberOrText<int> sx, NumberOrText<int> sy,
+                       std::optional<NumberOrText<int>> sw, std::optional<NumberOrText<int>> sh) {
+  t.paste(src, dx.value, dy.value, sx.value, sy.value, value_or(sw, src->getWidth()),
+          value_or(sh, src->getHeight()));
 }
 
 // ImageData:encode: w_ImageData_encode (wrap_ImageData.cpp:237-262).
-love::filesystem::FileData *w_ImageData_encode(const ImageData &t, const std::string &format,
-                                               const std::optional<std::string> &argument2) {
+love::filesystem::FileData *w_ImageData_encode(const ImageData &t, const TextOrNumber &format,
+                                               const std::optional<TextOrNumber> &argument2) {
   FormatHandler::EncodedFormat format_value{};
   if (!ImageData::getConstant(format.c_str(), format_value)) {
     raise_enum_error("encoded image format", ImageData::getConstants(format_value), format);
@@ -144,25 +147,29 @@ love::filesystem::FileData *w_ImageData_encode(const ImageData &t, const std::st
 } // namespace
 
 void define_generated_image(const Rice::Module &native) {
-  Rice::define_class_under<CompressedImageData>(native, "CompressedImageData")
-      .define_method("clone", &w_CompressedImageData_clone, Rice::Return().takeOwnership())
-      .define_method("width", &w_CompressedImageData_getWidth, Rice::Arg("miplevel") = 1)
-      .define_method("height", &w_CompressedImageData_getHeight, Rice::Arg("miplevel") = 1)
-      .define_method("dimensions", &w_CompressedImageData_getDimensions, Rice::Arg("miplevel") = 1)
-      .define_method("mipmap_count", &w_CompressedImageData_getMipmapCount)
-      .define_method("format", &w_CompressedImageData_getFormat)
-      .define_method("set_linear", &w_CompressedImageData_setLinear, Rice::Arg("linear"))
-      .define_method("linear?", &w_CompressedImageData_isLinear);
-  Rice::define_class_under<ImageData>(native, "ImageData")
-      .define_method("clone", &w_ImageData_clone, Rice::Return().takeOwnership())
-      .define_method("encode", &w_ImageData_encode, Rice::Arg("format"),
-                     Rice::Arg("argument2") = std::optional<std::string>(),
-                     Rice::Return().takeOwnership())
-      .define_method("paste", &w_ImageData_paste, Rice::Arg("src"), Rice::Arg("dx"),
-                     Rice::Arg("dy"), Rice::Arg("sx") = 0, Rice::Arg("sy") = 0,
-                     Rice::Arg("sw") = std::optional<int>(), Rice::Arg("sh") = std::optional<int>())
-      .define_method("linear?", &w_ImageData_isLinear)
-      .define_method("set_linear", &w_ImageData_setLinear, Rice::Arg("linear"));
+  Methods(Rice::define_class_under<CompressedImageData>(native, "CompressedImageData"))
+      .method("clone", &w_CompressedImageData_clone, Rice::Return().takeOwnership())
+      .method("width", &w_CompressedImageData_getWidth,
+              Rice::Arg("miplevel") = NumberOrText<int>{1})
+      .method("height", &w_CompressedImageData_getHeight,
+              Rice::Arg("miplevel") = NumberOrText<int>{1})
+      .method("dimensions", &w_CompressedImageData_getDimensions,
+              Rice::Arg("miplevel") = NumberOrText<int>{1})
+      .method("mipmap_count", &w_CompressedImageData_getMipmapCount)
+      .method("format", &w_CompressedImageData_getFormat)
+      .method("set_linear", &w_CompressedImageData_setLinear, Rice::Arg("linear"))
+      .method("linear?", &w_CompressedImageData_isLinear);
+  Methods(Rice::define_class_under<ImageData>(native, "ImageData"))
+      .method("clone", &w_ImageData_clone, Rice::Return().takeOwnership())
+      .method("encode", &w_ImageData_encode, Rice::Arg("format"),
+              Rice::Arg("argument2") = std::optional<TextOrNumber>(),
+              Rice::Return().takeOwnership())
+      .method("paste", &w_ImageData_paste, Rice::Arg("src"), Rice::Arg("dx"), Rice::Arg("dy"),
+              Rice::Arg("sx") = NumberOrText<int>{0}, Rice::Arg("sy") = NumberOrText<int>{0},
+              Rice::Arg("sw") = std::optional<NumberOrText<int>>(),
+              Rice::Arg("sh") = std::optional<NumberOrText<int>>())
+      .method("linear?", &w_ImageData_isLinear)
+      .method("set_linear", &w_ImageData_setLinear, Rice::Arg("linear"));
 }
 
 } // namespace lota::native

@@ -126,24 +126,24 @@ int w_Rasterizer_getGlyphCount(const Rasterizer &t) { return t.getGlyphCount(); 
 } // namespace
 
 void define_generated_font(const Rice::Module &native) {
-  Rice::define_class_under<GlyphData>(native, "GlyphData")
-      .define_method("clone", &w_GlyphData_clone, Rice::Return().takeOwnership())
-      .define_method("width", &w_GlyphData_getWidth)
-      .define_method("height", &w_GlyphData_getHeight)
-      .define_method("dimensions", &w_GlyphData_getDimensions)
-      .define_method("glyph", &w_GlyphData_getGlyph)
-      .define_method("glyph_string", &w_GlyphData_getGlyphString)
-      .define_method("advance", &w_GlyphData_getAdvance)
-      .define_method("bearing", &w_GlyphData_getBearing)
-      .define_method("bounding_box", &w_GlyphData_getBoundingBox)
-      .define_method("format", &w_GlyphData_getFormat);
-  Rice::define_class_under<Rasterizer>(native, "Rasterizer")
-      .define_method("height", &w_Rasterizer_getHeight)
-      .define_method("advance", &w_Rasterizer_getAdvance)
-      .define_method("ascent", &w_Rasterizer_getAscent)
-      .define_method("descent", &w_Rasterizer_getDescent)
-      .define_method("line_height", &w_Rasterizer_getLineHeight)
-      .define_method("glyph_count", &w_Rasterizer_getGlyphCount);
+  Methods(Rice::define_class_under<GlyphData>(native, "GlyphData"))
+      .method("clone", &w_GlyphData_clone, Rice::Return().takeOwnership())
+      .method("width", &w_GlyphData_getWidth)
+      .method("height", &w_GlyphData_getHeight)
+      .method("dimensions", &w_GlyphData_getDimensions)
+      .method("glyph", &w_GlyphData_getGlyph)
+      .method("glyph_string", &w_GlyphData_getGlyphString)
+      .method("advance", &w_GlyphData_getAdvance)
+      .method("bearing", &w_GlyphData_getBearing)
+      .method("bounding_box", &w_GlyphData_getBoundingBox)
+      .method("format", &w_GlyphData_getFormat);
+  Methods(Rice::define_class_under<Rasterizer>(native, "Rasterizer"))
+      .method("height", &w_Rasterizer_getHeight)
+      .method("advance", &w_Rasterizer_getAdvance)
+      .method("ascent", &w_Rasterizer_getAscent)
+      .method("descent", &w_Rasterizer_getDescent)
+      .method("line_height", &w_Rasterizer_getLineHeight)
+      .method("glyph_count", &w_Rasterizer_getGlyphCount);
 }
 
 } // namespace lota::native

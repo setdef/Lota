@@ -257,78 +257,80 @@ std::string w_Body_getType(const Body &t) {
 }
 
 // Body:applyAngularImpulse: w_Body_applyAngularImpulse (wrap_Body.cpp:230-237).
-void w_Body_applyAngularImpulse(Body &t, double i, BooleanArgument awake) {
+void w_Body_applyAngularImpulse(Body &t, NumberOrText<double> i, BooleanArgument awake) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.applyAngularImpulse(static_cast<float>(i), opt_boolean(awake, true));
+  t.applyAngularImpulse(static_cast<float>(i.value), opt_boolean(awake, true));
 }
 
 // Body:applyTorque: w_Body_applyTorque (wrap_Body.cpp:239-246).
-void w_Body_applyTorque(Body &t, double arg, BooleanArgument awake) {
+void w_Body_applyTorque(Body &t, NumberOrText<double> arg, BooleanArgument awake) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.applyTorque(static_cast<float>(arg), opt_boolean(awake, true));
+  t.applyTorque(static_cast<float>(arg.value), opt_boolean(awake, true));
 }
 
 // Body:setX: w_Body_setX (wrap_Body.cpp:276-282).
-void w_Body_setX(Body &t, double arg1) {
+void w_Body_setX(Body &t, NumberOrText<double> arg1) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setX(static_cast<float>(arg1));
+  t.setX(static_cast<float>(arg1.value));
 }
 
 // Body:setY: w_Body_setY (wrap_Body.cpp:284-290).
-void w_Body_setY(Body &t, double arg1) {
+void w_Body_setY(Body &t, NumberOrText<double> arg1) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setY(static_cast<float>(arg1));
+  t.setY(static_cast<float>(arg1.value));
 }
 
 // Body:setLinearVelocity: w_Body_setLinearVelocity (wrap_Body.cpp:305-312).
-void w_Body_setLinearVelocity(Body &t, double arg1, double arg2) {
+void w_Body_setLinearVelocity(Body &t, NumberOrText<double> arg1, NumberOrText<double> arg2) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setLinearVelocity(static_cast<float>(arg1), static_cast<float>(arg2));
+  t.setLinearVelocity(static_cast<float>(arg1.value), static_cast<float>(arg2.value));
 }
 
 // Body:setAngle: w_Body_setAngle (wrap_Body.cpp:314-320).
-void w_Body_setAngle(Body &t, double arg1) {
+void w_Body_setAngle(Body &t, NumberOrText<double> arg1) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setAngle(static_cast<float>(arg1));
+  t.setAngle(static_cast<float>(arg1.value));
 }
 
 // Body:setAngularVelocity: w_Body_setAngularVelocity (wrap_Body.cpp:322-328).
-void w_Body_setAngularVelocity(Body &t, double arg1) {
+void w_Body_setAngularVelocity(Body &t, NumberOrText<double> arg1) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setAngularVelocity(static_cast<float>(arg1));
+  t.setAngularVelocity(static_cast<float>(arg1.value));
 }
 
 // Body:setPosition: w_Body_setPosition (wrap_Body.cpp:330-337).
-void w_Body_setPosition(Body &t, double arg1, double arg2) {
+void w_Body_setPosition(Body &t, NumberOrText<double> arg1, NumberOrText<double> arg2) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setPosition(static_cast<float>(arg1), static_cast<float>(arg2));
+  t.setPosition(static_cast<float>(arg1.value), static_cast<float>(arg2.value));
 }
 
 // Body:setKinematicState: w_Body_setKinematicState (wrap_Body.cpp:339-350).
-void w_Body_setKinematicState(Body &t, double x, double y, double a, double dx, double dy,
-                              double da) {
+void w_Body_setKinematicState(Body &t, NumberOrText<double> x, NumberOrText<double> y,
+                              NumberOrText<double> a, NumberOrText<double> dx,
+                              NumberOrText<double> dy, NumberOrText<double> da) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setKinematicState(b2Vec2(static_cast<float>(x), static_cast<float>(y)), static_cast<float>(a),
-                      b2Vec2(static_cast<float>(dx), static_cast<float>(dy)),
-                      static_cast<float>(da));
+  t.setKinematicState(b2Vec2(static_cast<float>(x.value), static_cast<float>(y.value)),
+                      static_cast<float>(a.value),
+                      b2Vec2(static_cast<float>(dx.value), static_cast<float>(dy.value)),
+                      static_cast<float>(da.value));
 }
 
 // Body:resetMassData: w_Body_resetMassData (wrap_Body.cpp:352-357).
@@ -340,56 +342,57 @@ void w_Body_resetMassData(Body &t) {
 }
 
 // Body:setMassData: w_Body_setMassData (wrap_Body.cpp:359-368).
-void w_Body_setMassData(Body &t, double x, double y, double m, double i) {
+void w_Body_setMassData(Body &t, NumberOrText<double> x, NumberOrText<double> y,
+                        NumberOrText<double> m, NumberOrText<double> i) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setMassData(static_cast<float>(x), static_cast<float>(y), static_cast<float>(m),
-                static_cast<float>(i));
+  t.setMassData(static_cast<float>(x.value), static_cast<float>(y.value),
+                static_cast<float>(m.value), static_cast<float>(i.value));
 }
 
 // Body:setMass: w_Body_setMass (wrap_Body.cpp:370-376).
-void w_Body_setMass(Body &t, double m) {
+void w_Body_setMass(Body &t, NumberOrText<double> m) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setMass(static_cast<float>(m));
+  t.setMass(static_cast<float>(m.value));
 }
 
 // Body:setInertia: w_Body_setInertia (wrap_Body.cpp:378-384).
-void w_Body_setInertia(Body &t, double i) {
+void w_Body_setInertia(Body &t, NumberOrText<double> i) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setInertia(static_cast<float>(i));
+  t.setInertia(static_cast<float>(i.value));
 }
 
 // Body:setAngularDamping: w_Body_setAngularDamping (wrap_Body.cpp:386-392).
-void w_Body_setAngularDamping(Body &t, double arg1) {
+void w_Body_setAngularDamping(Body &t, NumberOrText<double> arg1) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setAngularDamping(static_cast<float>(arg1));
+  t.setAngularDamping(static_cast<float>(arg1.value));
 }
 
 // Body:setLinearDamping: w_Body_setLinearDamping (wrap_Body.cpp:394-400).
-void w_Body_setLinearDamping(Body &t, double arg1) {
+void w_Body_setLinearDamping(Body &t, NumberOrText<double> arg1) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setLinearDamping(static_cast<float>(arg1));
+  t.setLinearDamping(static_cast<float>(arg1.value));
 }
 
 // Body:setGravityScale: w_Body_setGravityScale (wrap_Body.cpp:402-408).
-void w_Body_setGravityScale(Body &t, double arg1) {
+void w_Body_setGravityScale(Body &t, NumberOrText<double> arg1) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
-  t.setGravityScale(static_cast<float>(arg1));
+  t.setGravityScale(static_cast<float>(arg1.value));
 }
 
 // Body:setType: w_Body_setType (wrap_Body.cpp:410-418).
-void w_Body_setType(Body &t, const std::string &type) {
+void w_Body_setType(Body &t, const TextOrNumber &type) {
   if (t.body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
@@ -399,7 +402,7 @@ void w_Body_setType(Body &t, const std::string &type) {
 }
 
 // Body:getWorldPoint: w_Body_getWorldPoint (wrap_Body.cpp:420-432).
-Rice::Array w_Body_getWorldPoint(Body &t, double x, double y) {
+Rice::Array w_Body_getWorldPoint(Body &t, NumberOrText<double> x, NumberOrText<double> y) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (t.body == nullptr) {
@@ -407,14 +410,14 @@ Rice::Array w_Body_getWorldPoint(Body &t, double x, double y) {
   }
   float x_o{};
   float y_o{};
-  t.getWorldPoint(static_cast<float>(x), static_cast<float>(y), x_o, y_o);
+  t.getWorldPoint(static_cast<float>(x.value), static_cast<float>(y.value), x_o, y_o);
   results.push(static_cast<double>(x_o), false);
   results.push(static_cast<double>(y_o), false);
   return results;
 }
 
 // Body:getWorldVector: w_Body_getWorldVector (wrap_Body.cpp:434-446).
-Rice::Array w_Body_getWorldVector(Body &t, double x, double y) {
+Rice::Array w_Body_getWorldVector(Body &t, NumberOrText<double> x, NumberOrText<double> y) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (t.body == nullptr) {
@@ -422,14 +425,14 @@ Rice::Array w_Body_getWorldVector(Body &t, double x, double y) {
   }
   float x_o{};
   float y_o{};
-  t.getWorldVector(static_cast<float>(x), static_cast<float>(y), x_o, y_o);
+  t.getWorldVector(static_cast<float>(x.value), static_cast<float>(y.value), x_o, y_o);
   results.push(static_cast<double>(x_o), false);
   results.push(static_cast<double>(y_o), false);
   return results;
 }
 
 // Body:getLocalPoint: w_Body_getLocalPoint (wrap_Body.cpp:455-467).
-Rice::Array w_Body_getLocalPoint(Body &t, double x, double y) {
+Rice::Array w_Body_getLocalPoint(Body &t, NumberOrText<double> x, NumberOrText<double> y) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (t.body == nullptr) {
@@ -437,14 +440,14 @@ Rice::Array w_Body_getLocalPoint(Body &t, double x, double y) {
   }
   float x_o{};
   float y_o{};
-  t.getLocalPoint(static_cast<float>(x), static_cast<float>(y), x_o, y_o);
+  t.getLocalPoint(static_cast<float>(x.value), static_cast<float>(y.value), x_o, y_o);
   results.push(static_cast<double>(x_o), false);
   results.push(static_cast<double>(y_o), false);
   return results;
 }
 
 // Body:getLocalVector: w_Body_getLocalVector (wrap_Body.cpp:469-481).
-Rice::Array w_Body_getLocalVector(Body &t, double x, double y) {
+Rice::Array w_Body_getLocalVector(Body &t, NumberOrText<double> x, NumberOrText<double> y) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (t.body == nullptr) {
@@ -452,7 +455,7 @@ Rice::Array w_Body_getLocalVector(Body &t, double x, double y) {
   }
   float x_o{};
   float y_o{};
-  t.getLocalVector(static_cast<float>(x), static_cast<float>(y), x_o, y_o);
+  t.getLocalVector(static_cast<float>(x.value), static_cast<float>(y.value), x_o, y_o);
   results.push(static_cast<double>(x_o), false);
   results.push(static_cast<double>(y_o), false);
   return results;
@@ -460,7 +463,8 @@ Rice::Array w_Body_getLocalVector(Body &t, double x, double y) {
 
 // Body:getLinearVelocityFromWorldPoint: w_Body_getLinearVelocityFromWorldPoint
 // (wrap_Body.cpp:490-502).
-Rice::Array w_Body_getLinearVelocityFromWorldPoint(Body &t, double x, double y) {
+Rice::Array w_Body_getLinearVelocityFromWorldPoint(Body &t, NumberOrText<double> x,
+                                                   NumberOrText<double> y) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (t.body == nullptr) {
@@ -468,7 +472,8 @@ Rice::Array w_Body_getLinearVelocityFromWorldPoint(Body &t, double x, double y) 
   }
   float x_o{};
   float y_o{};
-  t.getLinearVelocityFromWorldPoint(static_cast<float>(x), static_cast<float>(y), x_o, y_o);
+  t.getLinearVelocityFromWorldPoint(static_cast<float>(x.value), static_cast<float>(y.value), x_o,
+                                    y_o);
   results.push(static_cast<double>(x_o), false);
   results.push(static_cast<double>(y_o), false);
   return results;
@@ -476,7 +481,8 @@ Rice::Array w_Body_getLinearVelocityFromWorldPoint(Body &t, double x, double y) 
 
 // Body:getLinearVelocityFromLocalPoint: w_Body_getLinearVelocityFromLocalPoint
 // (wrap_Body.cpp:504-516).
-Rice::Array w_Body_getLinearVelocityFromLocalPoint(Body &t, double x, double y) {
+Rice::Array w_Body_getLinearVelocityFromLocalPoint(Body &t, NumberOrText<double> x,
+                                                   NumberOrText<double> y) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (t.body == nullptr) {
@@ -484,7 +490,8 @@ Rice::Array w_Body_getLinearVelocityFromLocalPoint(Body &t, double x, double y) 
   }
   float x_o{};
   float y_o{};
-  t.getLinearVelocityFromLocalPoint(static_cast<float>(x), static_cast<float>(y), x_o, y_o);
+  t.getLinearVelocityFromLocalPoint(static_cast<float>(x.value), static_cast<float>(y.value), x_o,
+                                    y_o);
   results.push(static_cast<double>(x_o), false);
   results.push(static_cast<double>(y_o), false);
   return results;
@@ -620,19 +627,19 @@ void w_Body_destroy(Body &t) {
 bool w_Body_isDestroyed(const Body &b) { return b.body == nullptr; }
 
 // ChainShape:setNextVertex: w_ChainShape_setNextVertex (wrap_ChainShape.cpp:37-44).
-void w_ChainShape_setNextVertex(ChainShape &c, double x, double y) {
-  c.setNextVertex(static_cast<float>(x), static_cast<float>(y));
+void w_ChainShape_setNextVertex(ChainShape &c, NumberOrText<double> x, NumberOrText<double> y) {
+  c.setNextVertex(static_cast<float>(x.value), static_cast<float>(y.value));
 }
 
 // ChainShape:setPreviousVertex: w_ChainShape_setPreviousVertex (wrap_ChainShape.cpp:46-53).
-void w_ChainShape_setPreviousVertex(ChainShape &c, double x, double y) {
-  c.setPreviousVertex(static_cast<float>(x), static_cast<float>(y));
+void w_ChainShape_setPreviousVertex(ChainShape &c, NumberOrText<double> x, NumberOrText<double> y) {
+  c.setPreviousVertex(static_cast<float>(x.value), static_cast<float>(y.value));
 }
 
 // ChainShape:getChildEdge: w_ChainShape_getChildEdge (wrap_ChainShape.cpp:55-65).
-EdgeShape *w_ChainShape_getChildEdge(const ChainShape &c, int index) {
+EdgeShape *w_ChainShape_getChildEdge(const ChainShape &c, NumberOrText<int> index) {
   EdgeShape *e = nullptr;
-  e = c.getChildEdge((index - 1));
+  e = c.getChildEdge((index.value - 1));
   return e;
 }
 
@@ -644,11 +651,11 @@ int w_ChainShape_getVertexCount(const ChainShape &c) {
 }
 
 // ChainShape:getPoint: w_ChainShape_getPoint (wrap_ChainShape.cpp:76-85).
-Rice::Array w_ChainShape_getPoint(const ChainShape &c, int index) {
+Rice::Array w_ChainShape_getPoint(const ChainShape &c, NumberOrText<int> index) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   b2Vec2 v{};
-  v = c.getPoint((index - 1));
+  v = c.getPoint((index.value - 1));
   results.push(static_cast<double>(v.x), false);
   results.push(static_cast<double>(v.y), false);
   return results;
@@ -684,7 +691,9 @@ double w_CircleShape_getRadius(const CircleShape &c) {
 }
 
 // CircleShape:setRadius: w_CircleShape_setRadius (wrap_CircleShape.cpp:44-50).
-void w_CircleShape_setRadius(CircleShape &c, double r) { c.setRadius(static_cast<float>(r)); }
+void w_CircleShape_setRadius(CircleShape &c, NumberOrText<double> r) {
+  c.setRadius(static_cast<float>(r.value));
+}
 
 // CircleShape:getPoint: w_CircleShape_getPoint (wrap_CircleShape.cpp:52-60).
 Rice::Array w_CircleShape_getPoint(const CircleShape &c) {
@@ -699,8 +708,8 @@ Rice::Array w_CircleShape_getPoint(const CircleShape &c) {
 }
 
 // CircleShape:setPoint: w_CircleShape_setPoint (wrap_CircleShape.cpp:62-67).
-void w_CircleShape_setPoint(CircleShape &c, double x, double y) {
-  c.setPoint(static_cast<float>(x), static_cast<float>(y));
+void w_CircleShape_setPoint(CircleShape &c, NumberOrText<double> x, NumberOrText<double> y) {
+  c.setPoint(static_cast<float>(x.value), static_cast<float>(y.value));
 }
 
 // Contact:getFriction: w_Contact_getFriction (wrap_Contact.cpp:51-56).
@@ -736,19 +745,19 @@ bool w_Contact_isTouching(Contact &t) {
 }
 
 // Contact:setFriction: w_Contact_setFriction (wrap_Contact.cpp:79-85).
-void w_Contact_setFriction(Contact &t, double f) {
+void w_Contact_setFriction(Contact &t, NumberOrText<double> f) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed contact.");
   }
-  t.setFriction(static_cast<float>(f));
+  t.setFriction(static_cast<float>(f.value));
 }
 
 // Contact:setRestitution: w_Contact_setRestitution (wrap_Contact.cpp:87-93).
-void w_Contact_setRestitution(Contact &t, double r) {
+void w_Contact_setRestitution(Contact &t, NumberOrText<double> r) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed contact.");
   }
-  t.setRestitution(static_cast<float>(r));
+  t.setRestitution(static_cast<float>(r.value));
 }
 
 // Contact:setEnabled: w_Contact_setEnabled (wrap_Contact.cpp:95-101).
@@ -777,11 +786,11 @@ void w_Contact_resetRestitution(Contact &t) {
 }
 
 // Contact:setTangentSpeed: w_Contact_setTangentSpeed (wrap_Contact.cpp:117-123).
-void w_Contact_setTangentSpeed(Contact &t, double speed) {
+void w_Contact_setTangentSpeed(Contact &t, NumberOrText<double> speed) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed contact.");
   }
-  t.setTangentSpeed(static_cast<float>(speed));
+  t.setTangentSpeed(static_cast<float>(speed.value));
 }
 
 // Contact:getTangentSpeed: w_Contact_getTangentSpeed (wrap_Contact.cpp:125-130).
@@ -826,11 +835,11 @@ Rice::Array w_Contact_getShapes(Contact &t) {
 bool w_Contact_isDestroyed(Contact &c) { return !c.isValid(); }
 
 // DistanceJoint:setLength: w_DistanceJoint_setLength (wrap_DistanceJoint.cpp:38-44).
-void w_DistanceJoint_setLength(DistanceJoint &t, double arg1) {
+void w_DistanceJoint_setLength(DistanceJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setLength(static_cast<float>(arg1));
+  t.setLength(static_cast<float>(arg1.value));
 }
 
 // DistanceJoint:getLength: w_DistanceJoint_getLength (wrap_DistanceJoint.cpp:46-51).
@@ -842,11 +851,11 @@ double w_DistanceJoint_getLength(const DistanceJoint &t) {
 }
 
 // DistanceJoint:setStiffness: w_DistanceJoint_setStiffness (wrap_DistanceJoint.cpp:53-59).
-void w_DistanceJoint_setStiffness(DistanceJoint &t, double arg1) {
+void w_DistanceJoint_setStiffness(DistanceJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setStiffness(static_cast<float>(arg1));
+  t.setStiffness(static_cast<float>(arg1.value));
 }
 
 // DistanceJoint:getStiffness: w_DistanceJoint_getStiffness (wrap_DistanceJoint.cpp:61-66).
@@ -858,11 +867,11 @@ double w_DistanceJoint_getStiffness(const DistanceJoint &t) {
 }
 
 // DistanceJoint:setDamping: w_DistanceJoint_setDamping (wrap_DistanceJoint.cpp:68-74).
-void w_DistanceJoint_setDamping(DistanceJoint &t, double arg1) {
+void w_DistanceJoint_setDamping(DistanceJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setDamping(static_cast<float>(arg1));
+  t.setDamping(static_cast<float>(arg1.value));
 }
 
 // DistanceJoint:getDamping: w_DistanceJoint_getDamping (wrap_DistanceJoint.cpp:76-81).
@@ -874,13 +883,13 @@ double w_DistanceJoint_getDamping(const DistanceJoint &t) {
 }
 
 // EdgeShape:setNextVertex: w_EdgeShape_setNextVertex (wrap_EdgeShape.cpp:35-42).
-void w_EdgeShape_setNextVertex(EdgeShape &t, double x, double y) {
-  t.setNextVertex(static_cast<float>(x), static_cast<float>(y));
+void w_EdgeShape_setNextVertex(EdgeShape &t, NumberOrText<double> x, NumberOrText<double> y) {
+  t.setNextVertex(static_cast<float>(x.value), static_cast<float>(y.value));
 }
 
 // EdgeShape:setPreviousVertex: w_EdgeShape_setPreviousVertex (wrap_EdgeShape.cpp:44-51).
-void w_EdgeShape_setPreviousVertex(EdgeShape &t, double x, double y) {
-  t.setPreviousVertex(static_cast<float>(x), static_cast<float>(y));
+void w_EdgeShape_setPreviousVertex(EdgeShape &t, NumberOrText<double> x, NumberOrText<double> y) {
+  t.setPreviousVertex(static_cast<float>(x.value), static_cast<float>(y.value));
 }
 
 // EdgeShape:getNextVertex: w_EdgeShape_getNextVertex (wrap_EdgeShape.cpp:53-61).
@@ -906,11 +915,11 @@ Rice::Array w_EdgeShape_getPreviousVertex(const EdgeShape &t) {
 }
 
 // FrictionJoint:setMaxForce: w_FrictionJoint_setMaxForce (wrap_FrictionJoint.cpp:39-45).
-void w_FrictionJoint_setMaxForce(FrictionJoint &t, double arg1) {
+void w_FrictionJoint_setMaxForce(FrictionJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMaxForce(static_cast<float>(arg1));
+  t.setMaxForce(static_cast<float>(arg1.value));
 }
 
 // FrictionJoint:getMaxForce: w_FrictionJoint_getMaxForce (wrap_FrictionJoint.cpp:47-52).
@@ -922,11 +931,11 @@ double w_FrictionJoint_getMaxForce(const FrictionJoint &t) {
 }
 
 // FrictionJoint:setMaxTorque: w_FrictionJoint_setMaxTorque (wrap_FrictionJoint.cpp:54-60).
-void w_FrictionJoint_setMaxTorque(FrictionJoint &t, double arg1) {
+void w_FrictionJoint_setMaxTorque(FrictionJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMaxTorque(static_cast<float>(arg1));
+  t.setMaxTorque(static_cast<float>(arg1.value));
 }
 
 // FrictionJoint:getMaxTorque: w_FrictionJoint_getMaxTorque (wrap_FrictionJoint.cpp:62-67).
@@ -938,11 +947,11 @@ double w_FrictionJoint_getMaxTorque(const FrictionJoint &t) {
 }
 
 // GearJoint:setRatio: w_GearJoint_setRatio (wrap_GearJoint.cpp:39-45).
-void w_GearJoint_setRatio(GearJoint &t, double arg1) {
+void w_GearJoint_setRatio(GearJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setRatio(static_cast<float>(arg1));
+  t.setRatio(static_cast<float>(arg1.value));
 }
 
 // GearJoint:getRatio: w_GearJoint_getRatio (wrap_GearJoint.cpp:47-52).
@@ -996,11 +1005,11 @@ Rice::Array w_Joint_getBodies(const Joint &t) {
 }
 
 // Joint:getReactionTorque: w_Joint_getReactionTorque (wrap_Joint.cpp:125-131).
-double w_Joint_getReactionTorque(Joint &t, double inv_dt) {
+double w_Joint_getReactionTorque(Joint &t, NumberOrText<double> inv_dt) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  return static_cast<double>(t.getReactionTorque(static_cast<float>(inv_dt)));
+  return static_cast<double>(t.getReactionTorque(static_cast<float>(inv_dt.value)));
 }
 
 // Joint:getCollideConnected: w_Joint_getCollideConnected (wrap_Joint.cpp:133-138).
@@ -1023,19 +1032,19 @@ void w_Joint_destroy(Joint &t) {
 bool w_Joint_isDestroyed(const Joint &t) { return !t.isValid(); }
 
 // MotorJoint:setLinearOffset: w_MotorJoint_setLinearOffset (wrap_MotorJoint.cpp:38-45).
-void w_MotorJoint_setLinearOffset(MotorJoint &t, double x, double y) {
+void w_MotorJoint_setLinearOffset(MotorJoint &t, NumberOrText<double> x, NumberOrText<double> y) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setLinearOffset(static_cast<float>(x), static_cast<float>(y));
+  t.setLinearOffset(static_cast<float>(x.value), static_cast<float>(y.value));
 }
 
 // MotorJoint:setAngularOffset: w_MotorJoint_setAngularOffset (wrap_MotorJoint.cpp:53-59).
-void w_MotorJoint_setAngularOffset(MotorJoint &t, double arg1) {
+void w_MotorJoint_setAngularOffset(MotorJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setAngularOffset(static_cast<float>(arg1));
+  t.setAngularOffset(static_cast<float>(arg1.value));
 }
 
 // MotorJoint:getAngularOffset: w_MotorJoint_getAngularOffset (wrap_MotorJoint.cpp:61-66).
@@ -1047,11 +1056,11 @@ double w_MotorJoint_getAngularOffset(const MotorJoint &t) {
 }
 
 // MotorJoint:setMaxForce: w_MotorJoint_setMaxForce (wrap_MotorJoint.cpp:68-74).
-void w_MotorJoint_setMaxForce(MotorJoint &t, double arg1) {
+void w_MotorJoint_setMaxForce(MotorJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMaxForce(static_cast<float>(arg1));
+  t.setMaxForce(static_cast<float>(arg1.value));
 }
 
 // MotorJoint:getMaxForce: w_MotorJoint_getMaxForce (wrap_MotorJoint.cpp:76-81).
@@ -1063,11 +1072,11 @@ double w_MotorJoint_getMaxForce(const MotorJoint &t) {
 }
 
 // MotorJoint:setMaxTorque: w_MotorJoint_setMaxTorque (wrap_MotorJoint.cpp:83-89).
-void w_MotorJoint_setMaxTorque(MotorJoint &t, double arg1) {
+void w_MotorJoint_setMaxTorque(MotorJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMaxTorque(static_cast<float>(arg1));
+  t.setMaxTorque(static_cast<float>(arg1.value));
 }
 
 // MotorJoint:getMaxTorque: w_MotorJoint_getMaxTorque (wrap_MotorJoint.cpp:91-96).
@@ -1079,11 +1088,11 @@ double w_MotorJoint_getMaxTorque(const MotorJoint &t) {
 }
 
 // MotorJoint:setCorrectionFactor: w_MotorJoint_setCorrectionFactor (wrap_MotorJoint.cpp:98-104).
-void w_MotorJoint_setCorrectionFactor(MotorJoint &t, double arg1) {
+void w_MotorJoint_setCorrectionFactor(MotorJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setCorrectionFactor(static_cast<float>(arg1));
+  t.setCorrectionFactor(static_cast<float>(arg1.value));
 }
 
 // MotorJoint:getCorrectionFactor: w_MotorJoint_getCorrectionFactor (wrap_MotorJoint.cpp:106-111).
@@ -1095,19 +1104,19 @@ double w_MotorJoint_getCorrectionFactor(const MotorJoint &t) {
 }
 
 // MouseJoint:setTarget: w_MouseJoint_setTarget (wrap_MouseJoint.cpp:38-45).
-void w_MouseJoint_setTarget(MouseJoint &t, double x, double y) {
+void w_MouseJoint_setTarget(MouseJoint &t, NumberOrText<double> x, NumberOrText<double> y) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setTarget(static_cast<float>(x), static_cast<float>(y));
+  t.setTarget(static_cast<float>(x.value), static_cast<float>(y.value));
 }
 
 // MouseJoint:setMaxForce: w_MouseJoint_setMaxForce (wrap_MouseJoint.cpp:54-60).
-void w_MouseJoint_setMaxForce(MouseJoint &t, double f) {
+void w_MouseJoint_setMaxForce(MouseJoint &t, NumberOrText<double> f) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMaxForce(static_cast<float>(f));
+  t.setMaxForce(static_cast<float>(f.value));
 }
 
 // MouseJoint:getMaxForce: w_MouseJoint_getMaxForce (wrap_MouseJoint.cpp:62-67).
@@ -1119,11 +1128,11 @@ double w_MouseJoint_getMaxForce(const MouseJoint &t) {
 }
 
 // MouseJoint:setStiffness: w_MouseJoint_setStiffness (wrap_MouseJoint.cpp:69-75).
-void w_MouseJoint_setStiffness(MouseJoint &t, double arg1) {
+void w_MouseJoint_setStiffness(MouseJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setStiffness(static_cast<float>(arg1));
+  t.setStiffness(static_cast<float>(arg1.value));
 }
 
 // MouseJoint:getStiffness: w_MouseJoint_getStiffness (wrap_MouseJoint.cpp:77-82).
@@ -1135,11 +1144,11 @@ double w_MouseJoint_getStiffness(const MouseJoint &t) {
 }
 
 // MouseJoint:setDamping: w_MouseJoint_setDamping (wrap_MouseJoint.cpp:84-90).
-void w_MouseJoint_setDamping(MouseJoint &t, double arg1) {
+void w_MouseJoint_setDamping(MouseJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setDamping(static_cast<float>(arg1));
+  t.setDamping(static_cast<float>(arg1.value));
 }
 
 // MouseJoint:getDamping: w_MouseJoint_getDamping (wrap_MouseJoint.cpp:92-97).
@@ -1151,15 +1160,16 @@ double w_MouseJoint_getDamping(const MouseJoint &t) {
 }
 
 // love.physics.newWorld: w_newWorld (wrap_Physics.cpp:53-65).
-World *w_newWorld(double gx, double gy, BooleanArgument sleep) {
+World *w_newWorld(NumberOrText<double> gx, NumberOrText<double> gy, BooleanArgument sleep) {
   World *w = nullptr;
-  w = instance()->newWorld(static_cast<float>(gx), static_cast<float>(gy),
+  w = instance()->newWorld(static_cast<float>(gx.value), static_cast<float>(gy.value),
                            opt_boolean(sleep, true));
   return w;
 }
 
 // love.physics.newBody: w_newBody (wrap_Physics.cpp:67-83).
-Body *w_newBody(World *world, double x, double y, const std::optional<std::string> &argument4) {
+Body *w_newBody(World *world, NumberOrText<double> x, NumberOrText<double> y,
+                const std::optional<TextOrNumber> &argument4) {
   if (!world->isValid()) {
     throw love::Exception("Attempt to use destroyed world.");
   }
@@ -1169,13 +1179,14 @@ Body *w_newBody(World *world, double x, double y, const std::optional<std::strin
     raise_enum_error("Body type", Body::getConstants(btype), typestr);
   }
   Body *body = nullptr;
-  body = instance()->newBody(world, static_cast<float>(x), static_cast<float>(y), btype);
+  body =
+      instance()->newBody(world, static_cast<float>(x.value), static_cast<float>(y.value), btype);
   return body;
 }
 
 // love.physics.newCircleBody: w_newCircleBody (wrap_Physics.cpp:85-107).
-Rice::Array w_newCircleBody(World *world, const std::string &btype, double x, double y,
-                            double radius) {
+Rice::Array w_newCircleBody(World *world, const TextOrNumber &btype, NumberOrText<double> x,
+                            NumberOrText<double> y, NumberOrText<double> radius) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (!world->isValid()) {
@@ -1187,16 +1198,18 @@ Rice::Array w_newCircleBody(World *world, const std::string &btype, double x, do
   }
   Body *body = nullptr;
   CircleShape *shape = nullptr;
-  body = instance()->newCircleBody(world, btype_value, static_cast<float>(x), static_cast<float>(y),
-                                   static_cast<float>(radius), shape);
+  body = instance()->newCircleBody(world, btype_value, static_cast<float>(x.value),
+                                   static_cast<float>(y.value), static_cast<float>(radius.value),
+                                   shape);
   results.push(Rice::Object(Rice::detail::wrap_engine_object(body, true)), false);
   results.push(Rice::Object(Rice::detail::wrap_engine_object(shape, true)), false);
   return results;
 }
 
 // love.physics.newRectangleBody: w_newRectangleBody (wrap_Physics.cpp:109-133).
-Rice::Array w_newRectangleBody(World *world, const std::string &btype, double x, double y, double w,
-                               double h, double angle) {
+Rice::Array w_newRectangleBody(World *world, const TextOrNumber &btype, NumberOrText<double> x,
+                               NumberOrText<double> y, NumberOrText<double> w,
+                               NumberOrText<double> h, NumberOrText<double> angle) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (!world->isValid()) {
@@ -1208,18 +1221,22 @@ Rice::Array w_newRectangleBody(World *world, const std::string &btype, double x,
   }
   Body *body = nullptr;
   PolygonShape *shape = nullptr;
-  body = instance()->newRectangleBody(world, btype_value, static_cast<float>(x),
-                                      static_cast<float>(y), static_cast<float>(w),
-                                      static_cast<float>(h), static_cast<float>(angle), shape);
+  body = instance()->newRectangleBody(world, btype_value, static_cast<float>(x.value),
+                                      static_cast<float>(y.value), static_cast<float>(w.value),
+                                      static_cast<float>(h.value), static_cast<float>(angle.value),
+                                      shape);
   results.push(Rice::Object(Rice::detail::wrap_engine_object(body, true)), false);
   results.push(Rice::Object(Rice::detail::wrap_engine_object(shape, true)), false);
   return results;
 }
 
 // love.physics.newEdgeBody: w_newEdgeBody (wrap_Physics.cpp:189-224).
-Rice::Array w_newEdgeBody(World *world, const std::string &btype, double x1, double y1, double x2,
-                          double y2, std::optional<double> prevx, std::optional<double> prevy,
-                          std::optional<double> nextx, std::optional<double> nexty) {
+Rice::Array w_newEdgeBody(World *world, const TextOrNumber &btype, NumberOrText<double> x1,
+                          NumberOrText<double> y1, NumberOrText<double> x2, NumberOrText<double> y2,
+                          std::optional<NumberOrText<double>> prevx,
+                          std::optional<NumberOrText<double>> prevy,
+                          std::optional<NumberOrText<double>> nextx,
+                          std::optional<NumberOrText<double>> nexty) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (!world->isValid()) {
@@ -1232,17 +1249,18 @@ Rice::Array w_newEdgeBody(World *world, const std::string &btype, double x1, dou
   Body *body = nullptr;
   EdgeShape *shape = nullptr;
   if (!prevx.has_value()) {
-    body =
-        instance()->newEdgeBody(world, btype_value, static_cast<float>(x1), static_cast<float>(y1),
-                                static_cast<float>(x2), static_cast<float>(y2), shape);
+    body = instance()->newEdgeBody(world, btype_value, static_cast<float>(x1.value),
+                                   static_cast<float>(y1.value), static_cast<float>(x2.value),
+                                   static_cast<float>(y2.value), shape);
   } else {
-    const float prevx_value = static_cast<float>(required(prevx, "prevx"));
-    const float prevy_value = static_cast<float>(required(prevy, "prevy"));
-    const float nextx_value = static_cast<float>(required(nextx, "nextx"));
-    const float nexty_value = static_cast<float>(required(nexty, "nexty"));
-    body = instance()->newEdgeBody(
-        world, btype_value, static_cast<float>(x1), static_cast<float>(y1), static_cast<float>(x2),
-        static_cast<float>(y2), prevx_value, prevy_value, nextx_value, nexty_value, shape);
+    const float prevx_value = static_cast<float>(required(prevx, "prevx").value);
+    const float prevy_value = static_cast<float>(required(prevy, "prevy").value);
+    const float nextx_value = static_cast<float>(required(nextx, "nextx").value);
+    const float nexty_value = static_cast<float>(required(nexty, "nexty").value);
+    body = instance()->newEdgeBody(world, btype_value, static_cast<float>(x1.value),
+                                   static_cast<float>(y1.value), static_cast<float>(x2.value),
+                                   static_cast<float>(y2.value), prevx_value, prevy_value,
+                                   nextx_value, nexty_value, shape);
   }
   results.push(Rice::Object(Rice::detail::wrap_engine_object(body, true)), false);
   results.push(Rice::Object(Rice::detail::wrap_engine_object(shape, true)), false);
@@ -1250,8 +1268,9 @@ Rice::Array w_newEdgeBody(World *world, const std::string &btype, double x1, dou
 }
 
 // love.physics.newDistanceJoint: w_newDistanceJoint (wrap_Physics.cpp:494-510).
-DistanceJoint *w_newDistanceJoint(Body *body1, Body *body2, double x1, double y1, double x2,
-                                  double y2, BooleanArgument collide_connected) {
+DistanceJoint *w_newDistanceJoint(Body *body1, Body *body2, NumberOrText<double> x1,
+                                  NumberOrText<double> y1, NumberOrText<double> x2,
+                                  NumberOrText<double> y2, BooleanArgument collide_connected) {
   if (body1->body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
@@ -1259,25 +1278,29 @@ DistanceJoint *w_newDistanceJoint(Body *body1, Body *body2, double x1, double y1
     throw love::Exception("Attempt to use destroyed body.");
   }
   DistanceJoint *j = nullptr;
-  j = instance()->newDistanceJoint(body1, body2, static_cast<float>(x1), static_cast<float>(y1),
-                                   static_cast<float>(x2), static_cast<float>(y2),
+  j = instance()->newDistanceJoint(body1, body2, static_cast<float>(x1.value),
+                                   static_cast<float>(y1.value), static_cast<float>(x2.value),
+                                   static_cast<float>(y2.value),
                                    opt_boolean(collide_connected, false));
   return j;
 }
 
 // love.physics.newMouseJoint: w_newMouseJoint (wrap_Physics.cpp:512-522).
-MouseJoint *w_newMouseJoint(Body *body, double x, double y) {
+MouseJoint *w_newMouseJoint(Body *body, NumberOrText<double> x, NumberOrText<double> y) {
   if (body->body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
   MouseJoint *j = nullptr;
-  j = instance()->newMouseJoint(body, static_cast<float>(x), static_cast<float>(y));
+  j = instance()->newMouseJoint(body, static_cast<float>(x.value), static_cast<float>(y.value));
   return j;
 }
 
 // love.physics.newPulleyJoint: w_newPulleyJoint (wrap_Physics.cpp:598-620).
-PulleyJoint *w_newPulleyJoint(Body *body1, Body *body2, double gx1, double gy1, double gx2,
-                              double gy2, double x1, double y1, double x2, double y2, double ratio,
+PulleyJoint *w_newPulleyJoint(Body *body1, Body *body2, NumberOrText<double> gx1,
+                              NumberOrText<double> gy1, NumberOrText<double> gx2,
+                              NumberOrText<double> gy2, NumberOrText<double> x1,
+                              NumberOrText<double> y1, NumberOrText<double> x2,
+                              NumberOrText<double> y2, NumberOrText<double> ratio,
                               BooleanArgument collide_connected) {
   if (body1->body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
@@ -1286,17 +1309,17 @@ PulleyJoint *w_newPulleyJoint(Body *body1, Body *body2, double gx1, double gy1, 
     throw love::Exception("Attempt to use destroyed body.");
   }
   PulleyJoint *j = nullptr;
-  j = instance()->newPulleyJoint(body1, body2,
-                                 b2Vec2(static_cast<float>(gx1), static_cast<float>(gy1)),
-                                 b2Vec2(static_cast<float>(gx2), static_cast<float>(gy2)),
-                                 b2Vec2(static_cast<float>(x1), static_cast<float>(y1)),
-                                 b2Vec2(static_cast<float>(x2), static_cast<float>(y2)),
-                                 static_cast<float>(ratio), opt_boolean(collide_connected, true));
+  j = instance()->newPulleyJoint(
+      body1, body2, b2Vec2(static_cast<float>(gx1.value), static_cast<float>(gy1.value)),
+      b2Vec2(static_cast<float>(gx2.value), static_cast<float>(gy2.value)),
+      b2Vec2(static_cast<float>(x1.value), static_cast<float>(y1.value)),
+      b2Vec2(static_cast<float>(x2.value), static_cast<float>(y2.value)),
+      static_cast<float>(ratio.value), opt_boolean(collide_connected, true));
   return j;
 }
 
 // love.physics.newGearJoint: w_newGearJoint (wrap_Physics.cpp:622-636).
-GearJoint *w_newGearJoint(Joint *joint1, Joint *joint2, double ratio,
+GearJoint *w_newGearJoint(Joint *joint1, Joint *joint2, NumberOrText<double> ratio,
                           BooleanArgument collide_connected) {
   if (!joint1->isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
@@ -1305,14 +1328,15 @@ GearJoint *w_newGearJoint(Joint *joint1, Joint *joint2, double ratio,
     throw love::Exception("Attempt to use destroyed joint.");
   }
   GearJoint *j = nullptr;
-  j = instance()->newGearJoint(joint1, joint2, static_cast<float>(ratio),
+  j = instance()->newGearJoint(joint1, joint2, static_cast<float>(ratio.value),
                                opt_boolean(collide_connected, false));
   return j;
 }
 
 // love.physics.newRopeJoint: w_newRopeJoint (wrap_Physics.cpp:736-753).
-RopeJoint *w_newRopeJoint(Body *body1, Body *body2, double x1, double y1, double x2, double y2,
-                          double max_length, BooleanArgument collide_connected) {
+RopeJoint *w_newRopeJoint(Body *body1, Body *body2, NumberOrText<double> x1,
+                          NumberOrText<double> y1, NumberOrText<double> x2, NumberOrText<double> y2,
+                          NumberOrText<double> max_length, BooleanArgument collide_connected) {
   if (body1->body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
   }
@@ -1320,15 +1344,16 @@ RopeJoint *w_newRopeJoint(Body *body1, Body *body2, double x1, double y1, double
     throw love::Exception("Attempt to use destroyed body.");
   }
   RopeJoint *j = nullptr;
-  j = instance()->newRopeJoint(body1, body2, static_cast<float>(x1), static_cast<float>(y1),
-                               static_cast<float>(x2), static_cast<float>(y2),
-                               static_cast<float>(max_length),
+  j = instance()->newRopeJoint(body1, body2, static_cast<float>(x1.value),
+                               static_cast<float>(y1.value), static_cast<float>(x2.value),
+                               static_cast<float>(y2.value), static_cast<float>(max_length.value),
                                opt_boolean(collide_connected, false));
   return j;
 }
 
 // love.physics.newMotorJoint: w_newMotorJoint (wrap_Physics.cpp:755-775).
-MotorJoint *w_newMotorJoint(Body *body1, Body *body2, std::optional<double> correction_factor,
+MotorJoint *w_newMotorJoint(Body *body1, Body *body2,
+                            std::optional<NumberOrText<double>> correction_factor,
                             BooleanArgument collide_connected) {
   if (body1->body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
@@ -1339,7 +1364,7 @@ MotorJoint *w_newMotorJoint(Body *body1, Body *body2, std::optional<double> corr
   MotorJoint *j = nullptr;
   if (correction_factor.has_value()) {
     const float correction_factor_value =
-        static_cast<float>(required(correction_factor, "correction_factor"));
+        static_cast<float>(required(correction_factor, "correction_factor").value);
     j = instance()->newMotorJoint(body1, body2, correction_factor_value,
                                   opt_boolean(collide_connected, false));
   } else {
@@ -1349,13 +1374,14 @@ MotorJoint *w_newMotorJoint(Body *body1, Body *body2, std::optional<double> corr
 }
 
 // love.physics.setMeter: w_setMeter (wrap_Physics.cpp:782-788).
-void w_setMeter(double arg1) { Physics::setMeter(static_cast<float>(arg1)); }
+void w_setMeter(NumberOrText<double> arg1) { Physics::setMeter(static_cast<float>(arg1.value)); }
 
 // love.physics.getMeter: w_getMeter (wrap_Physics.cpp:790-794).
 long long w_getMeter() { return static_cast<long long>(Physics::getMeter()); }
 
 // love.physics.computeLinearStiffness: w_computeLinearStiffness (wrap_Physics.cpp:796-815).
-Rice::Array w_computeLinearStiffness(double frequency, double damping_ratio, const Body *body1,
+Rice::Array w_computeLinearStiffness(NumberOrText<double> frequency,
+                                     NumberOrText<double> damping_ratio, const Body *body1,
                                      std::optional<Body *> argument4) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
@@ -1373,16 +1399,16 @@ Rice::Array w_computeLinearStiffness(double frequency, double damping_ratio, con
   }
   float stiffness{};
   float damping{};
-  Physics::computeLinearStiffness(stiffness, damping, static_cast<float>(frequency),
-                                  static_cast<float>(damping_ratio), body1->body, other);
+  Physics::computeLinearStiffness(stiffness, damping, static_cast<float>(frequency.value),
+                                  static_cast<float>(damping_ratio.value), body1->body, other);
   results.push(static_cast<double>(stiffness), false);
   results.push(static_cast<double>(damping), false);
   return results;
 }
 
 // love.physics.computeLinearFrequency: w_computeLinearFrequency (wrap_Physics.cpp:817-836).
-Rice::Array w_computeLinearFrequency(double stiffness, double damping, const Body *body1,
-                                     std::optional<Body *> argument4) {
+Rice::Array w_computeLinearFrequency(NumberOrText<double> stiffness, NumberOrText<double> damping,
+                                     const Body *body1, std::optional<Body *> argument4) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (body1->body == nullptr) {
@@ -1399,15 +1425,16 @@ Rice::Array w_computeLinearFrequency(double stiffness, double damping, const Bod
   }
   float frequency{};
   float dampingRatio{};
-  Physics::computeLinearFrequency(frequency, dampingRatio, static_cast<float>(stiffness),
-                                  static_cast<float>(damping), body1->body, other);
+  Physics::computeLinearFrequency(frequency, dampingRatio, static_cast<float>(stiffness.value),
+                                  static_cast<float>(damping.value), body1->body, other);
   results.push(static_cast<double>(frequency), false);
   results.push(static_cast<double>(dampingRatio), false);
   return results;
 }
 
 // love.physics.computeAngularStiffness: w_computeAngularStiffness (wrap_Physics.cpp:838-857).
-Rice::Array w_computeAngularStiffness(double frequency, double damping_ratio, const Body *body1,
+Rice::Array w_computeAngularStiffness(NumberOrText<double> frequency,
+                                      NumberOrText<double> damping_ratio, const Body *body1,
                                       std::optional<Body *> argument4) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
@@ -1425,16 +1452,16 @@ Rice::Array w_computeAngularStiffness(double frequency, double damping_ratio, co
   }
   float stiffness{};
   float damping{};
-  Physics::computeAngularStiffness(stiffness, damping, static_cast<float>(frequency),
-                                   static_cast<float>(damping_ratio), body1->body, other);
+  Physics::computeAngularStiffness(stiffness, damping, static_cast<float>(frequency.value),
+                                   static_cast<float>(damping_ratio.value), body1->body, other);
   results.push(static_cast<double>(stiffness), false);
   results.push(static_cast<double>(damping), false);
   return results;
 }
 
 // love.physics.computeAngularFrequency: w_computeAngularFrequency (wrap_Physics.cpp:859-878).
-Rice::Array w_computeAngularFrequency(double stiffness, double damping, const Body *body1,
-                                      std::optional<Body *> argument4) {
+Rice::Array w_computeAngularFrequency(NumberOrText<double> stiffness, NumberOrText<double> damping,
+                                      const Body *body1, std::optional<Body *> argument4) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (body1->body == nullptr) {
@@ -1451,8 +1478,8 @@ Rice::Array w_computeAngularFrequency(double stiffness, double damping, const Bo
   }
   float frequency{};
   float dampingRatio{};
-  Physics::computeAngularFrequency(frequency, dampingRatio, static_cast<float>(stiffness),
-                                   static_cast<float>(damping), body1->body, other);
+  Physics::computeAngularFrequency(frequency, dampingRatio, static_cast<float>(stiffness.value),
+                                   static_cast<float>(damping.value), body1->body, other);
   results.push(static_cast<double>(frequency), false);
   results.push(static_cast<double>(dampingRatio), false);
   return results;
@@ -1501,19 +1528,19 @@ bool w_PrismaticJoint_isMotorEnabled(const PrismaticJoint &t) {
 
 // PrismaticJoint:setMaxMotorForce: w_PrismaticJoint_setMaxMotorForce
 // (wrap_PrismaticJoint.cpp:68-74).
-void w_PrismaticJoint_setMaxMotorForce(PrismaticJoint &t, double arg1) {
+void w_PrismaticJoint_setMaxMotorForce(PrismaticJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMaxMotorForce(static_cast<float>(arg1));
+  t.setMaxMotorForce(static_cast<float>(arg1.value));
 }
 
 // PrismaticJoint:setMotorSpeed: w_PrismaticJoint_setMotorSpeed (wrap_PrismaticJoint.cpp:76-82).
-void w_PrismaticJoint_setMotorSpeed(PrismaticJoint &t, double arg1) {
+void w_PrismaticJoint_setMotorSpeed(PrismaticJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMotorSpeed(static_cast<float>(arg1));
+  t.setMotorSpeed(static_cast<float>(arg1.value));
 }
 
 // PrismaticJoint:getMotorSpeed: w_PrismaticJoint_getMotorSpeed (wrap_PrismaticJoint.cpp:84-89).
@@ -1525,11 +1552,11 @@ double w_PrismaticJoint_getMotorSpeed(const PrismaticJoint &t) {
 }
 
 // PrismaticJoint:getMotorForce: w_PrismaticJoint_getMotorForce (wrap_PrismaticJoint.cpp:91-97).
-double w_PrismaticJoint_getMotorForce(const PrismaticJoint &t, double inv_dt) {
+double w_PrismaticJoint_getMotorForce(const PrismaticJoint &t, NumberOrText<double> inv_dt) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  return static_cast<double>(t.getMotorForce(static_cast<float>(inv_dt)));
+  return static_cast<double>(t.getMotorForce(static_cast<float>(inv_dt.value)));
 }
 
 // PrismaticJoint:getMaxMotorForce: w_PrismaticJoint_getMaxMotorForce
@@ -1561,27 +1588,28 @@ bool w_PrismaticJoint_areLimitsEnabled(const PrismaticJoint &t) {
 }
 
 // PrismaticJoint:setUpperLimit: w_PrismaticJoint_setUpperLimit (wrap_PrismaticJoint.cpp:121-127).
-void w_PrismaticJoint_setUpperLimit(PrismaticJoint &t, double arg1) {
+void w_PrismaticJoint_setUpperLimit(PrismaticJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setUpperLimit(static_cast<float>(arg1));
+  t.setUpperLimit(static_cast<float>(arg1.value));
 }
 
 // PrismaticJoint:setLowerLimit: w_PrismaticJoint_setLowerLimit (wrap_PrismaticJoint.cpp:129-135).
-void w_PrismaticJoint_setLowerLimit(PrismaticJoint &t, double arg1) {
+void w_PrismaticJoint_setLowerLimit(PrismaticJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setLowerLimit(static_cast<float>(arg1));
+  t.setLowerLimit(static_cast<float>(arg1.value));
 }
 
 // PrismaticJoint:setLimits: w_PrismaticJoint_setLimits (wrap_PrismaticJoint.cpp:137-144).
-void w_PrismaticJoint_setLimits(PrismaticJoint &t, double arg1, double arg2) {
+void w_PrismaticJoint_setLimits(PrismaticJoint &t, NumberOrText<double> arg1,
+                                NumberOrText<double> arg2) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setLimits(static_cast<float>(arg1), static_cast<float>(arg2));
+  t.setLimits(static_cast<float>(arg1.value), static_cast<float>(arg2.value));
 }
 
 // PrismaticJoint:getLowerLimit: w_PrismaticJoint_getLowerLimit (wrap_PrismaticJoint.cpp:146-151).
@@ -1668,19 +1696,19 @@ bool w_RevoluteJoint_isMotorEnabled(const RevoluteJoint &t) {
 
 // RevoluteJoint:setMaxMotorTorque: w_RevoluteJoint_setMaxMotorTorque
 // (wrap_RevoluteJoint.cpp:68-74).
-void w_RevoluteJoint_setMaxMotorTorque(RevoluteJoint &t, double arg1) {
+void w_RevoluteJoint_setMaxMotorTorque(RevoluteJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMaxMotorTorque(static_cast<float>(arg1));
+  t.setMaxMotorTorque(static_cast<float>(arg1.value));
 }
 
 // RevoluteJoint:setMotorSpeed: w_RevoluteJoint_setMotorSpeed (wrap_RevoluteJoint.cpp:76-82).
-void w_RevoluteJoint_setMotorSpeed(RevoluteJoint &t, double arg1) {
+void w_RevoluteJoint_setMotorSpeed(RevoluteJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMotorSpeed(static_cast<float>(arg1));
+  t.setMotorSpeed(static_cast<float>(arg1.value));
 }
 
 // RevoluteJoint:getMotorSpeed: w_RevoluteJoint_getMotorSpeed (wrap_RevoluteJoint.cpp:84-89).
@@ -1692,11 +1720,11 @@ double w_RevoluteJoint_getMotorSpeed(const RevoluteJoint &t) {
 }
 
 // RevoluteJoint:getMotorTorque: w_RevoluteJoint_getMotorTorque (wrap_RevoluteJoint.cpp:91-97).
-double w_RevoluteJoint_getMotorTorque(const RevoluteJoint &t, double dt) {
+double w_RevoluteJoint_getMotorTorque(const RevoluteJoint &t, NumberOrText<double> dt) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  return static_cast<double>(t.getMotorTorque(static_cast<float>(dt)));
+  return static_cast<double>(t.getMotorTorque(static_cast<float>(dt.value)));
 }
 
 // RevoluteJoint:getMaxMotorTorque: w_RevoluteJoint_getMaxMotorTorque
@@ -1728,27 +1756,28 @@ bool w_RevoluteJoint_areLimitsEnabled(const RevoluteJoint &t) {
 }
 
 // RevoluteJoint:setUpperLimit: w_RevoluteJoint_setUpperLimit (wrap_RevoluteJoint.cpp:121-127).
-void w_RevoluteJoint_setUpperLimit(RevoluteJoint &t, double arg1) {
+void w_RevoluteJoint_setUpperLimit(RevoluteJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setUpperLimit(static_cast<float>(arg1));
+  t.setUpperLimit(static_cast<float>(arg1.value));
 }
 
 // RevoluteJoint:setLowerLimit: w_RevoluteJoint_setLowerLimit (wrap_RevoluteJoint.cpp:129-135).
-void w_RevoluteJoint_setLowerLimit(RevoluteJoint &t, double arg1) {
+void w_RevoluteJoint_setLowerLimit(RevoluteJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setLowerLimit(static_cast<float>(arg1));
+  t.setLowerLimit(static_cast<float>(arg1.value));
 }
 
 // RevoluteJoint:setLimits: w_RevoluteJoint_setLimits (wrap_RevoluteJoint.cpp:137-144).
-void w_RevoluteJoint_setLimits(RevoluteJoint &t, double arg1, double arg2) {
+void w_RevoluteJoint_setLimits(RevoluteJoint &t, NumberOrText<double> arg1,
+                               NumberOrText<double> arg2) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setLimits(static_cast<float>(arg1), static_cast<float>(arg2));
+  t.setLimits(static_cast<float>(arg1.value), static_cast<float>(arg2.value));
 }
 
 // RevoluteJoint:getLowerLimit: w_RevoluteJoint_getLowerLimit (wrap_RevoluteJoint.cpp:146-151).
@@ -1785,11 +1814,11 @@ double w_RopeJoint_getMaxLength(const RopeJoint &t) {
 }
 
 // RopeJoint:setMaxLength: w_RopeJoint_setMaxLength (wrap_RopeJoint.cpp:45-51).
-void w_RopeJoint_setMaxLength(RopeJoint &t, double arg1) {
+void w_RopeJoint_setMaxLength(RopeJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMaxLength(static_cast<float>(arg1));
+  t.setMaxLength(static_cast<float>(arg1.value));
 }
 
 // Shape:getType: w_Shape_getType (wrap_Shape.cpp:65-72).
@@ -1814,13 +1843,19 @@ int w_Shape_getChildCount(const Shape &t) {
 }
 
 // Shape:setFriction: w_Shape_setFriction (wrap_Shape.cpp:92-98).
-void w_Shape_setFriction(Shape &t, double arg1) { t.setFriction(static_cast<float>(arg1)); }
+void w_Shape_setFriction(Shape &t, NumberOrText<double> arg1) {
+  t.setFriction(static_cast<float>(arg1.value));
+}
 
 // Shape:setRestitution: w_Shape_setRestitution (wrap_Shape.cpp:100-106).
-void w_Shape_setRestitution(Shape &t, double arg1) { t.setRestitution(static_cast<float>(arg1)); }
+void w_Shape_setRestitution(Shape &t, NumberOrText<double> arg1) {
+  t.setRestitution(static_cast<float>(arg1.value));
+}
 
 // Shape:setDensity: w_Shape_setDensity (wrap_Shape.cpp:108-114).
-void w_Shape_setDensity(Shape &t, double arg1) { t.setDensity(static_cast<float>(arg1)); }
+void w_Shape_setDensity(Shape &t, NumberOrText<double> arg1) {
+  t.setDensity(static_cast<float>(arg1.value));
+}
 
 // Shape:setSensor: w_Shape_setSensor (wrap_Shape.cpp:116-122).
 void w_Shape_setSensor(Shape &t, BooleanArgument arg1) {
@@ -1866,26 +1901,30 @@ Body *w_Shape_getBody(const Shape &t) {
 }
 
 // Shape:testPoint: w_Shape_testPoint (wrap_Shape.cpp:178-197).
-bool w_Shape_testPoint(const Shape &t, double x, double y, std::optional<double> r,
-                       std::optional<double> px, std::optional<double> py) {
+bool w_Shape_testPoint(const Shape &t, NumberOrText<double> x, NumberOrText<double> y,
+                       std::optional<NumberOrText<double>> r,
+                       std::optional<NumberOrText<double>> px,
+                       std::optional<NumberOrText<double>> py) {
   bool result = false;
   if (r.has_value()) {
-    const float r_value = static_cast<float>(required(r, "r"));
-    const float px_value = static_cast<float>(required(px, "px"));
-    const float py_value = static_cast<float>(required(py, "py"));
-    result = t.testPoint(static_cast<float>(x), static_cast<float>(y), r_value, px_value, py_value);
+    const float r_value = static_cast<float>(required(r, "r").value);
+    const float px_value = static_cast<float>(required(px, "px").value);
+    const float py_value = static_cast<float>(required(py, "py").value);
+    result = t.testPoint(static_cast<float>(x.value), static_cast<float>(y.value), r_value,
+                         px_value, py_value);
   } else {
-    result = t.testPoint(static_cast<float>(x), static_cast<float>(y));
+    result = t.testPoint(static_cast<float>(x.value), static_cast<float>(y.value));
   }
   return result;
 }
 
 // Shape:setFilterData: w_Shape_setFilterData (wrap_Shape.cpp:226-235).
-void w_Shape_setFilterData(Shape &t, int argument1, int argument2, int argument3) {
+void w_Shape_setFilterData(Shape &t, NumberOrText<int> argument1, NumberOrText<int> argument2,
+                           NumberOrText<int> argument3) {
   std::array<int, 3> v{};
-  v.at(0) = argument1;
-  v.at(1) = argument2;
-  v.at(2) = argument3;
+  v.at(0) = argument1.value;
+  v.at(1) = argument2.value;
+  v.at(2) = argument3.value;
   t.setFilterData(v.data());
 }
 
@@ -1909,7 +1948,7 @@ int w_Shape_getGroupIndex(const Shape &t) {
 }
 
 // Shape:setGroupIndex: w_Shape_setGroupIndex (wrap_Shape.cpp:329-335).
-void w_Shape_setGroupIndex(Shape &t, int i) { t.setGroupIndex(i); }
+void w_Shape_setGroupIndex(Shape &t, NumberOrText<int> i) { t.setGroupIndex(i.value); }
 
 // Shape:destroy: w_Shape_destroy (wrap_Shape.cpp:337-342).
 void w_Shape_destroy(Shape &t) { t.destroy(); }
@@ -1918,11 +1957,11 @@ void w_Shape_destroy(Shape &t) { t.destroy(); }
 bool w_Shape_isDestroyed(const Shape &f) { return !f.isValid(); }
 
 // WeldJoint:setStiffness: w_WeldJoint_setStiffness (wrap_WeldJoint.cpp:38-44).
-void w_WeldJoint_setStiffness(WeldJoint &t, double arg1) {
+void w_WeldJoint_setStiffness(WeldJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setStiffness(static_cast<float>(arg1));
+  t.setStiffness(static_cast<float>(arg1.value));
 }
 
 // WeldJoint:getStiffness: w_WeldJoint_getStiffness (wrap_WeldJoint.cpp:46-51).
@@ -1934,11 +1973,11 @@ double w_WeldJoint_getStiffness(const WeldJoint &t) {
 }
 
 // WeldJoint:setDamping: w_WeldJoint_setDamping (wrap_WeldJoint.cpp:53-59).
-void w_WeldJoint_setDamping(WeldJoint &t, double arg1) {
+void w_WeldJoint_setDamping(WeldJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setDamping(static_cast<float>(arg1));
+  t.setDamping(static_cast<float>(arg1.value));
 }
 
 // WeldJoint:getDamping: w_WeldJoint_getDamping (wrap_WeldJoint.cpp:61-66).
@@ -1991,11 +2030,11 @@ bool w_WheelJoint_isMotorEnabled(const WheelJoint &t) {
 }
 
 // WheelJoint:setMotorSpeed: w_WheelJoint_setMotorSpeed (wrap_WheelJoint.cpp:67-73).
-void w_WheelJoint_setMotorSpeed(WheelJoint &t, double arg1) {
+void w_WheelJoint_setMotorSpeed(WheelJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMotorSpeed(static_cast<float>(arg1));
+  t.setMotorSpeed(static_cast<float>(arg1.value));
 }
 
 // WheelJoint:getMotorSpeed: w_WheelJoint_getMotorSpeed (wrap_WheelJoint.cpp:75-80).
@@ -2007,11 +2046,11 @@ double w_WheelJoint_getMotorSpeed(const WheelJoint &t) {
 }
 
 // WheelJoint:setMaxMotorTorque: w_WheelJoint_setMaxMotorTorque (wrap_WheelJoint.cpp:82-88).
-void w_WheelJoint_setMaxMotorTorque(WheelJoint &t, double arg1) {
+void w_WheelJoint_setMaxMotorTorque(WheelJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setMaxMotorTorque(static_cast<float>(arg1));
+  t.setMaxMotorTorque(static_cast<float>(arg1.value));
 }
 
 // WheelJoint:getMaxMotorTorque: w_WheelJoint_getMaxMotorTorque (wrap_WheelJoint.cpp:90-95).
@@ -2023,19 +2062,19 @@ double w_WheelJoint_getMaxMotorTorque(const WheelJoint &t) {
 }
 
 // WheelJoint:getMotorTorque: w_WheelJoint_getMotorTorque (wrap_WheelJoint.cpp:97-103).
-double w_WheelJoint_getMotorTorque(const WheelJoint &t, double dt) {
+double w_WheelJoint_getMotorTorque(const WheelJoint &t, NumberOrText<double> dt) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  return static_cast<double>(t.getMotorTorque(static_cast<float>(dt)));
+  return static_cast<double>(t.getMotorTorque(static_cast<float>(dt.value)));
 }
 
 // WheelJoint:setSpringStiffness: w_WheelJoint_setStiffness (wrap_WheelJoint.cpp:105-111).
-void w_WheelJoint_setStiffness(WheelJoint &t, double arg1) {
+void w_WheelJoint_setStiffness(WheelJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setStiffness(static_cast<float>(arg1));
+  t.setStiffness(static_cast<float>(arg1.value));
 }
 
 // WheelJoint:getSpringStiffness: w_WheelJoint_getStiffness (wrap_WheelJoint.cpp:113-118).
@@ -2047,11 +2086,11 @@ double w_WheelJoint_getStiffness(const WheelJoint &t) {
 }
 
 // WheelJoint:setSpringDamping: w_WheelJoint_setDamping (wrap_WheelJoint.cpp:120-126).
-void w_WheelJoint_setDamping(WheelJoint &t, double arg1) {
+void w_WheelJoint_setDamping(WheelJoint &t, NumberOrText<double> arg1) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
-  t.setDamping(static_cast<float>(arg1));
+  t.setDamping(static_cast<float>(arg1.value));
 }
 
 // WheelJoint:getSpringDamping: w_WheelJoint_getDamping (wrap_WheelJoint.cpp:128-133).
@@ -2063,19 +2102,19 @@ double w_WheelJoint_getDamping(const WheelJoint &t) {
 }
 
 // World:setGravity: w_World_setGravity (wrap_World.cpp:86-93).
-void w_World_setGravity(World &t, double arg1, double arg2) {
+void w_World_setGravity(World &t, NumberOrText<double> arg1, NumberOrText<double> arg2) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed world.");
   }
-  t.setGravity(static_cast<float>(arg1), static_cast<float>(arg2));
+  t.setGravity(static_cast<float>(arg1.value), static_cast<float>(arg2.value));
 }
 
 // World:translateOrigin: w_World_translateOrigin (wrap_World.cpp:102-109).
-void w_World_translateOrigin(World &t, double arg1, double arg2) {
+void w_World_translateOrigin(World &t, NumberOrText<double> arg1, NumberOrText<double> arg2) {
   if (!t.isValid()) {
     throw love::Exception("Attempt to use destroyed world.");
   }
-  t.translateOrigin(static_cast<float>(arg1), static_cast<float>(arg2));
+  t.translateOrigin(static_cast<float>(arg1.value), static_cast<float>(arg2.value));
 }
 
 // World:setSleepingAllowed: w_World_setSleepingAllowed (wrap_World.cpp:111-117).
@@ -2143,315 +2182,303 @@ bool w_World_isDestroyed(const World &w) { return !w.isValid(); }
 } // namespace
 
 void define_generated_physics(const Rice::Module &native) {
-  Rice::define_module_under(native, "Physics")
-      .define_singleton_function("set_meter", &w_setMeter, Rice::Arg("arg1"))
-      .define_singleton_function("new_world", &w_newWorld, Rice::Arg("gx") = 0.0,
-                                 Rice::Arg("gy") = 0.0, Rice::Arg("sleep") = BooleanArgument(),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function(
-          "new_body", &w_newBody, Rice::Arg("world"), Rice::Arg("x") = 0.0, Rice::Arg("y") = 0.0,
-          Rice::Arg("argument4") = std::optional<std::string>(), Rice::Return().takeOwnership())
-      .define_singleton_function("new_circle_body", &w_newCircleBody, Rice::Arg("world"),
-                                 Rice::Arg("btype"), Rice::Arg("x"), Rice::Arg("y"),
-                                 Rice::Arg("radius"), Rice::Return().takeOwnership())
-      .define_singleton_function("new_rectangle_body", &w_newRectangleBody, Rice::Arg("world"),
-                                 Rice::Arg("btype"), Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("w"),
-                                 Rice::Arg("h"), Rice::Arg("angle") = 0.0,
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function(
-          "new_edge_body", &w_newEdgeBody, Rice::Arg("world"), Rice::Arg("btype"), Rice::Arg("x1"),
-          Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
-          Rice::Arg("prevx") = std::optional<double>(),
-          Rice::Arg("prevy") = std::optional<double>(),
-          Rice::Arg("nextx") = std::optional<double>(),
-          Rice::Arg("nexty") = std::optional<double>(), Rice::Return().takeOwnership())
-      .define_singleton_function(
-          "new_distance_joint", &w_newDistanceJoint, Rice::Arg("body1"), Rice::Arg("body2"),
-          Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
-          Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
-      .define_singleton_function("new_gear_joint", &w_newGearJoint, Rice::Arg("joint1"),
-                                 Rice::Arg("joint2"), Rice::Arg("ratio") = 1.0,
-                                 Rice::Arg("collide_connected") = BooleanArgument(),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function(
-          "new_motor_joint", &w_newMotorJoint, Rice::Arg("body1"), Rice::Arg("body2"),
-          Rice::Arg("correction_factor") = std::optional<double>(),
-          Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
-      .define_singleton_function("new_mouse_joint", &w_newMouseJoint, Rice::Arg("body"),
-                                 Rice::Arg("x"), Rice::Arg("y"), Rice::Return().takeOwnership())
-      .define_singleton_function(
-          "new_pulley_joint", &w_newPulleyJoint, Rice::Arg("body1"), Rice::Arg("body2"),
-          Rice::Arg("gx1"), Rice::Arg("gy1"), Rice::Arg("gx2"), Rice::Arg("gy2"), Rice::Arg("x1"),
-          Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"), Rice::Arg("ratio") = 1.0,
-          Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
-      .define_singleton_function("new_rope_joint", &w_newRopeJoint, Rice::Arg("body1"),
-                                 Rice::Arg("body2"), Rice::Arg("x1"), Rice::Arg("y1"),
-                                 Rice::Arg("x2"), Rice::Arg("y2"), Rice::Arg("max_length"),
-                                 Rice::Arg("collide_connected") = BooleanArgument(),
-                                 Rice::Return().takeOwnership())
-      .define_singleton_function("meter", &w_getMeter)
-      .define_singleton_function("compute_linear_stiffness", &w_computeLinearStiffness,
-                                 Rice::Arg("frequency"), Rice::Arg("damping_ratio"),
-                                 Rice::Arg("body1"),
-                                 Rice::Arg("argument4") = std::optional<Body *>())
-      .define_singleton_function("compute_linear_frequency", &w_computeLinearFrequency,
-                                 Rice::Arg("stiffness"), Rice::Arg("damping"), Rice::Arg("body1"),
-                                 Rice::Arg("argument4") = std::optional<Body *>())
-      .define_singleton_function("compute_angular_stiffness", &w_computeAngularStiffness,
-                                 Rice::Arg("frequency"), Rice::Arg("damping_ratio"),
-                                 Rice::Arg("body1"),
-                                 Rice::Arg("argument4") = std::optional<Body *>())
-      .define_singleton_function("compute_angular_frequency", &w_computeAngularFrequency,
-                                 Rice::Arg("stiffness"), Rice::Arg("damping"), Rice::Arg("body1"),
-                                 Rice::Arg("argument4") = std::optional<Body *>());
-  Rice::define_class_under<Body>(native, "Body")
-      .define_method("x", &w_Body_getX)
-      .define_method("y", &w_Body_getY)
-      .define_method("set_x", &w_Body_setX, Rice::Arg("arg1"))
-      .define_method("set_y", &w_Body_setY, Rice::Arg("arg1"))
-      .define_method("position", &w_Body_getPosition)
-      .define_method("set_position", &w_Body_setPosition, Rice::Arg("arg1"), Rice::Arg("arg2"))
-      .define_method("angle", &w_Body_getAngle)
-      .define_method("set_angle", &w_Body_setAngle, Rice::Arg("arg1"))
-      .define_method("active?", &w_Body_isActive)
-      .define_method("bullet?", &w_Body_isBullet)
-      .define_method("set_bullet", &w_Body_setBullet, Rice::Arg("b"))
-      .define_method("fixed_rotation?", &w_Body_isFixedRotation)
-      .define_method("set_fixed_rotation", &w_Body_setFixedRotation, Rice::Arg("b"))
-      .define_method("sleeping_allowed?", &w_Body_isSleepingAllowed)
-      .define_method("set_sleeping_allowed", &w_Body_setSleepingAllowed, Rice::Arg("b"))
-      .define_method("awake?", &w_Body_isAwake)
-      .define_method("get_type", &w_Body_getType)
-      .define_method("set_type", &w_Body_setType, Rice::Arg("type"))
-      .define_method("touching?", &w_Body_isTouching, Rice::Arg("other"))
-      .define_method("local_center", &w_Body_getLocalCenter)
-      .define_method("local_point", &w_Body_getLocalPoint, Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("world_point", &w_Body_getWorldPoint, Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("angular_damping", &w_Body_getAngularDamping)
-      .define_method("angular_velocity", &w_Body_getAngularVelocity)
-      .define_method("world_center", &w_Body_getWorldCenter)
-      .define_method("world_vector", &w_Body_getWorldVector, Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("inertia", &w_Body_getInertia)
-      .define_method("gravity_scale", &w_Body_getGravityScale)
-      .define_method("set_gravity_scale", &w_Body_setGravityScale, Rice::Arg("arg1"))
-      .define_method("linear_damping", &w_Body_getLinearDamping)
-      .define_method("set_linear_damping", &w_Body_setLinearDamping, Rice::Arg("arg1"))
-      .define_method("linear_velocity", &w_Body_getLinearVelocity)
-      .define_method("set_linear_velocity", &w_Body_setLinearVelocity, Rice::Arg("arg1"),
-                     Rice::Arg("arg2"))
-      .define_method("mass", &w_Body_getMass)
-      .define_method("set_mass", &w_Body_setMass, Rice::Arg("m"))
-      .define_method("set_mass_data", &w_Body_setMassData, Rice::Arg("x"), Rice::Arg("y"),
-                     Rice::Arg("m"), Rice::Arg("i"))
-      .define_method("reset_mass_data", &w_Body_resetMassData)
-      .define_method("custom_mass_data?", &w_Body_hasCustomMassData)
-      .define_method("apply_angular_impulse", &w_Body_applyAngularImpulse, Rice::Arg("i"),
-                     Rice::Arg("awake") = BooleanArgument())
-      .define_method("apply_torque", &w_Body_applyTorque, Rice::Arg("arg"),
-                     Rice::Arg("awake") = BooleanArgument())
-      .define_method("destroyed?", &w_Body_isDestroyed)
-      .define_method("destroy", &w_Body_destroy)
-      .define_method("world", &w_Body_getWorld)
-      .define_method("shape", &w_Body_getShape)
-      .define_method("transform", &w_Body_getTransform)
-      .define_method("kinematic_state", &w_Body_getKinematicState)
-      .define_method("set_kinematic_state", &w_Body_setKinematicState, Rice::Arg("x"),
-                     Rice::Arg("y"), Rice::Arg("a"), Rice::Arg("dx"), Rice::Arg("dy"),
-                     Rice::Arg("da"))
-      .define_method("set_angular_velocity", &w_Body_setAngularVelocity, Rice::Arg("arg1"))
-      .define_method("set_inertia", &w_Body_setInertia, Rice::Arg("i"))
-      .define_method("set_angular_damping", &w_Body_setAngularDamping, Rice::Arg("arg1"))
-      .define_method("local_vector", &w_Body_getLocalVector, Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("linear_velocity_from_world_point", &w_Body_getLinearVelocityFromWorldPoint,
-                     Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("linear_velocity_from_local_point", &w_Body_getLinearVelocityFromLocalPoint,
-                     Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("set_active", &w_Body_setActive, Rice::Arg("b"))
-      .define_method("set_awake", &w_Body_setAwake, Rice::Arg("b"));
-  Rice::define_class_under<ChainShape>(native, "ChainShape")
-      .define_method("set_next_vertex", &w_ChainShape_setNextVertex, Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("set_previous_vertex", &w_ChainShape_setPreviousVertex, Rice::Arg("x"),
-                     Rice::Arg("y"))
-      .define_method("next_vertex", &w_ChainShape_getNextVertex)
-      .define_method("previous_vertex", &w_ChainShape_getPreviousVertex)
-      .define_method("child_edge", &w_ChainShape_getChildEdge, Rice::Arg("index"),
-                     Rice::Return().takeOwnership())
-      .define_method("vertex_count", &w_ChainShape_getVertexCount)
-      .define_method("point", &w_ChainShape_getPoint, Rice::Arg("index"));
-  Rice::define_class_under<CircleShape>(native, "CircleShape")
-      .define_method("radius", &w_CircleShape_getRadius)
-      .define_method("set_radius", &w_CircleShape_setRadius, Rice::Arg("r"))
-      .define_method("point", &w_CircleShape_getPoint)
-      .define_method("set_point", &w_CircleShape_setPoint, Rice::Arg("x"), Rice::Arg("y"));
-  Rice::define_class_under<Contact>(native, "Contact")
-      .define_method("children", &w_Contact_getChildren)
-      .define_method("touching?", &w_Contact_isTouching)
-      .define_method("enabled?", &w_Contact_isEnabled)
-      .define_method("set_enabled", &w_Contact_setEnabled, Rice::Arg("e"))
-      .define_method("friction", &w_Contact_getFriction)
-      .define_method("set_friction", &w_Contact_setFriction, Rice::Arg("f"))
-      .define_method("reset_friction", &w_Contact_resetFriction)
-      .define_method("restitution", &w_Contact_getRestitution)
-      .define_method("set_restitution", &w_Contact_setRestitution, Rice::Arg("r"))
-      .define_method("reset_restitution", &w_Contact_resetRestitution)
-      .define_method("shapes", &w_Contact_getShapes)
-      .define_method("set_tangent_speed", &w_Contact_setTangentSpeed, Rice::Arg("speed"))
-      .define_method("tangent_speed", &w_Contact_getTangentSpeed)
-      .define_method("destroyed?", &w_Contact_isDestroyed);
-  Rice::define_class_under<DistanceJoint>(native, "DistanceJoint")
-      .define_method("set_length", &w_DistanceJoint_setLength, Rice::Arg("arg1"))
-      .define_method("length", &w_DistanceJoint_getLength)
-      .define_method("set_stiffness", &w_DistanceJoint_setStiffness, Rice::Arg("arg1"))
-      .define_method("stiffness", &w_DistanceJoint_getStiffness)
-      .define_method("set_damping", &w_DistanceJoint_setDamping, Rice::Arg("arg1"))
-      .define_method("damping", &w_DistanceJoint_getDamping);
-  Rice::define_class_under<EdgeShape>(native, "EdgeShape")
-      .define_method("set_next_vertex", &w_EdgeShape_setNextVertex, Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("set_previous_vertex", &w_EdgeShape_setPreviousVertex, Rice::Arg("x"),
-                     Rice::Arg("y"))
-      .define_method("next_vertex", &w_EdgeShape_getNextVertex)
-      .define_method("previous_vertex", &w_EdgeShape_getPreviousVertex);
-  Rice::define_class_under<FrictionJoint>(native, "FrictionJoint")
-      .define_method("set_max_force", &w_FrictionJoint_setMaxForce, Rice::Arg("arg1"))
-      .define_method("max_force", &w_FrictionJoint_getMaxForce)
-      .define_method("set_max_torque", &w_FrictionJoint_setMaxTorque, Rice::Arg("arg1"))
-      .define_method("max_torque", &w_FrictionJoint_getMaxTorque);
-  Rice::define_class_under<GearJoint>(native, "GearJoint")
-      .define_method("set_ratio", &w_GearJoint_setRatio, Rice::Arg("arg1"))
-      .define_method("ratio", &w_GearJoint_getRatio)
-      .define_method("joints", &w_GearJoint_getJoints);
-  Rice::define_class_under<Joint>(native, "Joint")
-      .define_method("get_type", &w_Joint_getType)
-      .define_method("destroyed?", &w_Joint_isDestroyed)
-      .define_method("reaction_torque", &w_Joint_getReactionTorque, Rice::Arg("inv_dt"))
-      .define_method("collide_connected", &w_Joint_getCollideConnected)
-      .define_method("destroy", &w_Joint_destroy)
-      .define_method("bodies", &w_Joint_getBodies);
-  Rice::define_class_under<MotorJoint>(native, "MotorJoint")
-      .define_method("set_linear_offset", &w_MotorJoint_setLinearOffset, Rice::Arg("x"),
-                     Rice::Arg("y"))
-      .define_method("set_angular_offset", &w_MotorJoint_setAngularOffset, Rice::Arg("arg1"))
-      .define_method("angular_offset", &w_MotorJoint_getAngularOffset)
-      .define_method("set_max_force", &w_MotorJoint_setMaxForce, Rice::Arg("arg1"))
-      .define_method("max_force", &w_MotorJoint_getMaxForce)
-      .define_method("set_max_torque", &w_MotorJoint_setMaxTorque, Rice::Arg("arg1"))
-      .define_method("max_torque", &w_MotorJoint_getMaxTorque)
-      .define_method("set_correction_factor", &w_MotorJoint_setCorrectionFactor, Rice::Arg("arg1"))
-      .define_method("correction_factor", &w_MotorJoint_getCorrectionFactor);
-  Rice::define_class_under<MouseJoint>(native, "MouseJoint")
-      .define_method("set_target", &w_MouseJoint_setTarget, Rice::Arg("x"), Rice::Arg("y"))
-      .define_method("set_max_force", &w_MouseJoint_setMaxForce, Rice::Arg("f"))
-      .define_method("max_force", &w_MouseJoint_getMaxForce)
-      .define_method("set_stiffness", &w_MouseJoint_setStiffness, Rice::Arg("arg1"))
-      .define_method("stiffness", &w_MouseJoint_getStiffness)
-      .define_method("set_damping", &w_MouseJoint_setDamping, Rice::Arg("arg1"))
-      .define_method("damping", &w_MouseJoint_getDamping);
-  Rice::define_class_under<PolygonShape>(native, "PolygonShape")
-      .define_method("validate", &w_PolygonShape_validate);
-  Rice::define_class_under<PrismaticJoint>(native, "PrismaticJoint")
-      .define_method("joint_translation", &w_PrismaticJoint_getJointTranslation)
-      .define_method("joint_speed", &w_PrismaticJoint_getJointSpeed)
-      .define_method("set_motor_enabled", &w_PrismaticJoint_setMotorEnabled, Rice::Arg("arg1"))
-      .define_method("motor_enabled?", &w_PrismaticJoint_isMotorEnabled)
-      .define_method("set_max_motor_force", &w_PrismaticJoint_setMaxMotorForce, Rice::Arg("arg1"))
-      .define_method("set_motor_speed", &w_PrismaticJoint_setMotorSpeed, Rice::Arg("arg1"))
-      .define_method("motor_speed", &w_PrismaticJoint_getMotorSpeed)
-      .define_method("motor_force", &w_PrismaticJoint_getMotorForce, Rice::Arg("inv_dt"))
-      .define_method("max_motor_force", &w_PrismaticJoint_getMaxMotorForce)
-      .define_method("set_limits_enabled", &w_PrismaticJoint_setLimitsEnabled, Rice::Arg("arg1"))
-      .define_method("limits_enabled?", &w_PrismaticJoint_areLimitsEnabled)
-      .define_method("set_upper_limit", &w_PrismaticJoint_setUpperLimit, Rice::Arg("arg1"))
-      .define_method("set_lower_limit", &w_PrismaticJoint_setLowerLimit, Rice::Arg("arg1"))
-      .define_method("set_limits", &w_PrismaticJoint_setLimits, Rice::Arg("arg1"),
-                     Rice::Arg("arg2"))
-      .define_method("lower_limit", &w_PrismaticJoint_getLowerLimit)
-      .define_method("upper_limit", &w_PrismaticJoint_getUpperLimit)
-      .define_method("reference_angle", &w_PrismaticJoint_getReferenceAngle);
-  Rice::define_class_under<PulleyJoint>(native, "PulleyJoint")
-      .define_method("length_a", &w_PulleyJoint_getLengthA)
-      .define_method("length_b", &w_PulleyJoint_getLengthB)
-      .define_method("ratio", &w_PulleyJoint_getRatio);
-  Rice::define_class_under<RevoluteJoint>(native, "RevoluteJoint")
-      .define_method("joint_angle", &w_RevoluteJoint_getJointAngle)
-      .define_method("joint_speed", &w_RevoluteJoint_getJointSpeed)
-      .define_method("set_motor_enabled", &w_RevoluteJoint_setMotorEnabled, Rice::Arg("arg1"))
-      .define_method("motor_enabled?", &w_RevoluteJoint_isMotorEnabled)
-      .define_method("set_max_motor_torque", &w_RevoluteJoint_setMaxMotorTorque, Rice::Arg("arg1"))
-      .define_method("set_motor_speed", &w_RevoluteJoint_setMotorSpeed, Rice::Arg("arg1"))
-      .define_method("motor_speed", &w_RevoluteJoint_getMotorSpeed)
-      .define_method("motor_torque", &w_RevoluteJoint_getMotorTorque, Rice::Arg("dt"))
-      .define_method("max_motor_torque", &w_RevoluteJoint_getMaxMotorTorque)
-      .define_method("set_limits_enabled", &w_RevoluteJoint_setLimitsEnabled, Rice::Arg("arg1"))
-      .define_method("limits_enabled?", &w_RevoluteJoint_areLimitsEnabled)
-      .define_method("set_upper_limit", &w_RevoluteJoint_setUpperLimit, Rice::Arg("arg1"))
-      .define_method("set_lower_limit", &w_RevoluteJoint_setLowerLimit, Rice::Arg("arg1"))
-      .define_method("set_limits", &w_RevoluteJoint_setLimits, Rice::Arg("arg1"), Rice::Arg("arg2"))
-      .define_method("lower_limit", &w_RevoluteJoint_getLowerLimit)
-      .define_method("upper_limit", &w_RevoluteJoint_getUpperLimit)
-      .define_method("reference_angle", &w_RevoluteJoint_getReferenceAngle);
-  Rice::define_class_under<RopeJoint>(native, "RopeJoint")
-      .define_method("max_length", &w_RopeJoint_getMaxLength)
-      .define_method("set_max_length", &w_RopeJoint_setMaxLength, Rice::Arg("arg1"));
-  Rice::define_class_under<Shape>(native, "Shape")
-      .define_method("get_type", &w_Shape_getType)
-      .define_method("child_count", &w_Shape_getChildCount)
-      .define_method("radius", &w_Shape_getRadius)
-      .define_method("sensor?", &w_Shape_isSensor)
-      .define_method("set_sensor", &w_Shape_setSensor, Rice::Arg("arg1"))
-      .define_method("destroyed?", &w_Shape_isDestroyed)
-      .define_method("density", &w_Shape_getDensity)
-      .define_method("set_density", &w_Shape_setDensity, Rice::Arg("arg1"))
-      .define_method("friction", &w_Shape_getFriction)
-      .define_method("set_friction", &w_Shape_setFriction, Rice::Arg("arg1"))
-      .define_method("restitution", &w_Shape_getRestitution)
-      .define_method("set_restitution", &w_Shape_setRestitution, Rice::Arg("arg1"))
-      .define_method("test_point", &w_Shape_testPoint, Rice::Arg("x"), Rice::Arg("y"),
-                     Rice::Arg("r") = std::optional<double>(),
-                     Rice::Arg("px") = std::optional<double>(),
-                     Rice::Arg("py") = std::optional<double>())
-      .define_method("group_index", &w_Shape_getGroupIndex)
-      .define_method("set_group_index", &w_Shape_setGroupIndex, Rice::Arg("i"))
-      .define_method("destroy", &w_Shape_destroy)
-      .define_method("body", &w_Shape_getBody)
-      .define_method("filter_data", &w_Shape_getFilterData)
-      .define_method("set_filter_data", &w_Shape_setFilterData, Rice::Arg("argument1"),
-                     Rice::Arg("argument2"), Rice::Arg("argument3"));
-  Rice::define_class_under<WeldJoint>(native, "WeldJoint")
-      .define_method("set_stiffness", &w_WeldJoint_setStiffness, Rice::Arg("arg1"))
-      .define_method("stiffness", &w_WeldJoint_getStiffness)
-      .define_method("set_damping", &w_WeldJoint_setDamping, Rice::Arg("arg1"))
-      .define_method("damping", &w_WeldJoint_getDamping)
-      .define_method("reference_angle", &w_WeldJoint_getReferenceAngle);
-  Rice::define_class_under<WheelJoint>(native, "WheelJoint")
-      .define_method("joint_translation", &w_WheelJoint_getJointTranslation)
-      .define_method("joint_speed", &w_WheelJoint_getJointSpeed)
-      .define_method("set_motor_enabled", &w_WheelJoint_setMotorEnabled, Rice::Arg("arg1"))
-      .define_method("motor_enabled?", &w_WheelJoint_isMotorEnabled)
-      .define_method("set_motor_speed", &w_WheelJoint_setMotorSpeed, Rice::Arg("arg1"))
-      .define_method("motor_speed", &w_WheelJoint_getMotorSpeed)
-      .define_method("set_max_motor_torque", &w_WheelJoint_setMaxMotorTorque, Rice::Arg("arg1"))
-      .define_method("max_motor_torque", &w_WheelJoint_getMaxMotorTorque)
-      .define_method("motor_torque", &w_WheelJoint_getMotorTorque, Rice::Arg("dt"))
-      .define_method("set_spring_stiffness", &w_WheelJoint_setStiffness, Rice::Arg("arg1"))
-      .define_method("spring_stiffness", &w_WheelJoint_getStiffness)
-      .define_method("set_spring_damping", &w_WheelJoint_setDamping, Rice::Arg("arg1"))
-      .define_method("spring_damping", &w_WheelJoint_getDamping)
-      .define_method("set_stiffness", &w_WheelJoint_setStiffness, Rice::Arg("arg1"))
-      .define_method("stiffness", &w_WheelJoint_getStiffness)
-      .define_method("set_damping", &w_WheelJoint_setDamping, Rice::Arg("arg1"))
-      .define_method("damping", &w_WheelJoint_getDamping);
-  Rice::define_class_under<World>(native, "World")
-      .define_method("body_count", &w_World_getBodyCount)
-      .define_method("translate_origin", &w_World_translateOrigin, Rice::Arg("arg1"),
-                     Rice::Arg("arg2"))
-      .define_method("locked?", &w_World_isLocked)
-      .define_method("sleeping_allowed?", &w_World_isSleepingAllowed)
-      .define_method("set_sleeping_allowed", &w_World_setSleepingAllowed, Rice::Arg("b"))
-      .define_method("joint_count", &w_World_getJointCount)
-      .define_method("set_gravity", &w_World_setGravity, Rice::Arg("arg1"), Rice::Arg("arg2"))
-      .define_method("contact_count", &w_World_getContactCount)
-      .define_method("destroyed?", &w_World_isDestroyed)
-      .define_method("destroy", &w_World_destroy);
+  Methods(Rice::define_module_under(native, "Physics"))
+      .function("set_meter", &w_setMeter, Rice::Arg("arg1"))
+      .function("new_world", &w_newWorld, Rice::Arg("gx") = NumberOrText<double>{0.0},
+                Rice::Arg("gy") = NumberOrText<double>{0.0}, Rice::Arg("sleep") = BooleanArgument(),
+                Rice::Return().takeOwnership())
+      .function(
+          "new_body", &w_newBody, Rice::Arg("world"), Rice::Arg("x") = NumberOrText<double>{0.0},
+          Rice::Arg("y") = NumberOrText<double>{0.0},
+          Rice::Arg("argument4") = std::optional<TextOrNumber>(), Rice::Return().takeOwnership())
+      .function("new_circle_body", &w_newCircleBody, Rice::Arg("world"), Rice::Arg("btype"),
+                Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("radius"), Rice::Return().takeOwnership())
+      .function("new_rectangle_body", &w_newRectangleBody, Rice::Arg("world"), Rice::Arg("btype"),
+                Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("w"), Rice::Arg("h"),
+                Rice::Arg("angle") = NumberOrText<double>{0.0}, Rice::Return().takeOwnership())
+      .function("new_edge_body", &w_newEdgeBody, Rice::Arg("world"), Rice::Arg("btype"),
+                Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
+                Rice::Arg("prevx") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("prevy") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("nextx") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("nexty") = std::optional<NumberOrText<double>>(),
+                Rice::Return().takeOwnership())
+      .function("new_distance_joint", &w_newDistanceJoint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
+                Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
+      .function("new_gear_joint", &w_newGearJoint, Rice::Arg("joint1"), Rice::Arg("joint2"),
+                Rice::Arg("ratio") = NumberOrText<double>{1.0},
+                Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
+      .function("new_motor_joint", &w_newMotorJoint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("correction_factor") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
+      .function("new_mouse_joint", &w_newMouseJoint, Rice::Arg("body"), Rice::Arg("x"),
+                Rice::Arg("y"), Rice::Return().takeOwnership())
+      .function("new_pulley_joint", &w_newPulleyJoint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("gx1"), Rice::Arg("gy1"), Rice::Arg("gx2"), Rice::Arg("gy2"),
+                Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
+                Rice::Arg("ratio") = NumberOrText<double>{1.0},
+                Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
+      .function("new_rope_joint", &w_newRopeJoint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
+                Rice::Arg("max_length"), Rice::Arg("collide_connected") = BooleanArgument(),
+                Rice::Return().takeOwnership())
+      .function("meter", &w_getMeter)
+      .function("compute_linear_stiffness", &w_computeLinearStiffness, Rice::Arg("frequency"),
+                Rice::Arg("damping_ratio"), Rice::Arg("body1"),
+                Rice::Arg("argument4") = std::optional<Body *>())
+      .function("compute_linear_frequency", &w_computeLinearFrequency, Rice::Arg("stiffness"),
+                Rice::Arg("damping"), Rice::Arg("body1"),
+                Rice::Arg("argument4") = std::optional<Body *>())
+      .function("compute_angular_stiffness", &w_computeAngularStiffness, Rice::Arg("frequency"),
+                Rice::Arg("damping_ratio"), Rice::Arg("body1"),
+                Rice::Arg("argument4") = std::optional<Body *>())
+      .function("compute_angular_frequency", &w_computeAngularFrequency, Rice::Arg("stiffness"),
+                Rice::Arg("damping"), Rice::Arg("body1"),
+                Rice::Arg("argument4") = std::optional<Body *>());
+  Methods(Rice::define_class_under<Body>(native, "Body"))
+      .method("x", &w_Body_getX)
+      .method("y", &w_Body_getY)
+      .method("set_x", &w_Body_setX, Rice::Arg("arg1"))
+      .method("set_y", &w_Body_setY, Rice::Arg("arg1"))
+      .method("position", &w_Body_getPosition)
+      .method("set_position", &w_Body_setPosition, Rice::Arg("arg1"), Rice::Arg("arg2"))
+      .method("angle", &w_Body_getAngle)
+      .method("set_angle", &w_Body_setAngle, Rice::Arg("arg1"))
+      .method("active?", &w_Body_isActive)
+      .method("bullet?", &w_Body_isBullet)
+      .method("set_bullet", &w_Body_setBullet, Rice::Arg("b"))
+      .method("fixed_rotation?", &w_Body_isFixedRotation)
+      .method("set_fixed_rotation", &w_Body_setFixedRotation, Rice::Arg("b"))
+      .method("sleeping_allowed?", &w_Body_isSleepingAllowed)
+      .method("set_sleeping_allowed", &w_Body_setSleepingAllowed, Rice::Arg("b"))
+      .method("awake?", &w_Body_isAwake)
+      .method("get_type", &w_Body_getType)
+      .method("set_type", &w_Body_setType, Rice::Arg("type"))
+      .method("touching?", &w_Body_isTouching, Rice::Arg("other"))
+      .method("local_center", &w_Body_getLocalCenter)
+      .method("local_point", &w_Body_getLocalPoint, Rice::Arg("x"), Rice::Arg("y"))
+      .method("world_point", &w_Body_getWorldPoint, Rice::Arg("x"), Rice::Arg("y"))
+      .method("angular_damping", &w_Body_getAngularDamping)
+      .method("angular_velocity", &w_Body_getAngularVelocity)
+      .method("world_center", &w_Body_getWorldCenter)
+      .method("world_vector", &w_Body_getWorldVector, Rice::Arg("x"), Rice::Arg("y"))
+      .method("inertia", &w_Body_getInertia)
+      .method("gravity_scale", &w_Body_getGravityScale)
+      .method("set_gravity_scale", &w_Body_setGravityScale, Rice::Arg("arg1"))
+      .method("linear_damping", &w_Body_getLinearDamping)
+      .method("set_linear_damping", &w_Body_setLinearDamping, Rice::Arg("arg1"))
+      .method("linear_velocity", &w_Body_getLinearVelocity)
+      .method("set_linear_velocity", &w_Body_setLinearVelocity, Rice::Arg("arg1"),
+              Rice::Arg("arg2"))
+      .method("mass", &w_Body_getMass)
+      .method("set_mass", &w_Body_setMass, Rice::Arg("m"))
+      .method("set_mass_data", &w_Body_setMassData, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("m"),
+              Rice::Arg("i"))
+      .method("reset_mass_data", &w_Body_resetMassData)
+      .method("custom_mass_data?", &w_Body_hasCustomMassData)
+      .method("apply_angular_impulse", &w_Body_applyAngularImpulse, Rice::Arg("i"),
+              Rice::Arg("awake") = BooleanArgument())
+      .method("apply_torque", &w_Body_applyTorque, Rice::Arg("arg"),
+              Rice::Arg("awake") = BooleanArgument())
+      .method("destroyed?", &w_Body_isDestroyed)
+      .method("destroy", &w_Body_destroy)
+      .method("world", &w_Body_getWorld)
+      .method("shape", &w_Body_getShape)
+      .method("transform", &w_Body_getTransform)
+      .method("kinematic_state", &w_Body_getKinematicState)
+      .method("set_kinematic_state", &w_Body_setKinematicState, Rice::Arg("x"), Rice::Arg("y"),
+              Rice::Arg("a"), Rice::Arg("dx"), Rice::Arg("dy"), Rice::Arg("da"))
+      .method("set_angular_velocity", &w_Body_setAngularVelocity, Rice::Arg("arg1"))
+      .method("set_inertia", &w_Body_setInertia, Rice::Arg("i"))
+      .method("set_angular_damping", &w_Body_setAngularDamping, Rice::Arg("arg1"))
+      .method("local_vector", &w_Body_getLocalVector, Rice::Arg("x"), Rice::Arg("y"))
+      .method("linear_velocity_from_world_point", &w_Body_getLinearVelocityFromWorldPoint,
+              Rice::Arg("x"), Rice::Arg("y"))
+      .method("linear_velocity_from_local_point", &w_Body_getLinearVelocityFromLocalPoint,
+              Rice::Arg("x"), Rice::Arg("y"))
+      .method("set_active", &w_Body_setActive, Rice::Arg("b"))
+      .method("set_awake", &w_Body_setAwake, Rice::Arg("b"));
+  Methods(Rice::define_class_under<ChainShape>(native, "ChainShape"))
+      .method("set_next_vertex", &w_ChainShape_setNextVertex, Rice::Arg("x"), Rice::Arg("y"))
+      .method("set_previous_vertex", &w_ChainShape_setPreviousVertex, Rice::Arg("x"),
+              Rice::Arg("y"))
+      .method("next_vertex", &w_ChainShape_getNextVertex)
+      .method("previous_vertex", &w_ChainShape_getPreviousVertex)
+      .method("child_edge", &w_ChainShape_getChildEdge, Rice::Arg("index"),
+              Rice::Return().takeOwnership())
+      .method("vertex_count", &w_ChainShape_getVertexCount)
+      .method("point", &w_ChainShape_getPoint, Rice::Arg("index"));
+  Methods(Rice::define_class_under<CircleShape>(native, "CircleShape"))
+      .method("radius", &w_CircleShape_getRadius)
+      .method("set_radius", &w_CircleShape_setRadius, Rice::Arg("r"))
+      .method("point", &w_CircleShape_getPoint)
+      .method("set_point", &w_CircleShape_setPoint, Rice::Arg("x"), Rice::Arg("y"));
+  Methods(Rice::define_class_under<Contact>(native, "Contact"))
+      .method("children", &w_Contact_getChildren)
+      .method("touching?", &w_Contact_isTouching)
+      .method("enabled?", &w_Contact_isEnabled)
+      .method("set_enabled", &w_Contact_setEnabled, Rice::Arg("e"))
+      .method("friction", &w_Contact_getFriction)
+      .method("set_friction", &w_Contact_setFriction, Rice::Arg("f"))
+      .method("reset_friction", &w_Contact_resetFriction)
+      .method("restitution", &w_Contact_getRestitution)
+      .method("set_restitution", &w_Contact_setRestitution, Rice::Arg("r"))
+      .method("reset_restitution", &w_Contact_resetRestitution)
+      .method("shapes", &w_Contact_getShapes)
+      .method("set_tangent_speed", &w_Contact_setTangentSpeed, Rice::Arg("speed"))
+      .method("tangent_speed", &w_Contact_getTangentSpeed)
+      .method("destroyed?", &w_Contact_isDestroyed);
+  Methods(Rice::define_class_under<DistanceJoint>(native, "DistanceJoint"))
+      .method("set_length", &w_DistanceJoint_setLength, Rice::Arg("arg1"))
+      .method("length", &w_DistanceJoint_getLength)
+      .method("set_stiffness", &w_DistanceJoint_setStiffness, Rice::Arg("arg1"))
+      .method("stiffness", &w_DistanceJoint_getStiffness)
+      .method("set_damping", &w_DistanceJoint_setDamping, Rice::Arg("arg1"))
+      .method("damping", &w_DistanceJoint_getDamping);
+  Methods(Rice::define_class_under<EdgeShape>(native, "EdgeShape"))
+      .method("set_next_vertex", &w_EdgeShape_setNextVertex, Rice::Arg("x"), Rice::Arg("y"))
+      .method("set_previous_vertex", &w_EdgeShape_setPreviousVertex, Rice::Arg("x"), Rice::Arg("y"))
+      .method("next_vertex", &w_EdgeShape_getNextVertex)
+      .method("previous_vertex", &w_EdgeShape_getPreviousVertex);
+  Methods(Rice::define_class_under<FrictionJoint>(native, "FrictionJoint"))
+      .method("set_max_force", &w_FrictionJoint_setMaxForce, Rice::Arg("arg1"))
+      .method("max_force", &w_FrictionJoint_getMaxForce)
+      .method("set_max_torque", &w_FrictionJoint_setMaxTorque, Rice::Arg("arg1"))
+      .method("max_torque", &w_FrictionJoint_getMaxTorque);
+  Methods(Rice::define_class_under<GearJoint>(native, "GearJoint"))
+      .method("set_ratio", &w_GearJoint_setRatio, Rice::Arg("arg1"))
+      .method("ratio", &w_GearJoint_getRatio)
+      .method("joints", &w_GearJoint_getJoints);
+  Methods(Rice::define_class_under<Joint>(native, "Joint"))
+      .method("get_type", &w_Joint_getType)
+      .method("destroyed?", &w_Joint_isDestroyed)
+      .method("reaction_torque", &w_Joint_getReactionTorque, Rice::Arg("inv_dt"))
+      .method("collide_connected", &w_Joint_getCollideConnected)
+      .method("destroy", &w_Joint_destroy)
+      .method("bodies", &w_Joint_getBodies);
+  Methods(Rice::define_class_under<MotorJoint>(native, "MotorJoint"))
+      .method("set_linear_offset", &w_MotorJoint_setLinearOffset, Rice::Arg("x"), Rice::Arg("y"))
+      .method("set_angular_offset", &w_MotorJoint_setAngularOffset, Rice::Arg("arg1"))
+      .method("angular_offset", &w_MotorJoint_getAngularOffset)
+      .method("set_max_force", &w_MotorJoint_setMaxForce, Rice::Arg("arg1"))
+      .method("max_force", &w_MotorJoint_getMaxForce)
+      .method("set_max_torque", &w_MotorJoint_setMaxTorque, Rice::Arg("arg1"))
+      .method("max_torque", &w_MotorJoint_getMaxTorque)
+      .method("set_correction_factor", &w_MotorJoint_setCorrectionFactor, Rice::Arg("arg1"))
+      .method("correction_factor", &w_MotorJoint_getCorrectionFactor);
+  Methods(Rice::define_class_under<MouseJoint>(native, "MouseJoint"))
+      .method("set_target", &w_MouseJoint_setTarget, Rice::Arg("x"), Rice::Arg("y"))
+      .method("set_max_force", &w_MouseJoint_setMaxForce, Rice::Arg("f"))
+      .method("max_force", &w_MouseJoint_getMaxForce)
+      .method("set_stiffness", &w_MouseJoint_setStiffness, Rice::Arg("arg1"))
+      .method("stiffness", &w_MouseJoint_getStiffness)
+      .method("set_damping", &w_MouseJoint_setDamping, Rice::Arg("arg1"))
+      .method("damping", &w_MouseJoint_getDamping);
+  Methods(Rice::define_class_under<PolygonShape>(native, "PolygonShape"))
+      .method("validate", &w_PolygonShape_validate);
+  Methods(Rice::define_class_under<PrismaticJoint>(native, "PrismaticJoint"))
+      .method("joint_translation", &w_PrismaticJoint_getJointTranslation)
+      .method("joint_speed", &w_PrismaticJoint_getJointSpeed)
+      .method("set_motor_enabled", &w_PrismaticJoint_setMotorEnabled, Rice::Arg("arg1"))
+      .method("motor_enabled?", &w_PrismaticJoint_isMotorEnabled)
+      .method("set_max_motor_force", &w_PrismaticJoint_setMaxMotorForce, Rice::Arg("arg1"))
+      .method("set_motor_speed", &w_PrismaticJoint_setMotorSpeed, Rice::Arg("arg1"))
+      .method("motor_speed", &w_PrismaticJoint_getMotorSpeed)
+      .method("motor_force", &w_PrismaticJoint_getMotorForce, Rice::Arg("inv_dt"))
+      .method("max_motor_force", &w_PrismaticJoint_getMaxMotorForce)
+      .method("set_limits_enabled", &w_PrismaticJoint_setLimitsEnabled, Rice::Arg("arg1"))
+      .method("limits_enabled?", &w_PrismaticJoint_areLimitsEnabled)
+      .method("set_upper_limit", &w_PrismaticJoint_setUpperLimit, Rice::Arg("arg1"))
+      .method("set_lower_limit", &w_PrismaticJoint_setLowerLimit, Rice::Arg("arg1"))
+      .method("set_limits", &w_PrismaticJoint_setLimits, Rice::Arg("arg1"), Rice::Arg("arg2"))
+      .method("lower_limit", &w_PrismaticJoint_getLowerLimit)
+      .method("upper_limit", &w_PrismaticJoint_getUpperLimit)
+      .method("reference_angle", &w_PrismaticJoint_getReferenceAngle);
+  Methods(Rice::define_class_under<PulleyJoint>(native, "PulleyJoint"))
+      .method("length_a", &w_PulleyJoint_getLengthA)
+      .method("length_b", &w_PulleyJoint_getLengthB)
+      .method("ratio", &w_PulleyJoint_getRatio);
+  Methods(Rice::define_class_under<RevoluteJoint>(native, "RevoluteJoint"))
+      .method("joint_angle", &w_RevoluteJoint_getJointAngle)
+      .method("joint_speed", &w_RevoluteJoint_getJointSpeed)
+      .method("set_motor_enabled", &w_RevoluteJoint_setMotorEnabled, Rice::Arg("arg1"))
+      .method("motor_enabled?", &w_RevoluteJoint_isMotorEnabled)
+      .method("set_max_motor_torque", &w_RevoluteJoint_setMaxMotorTorque, Rice::Arg("arg1"))
+      .method("set_motor_speed", &w_RevoluteJoint_setMotorSpeed, Rice::Arg("arg1"))
+      .method("motor_speed", &w_RevoluteJoint_getMotorSpeed)
+      .method("motor_torque", &w_RevoluteJoint_getMotorTorque, Rice::Arg("dt"))
+      .method("max_motor_torque", &w_RevoluteJoint_getMaxMotorTorque)
+      .method("set_limits_enabled", &w_RevoluteJoint_setLimitsEnabled, Rice::Arg("arg1"))
+      .method("limits_enabled?", &w_RevoluteJoint_areLimitsEnabled)
+      .method("set_upper_limit", &w_RevoluteJoint_setUpperLimit, Rice::Arg("arg1"))
+      .method("set_lower_limit", &w_RevoluteJoint_setLowerLimit, Rice::Arg("arg1"))
+      .method("set_limits", &w_RevoluteJoint_setLimits, Rice::Arg("arg1"), Rice::Arg("arg2"))
+      .method("lower_limit", &w_RevoluteJoint_getLowerLimit)
+      .method("upper_limit", &w_RevoluteJoint_getUpperLimit)
+      .method("reference_angle", &w_RevoluteJoint_getReferenceAngle);
+  Methods(Rice::define_class_under<RopeJoint>(native, "RopeJoint"))
+      .method("max_length", &w_RopeJoint_getMaxLength)
+      .method("set_max_length", &w_RopeJoint_setMaxLength, Rice::Arg("arg1"));
+  Methods(Rice::define_class_under<Shape>(native, "Shape"))
+      .method("get_type", &w_Shape_getType)
+      .method("child_count", &w_Shape_getChildCount)
+      .method("radius", &w_Shape_getRadius)
+      .method("sensor?", &w_Shape_isSensor)
+      .method("set_sensor", &w_Shape_setSensor, Rice::Arg("arg1"))
+      .method("destroyed?", &w_Shape_isDestroyed)
+      .method("density", &w_Shape_getDensity)
+      .method("set_density", &w_Shape_setDensity, Rice::Arg("arg1"))
+      .method("friction", &w_Shape_getFriction)
+      .method("set_friction", &w_Shape_setFriction, Rice::Arg("arg1"))
+      .method("restitution", &w_Shape_getRestitution)
+      .method("set_restitution", &w_Shape_setRestitution, Rice::Arg("arg1"))
+      .method("test_point", &w_Shape_testPoint, Rice::Arg("x"), Rice::Arg("y"),
+              Rice::Arg("r") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("px") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("py") = std::optional<NumberOrText<double>>())
+      .method("group_index", &w_Shape_getGroupIndex)
+      .method("set_group_index", &w_Shape_setGroupIndex, Rice::Arg("i"))
+      .method("destroy", &w_Shape_destroy)
+      .method("body", &w_Shape_getBody)
+      .method("filter_data", &w_Shape_getFilterData)
+      .method("set_filter_data", &w_Shape_setFilterData, Rice::Arg("argument1"),
+              Rice::Arg("argument2"), Rice::Arg("argument3"));
+  Methods(Rice::define_class_under<WeldJoint>(native, "WeldJoint"))
+      .method("set_stiffness", &w_WeldJoint_setStiffness, Rice::Arg("arg1"))
+      .method("stiffness", &w_WeldJoint_getStiffness)
+      .method("set_damping", &w_WeldJoint_setDamping, Rice::Arg("arg1"))
+      .method("damping", &w_WeldJoint_getDamping)
+      .method("reference_angle", &w_WeldJoint_getReferenceAngle);
+  Methods(Rice::define_class_under<WheelJoint>(native, "WheelJoint"))
+      .method("joint_translation", &w_WheelJoint_getJointTranslation)
+      .method("joint_speed", &w_WheelJoint_getJointSpeed)
+      .method("set_motor_enabled", &w_WheelJoint_setMotorEnabled, Rice::Arg("arg1"))
+      .method("motor_enabled?", &w_WheelJoint_isMotorEnabled)
+      .method("set_motor_speed", &w_WheelJoint_setMotorSpeed, Rice::Arg("arg1"))
+      .method("motor_speed", &w_WheelJoint_getMotorSpeed)
+      .method("set_max_motor_torque", &w_WheelJoint_setMaxMotorTorque, Rice::Arg("arg1"))
+      .method("max_motor_torque", &w_WheelJoint_getMaxMotorTorque)
+      .method("motor_torque", &w_WheelJoint_getMotorTorque, Rice::Arg("dt"))
+      .method("set_spring_stiffness", &w_WheelJoint_setStiffness, Rice::Arg("arg1"))
+      .method("spring_stiffness", &w_WheelJoint_getStiffness)
+      .method("set_spring_damping", &w_WheelJoint_setDamping, Rice::Arg("arg1"))
+      .method("spring_damping", &w_WheelJoint_getDamping)
+      .method("set_stiffness", &w_WheelJoint_setStiffness, Rice::Arg("arg1"))
+      .method("stiffness", &w_WheelJoint_getStiffness)
+      .method("set_damping", &w_WheelJoint_setDamping, Rice::Arg("arg1"))
+      .method("damping", &w_WheelJoint_getDamping);
+  Methods(Rice::define_class_under<World>(native, "World"))
+      .method("body_count", &w_World_getBodyCount)
+      .method("translate_origin", &w_World_translateOrigin, Rice::Arg("arg1"), Rice::Arg("arg2"))
+      .method("locked?", &w_World_isLocked)
+      .method("sleeping_allowed?", &w_World_isSleepingAllowed)
+      .method("set_sleeping_allowed", &w_World_setSleepingAllowed, Rice::Arg("b"))
+      .method("joint_count", &w_World_getJointCount)
+      .method("set_gravity", &w_World_setGravity, Rice::Arg("arg1"), Rice::Arg("arg2"))
+      .method("contact_count", &w_World_getContactCount)
+      .method("destroyed?", &w_World_isDestroyed)
+      .method("destroy", &w_World_destroy);
 }
 
 } // namespace lota::native

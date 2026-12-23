@@ -56,7 +56,7 @@ int w_getProcessorCount() { return instance()->getProcessorCount(); }
 int w_getMemorySize() { return instance()->getMemorySize(); }
 
 // love.system.setClipboardText: w_setClipboardText (wrap_System.cpp:50-55).
-void w_setClipboardText(const std::string &text) { instance()->setClipboardText(text); }
+void w_setClipboardText(const TextOrNumber &text) { instance()->setClipboardText(text); }
 
 // love.system.getClipboardText: w_getClipboardText (wrap_System.cpp:57-63).
 std::string w_getClipboardText() {
@@ -91,10 +91,10 @@ Rice::Array w_getPowerInfo() {
 }
 
 // love.system.openURL: w_openURL (wrap_System.cpp:90-95).
-bool w_openURL(const std::string &url) { return instance()->openURL(url); }
+bool w_openURL(const TextOrNumber &url) { return instance()->openURL(url); }
 
 // love.system.vibrate: w_vibrate (wrap_System.cpp:97-102).
-void w_vibrate(double seconds) { instance()->vibrate(seconds); }
+void w_vibrate(NumberOrText<double> seconds) { instance()->vibrate(seconds.value); }
 
 // love.system.hasBackgroundMusic: w_hasBackgroundMusic (wrap_System.cpp:104-108).
 bool w_hasBackgroundMusic() { return instance()->hasBackgroundMusic(); }
@@ -104,16 +104,17 @@ bool w_hasBackgroundMusic() { return instance()->hasBackgroundMusic(); }
 } // namespace
 
 void define_generated_system(const Rice::Module &native) {
-  Rice::define_module_under(native, "System")
-      .define_singleton_function("set_clipboard_text", &w_setClipboardText, Rice::Arg("text"))
-      .define_singleton_function("clipboard_text", &w_getClipboardText)
-      .define_singleton_function("os", &w_getOS)
-      .define_singleton_function("processor_count", &w_getProcessorCount)
-      .define_singleton_function("memory_size", &w_getMemorySize)
-      .define_singleton_function("power_info", &w_getPowerInfo)
-      .define_singleton_function("open_url", &w_openURL, Rice::Arg("url"))
-      .define_singleton_function("vibrate", &w_vibrate, Rice::Arg("seconds") = W_VIBRATE_SECONDS)
-      .define_singleton_function("background_music?", &w_hasBackgroundMusic);
+  Methods(Rice::define_module_under(native, "System"))
+      .function("set_clipboard_text", &w_setClipboardText, Rice::Arg("text"))
+      .function("clipboard_text", &w_getClipboardText)
+      .function("os", &w_getOS)
+      .function("processor_count", &w_getProcessorCount)
+      .function("memory_size", &w_getMemorySize)
+      .function("power_info", &w_getPowerInfo)
+      .function("open_url", &w_openURL, Rice::Arg("url"))
+      .function("vibrate", &w_vibrate,
+                Rice::Arg("seconds") = NumberOrText<double>{W_VIBRATE_SECONDS})
+      .function("background_music?", &w_hasBackgroundMusic);
 }
 
 } // namespace lota::native

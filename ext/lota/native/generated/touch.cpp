@@ -47,27 +47,27 @@ Touch *instance() {
 // stack made a parameter and each push the result.
 
 // love.touch.getPosition: w_getPosition (wrap_Touch.cpp:78-89).
-Rice::Array w_getPosition(std::uintptr_t id) {
+Rice::Array w_getPosition(NumberOnly<std::uintptr_t> id) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   Touch::TouchInfo touch = {};
-  touch = instance()->getTouch(static_cast<love::int64>(static_cast<std::intptr_t>(id)));
+  touch = instance()->getTouch(static_cast<love::int64>(static_cast<std::intptr_t>(id.value)));
   results.push(touch.x, false);
   results.push(touch.y, false);
   return results;
 }
 
 // love.touch.getPressure: w_getPressure (wrap_Touch.cpp:91-100).
-double w_getPressure(std::uintptr_t id) {
+double w_getPressure(NumberOnly<std::uintptr_t> id) {
   Touch::TouchInfo touch = {};
-  touch = instance()->getTouch(static_cast<love::int64>(static_cast<std::intptr_t>(id)));
+  touch = instance()->getTouch(static_cast<love::int64>(static_cast<std::intptr_t>(id.value)));
   return touch.pressure;
 }
 
 // love.touch.getDeviceType: w_getDeviceType (wrap_Touch.cpp:102-115).
-std::string w_getDeviceType(std::uintptr_t id) {
+std::string w_getDeviceType(NumberOnly<std::uintptr_t> id) {
   Touch::TouchInfo touch = {};
-  touch = instance()->getTouch(static_cast<love::int64>(static_cast<std::intptr_t>(id)));
+  touch = instance()->getTouch(static_cast<love::int64>(static_cast<std::intptr_t>(id.value)));
   const char *typestr = nullptr;
   if (!Touch::getConstant(touch.deviceType, typestr)) {
     throw love::Exception("Unknown touch device type.");
@@ -76,9 +76,9 @@ std::string w_getDeviceType(std::uintptr_t id) {
 }
 
 // love.touch.isMouse: w_isMouse (wrap_Touch.cpp:117-126).
-bool w_isMouse(std::uintptr_t id) {
+bool w_isMouse(NumberOnly<std::uintptr_t> id) {
   Touch::TouchInfo touch = {};
-  touch = instance()->getTouch(static_cast<love::int64>(static_cast<std::intptr_t>(id)));
+  touch = instance()->getTouch(static_cast<love::int64>(static_cast<std::intptr_t>(id.value)));
   return touch.mouse;
 }
 
@@ -87,11 +87,11 @@ bool w_isMouse(std::uintptr_t id) {
 } // namespace
 
 void define_generated_touch(const Rice::Module &native) {
-  Rice::define_module_under(native, "Touch")
-      .define_singleton_function("position", &w_getPosition, Rice::Arg("id"))
-      .define_singleton_function("pressure", &w_getPressure, Rice::Arg("id"))
-      .define_singleton_function("device_type", &w_getDeviceType, Rice::Arg("id"))
-      .define_singleton_function("mouse?", &w_isMouse, Rice::Arg("id"));
+  Methods(Rice::define_module_under(native, "Touch"))
+      .function("position", &w_getPosition, Rice::Arg("id"))
+      .function("pressure", &w_getPressure, Rice::Arg("id"))
+      .function("device_type", &w_getDeviceType, Rice::Arg("id"))
+      .function("mouse?", &w_isMouse, Rice::Arg("id"));
 }
 
 } // namespace lota::native

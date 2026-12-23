@@ -102,20 +102,22 @@ int w_Joystick_getButtonCount(const Joystick &j) { return j.getButtonCount(); }
 int w_Joystick_getHatCount(const Joystick &j) { return j.getHatCount(); }
 
 // Joystick:getAxis: w_Joystick_getAxis (wrap_Joystick.cpp:119-125).
-double w_Joystick_getAxis(const Joystick &j, int axisindex) {
-  return static_cast<double>(j.getAxis((axisindex - 1)));
+double w_Joystick_getAxis(const Joystick &j, NumberOrText<int> axisindex) {
+  return static_cast<double>(j.getAxis((axisindex.value - 1)));
 }
 
 // Joystick:getHat: w_Joystick_getHat (wrap_Joystick.cpp:138-150).
-std::string w_Joystick_getHat(const Joystick &j, int hatindex) {
-  const Joystick::Hat h = j.getHat((hatindex - 1));
+std::string w_Joystick_getHat(const Joystick &j, NumberOrText<int> hatindex) {
+  const Joystick::Hat h = j.getHat((hatindex.value - 1));
   const char *direction = "";
   Joystick::getConstant(h, direction);
   return direction;
 }
 
 // Joystick:setPlayerIndex: w_Joystick_setPlayerIndex (wrap_Joystick.cpp:184-190).
-void w_Joystick_setPlayerIndex(Joystick &j, int index) { j.setPlayerIndex((index - 1)); }
+void w_Joystick_setPlayerIndex(Joystick &j, NumberOrText<int> index) {
+  j.setPlayerIndex((index.value - 1));
+}
 
 // Joystick:isGamepad: w_Joystick_isGamepad (wrap_Joystick.cpp:200-205).
 bool w_Joystick_isGamepad(const Joystick &j) { return j.isGamepad(); }
@@ -128,7 +130,7 @@ std::string w_Joystick_getGamepadType(const Joystick &j) {
 }
 
 // Joystick:getGamepadAxis: w_Joystick_getGamepadAxis (wrap_Joystick.cpp:216-228).
-double w_Joystick_getGamepadAxis(const Joystick &j, const std::string &axis) {
+double w_Joystick_getGamepadAxis(const Joystick &j, const TextOrNumber &axis) {
   Joystick::GamepadAxis axis_value{};
   if (!joystick::Joystick::getConstant(axis.c_str(), axis_value)) {
     raise_enum_error("gamepad axis", axis);
@@ -161,7 +163,7 @@ Rice::Array w_Joystick_getVibration(Joystick &j) {
 }
 
 // Joystick:hasSensor: w_Joystick_hasSensor (wrap_Joystick.cpp:382-395).
-bool w_Joystick_hasSensor(const Joystick &j, const std::string &type) {
+bool w_Joystick_hasSensor(const Joystick &j, const TextOrNumber &type) {
   using namespace love::sensor;
   Sensor::SensorType type_value{};
   if (!Sensor::getConstant(type.c_str(), type_value)) {
@@ -171,7 +173,7 @@ bool w_Joystick_hasSensor(const Joystick &j, const std::string &type) {
 }
 
 // Joystick:isSensorEnabled: w_Joystick_isSensorEnabled (wrap_Joystick.cpp:397-410).
-bool w_Joystick_isSensorEnabled(const Joystick &j, const std::string &type) {
+bool w_Joystick_isSensorEnabled(const Joystick &j, const TextOrNumber &type) {
   using namespace love::sensor;
   Sensor::SensorType type_value{};
   if (!Sensor::getConstant(type.c_str(), type_value)) {
@@ -181,7 +183,7 @@ bool w_Joystick_isSensorEnabled(const Joystick &j, const std::string &type) {
 }
 
 // Joystick:setSensorEnabled: w_Joystick_setSensorEnabled (wrap_Joystick.cpp:412-427).
-void w_Joystick_setSensorEnabled(Joystick &j, const std::string &type, BooleanArgument enabled) {
+void w_Joystick_setSensorEnabled(Joystick &j, const TextOrNumber &type, BooleanArgument enabled) {
   using namespace love::sensor;
   Sensor::SensorType type_value{};
   if (!Sensor::getConstant(type.c_str(), type_value)) {
@@ -240,7 +242,7 @@ bool w_hasBackgroundEvents() { return instance()->hasBackgroundEvents(); }
 
 // love.joystick.getGamepadMappingString: w_getGamepadMappingString
 // (wrap_JoystickModule.cpp:175-184).
-std::optional<std::string> w_getGamepadMappingString(const std::string &guid) {
+std::optional<std::string> w_getGamepadMappingString(const TextOrNumber &guid) {
   std::string mapping = instance()->getGamepadMappingString(guid);
   if (mapping.empty()) {
     return std::nullopt;
@@ -253,39 +255,38 @@ std::optional<std::string> w_getGamepadMappingString(const std::string &guid) {
 } // namespace
 
 void define_generated_joystick(const Rice::Module &native) {
-  Rice::define_module_under(native, "Joystick")
-      .define_singleton_function("joystick_count", &w_getJoystickCount)
-      .define_singleton_function("set_background_events", &w_setBackgroundEvents,
-                                 Rice::Arg("enable"))
-      .define_singleton_function("background_events?", &w_hasBackgroundEvents)
-      .define_singleton_function("gamepad_mapping_string", &w_getGamepadMappingString,
-                                 Rice::Arg("guid"));
-  Rice::define_class_under<Joystick>(Rice::define_module_under(native, "Joystick"), "Joystick")
-      .define_method("connected?", &w_Joystick_isConnected)
-      .define_method("name", &w_Joystick_getName)
-      .define_method("id", &w_Joystick_getID)
-      .define_method("guid", &w_Joystick_getGUID)
-      .define_method("device_info", &w_Joystick_getDeviceInfo)
-      .define_method("device_power_info", &w_Joystick_getDevicePowerInfo)
-      .define_method("device_connection_state", &w_Joystick_getDeviceConnectionState)
-      .define_method("joystick_type", &w_Joystick_getJoystickType)
-      .define_method("axis_count", &w_Joystick_getAxisCount)
-      .define_method("button_count", &w_Joystick_getButtonCount)
-      .define_method("hat_count", &w_Joystick_getHatCount)
-      .define_method("axis", &w_Joystick_getAxis, Rice::Arg("axisindex"))
-      .define_method("hat", &w_Joystick_getHat, Rice::Arg("hatindex"))
-      .define_method("set_player_index", &w_Joystick_setPlayerIndex, Rice::Arg("index"))
-      .define_method("gamepad?", &w_Joystick_isGamepad)
-      .define_method("gamepad_type", &w_Joystick_getGamepadType)
-      .define_method("gamepad_axis", &w_Joystick_getGamepadAxis, Rice::Arg("axis"))
-      .define_method("gamepad_mapping_string", &w_Joystick_getGamepadMappingString)
-      .define_method("vibration_supported?", &w_Joystick_isVibrationSupported)
-      .define_method("vibration", &w_Joystick_getVibration)
-      .define_method("sensor?", &w_Joystick_hasSensor, Rice::Arg("type"))
-      .define_method("sensor_enabled?", &w_Joystick_isSensorEnabled, Rice::Arg("type"))
-      .define_method("set_sensor_enabled", &w_Joystick_setSensorEnabled, Rice::Arg("type"),
-                     Rice::Arg("enabled"))
-      .define_method("connected_index", &w_getIndex);
+  Methods(Rice::define_module_under(native, "Joystick"))
+      .function("joystick_count", &w_getJoystickCount)
+      .function("set_background_events", &w_setBackgroundEvents, Rice::Arg("enable"))
+      .function("background_events?", &w_hasBackgroundEvents)
+      .function("gamepad_mapping_string", &w_getGamepadMappingString, Rice::Arg("guid"));
+  Methods(
+      Rice::define_class_under<Joystick>(Rice::define_module_under(native, "Joystick"), "Joystick"))
+      .method("connected?", &w_Joystick_isConnected)
+      .method("name", &w_Joystick_getName)
+      .method("id", &w_Joystick_getID)
+      .method("guid", &w_Joystick_getGUID)
+      .method("device_info", &w_Joystick_getDeviceInfo)
+      .method("device_power_info", &w_Joystick_getDevicePowerInfo)
+      .method("device_connection_state", &w_Joystick_getDeviceConnectionState)
+      .method("joystick_type", &w_Joystick_getJoystickType)
+      .method("axis_count", &w_Joystick_getAxisCount)
+      .method("button_count", &w_Joystick_getButtonCount)
+      .method("hat_count", &w_Joystick_getHatCount)
+      .method("axis", &w_Joystick_getAxis, Rice::Arg("axisindex"))
+      .method("hat", &w_Joystick_getHat, Rice::Arg("hatindex"))
+      .method("set_player_index", &w_Joystick_setPlayerIndex, Rice::Arg("index"))
+      .method("gamepad?", &w_Joystick_isGamepad)
+      .method("gamepad_type", &w_Joystick_getGamepadType)
+      .method("gamepad_axis", &w_Joystick_getGamepadAxis, Rice::Arg("axis"))
+      .method("gamepad_mapping_string", &w_Joystick_getGamepadMappingString)
+      .method("vibration_supported?", &w_Joystick_isVibrationSupported)
+      .method("vibration", &w_Joystick_getVibration)
+      .method("sensor?", &w_Joystick_hasSensor, Rice::Arg("type"))
+      .method("sensor_enabled?", &w_Joystick_isSensorEnabled, Rice::Arg("type"))
+      .method("set_sensor_enabled", &w_Joystick_setSensorEnabled, Rice::Arg("type"),
+              Rice::Arg("enabled"))
+      .method("connected_index", &w_getIndex);
 }
 
 } // namespace lota::native

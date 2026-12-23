@@ -40,7 +40,9 @@ void w_VideoStream_play(VideoStream &stream) { stream.play(); }
 void w_VideoStream_pause(VideoStream &stream) { stream.pause(); }
 
 // VideoStream:seek: w_VideoStream_seek (wrap_VideoStream.cpp:83-89).
-void w_VideoStream_seek(VideoStream &stream, double offset) { stream.seek(offset); }
+void w_VideoStream_seek(VideoStream &stream, NumberOrText<double> offset) {
+  stream.seek(offset.value);
+}
 
 // VideoStream:rewind: w_VideoStream_rewind (wrap_VideoStream.cpp:91-96).
 void w_VideoStream_rewind(VideoStream &stream) { stream.seek(0); }
@@ -56,14 +58,14 @@ bool w_VideoStream_isPlaying(const VideoStream &stream) { return stream.isPlayin
 } // namespace
 
 void define_generated_video(const Rice::Module &native) {
-  Rice::define_class_under<VideoStream>(native, "VideoStream")
-      .define_method("filename", &w_VideoStream_getFilename)
-      .define_method("play", &w_VideoStream_play)
-      .define_method("pause", &w_VideoStream_pause)
-      .define_method("seek", &w_VideoStream_seek, Rice::Arg("offset"))
-      .define_method("rewind", &w_VideoStream_rewind)
-      .define_method("tell", &w_VideoStream_tell)
-      .define_method("playing?", &w_VideoStream_isPlaying);
+  Methods(Rice::define_class_under<VideoStream>(native, "VideoStream"))
+      .method("filename", &w_VideoStream_getFilename)
+      .method("play", &w_VideoStream_play)
+      .method("pause", &w_VideoStream_pause)
+      .method("seek", &w_VideoStream_seek, Rice::Arg("offset"))
+      .method("rewind", &w_VideoStream_rewind)
+      .method("tell", &w_VideoStream_tell)
+      .method("playing?", &w_VideoStream_isPlaying);
 }
 
 } // namespace lota::native

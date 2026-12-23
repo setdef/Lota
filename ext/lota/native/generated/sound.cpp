@@ -56,15 +56,16 @@ SoundData *w_SoundData_clone(const SoundData &t) {
 }
 
 // SoundData:copyFrom: w_SoundData_copyFrom (wrap_SoundData.cpp:124-135).
-void w_SoundData_copyFrom(SoundData &dst, const SoundData *src, int src_start, int count,
-                          int dst_start) {
-  dst.copyFrom(src, src_start, count, dst_start);
+void w_SoundData_copyFrom(SoundData &dst, const SoundData *src, NumberOrText<int> src_start,
+                          NumberOrText<int> count, NumberOrText<int> dst_start) {
+  dst.copyFrom(src, src_start.value, count.value, dst_start.value);
 }
 
 // SoundData:slice: w_SoundData_slice (wrap_SoundData.cpp:137-147).
-SoundData *w_SoundData_slice(const SoundData &t, int start, int length) {
+SoundData *w_SoundData_slice(const SoundData &t, NumberOrText<int> start,
+                             NumberOrText<int> length) {
   SoundData *c = nullptr;
-  c = t.slice(start, length);
+  c = t.slice(start.value, length.value);
   return c;
 }
 
@@ -73,18 +74,18 @@ SoundData *w_SoundData_slice(const SoundData &t, int start, int length) {
 } // namespace
 
 void define_generated_sound(const Rice::Module &native) {
-  Rice::define_class_under<Decoder>(native, "Decoder")
-      .define_method("clone", &w_Decoder_clone, Rice::Return().takeOwnership())
-      .define_method("channel_count", &w_Decoder_getChannelCount)
-      .define_method("bit_depth", &w_Decoder_getBitDepth)
-      .define_method("sample_rate", &w_Decoder_getSampleRate)
-      .define_method("duration", &w_Decoder_getDuration);
-  Rice::define_class_under<SoundData>(native, "SoundData")
-      .define_method("clone", &w_SoundData_clone, Rice::Return().takeOwnership())
-      .define_method("slice", &w_SoundData_slice, Rice::Arg("start"), Rice::Arg("length") = -1,
-                     Rice::Return().takeOwnership())
-      .define_method("copy_from", &w_SoundData_copyFrom, Rice::Arg("src"), Rice::Arg("src_start"),
-                     Rice::Arg("count"), Rice::Arg("dst_start") = 0);
+  Methods(Rice::define_class_under<Decoder>(native, "Decoder"))
+      .method("clone", &w_Decoder_clone, Rice::Return().takeOwnership())
+      .method("channel_count", &w_Decoder_getChannelCount)
+      .method("bit_depth", &w_Decoder_getBitDepth)
+      .method("sample_rate", &w_Decoder_getSampleRate)
+      .method("duration", &w_Decoder_getDuration);
+  Methods(Rice::define_class_under<SoundData>(native, "SoundData"))
+      .method("clone", &w_SoundData_clone, Rice::Return().takeOwnership())
+      .method("slice", &w_SoundData_slice, Rice::Arg("start"),
+              Rice::Arg("length") = NumberOrText<int>{-1}, Rice::Return().takeOwnership())
+      .method("copy_from", &w_SoundData_copyFrom, Rice::Arg("src"), Rice::Arg("src_start"),
+              Rice::Arg("count"), Rice::Arg("dst_start") = NumberOrText<int>{0});
 }
 
 } // namespace lota::native

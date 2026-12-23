@@ -29,6 +29,7 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -95,6 +96,24 @@ extern "C" __attribute__((weak)) long lota_loopback_render(const char *path, dou
 namespace {
 
 using love::math::RandomGenerator;
+
+// What Methods refuses to define (native/arguments.hpp): a binding with a
+// bare number or std::string among its parameters, which says nothing of
+// whether it takes the other as Lua would convert it.
+using lota::native::NumberOnly;
+using lota::native::NumberOrText;
+using lota::native::Signature;
+using lota::native::TextOnly;
+using lota::native::TextOrNumber;
+static_assert(Signature<void (*)(NumberOrText<double>, NumberOnly<int>, bool)>::function);
+static_assert(Signature<void (*)(const TextOrNumber &, std::optional<TextOnly>)>::function);
+static_assert(!Signature<void (*)(double)>::function);
+static_assert(!Signature<void (*)(bool, std::optional<int>)>::function);
+static_assert(!Signature<void (*)(const std::string &)>::function);
+static_assert(!Signature<void (*)(const std::optional<std::string> &)>::function);
+static_assert(!Signature<void (*)(VALUE)>::function);
+static_assert(Signature<void (*)(VALUE, NumberOrText<double>)>::method);
+static_assert(!Signature<void (*)(VALUE, double)>::method);
 
 // Counted objects count per generation, so a test counts only what it
 // made: an object an earlier test left for the collector, destroyed during
