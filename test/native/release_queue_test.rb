@@ -44,50 +44,94 @@ class ReleaseQueueTest < Minitest::Test
     LotaNativeTest.drop
   end
 
-  def test_an_object_freed_off_the_main_thread_waits_for_the_main_thread
-    collect_garbage_off_the_main_thread { on_a_finished_fiber { Confined.new } }
+  # How many objects each test makes. Ruby's collector can keep any one of
+  # them alive (NativeHelper#live_wrappers), which leaves the others to show
+  # where they went.
+  COPIES = 10
 
-    assert_equal 1, Confined.queued_releases
-    assert_equal 1, Counted.constructions
-    assert_equal 0, Counted.destructions
+  # What became of the objects a test made: how many wait in the queue, how
+  # many had their wrapper's reference let go, and how many wrappers are
+  # still alive. A lost release leaves an object in none of the three.
+  class Fate < Data.define(:made, :queued, :destroyed, :alive)
+    def accounted_for? = made == queued + destroyed + alive
 
-    assert_equal 1, Confined.drain_release_queue
-    assert_equal 1, Counted.destructions
-    assert_equal 0, Confined.off_main_thread_destructions
-    assert_equal 0, Confined.queued_releases
+    # What is left of it once the main thread drains the queue.
+    def drained = with(queued: 0, destroyed: destroyed + queued)
+
+    def to_s = "of #{made} objects made, #{queued} queued, #{destroyed} destroyed, #{alive} still alive"
   end
 
-  # A few wrappers can survive the collection (NativeHelper#live_wrappers);
-  # every other one waits in the queue, and none is destroyed before the
-  # main thread drains it.
+  # The Fate of the test extension's objects of +klass+.
+  def fate(klass = Confined)
+    Fate.new(made: Counted.constructions, queued: Confined.queued_releases, destroyed: Counted.destructions,
+      alive: live_wrappers(klass, @generation))
+  end
+
+  # The Fate of the engine's objects that LotaNativeTest observes, whose
+  # wrappers are of the class +name+ in Lota::Native. The observer holds a
+  # reference of its own, the only one left once the wrapper's is let go.
+  def observed_fate(name)
+    klass = Lota::Native.const_get(name)
+    counts = LotaNativeTest.observed_reference_counts
+    Fate.new(made: counts.size, queued: Lota::Native.queued_releases, destroyed: counts.count(1),
+      alive: ObjectSpace.each_object(klass).count - @survivors.count { |wrapper| wrapper.is_a?(klass) })
+  end
+
+  # Makes COPIES objects with the block, frees them off the main thread, and
+  # returns what +count+ answers before the collector is on again.
+  def free_off_the_main_thread(count, copies: COPIES, &make)
+    collect_garbage_off_the_main_thread(count) { on_a_finished_fiber { copies.times(&make) } }
+  end
+
+  # Asserts that each object waits in the queue but for a few survivors, and
+  # that none was destroyed or lost.
+  def assert_waiting(fate, copies: COPIES, survivors: COPIES - 1)
+    assert_equal copies, fate.made, fate.to_s
+    assert_predicate fate, :accounted_for?, fate.to_s
+    assert_equal 0, fate.destroyed, fate.to_s
+    assert_operator fate.alive, :<=, survivors, fate.to_s
+  end
+
+  # Asserts that no object ever waited, and that each but a few survivors
+  # was destroyed.
+  def assert_destroyed_at_once(fate)
+    assert_equal COPIES, fate.made, fate.to_s
+    assert_predicate fate, :accounted_for?, fate.to_s
+    assert_equal 0, fate.queued, fate.to_s
+    assert_operator fate.alive, :<, COPIES, fate.to_s
+  end
+
+  def test_objects_freed_off_the_main_thread_wait_for_the_main_thread
+    before, drained, after = free_off_the_main_thread(-> { [fate, Confined.drain_release_queue, fate] }) { Confined.new }
+
+    assert_waiting before
+    assert_equal before.queued, drained, before.to_s
+    assert_equal before.drained, after
+    assert_equal 0, Confined.off_main_thread_destructions
+  end
+
   def test_ten_thousand_objects_freed_off_the_main_thread_are_all_released_on_it
-    collect_garbage_off_the_main_thread { on_a_finished_fiber { 10_000.times { Confined.new } } }
-    freed = 10_000 - live_wrappers(Confined, @generation)
+    before, drained, after = free_off_the_main_thread(-> { [fate, Confined.drain_release_queue, fate] },
+      copies: 10_000) { Confined.new }
 
-    assert_operator freed, :>, 9_900
-    assert_equal freed, Confined.queued_releases
-    assert_equal 0, Counted.destructions
-
-    assert_equal freed, Confined.drain_release_queue
-    assert_equal freed, Counted.destructions
+    assert_waiting before, copies: 10_000, survivors: 99
+    assert_equal before.queued, drained, before.to_s
+    assert_equal before.drained, after
     assert_equal 0, Confined.off_main_thread_destructions
   end
 
-  def test_an_object_freed_on_the_main_thread_is_released_at_once
-    on_a_finished_fiber { Confined.new }
+  def test_objects_freed_on_the_main_thread_are_released_at_once
+    on_a_finished_fiber { COPIES.times { Confined.new } }
     collect_garbage
 
-    assert_equal 0, Confined.queued_releases
-    assert_equal 1, Counted.destructions
+    assert_destroyed_at_once fate
+    assert_equal 0, Confined.off_main_thread_destructions
   end
 
   # Only main-thread modules wait: a Counted stands for love.math's
   # RandomGenerator, which LÖVE's threads may use.
   def test_other_objects_are_released_where_they_are_freed
-    collect_garbage_off_the_main_thread { on_a_finished_fiber { Counted.new } }
-
-    assert_equal 0, Confined.queued_releases
-    assert_equal 1, Counted.destructions
+    assert_destroyed_at_once(free_off_the_main_thread(-> { fate(Counted) }) { Counted.new })
   end
 
   def test_draining_an_empty_queue_releases_nothing
@@ -95,71 +139,66 @@ class ReleaseQueueTest < Minitest::Test
   end
 
   def test_a_failed_drain_off_the_main_thread_keeps_the_queue
-    collect_garbage_off_the_main_thread { on_a_finished_fiber { Confined.new } }
-    drain = Thread.new do
-      Thread.current.report_on_exception = false
-      Confined.drain_release_queue
+    refused = nil
+    drain = lambda do
+      refused = Thread.new do
+        Confined.drain_release_queue
+      rescue ThreadError => e
+        e
+      end.value
+      fate
     end
-    assert_raises(ThreadError) { drain.join }
+    after = free_off_the_main_thread(drain) { Confined.new }
 
-    assert_equal 1, Confined.queued_releases
-    assert_equal 0, Counted.destructions
+    assert_instance_of ThreadError, refused
+    assert_waiting after
+  end
+
+  # Asserts that the engine's objects the block makes and observes, whose
+  # wrappers are of the class +name+, wait in Lota::Native's queue, and that
+  # the main thread's drain lets go of each.
+  def assert_released_on_the_main_thread(name, &)
+    count = -> { [observed_fate(name), Lota::Native.drain_release_queue, observed_fate(name)] }
+    before, drained, after = free_off_the_main_thread(count, &)
+
+    assert_waiting before
+    assert_equal before.queued, drained, before.to_s
+    assert_equal before.drained, after
   end
 
   # A real Texture, made by Canvas.new: LotaNativeTest observes the
   # engine's Texture, so its reference count shows when Lota::Native lets
   # go of it.
-  def test_a_texture_freed_off_the_main_thread_is_released_on_the_main_thread
-    collect_garbage_off_the_main_thread do
-      on_a_finished_fiber { LotaNativeTest.observe_texture(Lota::Graphics::Canvas.new(16, 16).__send__(:native)) }
-      assert_equal [2], LotaNativeTest.observed_reference_counts
+  def test_textures_freed_off_the_main_thread_are_released_on_the_main_thread
+    assert_released_on_the_main_thread("Texture") do
+      LotaNativeTest.observe_texture(Lota::Graphics::Canvas.new(16, 16).__send__(:native))
     end
-
-    assert_equal 1, Lota::Native.queued_releases
-    assert_equal [2], LotaNativeTest.observed_reference_counts
-
-    assert_equal 1, Lota::Native.drain_release_queue
-    assert_equal [1], LotaNativeTest.observed_reference_counts
-    assert_equal 0, Lota::Native.queued_releases
   end
 
   # A real Font, made by Font.new, waits for the main thread as a Texture
   # does: love.graphics runs only there.
-  def test_a_font_freed_off_the_main_thread_is_released_on_the_main_thread
-    collect_garbage_off_the_main_thread do
-      on_a_finished_fiber { LotaNativeTest.observe_font(Lota::Graphics::Font.new(8).__send__(:native)) }
-      assert_equal [2], LotaNativeTest.observed_reference_counts
+  def test_fonts_freed_off_the_main_thread_are_released_on_the_main_thread
+    assert_released_on_the_main_thread("Graphics::Font") do
+      LotaNativeTest.observe_font(Lota::Graphics::Font.new(8).__send__(:native))
     end
-
-    assert_equal 1, Lota::Native.queued_releases
-    assert_equal [2], LotaNativeTest.observed_reference_counts
-
-    assert_equal 1, Lota::Native.drain_release_queue
-    assert_equal [1], LotaNativeTest.observed_reference_counts
-    assert_equal 0, Lota::Native.queued_releases
   end
 
   # A TextBatch is a love.graphics object too: freed off the main thread, it
   # waits in the queue as a Font does.
-  def test_a_text_batch_freed_off_the_main_thread_is_released_on_the_main_thread
+  def test_text_batches_freed_off_the_main_thread_are_released_on_the_main_thread
     font = Lota::Graphics::Font.new(8)
-    collect_garbage_off_the_main_thread do
-      on_a_finished_fiber { Lota::Graphics::TextBatch.new(font) }
+    assert_released_on_the_main_thread("TextBatch") do
+      LotaNativeTest.observe_text_batch(Lota::Graphics::TextBatch.new(font).__send__(:native))
     end
-
-    assert_equal 1, Lota::Native.queued_releases
-    assert_equal 1, Lota::Native.drain_release_queue
-    assert_equal 0, Lota::Native.queued_releases
   end
 
   # love.image may run on any thread, so its objects need no queue.
-  def test_an_image_data_freed_off_the_main_thread_is_released_at_once
+  def test_image_data_freed_off_the_main_thread_are_released_at_once
     texture = Lota::Graphics::Canvas.new(16, 16)
-    collect_garbage_off_the_main_thread do
-      on_a_finished_fiber { LotaNativeTest.observe_image_data(Lota::Graphics.readback_texture(texture).__send__(:native)) }
+    after = free_off_the_main_thread(-> { observed_fate("ImageData") }) do
+      LotaNativeTest.observe_image_data(Lota::Graphics.readback_texture(texture).__send__(:native))
     end
 
-    assert_equal 0, Lota::Native.queued_releases
-    assert_equal [1], LotaNativeTest.observed_reference_counts
+    assert_destroyed_at_once after
   end
 end

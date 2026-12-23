@@ -237,10 +237,14 @@ module NativeHelper
   # A full collection on a thread that is not the main thread, so every
   # wrapper it frees is freed off the main thread. The collector stays off
   # until then, so nothing frees those wrappers on this thread first.
-  def collect_garbage_off_the_main_thread
+  # +count+, when given, runs before the collector is on again, and its
+  # answer is this method's: a wrapper that survived is still alive for it
+  # to count, where a collection on this thread would free it.
+  def collect_garbage_off_the_main_thread(count = nil)
     GC.disable
     yield if block_given?
     Thread.new { collect_garbage }.join
+    count&.call
   ensure
     GC.enable
   end
