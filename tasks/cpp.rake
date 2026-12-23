@@ -9,6 +9,7 @@ require "rbconfig"
 require_relative "cpp_gates"
 require_relative "engine_sources"
 require_relative "lint"
+require_relative "push_check"
 
 # clang-tidy checks the sources the host's build compiles.
 CPP_FILES = CppGates::Files.new(root: ".", platform: EngineSources.platform(RbConfig::CONFIG["host_os"]))
@@ -60,6 +61,18 @@ namespace :cpp do
   end
 
   namespace :tidy do
+    # What CI's quick gate runs on Linux beside rake quick_gate, so that a
+    # push that changes what clang-tidy reads learns of a refusal. All of
+    # it, since clang-tidy sees a header's fault only through the sources
+    # that include it, and a template's only where one uses it.
+    desc "Check all of Lota's C++ with clang-tidy when the commits of RANGE change what it reads"
+    task :pushed, [:range] do |_task, args|
+      next puts("cpp:tidy:pushed: the commits change nothing clang-tidy reads") unless
+        CppGates.tidy_reads?(PushCheck.changes(Dir.pwd, args.fetch(:range)))
+
+      Rake::Task["cpp:tidy"].invoke
+    end
+
     # The quick gate runs this rather than cpp:tidy, which takes
     # minutes: the sources only this platform compiles are the ones a
     # gate on another platform cannot read, such as Objective-C++, which

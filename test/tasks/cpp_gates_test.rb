@@ -89,6 +89,14 @@ class CppGatesTest < Minitest::Test
 
   # A platform's own sources are those no other platform compiles, the
   # ones only its clang-tidy can read; every platform compiles the rest.
+  def test_clang_tidy_runs_for_a_change_to_what_it_reads_and_no_other
+    %w[
+      ext/lota/native/binding.hpp ext/lota/native/timer.cpp ext/.clang-tidy vendor/love tasks/bindings/port.rb
+      Gemfile.lock mise.lock cpp_exceptions.rb
+    ].each { |path| assert CppGates.tidy_reads?(["README.md", path]), path }
+    refute CppGates.tidy_reads?(%w[README.md lib/lota.rb sig/lota.rbs test/native/font_test.rb])
+  end
+
   def test_a_platforms_own_sources_are_those_only_it_compiles
     in_tree do |root|
       %w[ext/a.cpp ext/b_linux.cpp ext/c.mm ext/d.m ext/e_linux.hpp ext/f_windows.cpp].each { |path| write(root, path) }

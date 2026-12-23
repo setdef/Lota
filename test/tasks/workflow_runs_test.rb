@@ -125,6 +125,15 @@ class WorkflowRunsTest < Minitest::Test
     assert_empty runners("quick-gate.yml").grep(/macos/)
   end
 
+  # clang-tidy over all of Lota's C++ takes too long for a lane of the quick
+  # gate, so a push that changes what it reads learns of a refusal from a job
+  # beside it, not from the full run.
+  def test_the_quick_gate_runs_clang_tidy_over_what_a_push_changes
+    runs = workflow("quick-gate.yml").fetch("jobs").values.flat_map { |job| job.fetch("steps", []) }.filter_map { |step| step["run"] }
+
+    assert(runs.any? { |run| run.include?("cpp:tidy:pushed") })
+  end
+
   def releases?(run) = run.text(workflow("ci.yml").dig("jobs", "release", "if")) == "true"
 
   def test_only_a_run_for_trunk_or_a_version_releases

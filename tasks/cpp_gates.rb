@@ -39,6 +39,17 @@ module CppGates
     end
   end
 
+  # A change that can change what clang-tidy finds: Lota's C++, what writes,
+  # compiles, or checks it, the headers it reads, from LÖVE and its
+  # libraries, from Rice, and from Ruby, and clang-tidy's own version.
+  TIDY_READS = %r{\A(?:ext/|vendor/(?:love\z|love-apple-dependencies\z|love-appimage-source\z)|
+    tasks/(?:bindings[/.]|cpp_gates\.rb\z|cpp\.rake\z|cmake_build\.rb\z|linux_build\.rb\z|engine\.rake\z|native\.rake\z)|
+    cpp_exceptions\.rb\z|Gemfile\.lock\z|mise\.(?:toml|lock)\z)}x
+
+  # Whether a change to +paths+, from the repository's root, can change what
+  # clang-tidy finds.
+  def self.tidy_reads?(paths) = paths.any? { |path| path.match?(TIDY_READS) }
+
   # A gate's outcome: what it checked, and what it found.
   class Result < Data.define(:checked, :problems)
     # Whether the gate passes.

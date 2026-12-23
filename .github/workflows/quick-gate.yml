@@ -4,8 +4,10 @@
 # The quick gate on every push to trunk, a first verdict on each push
 # within about fifteen minutes while ci.yml's full jobs run on: bundle
 # exec rake quick_gate (doc/contributors/development.md, The quick gate) on
-# x86_64 Linux, set up as ci.yml's gate job is, and Windows' own build and
-# tests on x64 (windows.yml), which take about as long. Whether each test
+# x86_64 Linux, set up as ci.yml's gate job is, Windows' own build and
+# tests on x64 (windows.yml), which take about as long, and, beside them,
+# clang-tidy over all of Lota's C++ for a push that changes what it reads.
+# Whether each test
 # the push adds or changes failed before its commit is new-tests.yml's to
 # check, since a red run here gets the commit reverted.
 #
@@ -116,6 +118,40 @@ jobs:
       - name: Report ccache's statistics
         if: always()
         run: ccache --show-stats
+
+  # rake quick_gate runs clang-tidy only over the sources Linux alone
+  # compiles, and clang-tidy over the rest takes longer than a lane of its
+  # may run, so it has a job of its own.
+  tidy:
+    name: clang-tidy (x86_64-linux-gnu)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 80
+    env:
+      LOTA_GATE_DISPLAYS: ":99"
+    steps:
+      # The history too, which says what the push changed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Fetch the submodules
+        run: bin/retry git submodule update --init --depth 1
+
+      - uses: ./.github/actions/linux-build
+
+      # A run someone started, as the automatic revert does, brings no push,
+      # so it checks everything.
+      - name: Check Lota's C++ with clang-tidy
+        timeout-minutes: 50
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            bundle exec rake "cpp:tidy:pushed[$BEFORE..$GITHUB_SHA]"
+          else
+            bundle exec rake cpp:tidy
+          fi
 
   api:
     name: Public API
