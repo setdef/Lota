@@ -267,10 +267,52 @@ jobs:
           done < <(find "$PROJECT" "$HOME" -name build.ninja -path "*lota-build/build.ninja" 2> /dev/null)
           echo "lota-build trees found: $found"
 
-      - name: Build a debug APK, a release APK, and an App Bundle, and sign the release with a studio's key
+      # Gradle, and the Android Gradle plugin with everything it depends on,
+      # as an earlier run of the same project fetched them, so that the build
+      # needs neither Maven Central nor Google's repository to answer. Fledge
+      # pins them in the project's Gradle files, which make the key.
+      - name: Key what Gradle downloads
+        id: gradle
         run: |
           cd "$PROJECT/dist/$APP_NAME-android"
-          time ./gradlew --no-daemon --quiet assembleDebug assembleRelease bundleRelease
+          inputs=$(cat ./*.gradle gradle/wrapper/gradle-wrapper.properties | sha256sum | cut -c 1-16)
+          echo "key=gradle-${{ runner.os }}-$inputs" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: gradle-cache
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: ${{ steps.gradle.outputs.key }}
+
+      # Offline, Gradle doesn't ask a repository for anything. It also
+      # can't install a part of the Android SDK that the runner lacks, so a build
+      # that fails offline runs again online before it counts as failed.
+      - name: Build a debug APK, a release APK, and an App Bundle
+        env:
+          CACHED: ${{ steps.gradle-cache.outputs.cache-hit }}
+        run: |
+          cd "$PROJECT/dist/$APP_NAME-android"
+          build=(./gradlew --no-daemon --quiet assembleDebug assembleRelease bundleRelease)
+          if [ "$CACHED" = true ]; then
+            if time "${build[@]}" --offline; then exit 0; fi
+            echo "::warning::The Android build failed offline, from the downloads an earlier run kept, so it runs again online"
+          fi
+          time "${build[@]}"
+
+      # Only trunk saves, as with the compiler's caches (ci.yml), and only
+      # what a build that passed used.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.ref == 'refs/heads/trunk' && steps.gradle-cache.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper/dists
+          key: ${{ steps.gradle.outputs.key }}
+
+      - name: Sign the release with a studio's key, and check the APKs and the bundle
+        run: |
+          cd "$PROJECT/dist/$APP_NAME-android"
           find build/outputs \( -name "*.apk" -o -name "*.aab" \) -exec ls -la {} +
           tools=$ANDROID_HOME/build-tools/$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -printf "%f\n" | sort -V | tail -1)
           out=$RUNNER_TEMP/apks
