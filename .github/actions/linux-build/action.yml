@@ -1,0 +1,86 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# What the quick gate and the check of new tests need before they build and
+# test Lota on Ubuntu 22.04: LÖVE's build packages, the displays that
+# LOTA_GATE_DISPLAYS names, mise's tools, the bundle, the sources, and a
+# ccache they only read. ci.yml's x86_64 Linux gate sets up the same, says
+# why each step is there, and saves the caches these start from.
+name: Set up a Linux build
+description: Everything a build and its tests need on Ubuntu 22.04, from the caches of ci.yml's Linux gate
+
+runs:
+  using: composite
+  steps:
+    - name: Install LÖVE's Linux build dependencies
+      shell: bash
+      run: |
+        sudo apt-get update
+        bin/apt-packages list build runner | xargs sudo apt-get install --assume-yes
+
+    - name: Start Xvfb and Openbox
+      shell: bash
+      run: |
+        read -r -a displays <<< "$LOTA_GATE_DISPLAYS"
+        for display in "${displays[@]}"; do
+          Xvfb "$display" -screen 0 1280x1024x24 &
+        done
+        sleep 3
+        for display in "${displays[@]}"; do
+          DISPLAY="$display" openbox &
+        done
+
+    - uses: ./.github/actions/mise
+
+    - name: Place Bundler and ccache outside the checkout
+      id: paths
+      shell: bash
+      run: |
+        {
+          echo "BUNDLE_PATH=$HOME/.cache/lota/bundle"
+          echo "CCACHE_DIR=$HOME/.cache/lota/ccache"
+        } >> "$GITHUB_ENV"
+        echo "ruby=$(ruby -rdigest -e 'print RUBY_VERSION, "-", RUBY_PLATFORM, "-", Digest::SHA256.hexdigest(RbConfig::CONFIG["configure_args"])[0, 16]')" >> "$GITHUB_OUTPUT"
+        echo "submodules=$(git submodule status | sha256sum | cut -c 1-16)" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/lota/bundle
+        key: gems-${{ steps.paths.outputs.ruby }}-${{ hashFiles('Gemfile.lock') }}
+
+    - name: Install the bundle
+      shell: bash
+      run: bundle install
+
+    # The keys are ci.yml's.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: vendor/sources/linux
+        key: linux-sources-${{ runner.arch }}-${{ hashFiles('vendor/love-appimage-source/Makefile') }}
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: tmp/dependencies
+        key: linux-dependencies-ubuntu-22.04-${{ hashFiles('vendor/love-appimage-source/Makefile', 'tasks/linux_build.rb') }}
+
+    - name: Fetch the sources
+      shell: bash
+      run: bundle exec rake sources:fetch
+
+    - name: Compile through ccache
+      shell: bash
+      run: |
+        {
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+          echo "CCACHE_MAXSIZE=2G"
+          for language in C CXX; do echo "CMAKE_${language}_COMPILER_LAUNCHER=ccache"; done
+        } >> "$GITHUB_ENV"
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/lota/ccache
+        key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ steps.paths.outputs.submodules }}-${{ github.run_id }}
+        restore-keys: |
+          ccache-${{ runner.os }}-${{ runner.arch }}-${{ steps.paths.outputs.submodules }}-
+          ccache-${{ runner.os }}-${{ runner.arch }}-
+    - name: Zero ccache's statistics
+      shell: bash
+      run: ccache --zero-stats

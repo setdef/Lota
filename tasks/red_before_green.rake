@@ -54,11 +54,12 @@ namespace :red_before_green do
 
   # The unit tests load no native code, so this builds nothing and runs
   # alike on every system, and it checks the trailers of every commit too.
-  # CI's quick gate runs red_before_green over every commit pushed to trunk.
+  # CI runs red_before_green over every commit pushed to trunk
+  # (.github/workflows/new-tests.yml).
   desc "Check, as red_before_green does but building nothing, the unit tests the commits of RANGE add or change"
   task :unit, [:range] do |_task, args|
     red_before_green(RedBeforeGreen.new(root: Dir.pwd, suites: UNIT_TESTS, compile: nil, prelude: UNIT_PRELUDE, jobs: Jobs.count,
-      outside: "not a unit test, so CI's quick gate checks it (rake red_before_green)"),
+      outside: "not a unit test, so CI checks it after the push (rake red_before_green)"),
       args[:range] || red_before_green_range)
   end
 end

@@ -201,4 +201,14 @@ class WorkflowRunsTest < Minitest::Test
     # YAML 1.1 reads the key "on" as true.
     assert_equal followed, workflow("build-cop.yml").dig(true, "workflow_run", "workflows")
   end
+
+  # Its red run says how a commit was tested, not that it broke anything.
+  def test_nothing_that_reverts_follows_the_check_that_new_tests_failed_first
+    name = workflow("new-tests.yml").fetch("name")
+
+    %w[build-cop.yml revert.yml].each do |reverter|
+      refute_includes workflow(reverter).dig(true, "workflow_run", "workflows"), name
+    end
+    refute_includes YAML.dump(workflow("quick-gate.yml")), "red_before_green"
+  end
 end

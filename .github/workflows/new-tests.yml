@@ -1,0 +1,63 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Whether each test that a push to trunk adds or changes failed before its
+# commit (rake red_before_green, doc/contributors/development.md): a test
+# that passes against the code its commit started from was never seen
+# failing, so it may prove nothing.
+#
+# A red run says how the commit was tested, not that it broke anything, so
+# nothing may revert the commit for it. The build cop and the automatic
+# revert follow whole workflows, so this is a workflow of its own that
+# neither follows, and not a job of the quick gate. Whoever pushed sees the
+# red check on the commit.
+
+name: New tests failed first
+
+on:
+  push:
+    branches:
+      - trunk
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  BUNDLE_FROZEN: "true"
+  LOTA_PARITY_CACHE: "0"
+
+jobs:
+  linux:
+    name: Linux (x86_64-linux-gnu)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 80
+    env:
+      DISPLAY: ":99"
+      LOTA_GATE_DISPLAYS: ":99"
+    steps:
+      # The history too: each test runs against its commit's parent.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+          fetch-depth: 0
+
+      - uses: ./.github/actions/linux-build
+
+      # It builds the engine and the extension first, which has taken up to 6
+      # minutes when a header every binding includes had changed.
+      - name: Check that each new test failed before its commit
+        timeout-minutes: 50
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then range="$BEFORE..$GITHUB_SHA"; else range="$GITHUB_SHA^..$GITHUB_SHA"; fi
+          bundle exec rake "red_before_green[$range]"

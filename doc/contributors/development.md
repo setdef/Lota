@@ -135,7 +135,7 @@ A test you never saw fail proves nothing. `bundle exec rake red_before_green` ru
 
 It works in your checkout, which must be clean in those folders and in `test/`, and it puts them back afterward. It skips a commit whose parent's engine differs from `HEAD`'s, since rebuilding LÖVE's engine is slow. It checks the tests `rake test` runs and the parity harness's own unit tests, which `PARITY_UNITS` in `tasks/test.rake` names. It skips the parity games and `test/sanitizers`, which need the reference `love` or the sanitized build, and marks `unchecked` any test that stops because the reference `love` is not built.
 
-`rake red_before_green:unit` does the same for the unit tests alone, and builds nothing, since they load no native code: it checks a commit whatever its parent's engine, and marks `unchecked` every other test, which CI's quick gate checks with `rake red_before_green` after the push. The pre-push hook runs it. Both check every commit's trailers.
+`rake red_before_green:unit` does the same for the unit tests alone, and builds nothing, since they load no native code: it checks a commit whatever its parent's engine, and marks `unchecked` every other test, which CI checks with `rake red_before_green` after the push, in a workflow of its own, **New tests failed first**. Nothing reverts a commit for it ([ci.md](ci.md)). The pre-push hook runs `red_before_green:unit`. Both check every commit's trailers.
 
 A commit that changes no behavior, such as a refactor or tests of behavior already there, waives the check with a trailer that says why:
 
@@ -174,7 +174,7 @@ The hook lives in the clone's shared hooks folder as a stub that runs `.githooks
 
 ## What CI does after you push
 
-GitHub Actions runs the gate on trunk's newest push each time the run before it ends, on macOS and on Linux for x86_64 and arm64. It then installs each platform's gem on a fresh runner and runs Lövetest from it, builds and tests the Windows gems, builds phone apps in the iOS Simulator and an Android emulator, builds the iOS kit, and fuses four games into apps on all five platforms. Each push to trunk first gets the quick gate on Linux, the Windows checks, and `red_before_green` over the commits it brings, in about 15 minutes with a warm compiler cache. A red job on trunk stops all other work until it is fixed or reverted. A full run still red after its failed jobs ran again has every commit it brought in reverted by CI. [ci.md](ci.md) has the details.
+GitHub Actions runs the gate on trunk's newest push each time the run before it ends, on macOS and on Linux for x86_64 and arm64. It then installs each platform's gem on a fresh runner and runs Lövetest from it, builds and tests the Windows gems, builds phone apps in the iOS Simulator and an Android emulator, builds the iOS kit, and fuses four games into apps on all five platforms. Each push to trunk first gets the quick gate on Linux and the Windows checks, in about 15 minutes with a warm compiler cache, and beside them `red_before_green` over the commits it brings. A red job on trunk stops all other work until it is fixed or reverted. A full run still red after its failed jobs ran again has every commit it brought in reverted by CI. [ci.md](ci.md) has the details.
 
 ## Try a checkout in a game
 

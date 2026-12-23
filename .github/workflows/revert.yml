@@ -17,8 +17,7 @@
 # reverted commit with its author, and this run's summary repeats it. It
 # opens no issue and writes no comment. A revert is never reverted, nor
 # is CI's release bookkeeping; a run where only the release's jobs
-# failed, or only the quick gate's check that each new test failed first, is
-# reported, not reverted; nothing is reverted when trunk already holds a
+# failed is reported, not reverted; nothing is reverted when trunk already holds a
 # fix; and a revert whose push loses to a revert of its commits stops. A
 # push GitHub's token makes starts no workflow, so it starts CI and the
 # quick gate on the revert by hand. A red run of the iOS kit called as

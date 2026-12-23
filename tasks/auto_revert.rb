@@ -135,10 +135,10 @@ module AutoRevert
   PER_COMMIT = %w[quick-gate.yml].freeze
 
   # The steps whose failure judges how a commit was tested, not what it
-  # does: the quick gate's check that each test a push adds or changes
-  # failed before its commit (rake red_before_green). It reads the push's
-  # own commits, so the next push's run passes it again, and a revert
-  # would take back a commit that works.
+  # does: the check that each test a push adds or changes failed before its
+  # commit (rake red_before_green), for which a revert would take back a
+  # commit that works. A run of the quick gate has it only at a commit from
+  # before new-tests.yml took it over.
   TESTS_ONLY_STEPS = ["Check that each new test failed before its commit"].freeze
 
   # Whether every failed job in the JSON of gh run view --json jobs failed
