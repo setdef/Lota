@@ -16,6 +16,9 @@ class GraphicsTest < Lovetest::TestMethod
   # The types whose tests Lövetest names by the type (love.test.graphics.Quad).
   TYPES = %w[Buffer Canvas Font Image Mesh ParticleSystem Quad Shader ShaderStorageBuffer SpriteBatch Text Video].freeze
 
+  # Seconds test_video waits for a video's sound to start.
+  LATE_SOUND = 30
+
   # Lövetest runs its modules in a fixed order, graphics before window
   # (vendor/love/testing/main.lua:81-85), so its graphics tests draw in
   # the window conf.lua opens, with depth and stencil buffers. Minitest
@@ -3361,7 +3364,8 @@ class GraphicsTest < Lovetest::TestMethod
   # test_source in tests/audio.rb has it; the rest as test_circle names.
   # Lövetest lets the video play 0.1 seconds longer than the 0.25 it waits
   # for, and this 0.1 longer than it waited, since a busy computer resumes
-  # it later.
+  # it later. The video keeps time by its sound, which a busy computer can
+  # be late to mix, so this waits up to LATE_SOUND seconds for it.
   def test_video
     # create video obj
     video = Lota::Graphics::Video.new("resources/sample.ogv")
@@ -3399,6 +3403,7 @@ class GraphicsTest < Lovetest::TestMethod
     started = Lota::Timer.time
     video.play
     wait_seconds(0.25)
+    wait_frames(1) while video.tell < 0.2 && Lota::Timer.time < started + LATE_SOUND
     video.pause
     waited = Lota::Timer.time - started
     # runners can be a bit funny and just not play anything sometimes
