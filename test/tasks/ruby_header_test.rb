@@ -12,7 +12,7 @@ require "tmpdir"
 # RubyHeader says how a Ruby file with an SPDX header begins.
 class RubyHeaderTest < Minitest::Test
   # Built in pieces, so that the REUSE tool doesn't read it as this file's.
-  SPDX = "# SPDX-FileCopyright" "Text: 2026 A\n# SPDX-License-" "Identifier: MIT\n"
+  SPDX = "# SPDX-FileCopyright#{'Text'}: 2026 A\n# SPDX-License-#{'Identifier'}: MIT\n"
   NORMAL = "# frozen_string_literal: true\n\n#--\n#{SPDX}#++\n\nA = 1\n".freeze
 
   def test_a_header_outside_the_markers_is_put_between_them
@@ -34,8 +34,10 @@ class RubyHeaderTest < Minitest::Test
       File.binwrite(File.join(root, "kept.rb"), NORMAL)
       File.binwrite(File.join(root, "notes.md"), SPDX)
 
-      assert_equal ["stray.rb: its header is not between #-- and #++ as rake reuse:normalize_ruby writes it; run " \
-        "bundle exec rake reuse:normalize_ruby"], RubyHeader.problems(root, %w[stray.rb kept.rb notes.md gone.rb])
+      expected = "stray.rb: its header is not between #-- and #++ as rake reuse:normalize_ruby writes it; run " \
+        "bundle exec rake reuse:normalize_ruby"
+
+      assert_equal [expected], RubyHeader.problems(root, %w[stray.rb kept.rb notes.md gone.rb])
     end
   end
 

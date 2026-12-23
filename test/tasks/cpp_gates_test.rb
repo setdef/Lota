@@ -91,8 +91,14 @@ class CppGatesTest < Minitest::Test
   # ones only its clang-tidy can read; every platform compiles the rest.
   def test_clang_tidy_runs_for_a_change_to_what_it_reads_and_no_other
     %w[
-      ext/lota/native/binding.hpp ext/lota/native/timer.cpp ext/.clang-tidy vendor/love tasks/bindings/port.rb
-      Gemfile.lock mise.lock cpp_exceptions.rb
+      ext/lota/native/binding.hpp
+      ext/lota/native/timer.cpp
+      ext/.clang-tidy
+      vendor/love
+      tasks/bindings/port.rb
+      Gemfile.lock
+      mise.lock
+      cpp_exceptions.rb
     ].each { |path| assert CppGates.tidy_reads?(["README.md", path]), path }
     refute CppGates.tidy_reads?(%w[README.md lib/lota.rb sig/lota.rbs test/native/font_test.rb])
   end
