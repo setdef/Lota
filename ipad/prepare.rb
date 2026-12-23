@@ -414,8 +414,10 @@ module KitPrepare
   end
 end
 
-case ARGV[0]
-when "layout" then KitPrepare.layout
-when "finish" then KitPrepare.finish(ARGV.fetch(1))
-else abort "usage: ruby prepare.rb layout | finish PROJECT"
+if $PROGRAM_NAME == __FILE__
+  case ARGV[0]
+  when "layout" then KitPrepare.layout
+  when "finish" then KitPrepare.finish(ARGV.fetch(1))
+  else abort "usage: ruby prepare.rb layout | finish PROJECT"
+  end
 end
