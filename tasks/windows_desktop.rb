@@ -5,6 +5,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require_relative "desktop_tests"
+
 # The tests of the Windows checks (.github/windows_checks.rb tests) that
 # need the visible desktop to themselves: each moves Windows' pointer,
 # confines it, takes the keyboard focus or activates a window, writes the
@@ -37,13 +39,10 @@
 # size and state, which a desktop of the run's own gives them as the
 # visible one does.
 module WindowsDesktop
-  # Tests of one file that need the desktop for one reason: +file+ runs
-  # +tests+, each "Class#test", and +reason+ says why.
-  class Group < Data.define(:file, :tests, :reason)
-  end
+  extend DesktopTests
 
   GROUPS = [
-    Group.new(
+    DesktopTests::Group.new(
       file: "test/lovetest/mouse_test.rb",
       tests: %w[
         MouseTest#test_get_position
@@ -56,36 +55,36 @@ module WindowsDesktop
       reason: "they move Windows' pointer, which SDL warps with SetCursorPos (SDL 3.4.10, " \
         "src/video/windows/SDL_windowsmouse.c, WIN_WarpMouse), and read it back"
     ),
-    Group.new(
+    DesktopTests::Group.new(
       file: "test/lovetest/mouse_test.rb",
       tests: %w[MouseTest#test_set_grabbed],
       reason: "it takes the keyboard focus (test/native/focus_for_tests.rb), pressing Escape and Alt " \
         "with SendInput where Windows refuses (dialogs_windows.cpp, activate), and SDL then confines " \
         "the pointer to the window with ClipCursor (SDL_windowswindow.c, WIN_UpdateClipCursor)"
     ),
-    Group.new(
+    DesktopTests::Group.new(
       file: "test/lovetest/mouse_test.rb",
       tests: %w[MouseTest#test_get_relative_mode MouseTest#test_set_relative_mode],
       reason: "relative mode confines the pointer with ClipCursor whenever the window has the focus " \
         "(WIN_UpdateClipCursor), which Windows may give it when the window in front closes"
     ),
-    Group.new(
+    DesktopTests::Group.new(
       file: "test/native/cursor_test.rb",
       tests: %w[CursorTest#test_the_global_position_is_the_pointer_on_its_display],
       reason: "it moves Windows' pointer and reads where it is on the desktop"
     ),
-    Group.new(
+    DesktopTests::Group.new(
       file: "test/lovetest/window_test.rb",
       tests: %w[WindowTest#test_is_occluded],
       reason: "it takes the keyboard focus (focus_for_tests.rb) and raises the window with " \
         "SetForegroundWindow (SDL_windowswindow.c, WIN_RaiseWindow)"
     ),
-    Group.new(
+    DesktopTests::Group.new(
       file: "test/lovetest/system_test.rb",
       tests: %w[SystemTest#test_get_clipboard_text SystemTest#test_set_clipboard_text],
       reason: "they write the clipboard, which every desktop of the window station shares, and read it back"
     ),
-    Group.new(
+    DesktopTests::Group.new(
       file: "test/native/error_handler_test.rb",
       tests: %w[
         ErrorHandlerTest#test_ctrl_c_copies_the_error_and_its_traceback
@@ -94,36 +93,16 @@ module WindowsDesktop
       ],
       reason: "they write the clipboard, which every desktop of the window station shares, and read it back"
     ),
-    Group.new(
+    DesktopTests::Group.new(
       file: "test/native/lota_run_test.rb",
       tests: %w[LotaRunTest#test_lovetest_passes_when_run_by_lota_run],
       reason: "it runs all of Lövetest under the lota program, the tests above among them"
     ),
-    Group.new(
+    DesktopTests::Group.new(
       file: "test/native/window_state_test.rb",
       tests: %w[WindowStateTest#test_it_describes_sdls_window_as_macos_sees_it],
       reason: "it asks which window is in front, with GetForegroundWindow " \
         "(ext/lota/native_test/dialogs_windows.cpp, window_state), which a desktop not on the screen answers with none"
     ),
   ].freeze
-
-  extend self
-
-  # Every test of the desktop set.
-  def names = GROUPS.flat_map(&:tests)
-
-  # The files that hold the desktop set, the only ones --desktop runs.
-  def files = GROUPS.map(&:file).uniq.sort
-
-  # Minitest's --include pattern for the desktop set.
-  def only = "/#{alternatives}/"
-
-  # Minitest's --exclude pattern for the desktop set and, when given,
-  # +also+, another --exclude pattern, such as QUICK_EXCLUDE.
-  def leave_out(also = nil)
-    inner = [alternatives, *(also && also[%r{\A/(.*)/\z}, 1])]
-    "/#{inner.map { |pattern| "(?:#{pattern})" }.join('|')}/"
-  end
-
-  private def alternatives = "\\A(?:#{names.map { |name| Regexp.escape(name) }.join('|')})\\z"
 end

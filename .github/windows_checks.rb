@@ -50,7 +50,7 @@
 #   either needs, but none the folder has already.
 # [tests LOGS [--quick] [--shared | --desktop]] Runs each file of the
 #   tests rake test runs (TEST_SUITES in tasks/test.rake), but those
-#   WINDOWS_EXCLUDED leaves out, in a Ruby of its own, as Minitest's task
+#   WINDOWS_EXCLUDED there leaves out, in a Ruby of its own, as Minitest's task
 #   does, each within TEST_BUDGET seconds, keeps what each printed in
 #   LOGS, and passes only if every file passed. With --quick each file
 #   leaves out the tests the quick gate leaves out (QUICK_EXCLUDE in
@@ -394,15 +394,6 @@ module WindowsChecks
       queue.concat(imports.scan(/DLL Name: (\S+)/).flatten.select { |name| File.exist?(File.join(bin, name)) })
     end
   end
-
-  # The tests rake test runs that Windows leaves out, a file or a folder
-  # each, with why.
-  WINDOWS_EXCLUDED = {
-    "test/tasks/" => "it tests the gate's Rake tasks and the builds they drive, which run on macOS and Linux " \
-      "with those systems' tools and paths; on Windows the build job's steps and this file build and check",
-    "test/native/bundle_test.rb" => "it reads rpaths and dynamic symbols, which Windows has none of; " \
-      "the closure and load checks read the extension's DLLs instead",
-  }.freeze
 
   # How long a file of tests may run, in seconds.
   TEST_BUDGET = 900

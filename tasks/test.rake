@@ -197,6 +197,15 @@ QUICK_SANITIZED = %w[
   test/lovetest/graphics_test.rb
 ].freeze
 
+# The tests rake test runs that Windows leaves out, a file or a folder each,
+# with why (.github/windows_checks.rb, tests).
+WINDOWS_EXCLUDED = {
+  "test/tasks/" => "it tests the gate's Rake tasks and the builds they drive, which run on macOS and Linux " \
+    "with those systems' tools and paths; on Windows the build job's steps and its checks build and check",
+  "test/native/bundle_test.rb" => "it reads rpaths and dynamic symbols, which Windows has none of; " \
+    "the closure and load checks read the extension's DLLs instead",
+}.freeze
+
 # test:ruby includes a test that runs test:native (test/tasks/rake_tasks_test.rb),
 # so rake test runs both.
 desc "Run all tests, test:native among them"
