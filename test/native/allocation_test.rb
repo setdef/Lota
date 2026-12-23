@@ -78,6 +78,26 @@ class AllocationTest < Minitest::Test
     Lota::Graphics.background_color = 0, 0, 0, 1
   end
 
+  # print allocates its text in its color and where to draw it, and nothing
+  # to read the String or the numbers.
+  def test_drawing_a_string_allocates_only_what_the_engine_takes
+    assert_equal 300, allocations(100) { Lota::Graphics.print("hp", 1, 2) }
+  end
+
+  # add allocates where to draw and the Array that pairs it with its Quad.
+  # A splat would add one a call.
+  def test_adding_a_sprite_splats_nothing
+    batch = Lota::Graphics::SpriteBatch.new(Lota::Graphics::Canvas.new(8, 4))
+
+    assert_equal 200, allocations(100) { batch.add(1, 2) }
+  end
+
+  def test_setting_the_color_mask_allocates_only_its_values
+    assert_equal 100, allocations(100) { Lota::Graphics.color_mask = true, true, false, true }
+  ensure
+    Lota::Graphics.color_mask = nil
+  end
+
   # A String works where a Symbol does, as LÖVE's names were strings.
   def test_a_string_name_still_works
     Lota::Graphics.rectangle("fill", 1, 2, 3, 4)

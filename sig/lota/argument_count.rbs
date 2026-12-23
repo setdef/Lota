@@ -12,5 +12,7 @@ module Lota
     private def self.size_of: (::Object? values) -> Integer
 
     def self.none_after: (Integer count, bool? left_out) -> void
+
+    def self.refuse_after: (Integer count) -> bot
   end
 end

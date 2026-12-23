@@ -671,7 +671,7 @@ module Lota
     #
     #   Lota::Graphics.push(:transform, camera) { Lota::Graphics.draw(map) }
     def self.push(stack = nil, transform = nil)
-      ArgumentCount.none_after(1, transform.nil? || transform.is_a?(Math::Transform))
+      ArgumentCount.refuse_after(1) unless transform.nil? || transform.is_a?(Math::Transform)
       Native::Graphics.push(stack && EnumName.of(stack), transform&.__send__(:native))
       return nil unless block_given?
 
@@ -776,7 +776,7 @@ module Lota
     #   Lota::Graphics.apply_transform(100, 50, Math::PI / 4)
     def self.apply_transform(transform = nil, *placement)
       if transform.is_a?(Math::Transform)
-        ArgumentCount.check(placement.size + 1, 1)
+        ArgumentCount.check(placement.size + 1, 1) unless placement.empty?
         return Native::Graphics.apply_transform(transform.__send__(:native))
       end
 
@@ -797,7 +797,7 @@ module Lota
     #   Lota::Graphics.replace_transform(camera)
     def self.replace_transform(transform = nil, *placement)
       if transform.is_a?(Math::Transform)
-        ArgumentCount.check(placement.size + 1, 1)
+        ArgumentCount.check(placement.size + 1, 1) unless placement.empty?
         return Native::Graphics.replace_transform(transform.__send__(:native))
       end
 
@@ -944,7 +944,8 @@ module Lota
     #   Lota::Graphics.color = 0, 0, 1, 0.5  # half-transparent blue
     #   Lota::Graphics.color = [1, 1, 1]     # an Array works too
     def self.color=(color)
-      color_components(ArgumentCount.written(color, 3..4), "Lota::Graphics.color=") do |red, green, blue, alpha|
+      ArgumentCount.check(color.size, 3..4) if color.is_a?(::Array) && color.size > 4
+      color_components(color, "Lota::Graphics.color=") do |red, green, blue, alpha|
         Native::Graphics.set_color(red, green, blue, alpha)
       end
     end
@@ -975,6 +976,8 @@ module Lota
     # doc/contributors/design/translation.md). :nodoc:
     private_class_method def self.color_element(elements, index, function)
       value = elements[index]
+      return value if value.is_a?(Numeric)
+
       Lua.number(value) ||
         raise(TypeError, "bad argument ##{index - 4} to '#{function}' (number expected, got #{Lua.type_name(value)})")
     end
@@ -1086,7 +1089,7 @@ module Lota
     #   Lota::Graphics.rectangle(:line, 500, 500, 70, 20)
     #   Lota::Graphics.rectangle(:fill, 10, 10, 56, 12, 4, 4) # rounded corners
     def self.rectangle(mode, x, y, width, height, rx = nil, ry = nil, segments = nil)
-      ArgumentCount.none_after(5, ry.nil? && segments.nil?) if rx.nil?
+      ArgumentCount.refuse_after(5) if rx.nil? && !(ry.nil? && segments.nil?)
       Native::Graphics.rectangle(EnumName.of(mode), x, y, width, height, rx, ry, segments)
     end
 
@@ -1260,11 +1263,11 @@ module Lota
       kx = nil, ky = (no_ky = true) && nil
     )
       if quad.is_a?(Math::Transform)
-        ArgumentCount.none_after(2, no_x)
+        ArgumentCount.refuse_after(2) unless no_x
         return draw_with_transform(drawable, nil, quad)
       end
       if x.is_a?(Math::Transform)
-        ArgumentCount.none_after(3, no_y)
+        ArgumentCount.refuse_after(3) unless no_y
         return draw_with_transform(drawable, transform_quad(quad), x)
       end
 
@@ -1358,14 +1361,14 @@ module Lota
       ox = nil, oy = nil, kx = nil, ky = (no_ky = true) && nil
     )
       raise TypeError, "wrong argument type #{texture.class} (expected Lota::Graphics::Texture)" unless texture.is_a?(Texture)
-      layer = Lua.check_integer(layer)
+      layer = Lua.check_integer(layer) unless layer.is_a?(Integer)
 
       if quad.is_a?(Math::Transform)
-        ArgumentCount.none_after(3, no_x)
+        ArgumentCount.refuse_after(3) unless no_x
         return Native::Graphics.draw_layer_with_transform(texture.__send__(:native), layer, nil, quad.__send__(:native))
       end
       if x.is_a?(Math::Transform)
-        ArgumentCount.none_after(4, no_y)
+        ArgumentCount.refuse_after(4) unless no_y
         return Native::Graphics.draw_layer_with_transform(texture.__send__(:native), layer, transform_quad(quad).__send__(:native),
           x.__send__(:native))
       end
@@ -1402,7 +1405,7 @@ module Lota
       raise TypeError, "wrong argument type #{mesh.class} (expected Lota::Graphics::Mesh)" unless mesh.is_a?(Mesh)
 
       if x.is_a?(Math::Transform)
-        ArgumentCount.none_after(3, no_y)
+        ArgumentCount.refuse_after(3) unless no_y
         return Native::Graphics.draw_instanced_with_transform(mesh.__send__(:native), instancecount, x.__send__(:native))
       end
 
@@ -1438,7 +1441,7 @@ module Lota
       end
 
       if x.is_a?(Math::Transform)
-        ArgumentCount.none_after(4, no_y)
+        ArgumentCount.refuse_after(4) unless no_y
         return Native::Graphics.draw_indirect_with_transform(mesh.__send__(:native), argsbuffer.__send__(:native), argsindex, x.__send__(:native))
       end
 
@@ -1522,12 +1525,12 @@ module Lota
     #   draw_from_shader(indexbuffer, indexcount, instancecount = 1, indexstart = 1, texture = nil)
     def self.draw_from_shader(source, count, instancecount = nil, *rest)
       if source.is_a?(GraphicsBuffer)
-        ArgumentCount.check(rest.size + 3, 2..5)
+        ArgumentCount.check(rest.size + 3, 2..5) if rest.size > 2
         indexstart, texture = rest
         Native::Graphics.draw_from_shader_indexed(source.__send__(:native), [count, instancecount, indexstart],
           drawn_texture(texture))
       else
-        ArgumentCount.check(rest.size + 3, 2..4)
+        ArgumentCount.check(rest.size + 3, 2..4) if rest.size > 1
         Native::Graphics.draw_from_shader_primitive(EnumName.of(source), [count, instancecount], drawn_texture(rest.first))
       end
     end
@@ -1770,10 +1773,10 @@ module Lota
       kx = nil, ky = (no_ky = true) && nil
     )
       if font.is_a?(Math::Transform)
-        ArgumentCount.none_after(2, no_x)
+        ArgumentCount.refuse_after(2) unless no_x
         return Native::Graphics.print_with_transform(colored_text(text, "Lota::Graphics.print"), nil, font.__send__(:native))
       elsif font.is_a?(Font) && x.is_a?(Math::Transform)
-        ArgumentCount.none_after(3, no_y)
+        ArgumentCount.refuse_after(3) unless no_y
         return Native::Graphics.print_with_transform(colored_text(text, "Lota::Graphics.print"), font.__send__(:native), x.__send__(:native))
       end
 
@@ -1829,12 +1832,13 @@ module Lota
       sy = nil, ox = nil, oy = nil, kx = nil, ky = (no_ky = true) && nil
     )
       if font.is_a?(Math::Transform)
-        ArgumentCount.none_after(4, no_limit)
-        return Native::Graphics.printf_with_transform(colored_text(text, "Lota::Graphics.printf"), nil, font.__send__(:native), number(x), alignment(y))
+        ArgumentCount.refuse_after(4) unless no_limit
+        return Native::Graphics.printf_with_transform(colored_text(text, "Lota::Graphics.printf"), nil, font.__send__(:native), number(x),
+          alignment(y))
       elsif font.is_a?(Font) && x.is_a?(Math::Transform)
-        ArgumentCount.none_after(5, no_align)
-        return Native::Graphics.printf_with_transform(colored_text(text, "Lota::Graphics.printf"), font.__send__(:native), x.__send__(:native), number(y),
-          alignment(limit))
+        ArgumentCount.refuse_after(5) unless no_align
+        return Native::Graphics.printf_with_transform(colored_text(text, "Lota::Graphics.printf"), font.__send__(:native), x.__send__(:native),
+          number(y), alignment(limit))
       end
 
       arguments = [x, y, limit, align, r, sx, sy, ox, oy, kx, ky]
@@ -1851,8 +1855,11 @@ module Lota
         number(limit), alignment(align))
     end
 
-    # +value+, a number LÖVE reads with luaL_checknumber, or TypeError.
+    # +value+, a number LÖVE reads with luaL_checknumber, or TypeError. A
+    # Float or an Integer, which a game passes, costs no further method call.
     private_class_method def self.number(value)
+      return value if value.is_a?(Float) || value.is_a?(Integer)
+
       Lua.check_number(value)
     end
 
@@ -1877,6 +1884,8 @@ module Lota
     # as a table is for w_setColor, with +function+, Lota's name for the
     # function whose argument +text+ is, in the error. :nodoc:
     private_class_method def self.colored_text(text, function)
+      # The String a game prints every frame needs no Arrays but the engine's.
+      return [[text, 1.0, 1.0, 1.0, 1.0]] if text.is_a?(String)
       return colored_text([text], function) unless text.is_a?(Array)
 
       color = [1.0, 1.0, 1.0, 1.0] #: [Float | Integer, Float | Integer, Float | Integer, Float | Integer]
@@ -2031,7 +2040,8 @@ module Lota
     #   Lota::Graphics.background_color = 0.1, 0.1, 0.2
     #   Lota::Graphics.background_color = [1, 1, 1, 0]
     def self.background_color=(color)
-      color_components(ArgumentCount.written(color, 3..4), "Lota::Graphics.background_color=") do |red, green, blue, alpha|
+      ArgumentCount.check(color.size, 3..4) if color.is_a?(::Array) && color.size > 4
+      color_components(color, "Lota::Graphics.background_color=") do |red, green, blue, alpha|
         Native::Graphics.set_background_color(red, green, blue, alpha)
       end
     end
@@ -2178,7 +2188,7 @@ module Lota
       r, g, b, a = values
       # The binding takes a nil for an argument left out, and LÖVE counts
       # the nil that a game writes (rule 46).
-      raise TypeError, "wrong argument type NilClass (expected true or false)" if !r.nil? && values.drop(1).include?(nil)
+      raise TypeError, "wrong argument type NilClass (expected true or false)" if !r.nil? && values.include?(nil)
 
       ArgumentCount.none_after(1, values.all?(&:nil?)) if r.nil?
 

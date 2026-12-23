@@ -50,7 +50,14 @@ module Lota
     # one does in LÖVE wherever it asks lua_isnoneornil, more of them after it
     # are the same as nothing, and +left_out+ is whether each is nil.
     def self.none_after(count, left_out)
-      raise ArgumentError, "wrong number of arguments (given more than #{count}, expected #{count})" unless left_out
+      refuse_after(count) unless left_out
+    end
+
+    # Raises what none_after raises, for a caller that has seen the argument
+    # there. A call that a game makes every frame tests for one itself, and
+    # so pays no method call for the count.
+    def self.refuse_after(count)
+      raise ArgumentError, "wrong number of arguments (given more than #{count}, expected #{count})"
     end
   end
 end
