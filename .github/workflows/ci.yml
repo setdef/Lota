@@ -76,10 +76,16 @@ permissions:
 # about eight macOS jobs, some 175 runner-minutes, and GitHub's free plan
 # runs five at once.
 #
-# On trunk, a rerun of a run's failed jobs, and a run someone or a workflow
-# starts, each get a group named for the run and its attempt. In the
-# pushes' group, the next push would cancel either while it waited, and
-# nobody would learn whether the failed jobs pass.
+# On trunk, a rerun of a run's failed jobs, and a run someone starts, each
+# get a group named for the run and its attempt. In the pushes' group, the
+# next push would cancel either while it waited, and whoever asked for it
+# would get no result.
+#
+# A run a workflow starts on trunk waits with the pushes, since it stands
+# for one: Cutter starts it on the commit that records a release, and the
+# automatic revert on its revert, because a push with a run's token starts
+# nothing. With a group of its own, it would be a second full run beside
+# theirs, of the same commits.
 #
 # On any other branch, a newer push cancels the run before it. A tag's run
 # is never canceled, since it may be publishing.
@@ -89,7 +95,8 @@ permissions:
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ github.ref }}${{
-    (github.ref == 'refs/heads/trunk' && (github.event_name == 'workflow_dispatch' || github.run_attempt != '1'))
+    (github.ref == 'refs/heads/trunk' && (github.run_attempt != '1'
+    || (github.event_name == 'workflow_dispatch' && github.actor != 'github-actions[bot]')))
     && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' && github.ref_type != 'tag' }}
 
@@ -111,6 +118,20 @@ env:
   LOTA_PARITY_CACHE: "0"
 
 jobs:
+  # Whether this commit is the one in which Cutter records a release, on top
+  # of a commit whose run passed. It changes only the changelog, so there is
+  # nothing to test again, and every job that needs this one is skipped.
+  # GitHub skips a job whose needs were skipped too, and no release follows,
+  # since the commit lists nothing new. When someone pushed while the
+  # releasing run went on, the record's parent has no run that passed, and
+  # this run tests those pushes.
+  proven:
+    name: Proven already
+    uses: setdef/Cutter/.github/workflows/proven.yml@9063e7072823e9f2fa79b4eef13fb619a3df4899 # v0.10.19
+    permissions:
+      contents: read
+      actions: read
+
   # What Cutter would release this commit as, or nothing: from the last
   # release's tag, and what CHANGELOG.md's [Unreleased] lists since. Cutter
   # releases nothing from a run without this job's record.
@@ -167,11 +188,14 @@ jobs:
   # an unmarked break fails, since its commit could be released by no run.
   api:
     name: Public API
+    needs: proven
+    if: needs.proven.outputs.proven != 'true'
     uses: ./.github/workflows/api.yml
 
   gate:
     name: Gate
-    needs: version
+    needs: [version, proven]
+    if: needs.proven.outputs.proven != 'true'
     runs-on: macos-26
     timeout-minutes: 75
     steps:
@@ -424,7 +448,8 @@ jobs:
   # them only when either changes.
   linux-gate:
     name: Gate (${{ matrix.platform }})
-    needs: version
+    needs: [version, proven]
+    if: needs.proven.outputs.proven != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -700,7 +725,8 @@ jobs:
   # for each platform.
   windows-build:
     name: Windows build (${{ matrix.platform }})
-    needs: version
+    needs: [version, proven]
+    if: needs.proven.outputs.proven != 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -803,6 +829,8 @@ jobs:
   # Android built and run on emulators. Its jobs are this run's own.
   phones:
     name: Phones
+    needs: proven
+    if: needs.proven.outputs.proven != 'true'
     uses: ./.github/workflows/phones.yml
 
   # The iOS kit (ios-kit.yml), built from this commit for test/games/winkit,
@@ -810,6 +838,8 @@ jobs:
   # and whose touch launch runs its DPI probe (test/games/winkit/main.rb).
   ios-kit:
     name: iOS kit
+    needs: proven
+    if: needs.proven.outputs.proven != 'true'
     uses: ./.github/workflows/ios-kit.yml
     permissions:
       contents: read
@@ -1002,7 +1032,7 @@ jobs:
   # run for trunk, a release/ branch, or a version's tag may.
   release:
     name: Release
-    needs: [next-version, version, api, gate, delivery, linux-gate, linux-delivery, windows-build, windows-delivery, phones,
+    needs: [proven, next-version, version, api, gate, delivery, linux-gate, linux-delivery, windows-build, windows-delivery, phones,
       ios-kit, ios-kit-call, phone-engines, fuse, release-files]
     if: >-
       ${{ !cancelled() && github.repository == 'setdef/Lota' && (github.ref == 'refs/heads/trunk'

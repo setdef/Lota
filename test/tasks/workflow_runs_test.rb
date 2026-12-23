@@ -18,7 +18,7 @@ class WorkflowRunsTest < Minitest::Test
   # A run as the +github+ context of a workflow's expressions gives it. The
   # operators the concurrency expressions use mean the same in Ruby, but for
   # an empty string, which is false to GitHub.
-  GitHub = Data.define(:workflow, :ref, :ref_type, :event_name, :run_id, :run_attempt, :sha, :repository) do
+  GitHub = Data.define(:workflow, :ref, :ref_type, :event_name, :run_id, :run_attempt, :sha, :repository, :actor) do
     def value(expression) = instance_eval(expression.gsub("github.", ""), __FILE__, __LINE__)
 
     def text(template) = template.gsub(/\$\{\{(.*?)\}\}/m) { value(Regexp.last_match(1)).to_s }
@@ -32,8 +32,10 @@ class WorkflowRunsTest < Minitest::Test
 
   def workflow(name) = YAML.safe_load_file(File.join(ROOT, ".github/workflows", name), aliases: true)
 
-  def run_of(ref: "refs/heads/trunk", ref_type: "branch", event_name: "push", run_id: 1, run_attempt: "1", repository: "setdef/Lota")
-    GitHub.new(workflow: "CI", ref:, ref_type:, event_name:, run_id:, run_attempt:, sha: "abc#{run_id}", repository:)
+  def run_of(ref: "refs/heads/trunk", ref_type: "branch", event_name: "push", run_id: 1, run_attempt: "1",
+    repository: "setdef/Lota", actor: "someone"
+  )
+    GitHub.new(workflow: "CI", ref:, ref_type:, event_name:, run_id:, run_attempt:, sha: "abc#{run_id}", repository:, actor:)
   end
 
   def group(name, run) = run.text(workflow(name).dig("concurrency", "group"))
@@ -66,6 +68,40 @@ class WorkflowRunsTest < Minitest::Test
 
     refute_includes waiting, pushes
     assert_equal waiting.uniq, waiting
+  end
+
+  # It stands for a push that a workflow's token made, such as the commit
+  # that records a release, so the next full run tests it with the others.
+  def test_a_run_a_workflow_starts_on_trunk_waits_with_the_pushes
+    started = run_of(event_name: "workflow_dispatch", actor: "github-actions[bot]", run_id: 3)
+
+    assert_equal group("ci.yml", run_of), group("ci.yml", started)
+    refute_equal group("ci.yml", run_of), group("ci.yml", started.with(run_attempt: "2"))
+  end
+
+  # What is false in the run of a commit that only records a release, which
+  # changes the changelog alone and lists nothing to release.
+  FALSE_ON_A_RECORD = [
+    "needs.proven.outputs.proven != 'true'",
+    "needs.version.outputs.version != ''",
+    "needs.release.outputs.published == 'true'",
+  ].freeze
+
+  # The jobs that run then: GitHub skips a job whose if: is false, and one
+  # that needs a skipped job, unless its if: asks for the job all the same.
+  def jobs_on_a_record
+    all = workflow("ci.yml").fetch("jobs")
+    skipped = all.each_with_object([]) do |(name, job), gone|
+      condition = job["if"].to_s
+      next if condition.include?("cancelled()")
+
+      gone << name if Array(job["needs"]).intersect?(gone) || FALSE_ON_A_RECORD.any? { |part| condition.include?(part) }
+    end
+    all.keys - skipped
+  end
+
+  def test_the_commit_that_records_a_release_tests_nothing_again
+    assert_equal %w[proven next-version version release], jobs_on_a_record
   end
 
   def test_a_newer_push_to_another_branch_cancels_the_run_before_it
