@@ -76,6 +76,7 @@ UNIT_TESTS = %w[
   test/tasks/test_files_test.rb
   test/tasks/tool_stamp_test.rb
   test/tasks/windows_desktop_test.rb
+  test/tasks/workflow_checkouts_test.rb
   test/tasks/workflow_runs_test.rb
   test/tasks/wrap_messages_test.rb
 ].freeze
