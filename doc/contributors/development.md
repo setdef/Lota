@@ -63,7 +63,7 @@ bundle exec rake test TEST=test/native/font_test.rb N=test_a_size_is_cut_to_a_wh
 
 Every test task reads `TEST` and `N`. A name in `TEST` that matches no file stops the task, rather than run nothing and pass. `rake test` builds what is out of date first, which takes a second or two when nothing changed; `rake test:unit` builds nothing.
 
-### Every test, in a minute: `rake test:at_once`
+### The rest of the tests: `rake test:at_once`
 
 ```sh
 bundle exec rake test:at_once
