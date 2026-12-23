@@ -222,6 +222,21 @@ class ReleaseTest < Minitest::Test
     end
   end
 
+  # Once the last release's section is there, [Unreleased] holds nothing of
+  # it, so an entry in the same words is a new change.
+  def test_added_is_all_of_unreleased_once_the_release_before_has_its_section
+    in_tree do |root|
+      repository(root)
+      write(root, "CHANGELOG.md", unreleased("Updates."))
+      commit(root, "feat: first")
+      tag(root, "v0.1.1")
+      write(root, "CHANGELOG.md", "#{unreleased('Updates.')}\n## [0.1.1] - 2026-11-12\n\n### Added\n\n- Updates.\n")
+      again = commit(root, "feat: second")
+
+      assert_equal [Changelog::Entry.new("### Added", "- Updates.")], Release.new(root:).added(again)
+    end
+  end
+
   def test_notes_refuse_a_commit_that_adds_nothing
     in_tree do |root|
       repository(root)

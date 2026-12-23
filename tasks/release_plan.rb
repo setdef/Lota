@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require_relative "api_check"
 require_relative "release"
 
 # The decisions CI makes when it releases (doc/contributors/releasing.md):
@@ -47,7 +48,7 @@ module ReleasePlan
     version, reason = if Changelog.breaking?(entries)
       ["#{major}.#{minor + 1}.0", "[Unreleased] adds a Breaking: entry since v#{previous}"]
     else
-      raise Refusal, unmarked(previous, breaks) unless breaks.empty?
+      raise Refusal, ApiCheck.unmarked(previous, breaks) unless breaks.empty?
 
       ["#{major}.#{minor}.#{patch + 1}", "[Unreleased] adds entries since v#{previous}, none of them Breaking:"]
     end
@@ -68,23 +69,12 @@ module ReleasePlan
     raise Refusal, "CHANGELOG.md's [Unreleased] adds nothing#{" since v#{previous}" if previous} for #{tag} to release" if entries.empty?
 
     breaking = Changelog.breaking?(entries)
-    raise Refusal, unmarked(previous, breaks) unless breaking || breaks.empty?
+    raise Refusal, ApiCheck.unmarked(previous, breaks) unless breaking || breaks.empty?
     raise Refusal, "[Unreleased] has a Breaking: entry, which #{tag} releases without a #{major?(previous) ? 'MAJOR' : 'MINOR'} bump" if
       breaking && previous && !bumped?(previous, number)
 
     check_ruby(number, rubies)
     number
-  end
-
-  # Checks that a commit marks what it breaks, and returns what it found.
-  # The arguments are #decide's. Refuses an API break no entry marks, and a
-  # clone with no release tag, which leaves nothing to compare with.
-  def self.check_api(previous:, entries:, breaks:)
-    raise Refusal, "no release tag comes before this commit; fetch the tags" unless previous
-    return "sig/ removes and changes nothing of Lota's API since v#{previous}" if breaks.empty?
-    raise Refusal, unmarked(previous, breaks) unless Changelog.breaking?(entries)
-
-    "sig/ breaks Lota's API since v#{previous}, and CHANGELOG.md's [Unreleased] has a Breaking: entry"
   end
 
   # Refuses +version+ 1.0.0 or later unless +rubies+, the versions of Ruby
@@ -134,11 +124,6 @@ module ReleasePlan
     return Action.new(:skip, "this run built #{built}, but now #{decision.reason}") unless decision.version == built
 
     Action.new(:tag_and_publish, decision.reason)
-  end
-
-  private_class_method def self.unmarked(previous, breaks)
-    "sig/ removes or changes Lota's API since v#{previous}, and CHANGELOG.md's [Unreleased] has no **Breaking:** entry. " \
-      "Add one for each, or restore the API:\n#{breaks.map { |line| "  #{line}\n" }.join}"
   end
 
   private_class_method def self.major?(previous)

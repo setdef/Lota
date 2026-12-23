@@ -327,14 +327,15 @@ class Release
     status.success? ? output.force_encoding(Encoding::UTF_8) : nil
   end
 
-  # The CHANGELOG.md entries +sha+ adds since the release before it: those
-  # of its [Unreleased] that the previous release's [Unreleased] did not
-  # list. A commit tagged before the last release's dated section reached
-  # trunk still lists that release's entries, and they are not its own.
+  # The CHANGELOG.md entries +sha+ adds since the release before it: all of
+  # its [Unreleased], once that release has its dated section there, and
+  # until then those that the release's own [Unreleased] did not list.
   def added(sha)
+    log = changelog(sha)
     previous = previous(sha)
-    entries = changelog(sha).unreleased
-    previous ? Changelog.added(entries, changelog(previous).unreleased) : entries
+    return log.unreleased if previous.nil? || log.released(previous.delete_prefix("v"))
+
+    Changelog.added(log.unreleased, changelog(previous).unreleased)
   end
 
   # The notes of a release of +sha+: what it adds, as a section's body.

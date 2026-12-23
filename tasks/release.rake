@@ -6,6 +6,7 @@
 #++
 
 require "tmpdir"
+require_relative "api_check"
 require_relative "release"
 require_relative "release_plan"
 
@@ -52,7 +53,7 @@ namespace :api do
       sha = release.commit(args[:sha].to_s.empty? ? "HEAD" : args[:sha])
       previous = release.previous(sha)
       breaks = previous ? api_breaks(release, previous, sha) : []
-      puts "✅ #{ReleasePlan.check_api(previous: previous&.delete_prefix('v'), entries: release.added(sha), breaks:)}"
+      puts "✅ #{ApiCheck.verdict(previous: previous&.delete_prefix('v'), entries: release.added(sha), breaks:)}"
     end
   end
 end

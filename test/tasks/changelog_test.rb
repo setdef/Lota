@@ -78,10 +78,16 @@ class ChangelogTest < Minitest::Test
     assert_empty Changelog.added([old], [old, old])
   end
 
-  def test_breaking_is_an_entry_that_starts_with_breaking_bold_or_not
-    assert Changelog.breaking?([entry(nil, "- Breaking: gone.")])
-    assert Changelog.breaking?([entry(nil, "- **Breaking:** gone.")])
-    refute Changelog.breaking?([entry(nil, "- Fixes a Breaking: label in a message.")])
+  # Cutter reads the marker in this one form.
+  def test_breaking_is_an_entry_that_starts_with_the_marker
+    assert Changelog.breaking?([entry(CHANGED, "- **Breaking:** gone.")])
+    ["Breaking: gone.", "**Breaking**: gone.", "Gone. **Breaking:** yes.", "Fixes a Breaking: label in a message."].each do |text|
+      refute Changelog.breaking?([entry(CHANGED, "- #{text}")]), text
+    end
+  end
+
+  def test_every_removal_is_breaking
+    assert Changelog.breaking?([entry("### Removed", "- An old function.")])
   end
 
   def test_a_body_lists_each_heading_once_where_its_first_entry_is

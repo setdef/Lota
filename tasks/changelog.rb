@@ -32,9 +32,13 @@ class Changelog
   # A list item that starts an entry, as against a line that continues one.
   ITEM = /\A[-*]\s/
 
-  # An entry that marks a breaking change: one that starts with Breaking:,
-  # bold or not.
-  BREAKING = /\A[-*]\s+(?:\*\*)?Breaking:/
+  # An entry that says it breaks something: one that starts with the marker
+  # as Cutter reads it, bold, with the colon inside. Any other spelling
+  # would release the break as a version that says nothing broke.
+  BREAKING = /\A[-*]\s+\*\*Breaking:\*\*/
+
+  # The heading whose every entry is a breaking change, marked or not.
+  REMOVED = "### Removed"
 
   # Raised when the text is not a changelog this class can read.
   class Malformed < StandardError; end
@@ -53,7 +57,7 @@ class Changelog
 
   # Whether any of +entries+ is a breaking change.
   def self.breaking?(entries)
-    entries.any? { |entry| entry.text.match?(BREAKING) }
+    entries.any? { |entry| entry.heading == REMOVED || entry.text.match?(BREAKING) }
   end
 
   # +entries+ as a section's body: each heading once, where its first
