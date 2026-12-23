@@ -3,9 +3,13 @@
 
 module Lota
   module Graphics
-    def self.canvas=: (Texture | Array[Texture | number_or_text] | nil canvas) -> void
+    # What set_canvas takes in one Array, LÖVE's table: targets, and then a
+    # Hash of the options.
+    type target_table = Array[Texture | Array[Texture | Hash[Symbol, number_or_text]] | Hash[Symbol, render_target | bool]]
 
-    def self.set_canvas: (*(Texture | number_or_text | Array[Texture | Array[Texture | Hash[Symbol, number_or_text]]] | nil) canvases, ?depthstencil: (Texture | bool | Array[Texture | Hash[Symbol, number_or_text]])?, ?depth: ::Object?, ?stencil: ::Object?, ?shaderlayer: ::Object?) -> nil
+    def self.canvas=: (Texture | Array[Texture | number_or_text | target_table] | nil canvas) -> void
+
+    def self.set_canvas: (*(Texture | number_or_text | target_table | nil) canvases, ?depthstencil: (Texture | bool | Array[Texture | Hash[Symbol, number_or_text]])?, ?depth: ::Object?, ?stencil: ::Object?, ?shaderlayer: ::Object?) -> nil
 
     def self.clear: (*(number_or_text | bool | Array[number_or_text])? arguments) -> nil
 

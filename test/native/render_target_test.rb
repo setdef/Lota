@@ -228,6 +228,40 @@ class RenderTargetTest < Minitest::Test
     assert_equal [], Graphics.canvas
   end
 
+  # love.graphics.setCanvas(love.graphics.getCanvas()) sets the same targets
+  # again, whichever of its forms getCanvas returns.
+  def test_what_canvas_returns_sets_the_same_targets_again
+    first = Graphics::Canvas.new(4, 4, mipmaps: :manual)
+    second = Graphics::Canvas.new(4, 4)
+    cube = Graphics::Canvas.new(4, 4, type: :cube)
+    stencil = Graphics::Canvas.new(4, 4, format: :stencil8)
+    [
+      -> { Graphics.set_canvas },
+      -> { Graphics.set_canvas(first, second) },
+      -> { Graphics.set_canvas(Graphics::Canvas.new(2, 2, 3), 2) },
+      -> { Graphics.set_canvas([[cube, { face: 3 }]]) },
+      -> { Graphics.set_canvas([[first, { mipmap: 1 }], [second]], depthstencil: stencil) },
+    ].each do |set|
+      set.call
+      targets = Graphics.canvas
+      Graphics.canvas = nil
+      Graphics.canvas = targets
+
+      assert_equal targets, Graphics.canvas
+    end
+  end
+
+  def test_the_options_after_the_targets_are_set_canvas_keywords
+    canvas = Graphics::Canvas.new(4, 4)
+    Graphics.set_canvas([canvas, { stencil: true }])
+    Graphics.stencil_state = :replace, :always, 1
+
+    error = assert_raises(ArgumentError) { Graphics.set_canvas([canvas, { mipmap: 1 }]) }
+    assert_equal "unknown keyword: :mipmap", error.message
+  ensure
+    Graphics.stencil_state = nil
+  end
+
   def test_a_target_that_is_not_a_texture_raises
     error = assert_raises(TypeError) { Graphics.set_canvas(:screen) }
 

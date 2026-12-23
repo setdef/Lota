@@ -4,6 +4,8 @@
 module Lota
   module Graphics
     class RenderTargets
+      OPTIONS: Array[Symbol]
+
       @canvases: Array[::Object?]
 
       @options: Hash[Symbol, ::Object?]
@@ -13,6 +15,8 @@ module Lota
       private def self.target_of: (Native::Graphics::render_target_fields fields) -> render_target
 
       def initialize: (Array[::Object?] canvases, **::Object? options) -> void
+
+      private def named: (Hash[Symbol, ::Object?] options) -> Hash[Symbol, ::Object?]
 
       def set: () -> nil
 

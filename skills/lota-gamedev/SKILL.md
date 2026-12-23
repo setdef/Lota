@@ -25,8 +25,8 @@ truth below; do not guess a name.
 - **The translation rules:** [Translating LÖVE code](https://github.com/setdef/Lota/blob/trunk/doc/guide/translating.md).
 - **What exists today:** the README's Compatibility section and the
   [CHANGELOG](https://github.com/setdef/Lota/blob/trunk/CHANGELOG.md) (in the
-  gem too). A `NoMethodError` on a LÖVE function usually means it is not bound
-  yet: check there before working around it.
+  gem too). Every function in LÖVE's API is in Lota, so a `NoMethodError` on
+  one usually means that its Ruby name is another: look it up by the rules.
 - **Install and versions:** [README](https://github.com/setdef/Lota/blob/trunk/README.md).
   Use Lota 0.1.3 or newer: earlier gems can crash a game that fetches the same
   engine object every frame (`World#bodies`, `Joystick.joysticks`).

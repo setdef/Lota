@@ -72,8 +72,8 @@ module Lota
     #
     # [canvas] Lota::Graphics::Texture to draw into, made by
     #   Lota::Graphics::Canvas.new, or +nil+ for the window; or, as rule 6
-    #   writes several values, an Array of what set_canvas takes without
-    #   options.
+    #   writes several values, an Array of what set_canvas takes, such as
+    #   Lota::Graphics.canvas returned.
     #
     # Everything drawn or cleared afterward lands on the canvas until you
     # set another target. The engine holds on to the active canvas, so it
@@ -88,9 +88,10 @@ module Lota
     #
     # === Example
     #
+    #   before = Lota::Graphics.canvas
     #   Lota::Graphics.canvas = shadow_map
     #   draw_shadows
-    #   Lota::Graphics.canvas = nil
+    #   Lota::Graphics.canvas = before
     def self.canvas=(canvas)
       canvas.is_a?(Array) ? set_canvas(*canvas) : set_canvas(canvas)
     end
@@ -132,7 +133,9 @@ module Lota
     # an Array of its texture and a Hash of its options, +layer+ or +face+ and
     # +mipmap+, each counting from 1, as LÖVE's table of tables gives each
     # target a table of its own: the layer a texture that is not 2D needs, and
-    # the mipmap to draw to; +depthstencil+ takes one too. Returns +nil+. Raises
+    # the mipmap to draw to; +depthstencil+ takes one too. The Array of targets
+    # can end in a Hash of the options, as the one Lota::Graphics.canvas returns
+    # does. Returns +nil+. Raises
     # TypeError for a target that is not a Texture, RuntimeError with LÖVE's
     # message when the engine refuses the targets, as for a texture that is not
     # a canvas, or +shaderlayer+ where the system can't, ArgumentError for a

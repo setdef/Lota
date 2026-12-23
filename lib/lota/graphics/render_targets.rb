@@ -12,6 +12,9 @@ module Lota
     # its options (w_setCanvas and w_getCanvas,
     # src/modules/graphics/wrap_Graphics.cpp). :nodoc:
     class RenderTargets
+      # The options of set_canvas, by name.
+      OPTIONS = %i[depthstencil depth stencil shaderlayer].freeze
+
       class << self
         # LÖVE's values for the targets the engine has set: none, each
         # canvas, or one table of tables, ending in its options.
@@ -35,10 +38,22 @@ module Lota
 
       # [canvases] The targets, as LÖVE's arguments, or its table as one
       #   Array.
-      # [options] LÖVE's options by name, nil for one that is not given.
+      # [options] LÖVE's options by name, nil for one that is not given. The
+      #   table may end in a Hash of them too, as read returns it.
       def initialize(canvases, **options)
-        @canvases = canvases
+        table = canvases.first
+        *targets, last = table if canvases.one? && table.is_a?(Array)
+        options = named(last).merge(options.compact) if last.is_a?(Hash)
+        @canvases = last.is_a?(Hash) ? [targets] : canvases
         @options = options.compact
+      end
+
+      # +options+, which must be OPTIONS, as keywords must be.
+      private def named(options)
+        unknown = options.keys - OPTIONS
+        raise ArgumentError, "unknown keyword: #{unknown.first.inspect}" unless unknown.empty?
+
+        options
       end
 
       # Sends drawing to the targets, or to the window when there are none.
