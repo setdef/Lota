@@ -20,11 +20,7 @@
 # failed is reported, not reverted; nothing is reverted when trunk already holds a
 # fix; and a revert whose push loses to a revert of its commits stops. A
 # push GitHub's token makes starts no workflow, so it starts CI and the
-# quick gate on the revert by hand. A red run of the iOS kit called as
-# a game's CI calls it, which runs daily, is run again after an outage
-# and otherwise reported, never reverted, since its batch is a day of
-# commits or more; it pushes nothing, so it shares nothing with a run
-# that reverts.
+# quick gate on the revert by hand.
 #
 # Run by hand with a run's id, it does the same for that run, on any
 # branch: as a dry run, which starts no run on the revert, it rehearses
@@ -33,12 +29,11 @@
 name: Revert a red trunk
 
 on:
-  # Every full run, quick gate run, and run of the iOS kit called as a game's CI
-  # calls it, on trunk, that ends, whose job below goes on only for a red
-  # one, or a quick gate run that passed. GitHub starts it from trunk's copy of
-  # this file.
+  # Every full run and quick gate run on trunk that ends, whose job below
+  # goes on only for a red one, or a quick gate run that passed. GitHub starts
+  # it from trunk's copy of this file.
   workflow_run:
-    workflows: [CI, Quick gate, "iOS kit, called as a game's CI calls it"]
+    workflows: [CI, Quick gate]
     types: [completed]
     branches: [trunk]
   workflow_dispatch:

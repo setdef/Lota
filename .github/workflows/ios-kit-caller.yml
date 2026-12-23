@@ -11,14 +11,12 @@
 # Lota's own calls the workflow of the same commit. CI (ci.yml) calls this
 # in each run that builds a release's files, which the release needs, and in
 # no other, where the kit's check for test/games/winkit has just run; this
-# workflow also runs daily on trunk, and by hand.
+# workflow also runs by hand.
 name: iOS kit, called as a game's CI calls it
 
 on:
   workflow_call:
   workflow_dispatch:
-  schedule:
-    - cron: "17 6 * * *"
 
 permissions:
   contents: read

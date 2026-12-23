@@ -14,9 +14,9 @@
 # route (phones.yml), the iOS kit as Lota's own CI calls it (ios-kit.yml),
 # and, once each platform's gem is built, lota fuse on all five with those
 # gems (fuse.yml). The iOS kit also runs as a game's CI calls it
-# (ios-kit-caller.yml), but only in a run that builds a release's files, and
-# daily on its own (that workflow's schedule), since a second copy on
-# every push took two thirds of a run's macOS minutes. So every platform
+# (ios-kit-caller.yml), but only in a run that builds a release's files,
+# since a second copy on every push took two thirds of a run's macOS
+# minutes. So every platform
 # Lota supports that GitHub's free runners can run is checked on
 # trunk, and a red job there stops the line. Each push's own verdict
 # comes first from the quick gate (quick-gate.yml), on Linux and Windows,
@@ -863,8 +863,7 @@ jobs:
   # The iOS kit again, called as a game's own CI calls it
   # (ios-kit-caller.yml), for test/games/sample_game, so that it runs before
   # every release and in every rehearsal of one. In any other run the kit
-  # has just run for test/games/winkit, and that workflow's own schedule
-  # runs this one daily.
+  # has just run for test/games/winkit.
   ios-kit-call:
     name: iOS kit, called as a game's CI calls it
     needs: version

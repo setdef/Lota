@@ -202,6 +202,21 @@ class WorkflowRunsTest < Minitest::Test
     assert_equal followed, workflow("build-cop.yml").dig(true, "workflow_run", "workflows")
   end
 
+  # A game's CI calls the kit, and Lota's CI calls it as a game's does
+  # before every release, which is when it needs to run.
+  def test_the_ios_kit_runs_on_no_schedule
+    %w[ios-kit.yml ios-kit-caller.yml].each do |name|
+      # YAML 1.1 reads the key "on" as true.
+      refute_includes workflow(name).fetch(true).keys, "schedule", name
+    end
+  end
+
+  def test_the_automatic_revert_follows_the_workflows_the_build_cop_does
+    followed = %w[build-cop.yml revert.yml].map { |name| workflow(name).dig(true, "workflow_run", "workflows") }
+
+    assert_equal(*followed)
+  end
+
   # Its red run says how a commit was tested, not that it broke anything.
   def test_nothing_that_reverts_follows_the_check_that_new_tests_failed_first
     name = workflow("new-tests.yml").fetch("name")
