@@ -18,11 +18,12 @@ module Lota
   #
   # NoGame defines the same callbacks, which do what nogame.lua's do, and
   # Lota::Boot calls it where boot.lua calls love.nogame. What nogame.lua
-  # draws is LÖVE's own artwork, which Lota never uses (AGENTS.md,
-  # Trademarks), so the screen draws words instead, and nogame.lua's
-  # update and resize callbacks, which only move that artwork, have no
-  # counterpart. The screen's words, title, and colors are the
-  # constants below, and nothing else.
+  # draws is LÖVE's own artwork, which Lota never uses: a player who saw it
+  # could take Lota for the LÖVE Development Team's work, or think they
+  # endorse it. The screen draws words instead, and nogame.lua's update and
+  # resize callbacks, which only move that artwork, have no counterpart.
+  # The screen's words, title, and colors are the constants below, and
+  # nothing else.
   module NoGame # :nodoc: all
     # The window's title, which load follows with the renderer's name, as
     # nogame.lua's does (lines 3170-3171). LÖVE's names LÖVE, its version,

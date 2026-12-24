@@ -101,7 +101,7 @@ When game code raises, Lota does what LÖVE's `love.errorhandler` does (`boot.lu
 LÖVE keeps a game's saved files in the system's application data folder, under the game's identity (`t.identity`). When the game runs through the `love` program rather than fused into an app of its own, LÖVE adds a folder named after itself (`Filesystem.cpp:608-611`, `Filesystem.h:40`).
 
 - A fused game saves exactly where LÖVE's fused game does, so a player finds the same folder for either. `lota fuse` puts the game in a folder named for its identity, so a game without `t.identity` does not save under Fledge's `app` folder name ([packaging.md](packaging.md)).
-- Under the `lota` program, Lota's counterpart of the `love` program, the added folder is `Lota`, and `lota` on Linux, lowercase as LÖVE's `love` is there. Naming it after LÖVE would put LÖVE's name in Lota's own product (AGENTS.md, Trademarks). `ext/lota/engine/appdata_folder.h` sets it without changing LÖVE's files.
+- Under the `lota` program, Lota's counterpart of the `love` program, the added folder is `Lota`, and `lota` on Linux, lowercase as LÖVE's `love` is there. It isn't named after LÖVE, so that no player takes Lota for the work of the LÖVE Development Team, which it is independent of. `ext/lota/engine/appdata_folder.h` sets it without changing LÖVE's files.
 - Under the macOS App Sandbox a game saves in its container, `~/Library/Containers/IDENTIFIER/Data/Library/Application Support/<identity>`, as a sandboxed LÖVE game does.
 
 ## Restarting
