@@ -8,13 +8,14 @@
 require_relative "extra_arguments"
 
 # A call of each form LÖVE's functions choose between by what they are
-# given: by an argument's type, or by how many there are. Each is under the
-# test in LÖVE's code that chooses it, "lua_istable 1" for lua_istable(L, 1),
-# which test/tasks/bindings/forms_test.rb reads from LÖVE's source and
-# compares with these, so a form LÖVE adds has no call and fails. A test
-# with two sides has a call for each, and "lua_gettop" one for each count.
-# test/native/take_forms.rb makes the calls. A String is why it can't make
-# one, and which test does.
+# given: by an argument's type, by how many there are, or by what a table
+# holds. Each is under what chooses it in LÖVE's code, "lua_istable 1" for
+# lua_istable(L, 1) and "field sdf" for a table's sdf, which
+# test/tasks/bindings/forms_test.rb reads from LÖVE's source
+# (tasks/bindings/choices.rb) and compares with these, so a form LÖVE adds
+# has no call and fails. A test with two sides has a call for each, and
+# "lua_gettop" one for each count. test/native/take_forms.rb makes the calls.
+# A String is why it can't make one, and which test does.
 module Forms
   # The format of a vertex of one number.
   FLOAT = [{ format: :float, location: 0 }].freeze
@@ -56,6 +57,12 @@ module Forms
         }
       GLSL
     end
+    thing(:cube) { Lota::Graphics::CubeTexture.new(8, canvas: true) }
+    thing(:depth) { Lota::Graphics::Canvas.new(8, 8, format: :depth24stencil8) }
+    thing(:named) do
+      Lota::Graphics::Buffer.new([{ name: "VertexPosition", format: :floatvec2, location: 0 }],
+        [[0, 0], [1, 0], [0, 1]], vertex: true)
+    end
     thing(:channel) { Lota::Thread::Channel.new }
     thing(:stream) { Lota::Video::VideoStream.new("resources/sample.ogv") }
 
@@ -73,8 +80,121 @@ module Forms
     # The elements of a 4 by 4 matrix that changes nothing.
     def identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 
+    # Sets +targets+, sets the window again, and then sets what canvas
+    # returned for them.
+    def read_back(*targets, **)
+      Lota::Graphics.set_canvas(*targets, **)
+      set = Lota::Graphics.canvas
+      Lota::Graphics.canvas = nil
+      Lota::Graphics.canvas = set
+    end
+
+    # The source of a compute shader in the form +given+ has: a String, or a
+    # FileData.
+    def computed(given) = given.is_a?(String) ? COMPUTE : Lota::Filesystem.new_file_data(COMPUTE, "a.glsl").first
+
+    # Makes a call that only some renderers can carry out. LÖVE's refusal
+    # comes after Lota has taken the call's form.
+    def where_supported
+      yield
+    rescue RuntimeError => e
+      raise unless e.message.match?(/support/i)
+    end
+
+    # Makes a call that shows a dialog, which nobody can answer and which the
+    # tests refuse (test/dialog_guard.rb), so it fails once Lota has taken
+    # the call's form.
+    def refused_dialog
+      yield
+    rescue RuntimeError
+      nil
+    end
+
     # An Array of bytes for +count+ floats.
     def floats(count) = Lota::Data::ByteData.new(count * 4)
+  end
+
+  # A call for each field LÖVE reads from a table, which gives +make+ a Hash
+  # of that field alone, under the choice that reads it.
+  def self.fields(given, &make)
+    given.to_h { |name, value| ["field #{name}", -> { instance_exec({ name => value }, &make) }] }
+  end
+
+  # The settings LÖVE reads from a texture's table, and a value of each.
+  TEXTURE_SETTINGS = {
+    canvas: true,
+    debugname: "forms",
+    format: :rgba8,
+    type: :"2d",
+    width: 4,
+    height: 4,
+    layers: 2,
+    mipmaps: true,
+    mipmapcount: 1,
+    linear: true,
+    msaa: 0,
+    computewrite: false,
+    viewformats: [],
+    readable: true,
+    dpiscale: 1,
+  }.freeze
+
+  # The forms of a texture's settings, each given to +make+.
+  def self.settings(&make)
+    {
+      **fields(TEXTURE_SETTINGS, &make),
+      "lua_type mipmaps" => [-> { instance_exec({ mipmaps: true }, &make) }, -> { instance_exec({ mipmaps: :none }, &make) }],
+      "lua_type viewformats" => -> { instance_exec({ viewformats: [] }, &make) },
+      "lua_isnumber dpiscale" => [-> { instance_exec({ dpiscale: 2 }, &make) }, -> { instance_exec({ dpiscale: true }, &make) }],
+    }
+  end
+
+  # Filters whose pattern SDL refuses, through the dialog's callback, before
+  # it shows the dialog (test/native/file_dialog_test.rb).
+  REFUSED_FILTERS = {
+    filters: { "A" => "t?t" },
+  }.freeze
+
+  # The settings LÖVE reads from a file dialog's table, and a value of each.
+  DIALOG_SETTINGS = {
+    title: "forms",
+    acceptlabel: "OK",
+    cancellabel: "No",
+    defaultname: "forms",
+    filters: { "A" => "t?t" },
+    multiselect: true,
+    attachtowindow: true,
+  }.freeze
+
+  # The settings LÖVE reads from a window's table, and a value of each.
+  WINDOW_SETTINGS = {
+    fullscreentype: :desktop,
+    fullscreen: false,
+    msaa: 0,
+    stencil: true,
+    resizable: false,
+    minwidth: 1,
+    minheight: 1,
+    borderless: false,
+    centered: true,
+    usedpiscale: true,
+    depth: false,
+    displayindex: 1,
+    display: 1,
+    highdpi: false,
+    vsync: 1,
+    x: 10,
+    y: 10,
+  }.freeze
+
+  # The forms of a window's settings, each given to +make+.
+  def self.window(&make)
+    {
+      **fields(WINDOW_SETTINGS, &make),
+      "lua_type depth" => [-> { instance_exec({ depth: 16 }, &make) }, -> { instance_exec({ depth: true }, &make) }],
+      "lua_isnumber vsync" => -> { instance_exec({ vsync: 0 }, &make) },
+      "lua_isboolean vsync" => -> { instance_exec({ vsync: false }, &make) },
+    }
   end
 
   # The forms with a Transform and with numbers, where LÖVE reads either.
@@ -88,6 +208,11 @@ module Forms
       "lua_istable 1" => [-> { factory.new(instance_exec(&list)) }, -> { factory.new(instance_exec(&one)) }],
       "luax_isarrayoftables 1" => lists && [-> { factory.new(instance_exec(&lists)) }, -> { factory.new(instance_exec(&list)) }],
     }.compact
+  end
+
+  # The forms of the settings of +factory+, which makes a texture of +size+.
+  def self.sized(factory, *size)
+    settings { |setting| factory.new(*size, **setting) }
   end
 
   # The forms of a font file: its name, a File, or a FileData.
@@ -108,6 +233,8 @@ module Forms
   TRIANGLE = [0, 0, 1, 0, 0, 1].freeze
   SENT = [-> { uniforms.__send__(:send, "spots", [1, 2], [3, 4]) }, -> { uniforms.__send__(:send, "spots", floats(4)) }].freeze
 
+  COMPUTE = "layout(local_size_x = 1) in;\nvoid computemain() {}\n"
+
   # The calls that read a shader's sources.
   def self.sources(&make)
     {
@@ -116,6 +243,16 @@ module Forms
       "luax_getfiledata i" => -> { instance_exec(Lota::Filesystem.new_file_data(SHADER, "a.glsl").first, &make) },
       "lua_isstring startidx + 0" => -> { instance_exec(SHADER, &make) },
       "lua_isstring startidx + 1" => -> { instance_exec(VERTEX, SHADER, &make) },
+    }
+  end
+
+  # The forms of a shader's options, each given to +make+.
+  def self.options(&make)
+    defines = [["A"], { A: 1 }, { A: true }].map { |given| -> { instance_exec({ defines: given }, &make) } }
+    {
+      **fields({ defines: { A: 1 }, debugname: "forms", write: false }, &make),
+      "lua_istable defines" => defines,
+      "lua_type element" => defines,
     }
   end
 
@@ -142,6 +279,11 @@ module Forms
     "love.audio.setEffect" => {
       "lua_gettop" => -> { Lota::Audio.set_effect("cave", type: :reverb) },
       "lua_isboolean 2" => -> { Lota::Audio.set_effect("cave", false) },
+      "field type" => -> { Lota::Audio.set_effect("cave", type: :reverb) },
+      "lua_type type" => -> { Lota::Audio.set_effect("cave", type: "reverb") },
+      "lua_isnumber element" => -> { Lota::Audio.set_effect("cave", type: :reverb, gain: 0.5) },
+      "lua_isboolean element" => -> { Lota::Audio.set_effect("cave", type: :reverb, highlimit: false) },
+      "lua_isstring element" => -> { Lota::Audio.set_effect("wave", type: :ringmodulator, waveform: :sine) },
     },
     "love.data.newByteData" => {
       "luax_istype 1 Data" => -> { Lota::Data::ByteData.new(bytes, 1, 2) },
@@ -230,12 +372,14 @@ module Forms
       "lua_type startidx" => [-> { Lota::Font::Rasterizer.new(12, :mono, 2) }, -> { Lota::Font::Rasterizer.new(12, hinting: :mono, dpiscale: 2, sdf: true) }],
       "luax_istype idx File" => -> { Lota::Font::Rasterizer.new(bmfont, file("love.png")) },
       "luax_istype idx FileData" => -> { Lota::Font::Rasterizer.new(bmfont, [png]) },
+      **fields({ hinting: :mono, dpiscale: 2, sdf: false }) { |setting| Lota::Font::Rasterizer.new(12, **setting) },
     },
     "love.font.newTrueTypeRasterizer" => {
       "lua_type 1" => [-> { Lota::Font::TrueTypeRasterizer.new }, -> { Lota::Font::TrueTypeRasterizer.new(12) }],
       "luax_istype 1 Data" => -> { Lota::Font::TrueTypeRasterizer.new(font_bytes, 12) },
       "luax_getfiledata 1" => with(FONT_FILES) { |given| Lota::Font::TrueTypeRasterizer.new(given, 12) },
       "lua_type startidx" => [-> { Lota::Font::TrueTypeRasterizer.new(12, :mono, 2) }, -> { Lota::Font::TrueTypeRasterizer.new(font_data, 12, sdf: true) }],
+      **fields({ hinting: :mono, dpiscale: 2, sdf: false }) { |setting| Lota::Font::TrueTypeRasterizer.new(12, **setting) },
     },
     "love.font.newBMFontRasterizer" => {
       "luax_getfiledata 1" => -> { Lota::Font::BMFontRasterizer.new(bmfont, image_data) },
@@ -265,21 +409,45 @@ module Forms
     "love.graphics.newCanvas" => {
       "lua_istable 1" => [-> { Graphics::Canvas.new(width: 4, height: 4) }, -> { Graphics::Canvas.new(4, 4, dpiscale: 1) }],
       "lua_isnumber 3" => -> { Graphics::Canvas.new(4, 4, 2) },
+      **sized(Graphics::Canvas, 4, 4),
     },
     "love.graphics.newTexture" => {
       **texture(Graphics::Texture, [4, 4], -> { [image_data] }),
       "lua_type 3" => -> { Graphics::Texture.new(4, 4, 2, format: :rgba8) },
+      **sized(Graphics::Texture, 4, 4),
     },
     "love.graphics.newImage" => {
       **texture(Graphics::Image, [4, 4], -> { ["resources/love.png"] }),
       "lua_type 3" => -> { Graphics::Image.new(4, 4, 2) },
+      **sized(Graphics::Image, 4, 4),
     },
-    "love.graphics.newCubeTexture" => texture(Graphics::CubeTexture, [4], -> { [image_data] * 6 }, lists: -> { [[image_data]] * 6 }, one: -> { file("cubemap.png") }),
-    "love.graphics.newCubeImage" => texture(Graphics::CubeImage, [4], -> { [image_data] * 6 }, lists: -> { [[image_data]] * 6 }, one: -> { file("cubemap.png") }),
-    "love.graphics.newArrayTexture" => texture(Graphics::ArrayTexture, [4, 4, 2], -> { [image_data] * 2 }, lists: -> { [[image_data]] }),
-    "love.graphics.newArrayImage" => texture(Graphics::ArrayImage, [4, 4, 2], -> { [image_data] * 2 }, lists: -> { [[image_data]] }),
-    "love.graphics.newVolumeTexture" => texture(Graphics::VolumeTexture, [4, 4, 2], -> { [image_data] * 2 }, lists: -> { [[image_data]] }, one: -> { image_data }),
-    "love.graphics.newVolumeImage" => texture(Graphics::VolumeImage, [4, 4, 2], -> { [image_data] * 2 }, lists: -> { [[image_data]] }, one: -> { image_data }),
+    "love.graphics.newCubeTexture" => {
+      **texture(Graphics::CubeTexture, [4], -> { [image_data] * 6 }, lists: -> { [[image_data]] * 6 }, one: -> { file("cubemap.png") }),
+      **sized(Graphics::CubeTexture, 4),
+    },
+    "love.graphics.newCubeImage" => {
+      **texture(Graphics::CubeImage, [4], -> { [image_data] * 6 }, lists: -> { [[image_data]] * 6 }, one: -> { file("cubemap.png") }),
+      **sized(Graphics::CubeImage, 4),
+    },
+    "love.graphics.newArrayTexture" => {
+      **texture(Graphics::ArrayTexture, [4, 4, 2], -> { [image_data] * 2 }, lists: -> { [[image_data]] }),
+      **sized(Graphics::ArrayTexture, 4, 4, 2),
+    },
+    "love.graphics.newArrayImage" => {
+      **texture(Graphics::ArrayImage, [4, 4, 2], -> { [image_data] * 2 }, lists: -> { [[image_data]] }),
+      **sized(Graphics::ArrayImage, 4, 4, 2),
+    },
+    "love.graphics.newVolumeTexture" => {
+      **texture(Graphics::VolumeTexture, [4, 4, 2], -> { [image_data] * 2 }, lists: -> { [[image_data]] }, one: -> { image_data }),
+      **sized(Graphics::VolumeTexture, 4, 4, 2),
+    },
+    "love.graphics.newVolumeImage" => {
+      **texture(Graphics::VolumeImage, [4, 4, 2], -> { [image_data] * 2 }, lists: -> { [[image_data]] }, one: -> { image_data }),
+      **sized(Graphics::VolumeImage, 4, 4, 2),
+    },
+    "love.graphics.newTextureView" => fields(
+      { format: :rgba8, type: :"2d", mipmapstart: 1, mipmapcount: 1, layerstart: 1, layers: 1, debugname: "forms" },
+    ) { |setting| Graphics::TextureView.new(canvas, **setting) },
     "love.graphics.newQuad" => {
       "luax_istype 5 Texture" => -> { Graphics::Quad.new(0, 0, 1, 1, image) },
       "luax_istype 6 Texture" => [
@@ -309,12 +477,32 @@ module Forms
     "love.graphics.newSpriteBatch" => {
       "lua_gettop" => [-> { Graphics::SpriteBatch.new(image) }, -> { Graphics::SpriteBatch.new(image, 4, :static) }],
     },
-    "love.graphics.newShader" => sources { |*given| Graphics::Shader.new(*given, defines: { A: 1 }, debugname: "forms") },
-    "love.graphics.validateShader" => sources { |*given| Graphics.validate_shader(false, *given) },
+    "love.graphics.newShader" => {
+      **sources { |*given| Graphics::Shader.new(*given, defines: { A: 1 }, debugname: "forms") },
+      **options { |option| Graphics::Shader.new(SHADER, **option) },
+    },
+    "love.graphics.validateShader" => {
+      **sources { |*given| Graphics.validate_shader(false, *given) },
+      **options { |option| Graphics.validate_shader(false, SHADER, **option) },
+    },
     "love.graphics.newBuffer" => {
       "lua_type idx" => [-> { Graphics::Buffer.new(FLOAT, 4, vertex: true) }, -> { vertices }],
       "luax_istype idx Data" => -> { Graphics::Buffer.new(FLOAT, floats(4), vertex: true) },
       "lua_istable idx" => [-> { Graphics::Buffer.new(FLOAT, [1, 2], vertex: true) }, -> { vertices }],
+      "lua_istable element" => [-> { Graphics::Buffer.new(FLOAT, [1, 2], vertex: true) }, -> { Graphics::Buffer.new(FLOAT, [[1], [2]], vertex: true) }],
+      "field vertex" => -> { Graphics::Buffer.new(FLOAT, 4, vertex: true) },
+      "field index" => -> { Graphics::Buffer.new(:uint16, [0, 1, 2], index: true) },
+      "field texel" => -> { Graphics::Buffer.new(FLOAT, 4, texel: true) },
+      "field shaderstorage" => -> { where_supported { Graphics::Buffer.new(FLOAT, 4, shaderstorage: true) } },
+      "field indirectarguments" => -> { where_supported { Graphics::Buffer.new(:uint32, 5, indirectarguments: true) } },
+      **fields({ usage: :dynamic, debugname: "forms" }) { |setting| Graphics::Buffer.new(FLOAT, 4, vertex: true, **setting) },
+      **fields({ format: :float, name: "mass", location: 0 }) do |field|
+        Graphics::Buffer.new([{ format: :float, location: 0 }.merge(field)], 4, vertex: true)
+      end,
+      "field arraylength" => -> { where_supported { Graphics::Buffer.new([{ name: "a", format: :float, arraylength: 2 }], 1, shaderstorage: true) } },
+      "lua_type name" => -> { Graphics::Buffer.new([{ name: "mass", format: :float, location: 0 }], 4, vertex: true) },
+      "lua_type format" => -> { Graphics::Buffer.new([{ format: "float", location: 0 }], 4, vertex: true) },
+      "lua_type location" => -> { Graphics::Buffer.new([{ format: :float, location: 1 }], 4, vertex: true) },
     },
     "love.graphics.newMesh" => {
       "lua_type 1" => [-> { Graphics::Mesh.new([TRIANGLE.first(2)] * 3, :triangles) }, -> { Graphics::Mesh.new(3, :fan, :static) }],
@@ -323,6 +511,19 @@ module Forms
       "lua_isnumber 2" => -> { Graphics::Mesh.new([{ format: :float, location: 0 }], 3, :triangles) },
       "luax_istype 2 Data" => -> { Graphics::Mesh.new([{ format: :float, location: 0 }], floats(3), :triangles) },
       "lua_istable 1" => -> { Graphics::Mesh.new([["VertexPosition", "float", 2]], [[0, 0]] * 3, :triangles) },
+      "lua_type element" => -> { Graphics::Mesh.new([[0, 0]] * 3, :triangles) },
+      "lua_istable element" => [-> { Graphics::Mesh.new([{ format: :float, location: 0 }], [[1], [2], [3]], :triangles) }, -> { Graphics::Mesh.new([{ format: :float, location: 0 }], 3, :triangles) }],
+      "luax_istype buffer" => -> { Graphics::Mesh.new([{ buffer: named, location: 0 }], :triangles) },
+      **fields({ buffer: nil, location: 0, step: :pervertex, locationinbuffer: 0, startindex: 1 }) do |field|
+        Graphics::Mesh.new([{ buffer: named, location: 0 }.merge(field.compact)], :triangles)
+      end,
+      "field name" => -> { Graphics::Mesh.new([{ buffer: named, location: 0, name: "VertexPosition" }], :triangles) },
+      "field nameinbuffer" => -> { Graphics::Mesh.new([{ buffer: named, location: 0, nameinbuffer: "VertexPosition" }], :triangles) },
+      "field format" => -> { Graphics::Mesh.new([{ format: :float, location: 0 }], 3, :triangles) },
+      "field arraylength" => -> { Graphics::Mesh.new([{ format: :float, location: 0, arraylength: 0 }], 3, :triangles) },
+      "lua_type name" => -> { Graphics::Mesh.new([{ format: :float, name: "mass", location: 0 }], 3, :triangles) },
+      "lua_type format" => -> { Graphics::Mesh.new([{ format: "float", location: 0 }], 3, :triangles) },
+      "lua_type location" => -> { Graphics::Mesh.new([{ format: :float, location: 1 }], 3, :triangles) },
     },
     "love.graphics.newTextBatch" => {
       "luax_checkcoloredstring 2" => [-> { Graphics::TextBatch.new(font, "a") }, -> { Graphics::TextBatch.new(font, [[1, 0, 0], "a"]) }],
@@ -342,10 +543,32 @@ module Forms
         -> { Graphics.set_canvas([[canvas, { mipmap: 1 }]]) },
         -> { Graphics.canvas = canvas },
         -> { Graphics.canvas = nil },
+        # What canvas returns is a form set_canvas takes back.
+        -> { read_back(Graphics::Canvas.new(8, 8, 2), 2) },
+        -> { read_back([[cube, { face: 2 }]]) },
+        -> { read_back(canvas, Graphics::Canvas.new(8, 8), depth: true, stencil: true) },
+        -> { read_back([canvas], depthstencil: depth) },
+        -> { read_back([[Graphics::Canvas.new(8, 8, 2), { layer: 2, mipmap: 1 }]], depthstencil: true) },
       ],
+      "lua_istable element" => [-> { Graphics.set_canvas([canvas]) }, -> { Graphics.set_canvas([[canvas]]) }],
+      "field shaderlayer" => -> { where_supported { Graphics.set_canvas([Graphics::Canvas.new(8, 8, 2)], shaderlayer: true) } },
+      "field depthstencil" => -> { Graphics.set_canvas([canvas], depthstencil: depth) },
+      "lua_type depthstencil" => [
+        -> { Graphics.set_canvas([canvas], depthstencil: true) },
+        -> { Graphics.set_canvas([canvas], depthstencil: depth) },
+        -> { Graphics.set_canvas([canvas], depthstencil: [depth, { mipmap: 1 }]) },
+      ],
+      "field depth" => -> { Graphics.set_canvas([canvas], depth: true) },
+      "field stencil" => -> { Graphics.set_canvas([canvas], stencil: true) },
+      "field layer" => -> { Graphics.set_canvas([[Graphics::Canvas.new(4, 4, 2), { layer: 1 }]]) },
+      "field face" => -> { Graphics.set_canvas([[cube, { face: 1 }]]) },
+      "field mipmap" => -> { Graphics.set_canvas([[canvas, { mipmap: 1 }]]) },
       "lua_gettop" => [-> { Graphics.set_canvas(canvas, Graphics::Canvas.new(8, 8)) }, -> { Graphics.set_canvas }],
       "lua_isnumber i + 1" => [-> { Graphics.set_canvas(canvas, 1) }, -> { Graphics.set_canvas(Graphics::Canvas.new(4, 4, 2), 2) }, -> { Graphics.set_canvas }],
     },
+    "love.graphics.getTextureFormats" => fields(
+      { canvas: true, computewrite: false, shaderatomics: false, readable: true },
+    ) { |setting| Graphics.texture_formats(canvas: true, **setting) },
     "love.graphics.setColor" => { "lua_istable 1" => [-> { Graphics.color = [1, 1, 1] }, -> { Graphics.color = 1, 1, 1, 1 }] },
     "love.graphics.setBackgroundColor" => {
       "lua_istable 1" => [-> { Graphics.background_color = [0, 0, 0] }, -> { Graphics.background_color = 0, 0, 0, 1 }],
@@ -412,6 +635,7 @@ module Forms
     "love.graphics.points" => {
       "lua_gettop" => -> { Graphics.points(1, 2, 3, 4) },
       "lua_istable 1" => [-> { Graphics.points([1, 2]) }, -> { Graphics.points([[1, 2, 1, 0, 0, 1], [3, 4]]) }],
+      "lua_istable element" => [-> { Graphics.points([1, 2]) }, -> { Graphics.points([[1, 2]]) }],
     },
     "love.graphics.line" => {
       "lua_gettop" => -> { Graphics.line(1, 2, 3, 4) },
@@ -495,6 +719,8 @@ module Forms
       "lua_isstring 1" => -> { Lota::Mouse::Cursor.new("resources/love.png") },
       "luax_istype 1 File" => -> { Lota::Mouse::Cursor.new(file("love.png")) },
       "luax_istype 1 FileData" => -> { Lota::Mouse::Cursor.new(png) },
+      "luax_istype element" => [-> { Lota::Mouse::Cursor.new([image_data]) }, -> { Lota::Mouse::Cursor.new([file("love.png")]) }, -> { Lota::Mouse::Cursor.new([png]) }],
+      "lua_isstring element" => -> { Lota::Mouse::Cursor.new(["resources/love.png"]) },
     },
     "love.mouse.isDown" => { "lua_istable 1" => -> { Lota::Mouse.down?([1, 2]) }, "lua_gettop" => -> { Lota::Mouse.down?(1, 2) } },
     "love.physics.newPolygonBody" => {
@@ -588,19 +814,38 @@ module Forms
     "love.video.newVideoStream" => {
       "luax_getfile 1" => with([-> { "resources/sample.ogv" }, -> { file("sample.ogv") }]) { |given| Lota::Video::VideoStream.new(given) },
     },
+    "love.window.setMode" => window { |setting| Lota::Window.set_mode(800, 600, **setting) },
     "love.window.updateMode" => {
       "lua_gettop" => -> { Lota::Window.update_mode(resizable: false) },
       "lua_isnumber 1" => -> { Lota::Window.update_mode(*Lota::Window.mode.first(2), resizable: false) },
+      **window { |setting| Lota::Window.update_mode(**setting) },
     },
     "love.window.setVSync" => { "lua_type 1" => [-> { Lota::Window.vsync = false }, -> { Lota::Window.vsync = 0 }] },
     "love.window.showMessageBox" => {
-      "lua_istable 3" => "shows a dialog, and test/native/lota_run_test.rb answers one of each form",
+      "lua_istable 3" => [
+        -> { refused_dialog { Lota::Window.show_message_box("forms", "forms", :info) } },
+        -> { refused_dialog { Lota::Window.show_message_box("forms", "forms", ["OK"]) } },
+      ],
+      **fields({ enterbutton: 1, escapebutton: 1 }) do |field|
+        refused_dialog { Lota::Window.show_message_box("forms", "forms", ["OK"], **field) }
+      end,
     },
+    "love.window.showFileDialog" => fields(DIALOG_SETTINGS) do |field|
+      Lota::Window.show_file_dialog(:openfile, **REFUSED_FILTERS, **field) { nil }
+    end,
     "RecordingDevice:start" => { "lua_gettop" => "needs a microphone; test/native/audio_source_test.rb checks its arguments" },
-    "Source:setFilter" => { "lua_gettop" => [-> { source.set_filter(type: :lowpass, volume: 0.5) }, -> { source.set_filter }] },
+    "Source:setFilter" => {
+      "lua_gettop" => [-> { source.set_filter(type: :lowpass, volume: 0.5) }, -> { source.set_filter }],
+      "field type" => -> { source.set_filter(type: :lowpass) },
+      "lua_type type" => -> { source.set_filter(type: "lowpass") },
+      "lua_isnumber element" => -> { source.set_filter(type: :lowpass, highgain: 0.5) },
+    },
     "Source:setEffect" => {
       "lua_gettop" => [-> { source.set_effect("cave") }, -> { source.set_effect("cave", type: :lowpass, volume: 0.5) }],
       "lua_isboolean 3" => [-> { source.set_effect("cave", true) }, -> { source.set_effect("cave", false) }],
+      "field type" => -> { source.set_effect("cave", type: :lowpass) },
+      "lua_type type" => -> { source.set_effect("cave", type: "lowpass") },
+      "lua_isnumber element" => -> { source.set_effect("cave", type: :lowpass, highgain: 0.5) },
     },
     "Source:queue" => {
       "luax_istype 2 SoundData" => -> { queueable.queue(sound) },
@@ -620,11 +865,13 @@ module Forms
     },
     "Buffer:setArrayData" => {
       "luax_istype 2 Data" => [-> { numbers.set_array_data(floats(4)) }, -> { numbers.set_array_data([[1], [2]], 2, 1, 1) }, -> { numbers.set_array_data([1, 2]) }],
+      "lua_istable element" => [-> { numbers.set_array_data([[1], [2]]) }, -> { numbers.set_array_data([1, 2]) }],
     },
     "Font:getWidth" => { "lua_type 2" => [-> { font.width("a") }, -> { font.width(97) }] },
     "Font:getWrap" => {
       "luax_checkcoloredstring 2" => -> { font.wrap(7, 9) },
       "lua_istable idx" => [-> { font.wrap("a b", 9) }, -> { font.wrap([[1, 0, 0], "a b"], 9) }],
+      "lua_istable element" => [-> { font.wrap(["a b"], 9) }, -> { font.wrap([[1, 0, 0], "a b"], 9) }],
     },
     "Font:hasGlyphs" => {
       "lua_gettop" => -> { font.glyphs?("a", "b") },
@@ -665,6 +912,7 @@ module Forms
       "lua_type startidx + 1" => [-> { uniforms.__send__(:send, "turn", :row, identity.each_slice(4).to_a) }, -> { uniforms.__send__(:send, "turn", identity.each_slice(4).to_a) }],
       "luax_istype startidx + i Transform" => -> { uniforms.__send__(:send, "turn", transform) },
       "lua_gettop" => SENT,
+      "lua_istable element" => [-> { uniforms.__send__(:send, "turn", identity) }, -> { uniforms.__send__(:send, "turn", identity.each_slice(4).to_a) }],
     },
     "Shader:sendColor" => {
       "luax_istype 3 Data" => -> { uniforms.send_color("tint", floats(4)) },
@@ -720,6 +968,7 @@ module Forms
       "lua_type idx" => [-> { transform.matrix = [:column, *identity] }, -> { transform.matrix = identity }],
       "luax_checkmatrix idx" => -> { transform.matrix = identity },
       "lua_istable idx" => [-> { transform.matrix = [identity] }, -> { transform.matrix = [:row, identity.each_slice(4).to_a] }],
+      "lua_istable element" => [-> { transform.matrix = identity }, -> { transform.matrix = identity.each_slice(4).to_a }],
     },
     **{ "Body:applyForce" => :apply_force, "Body:applyLinearImpulse" => :apply_linear_impulse }.transform_values do |name|
       {
@@ -747,6 +996,9 @@ module Forms
     **{ "Joystick:isDown" => 1, "Joystick:isGamepadDown" => 1 }.transform_values do
       { "lua_istable 2" => "needs a joystick, which test/native/joystick_test.rb plugs in", "lua_gettop" => "as with a table" }
     end,
-    "love.graphics.newComputeShader" => sources { nil }.transform_values { "reads its source as newShader does, and test/native/buffer_test.rb compiles one where the renderer can" },
+    "love.graphics.newComputeShader" => {
+      **sources { |*given| where_supported { Graphics::ComputeShader.new(computed(given.last)) } },
+      **options { |option| where_supported { Graphics::ComputeShader.new(COMPUTE, **option) } },
+    },
   }.transform_values { |forms| forms.transform_values { |calls| calls.is_a?(String) ? calls : Array(calls) } }.freeze
 end

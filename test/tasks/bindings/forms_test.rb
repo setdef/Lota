@@ -9,20 +9,19 @@ require_relative "bindings_helper"
 require_relative "../../../tasks/bindings/choices"
 require_relative "../../native/forms"
 
-# Every form of a call that LÖVE chooses by its arguments' types, or by how
-# many there are, has a call in test/native/forms.rb, or a reason in
-# ext/lota/bindings.rb why Lota has no such form (left_out:). The tests that
-# choose are read from LÖVE's source (tasks/bindings/choices.rb), so a form
-# that a LÖVE upgrade adds fails here until Lota has it. A test of whether an
-# argument is given at all (lua_isnoneornil) isn't one of them, and neither
-# is one of a value LÖVE took out of a table, whose position counts from the
-# end of the stack, nor what the engine's own C++ does with a lua_State, as
-# some of love.physics's does.
+# Every form of a call that LÖVE chooses by its arguments' types, by how
+# many there are, or by what a table holds, has a call in
+# test/native/forms.rb, or a reason in ext/lota/bindings.rb why Lota has no
+# such form (left_out:). The choices are read from LÖVE's source
+# (tasks/bindings/choices.rb), so a form that a LÖVE upgrade adds fails here
+# until Lota has it. A test of whether an argument is given at all
+# (lua_isnoneornil) isn't one of them, and neither is what the engine's own
+# C++ does with a lua_State, as some of love.physics's does.
 class FormsListedTest < Minitest::Test
   include BindingsHelper
 
   def choices
-    @choices ||= Bindings::Choices.of(survey)
+    @choices ||= Bindings::Choices.of(survey, BindingsHelper::LOVE)
   end
 
   def test_every_form_is_called_or_left_out_with_a_reason
