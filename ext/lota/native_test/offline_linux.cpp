@@ -38,7 +38,6 @@ extern "C" {
 __attribute__((visibility("default"))) int lota_offline_refuse(int socket, const sockaddr *address,
                                                                socklen_t length) __asm__("connect");
 
-// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 __attribute__((visibility("default"))) int
 lota_offline_look_up(const char *node, const char *service, const addrinfo *hints,
                      addrinfo **result) __asm__("getaddrinfo");
@@ -54,7 +53,6 @@ int lota_offline_refuse(int socket, const sockaddr *address, socklen_t length) {
 }
 
 // getaddrinfo, for a name written as an address alone.
-// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 int lota_offline_look_up(const char *node, const char *service, const addrinfo *hints,
                          addrinfo **result) {
   addrinfo numeric{};

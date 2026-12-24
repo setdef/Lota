@@ -28,7 +28,7 @@ require_relative "locked_gems"
 # signatures, Cutter's check of the changelog when they change it or
 # Cutter's settings, api:check when they change sig/ or the changelog, the
 # check of a generated file when they change it or what writes it, and
-# the gate's C++ checks that need no build, when they
+# the gate's C++ check that needs no build, when they
 # change Lota's C++ or what writes or checks it. clang-tidy takes minutes
 # and is CI's to run (rake cpp). red_before_green, over the unit
 # tests they add or change, puts other commits' code in the checkout it
@@ -79,10 +79,10 @@ class PushCheck
 
   # A change that can change what the gate finds in Lota's C++: the C++
   # itself under ext/, written or generated, the generator that writes the
-  # bindings, clang-format's and clang-tidy's settings, the approved NOLINT
-  # comments, and the tasks that run those checks.
+  # bindings, clang-format's and clang-tidy's settings, and the tasks that run
+  # those checks.
   CPP = %r{\A(?:ext/.+\.(?:c|cc|cpp|cxx|m|mm|h|hh|hpp|hxx)\z|ext/\.clang-(?:format|tidy)\z|tasks/bindings/|
-    tasks/(?:cpp_gates\.rb|cpp\.rake|lint\.rb)\z|cpp_exceptions\.rb\z)}x
+    tasks/(?:cpp_gates\.rb|cpp\.rake)\z)}x
 
   # A change that can change what rake bindings:generate writes, or a file
   # it wrote: LÖVE's source, the generator, the lists it reads, or the
@@ -122,9 +122,9 @@ class PushCheck
   # file in about a second.
   ALIBI_STEP = Step.new(name: "lint:alibi")
 
-  # The checks of a change to Lota's C++, whatever it changes, since each
-  # reads every file in about a second.
-  CPP_STEPS = [Step.new(name: "cpp:format"), Step.new(name: "cpp:no_nolint")].freeze
+  # The check of a change to Lota's C++, whatever it changes, since it reads
+  # every file in about a second.
+  CPP_STEP = Step.new(name: "cpp:format")
 
   # The check of +range+ in the checkout at +root+.
   def self.of(root, range)
@@ -181,7 +181,7 @@ class PushCheck
       *(CHANGELOG_STEP if @changed.any? { |path| path.match?(RELEASING) }),
       *api_check,
       *generated_checks,
-      *(CPP_STEPS if @changed.any? { |path| path.match?(CPP) }),
+      *(CPP_STEP if @changed.any? { |path| path.match?(CPP) }),
       Step.new(name: "red_before_green:apart[#{@range}]"),
     ]
   end

@@ -22,29 +22,12 @@ module CppGates
   SOURCES = %w[.c .cc .cpp .cxx .m .mm].freeze
   HEADERS = %w[.h .hh .hpp .hxx].freeze
 
-  # What cpp:no_nolint forbids, and where it looks, relative to the
-  # repository.
-  NOLINT = /NOLINT/
-  NOLINT_GLOB = "ext/**/*{#{(SOURCES + HEADERS).join(',')}}".freeze
-
-  # The index, among +lines+, of the line the NOLINT comment at +index+
-  # covers, by which cpp_exceptions.rb names it (Lint): the next line for
-  # NOLINTNEXTLINE, the first line of the region for NOLINTBEGIN, the last
-  # for NOLINTEND, and the comment's own line for NOLINT.
-  def self.covered(lines, index)
-    case lines[index]
-    when /NOLINT(?:NEXTLINE|BEGIN)/ then index + 1
-    when /NOLINTEND/ then [index - 1, 0].max
-    else index
-    end
-  end
-
   # A change that can change what clang-tidy finds: Lota's C++, what writes,
   # compiles, or checks it, the headers it reads, from LÖVE and its
   # libraries, from Rice, and from Ruby, and clang-tidy's own version.
   TIDY_READS = %r{\A(?:ext/|vendor/(?:love\z|love-apple-dependencies\z|love-appimage-source\z)|
     tasks/(?:bindings[/.]|cpp_gates\.rb\z|cpp\.rake\z|cmake_build\.rb\z|linux_build\.rb\z|engine\.rake\z|native\.rake\z)|
-    cpp_exceptions\.rb\z|Gemfile\.lock\z|mise\.(?:toml|lock)\z)}x
+    Gemfile\.lock\z|mise\.(?:toml|lock)\z)}x
 
   # Whether a change to +paths+, from the repository's root, can change what
   # clang-tidy finds.

@@ -33,7 +33,6 @@ int offline_connect(int socket, const sockaddr *address, socklen_t length) {
 }
 
 // getaddrinfo, for a name written as an address alone.
-// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
 int offline_getaddrinfo(const char *node, const char *service, const addrinfo *hints,
                         addrinfo **result) {
   addrinfo numeric{};

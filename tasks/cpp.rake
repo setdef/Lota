@@ -8,7 +8,6 @@
 require "rbconfig"
 require_relative "cpp_gates"
 require_relative "engine_sources"
-require_relative "lint"
 require_relative "push_check"
 
 # clang-tidy checks the sources the host's build compiles.
@@ -82,15 +81,7 @@ namespace :cpp do
       cpp_gate!("cpp:tidy:platform", cpp_tidy_platform.check)
     end
   end
-
-  desc "Forbid NOLINT in Lota's own C++ except approved exceptions"
-  task :no_nolint do
-    Lint.load(File.expand_path("../cpp_exceptions.rb", __dir__)).enforce!(
-      glob: CppGates::NOLINT_GLOB, pattern: CppGates::NOLINT, covers: CppGates.method(:covered),
-      violation_name: "NOLINT in C++ files"
-    )
-  end
 end
 
 desc "Run every C++ gate"
-task cpp: %w[cpp:format cpp:no_nolint cpp:tidy]
+task cpp: %w[cpp:format cpp:tidy]

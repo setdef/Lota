@@ -108,7 +108,7 @@ class RakeTasksTest < Minitest::Test
   def test_default_task_builds_the_engine_and_runs_every_cpp_gate
     assert_includes gate_tasks, "engine"
     assert_includes gate_tasks, "cpp"
-    assert_equal %w[cpp:format cpp:no_nolint cpp:tidy], prerequisites("cpp")
+    assert_equal %w[cpp:format cpp:tidy], prerequisites("cpp")
   end
 
   def test_engine_checks_its_source_list_and_generated_bindings_before_building
@@ -230,7 +230,7 @@ class RakeTasksTest < Minitest::Test
       %w[test:quick:parity],
       %w[test:shard:unit test:quick:tasks],
       %w[test:quick:generator],
-      %w[cpp:format cpp:no_nolint cpp:tidy:platform lint steep],
+      %w[cpp:format cpp:tidy:platform lint steep],
     ]
 
     assert_equal lanes, QUICK_LANES.map { |lane| lane.flat_map(&:tasks) }
@@ -563,7 +563,7 @@ class RakeTasksTest < Minitest::Test
     end
   end
 
-  # The gate's cpp check runs cpp:format, cpp:no_nolint, and cpp:tidy on
+  # The gate's cpp check runs cpp:format and cpp:tidy on
   # the repository (test_default_task_builds_the_engine_and_runs_every_cpp_gate),
   # so the tests do not run them on it again: they prove each task checks
   # every C++ file under ext with Lota's own settings, and fails the gate

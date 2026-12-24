@@ -65,7 +65,7 @@ QUICK_LANES = [
   [Gate::Check.of("test:quick:parity")],
   [Gate::Check.of("test:shard:unit"), Gate::Check.of("test:quick:tasks")],
   [Gate::Check.of("test:quick:generator")],
-  [Gate::Check.of("cpp:format", "cpp:no_nolint", "cpp:tidy:platform"), Gate::Check.of("lint"), Gate::Check.of("steep")],
+  [Gate::Check.of("cpp:format", "cpp:tidy:platform"), Gate::Check.of("lint"), Gate::Check.of("steep")],
 ].freeze
 
 # The quick gate also builds the sanitized tree its first lane loads

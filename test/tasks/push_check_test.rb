@@ -36,7 +36,6 @@ class PushCheckTest < Minitest::Test
     assert_includes names(%w[Steepfile]), "steep"
     assert_includes names(%w[Gemfile.lock]), "steep"
     refute_includes names(%w[tasks/gate.rake]), "steep"
-    refute_includes names(%w[rbs_exceptions.rb]), "steep"
   end
 
   def test_a_change_to_rubocops_settings_or_lotas_cops_lints_every_file_git_knows
@@ -268,9 +267,9 @@ class PushCheckTest < Minitest::Test
     refute_includes names(%w[ext/lota/engine/dependencies_linux.cmake]), "engine:sources:check"
   end
 
-  CPP = %w[cpp:format cpp:no_nolint].freeze
+  CPP = %w[cpp:format].freeze
 
-  # clang-format and the NOLINT check refuse what the push brings to
+  # clang-format refuses what the push brings to
   # Lota's C++, written or generated, before it lands: on 2026-11-19 an
   # edit to native_test.cpp failed clang-format after the push.
   def test_a_change_to_lotas_cpp_or_what_writes_or_checks_it_and_nothing_else_gets_the_cpp_checks
@@ -283,10 +282,8 @@ class PushCheckTest < Minitest::Test
       tasks/bindings/generator.rb
       ext/.clang-tidy
       ext/.clang-format
-      cpp_exceptions.rb
       tasks/cpp_gates.rb
       tasks/cpp.rake
-      tasks/lint.rb
     ].each do |path|
       assert_equal CPP, names([path]) & CPP, path
     end

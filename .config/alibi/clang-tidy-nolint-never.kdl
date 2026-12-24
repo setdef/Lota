@@ -1,0 +1,369 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    A NOLINT comment switches clang-tidy off for a line or a region of Lota's own C++, and a clean run of clang-tidy says nothing about it.
+
+    A match runs from the comment over what it covers: the next line for NOLINTNEXTLINE, the whole region for NOLINTBEGIN, and the comment's own line otherwise, so a change to that code makes its alibi stale.
+    """#
+files "ext/**/*.{c,cc,cpp,cxx,m,mm,h,hh,hpp,hxx}"
+pattern #"NOLINT(?:NEXTLINE[^\n]*\n[^\n]*|BEGIN[\s\S]*?NOLINTEND[^\n]*|[^\n]*)"#
+
+alibi "ext/lota/native/event.cpp" {
+    id "b7fd5d3"
+    snippet #"""
+          // NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
+          switch (variant.getType()) {
+          case Variant::BOOLEAN:
+            result.push(data.boolean, false);
+            break;
+          case Variant::NUMBER:
+            result.push(data.number, false);
+            break;
+          case Variant::STRING:
+            result.push(std::string(data.string->str, data.string->len), false);
+            break;
+          case Variant::SMALLSTRING:
+            result.push(std::string(&data.smallstring.str[0], data.smallstring.len), false);
+            break;
+          case Variant::LUSERDATA:
+            result.push(std::bit_cast<std::uintptr_t>(data.userdata), false);
+            break;
+          case Variant::TABLE:
+            return data.table;
+          case Variant::LOVEOBJECT: {
+            const VALUE wrapper = data.objectproxy.type == nullptr
+                                      ? Qnil
+                                      : wrap_typed(*data.objectproxy.type, data.objectproxy.object);
+            if (NIL_P(wrapper)) {
+              throw love::Exception("Lota has no class for an object in this event.");
+            }
+            result.push(Rice::Object(wrapper), false);
+          } break;
+          case Variant::NIL:
+          case Variant::UNKNOWN:
+            result.push(Rice::Object(), false);
+            break;
+          default:
+            throw love::Exception("Lota cannot pass this event's arguments to Ruby yet.");
+          }
+          // NOLINTEND(cppcoreguidelines-pro-type-union-access)
+        """#
+    tried #"""
+        Took the NOLINT comments out and ran clang-tidy 23.1.8 on macOS: cppcoreguidelines-pro-type-union-access reports the reads of the union in the switch over variant.getType().
+        """#
+    evidence #"""
+        vendor/love/src/common/Variant.h: love::Variant keeps its value in the union Data, and its one way out is getData(), which returns that union. LÖVE's luax_pushvariant reads it the same way.
+        """#
+    unfixable #"""
+        love::Variant has no accessor but the union, and reading its bytes another way, such as with memcpy, would be the same access, hidden from the check.
+        """#
+    reason #"""
+        love::Variant, the value a love::event::Message carries, exposes it only as a union tagged by getType(); there is no other accessor.
+        """#
+}
+
+alibi "ext/lota/native/joystick.cpp" {
+    id "3a3d7ac"
+    snippet #"""
+          // NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
+          if (Joystick::getConstant(gpbindstr.c_str(), axis)) {
+            gpinput.type = Joystick::INPUT_TYPE_AXIS;
+            gpinput.axis = axis;
+          } else if (Joystick::getConstant(gpbindstr.c_str(), button)) {
+            gpinput.type = Joystick::INPUT_TYPE_BUTTON;
+            gpinput.button = button;
+          } else {
+            raise_enum_error("gamepad axis/button", gpbindstr);
+          }
+          // NOLINTEND(cppcoreguidelines-pro-type-union-access)
+        """#
+    tried #"""
+        Took the NOLINT comments out and ran clang-tidy 23.1.8 on macOS: cppcoreguidelines-pro-type-union-access reports the writes to the axis and the button in gamepad_input.
+        """#
+    evidence #"""
+        vendor/love/src/modules/joystick/Joystick.h: Joystick::GamepadInput keeps the axis or the button in an anonymous union tagged by its type, and declares no accessor.
+        """#
+    unfixable #"""
+        Lota has to hand LÖVE a Joystick::GamepadInput, which only its union members can fill.
+        """#
+    reason #"""
+        gamepad_input fills Joystick::GamepadInput, whose axis and button exist only as a union tagged by its type.
+        """#
+}
+
+alibi "ext/lota/native/joystick.cpp" {
+    id "ec5a062"
+    snippet #"""
+          // NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
+          switch (jinput.type) {
+          case Joystick::INPUT_TYPE_AXIS:
+            jinput.axis = inputindex - 1;
+            break;
+          case Joystick::INPUT_TYPE_BUTTON:
+            jinput.button = inputindex - 1;
+            break;
+          case Joystick::INPUT_TYPE_HAT: {
+            // Hats need both a hat index and a hat value.
+            jinput.hat.index = inputindex - 1;
+            const std::string hat = required(hatstr, "hatdir");
+            if (!Joystick::getConstant(hat.c_str(), jinput.hat.value)) {
+              raise_enum_error("joystick hat", hat);
+            }
+            break;
+          }
+          default:
+            raise_enum_error("joystick input type", jinputtypestr);
+          }
+          // NOLINTEND(cppcoreguidelines-pro-type-union-access)
+        """#
+    tried #"""
+        Took the NOLINT comments out and ran clang-tidy 23.1.8 on macOS: cppcoreguidelines-pro-type-union-access reports the writes to the input's axis, button, and hat in joystick_input.
+        """#
+    evidence #"""
+        vendor/love/src/modules/joystick/Joystick.h: Joystick::JoystickInput keeps an input's axis, button, or hat in an anonymous union tagged by its type. LÖVE's wrap_JoystickModule.cpp fills it in a switch on the type, as Lota's port does.
+        """#
+    unfixable #"""
+        setGamepadMapping takes a Joystick::JoystickInput, which only its union members can fill.
+        """#
+    reason #"""
+        Lota's port of setGamepadMapping fills Joystick::JoystickInput, whose axis, button, and hat exist only as a union tagged by its type.
+        """#
+}
+
+alibi "ext/lota/native/joystick.cpp" {
+    id "71bcd98"
+    snippet #"""
+          // NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
+          switch (jinput.type) {
+          case Joystick::INPUT_TYPE_AXIS:
+            results.push(jinput.axis + 1, false);
+            return results;
+          case Joystick::INPUT_TYPE_BUTTON:
+            results.push(jinput.button + 1, false);
+            return results;
+          case Joystick::INPUT_TYPE_HAT:
+            results.push(jinput.hat.index + 1, false);
+            if (!Joystick::getConstant(jinput.hat.value, hatstr)) {
+              throw love::Exception("Unknown joystick hat.");
+            }
+            results.push(std::string(hatstr), false);
+            return results;
+          default:
+            throw love::Exception("Unknown joystick input type.");
+          }
+          // NOLINTEND(cppcoreguidelines-pro-type-union-access)
+        """#
+    tried #"""
+        Took the NOLINT comments out and ran clang-tidy 23.1.8 on macOS: cppcoreguidelines-pro-type-union-access reports the reads of the input in the switch over jinput.type.
+        """#
+    evidence #"""
+        vendor/love/src/modules/joystick/Joystick.h declares JoystickInput's values in an anonymous union and gives it no accessor.
+        """#
+    unfixable #"""
+        The value being turned into Ruby's is a member of the union, and LÖVE is not Lota's to change for this.
+        """#
+    reason #"""
+        This conversion of a JoystickInput to Ruby's values has to read its tagged union, the only form LÖVE gives it.
+        """#
+}
+
+alibi "ext/lota/native/shader.cpp" {
+    id "d92f6f7"
+    snippet #"""
+        // NOLINTBEGIN(cppcoreguidelines-pro-type-union-access)
+        Uniform uniform_of(const Shader::UniformInfo *info) {
+          if (info->baseType == Shader::UNIFORM_MATRIX) {
+            return {
+                .info = info,
+                .components = 0,
+                .columns = info->matrix.columns,
+                .rows = info->matrix.rows,
+                .data = info->data,
+            };
+          }
+          return {
+              .info = info,
+              .components = info->components,
+              .columns = 0,
+              .rows = 0,
+              .data = info->data,
+          };
+        }
+        // NOLINTEND(cppcoreguidelines-pro-type-union-access)
+        """#
+    tried #"""
+        Took the NOLINT comments out and ran clang-tidy 23.1.8 on macOS: cppcoreguidelines-pro-type-union-access reports the reads of the uniform's components, matrix size, and memory in uniform_of.
+        """#
+    evidence #"""
+        vendor/love/src/modules/graphics/Shader.h: love::graphics::Shader::UniformInfo keeps them in anonymous unions tagged by baseType, and LÖVE's wrap_Shader.cpp reads them the same way.
+        """#
+    unfixable #"""
+        UniformInfo offers no accessor but the unions themselves. Lota already reads them in this one function and nowhere else.
+        """#
+    reason #"""
+        Shader::UniformInfo exposes a uniform's size and memory only as unions tagged by baseType, which uniform_of alone reads.
+        """#
+}
+
+alibi "ext/lota/native_test/native_test.cpp" {
+    id "98b5fe2"
+    snippet #"""
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
+          auto *type = const_cast<rb_data_type_t *>(RTYPEDDATA_TYPE(object.value()));
+        """#
+    tried #"""
+        Took the NOLINT comments out and ran clang-tidy 23.1.8 on macOS and Linux: cppcoreguidelines-pro-type-const-cast reports the cast of RTYPEDDATA_TYPE's result.
+        """#
+    evidence #"""
+        rice-4.12.0, rice/detail/Wrapper.hpp: WrapperBase::get takes rb_data_type_t *, not const. RTYPEDDATA_TYPE returns the type as const.
+        """#
+    unfixable #"""
+        The test-only extension reads Lota::Native's objects out of the other bundle, whose Rice registries it cannot see, so it passes get() the object's own type, which get() only reads.
+        """#
+    reason #"""
+        RTYPEDDATA_TYPE returns the type as const while Rice's WrapperBase::get takes it non-const though it only reads it.
+        """#
+}
+
+alibi "ext/lota/native_test/native_test.cpp" {
+    id "c80023d"
+    snippet #"""
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-const-cast)
+          const std::span<bool> keys(const_cast<bool *>(state), static_cast<std::size_t>(count));
+        """#
+    tried #"""
+        Took the NOLINT comments out and ran clang-tidy 23.1.8 on macOS and Linux: cppcoreguidelines-pro-type-const-cast reports the cast of SDL's keystate.
+        """#
+    evidence #"""
+        SDL_keyboard.h declares SDL_GetKeyboardState as returning const bool *. In SDL 3.4.10's src/events/SDL_keyboard.c the array itself is not const, so writing it through the cast is defined.
+        """#
+    unfixable #"""
+        SDL offers no function that sets the keyboard's state: a key event pushed into its queue leaves the state alone, and one read from macOS counts only while the window has keyboard focus (src/video/cocoa/SDL_cocoakeyboard.m, Cocoa_HandleKeyEvent).
+        """#
+    reason #"""
+        The test-only key hold has to write SDL's own keystate array, which SDL hands out only as const bool *.
+        """#
+}
+
+alibi "ext/lota/native_test/loopback.cpp" {
+    id "a649182"
+    snippet #"""
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+          auto *const create = reinterpret_cast<decltype(&alcCreateContext)>(symbol);
+        """#
+    tried #"""
+        Took the NOLINT comments out and ran clang-tidy 23.1.8 on Linux: cppcoreguidelines-pro-type-reinterpret-cast reports it on Linux. With std::bit_cast in its place, bugprone-bitwise-pointer-cast refuses the line instead.
+        """#
+    evidence #"""
+        dlsym returns a void *. POSIX requires the conversion to a function pointer to work (POSIX.1-2017, dlsym, "Rationale"), and C++ makes it only through reinterpret_cast.
+        """#
+    unfixable #"""
+        Every spelling of the conversion is one that a check reports.
+        """#
+    reason #"""
+        dlsym returns OpenAL Soft's alcCreateContext as a void *, which C++ makes a function pointer only through reinterpret_cast.
+        """#
+}
+
+alibi "ext/lota/native_test/loopback.cpp" {
+    id "fe07fa1"
+    snippet #"""
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+          while (list != nullptr && list[length] != 0) {
+        """#
+    tried #"""
+        Took the NOLINT comments out and ran clang-tidy 23.1.8 on macOS and Linux: cppcoreguidelines-pro-bounds-pointer-arithmetic reports list[length]. Searching with std::ranges::find for the first zero would stop early, since a value in the list can be zero.
+        """#
+    evidence #"""
+        alc.h: alcCreateContext takes its attributes as a const ALCint * of keys and values that ends in a zero key, with no length.
+        """#
+    unfixable #"""
+        The list comes from the caller as a bare pointer, and finding its end means indexing it. It is a std::span from then on.
+        """#
+    reason #"""
+        alcCreateContext's attribute list is a zero-terminated C array with no length, which only pointer arithmetic can measure before it is a std::span.
+        """#
+}
+
+alibi "ext/lota/native_test/next_definition.hpp" {
+    id "778ed86"
+    snippet #"""
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+          return reinterpret_cast<Function *>(dlsym(RTLD_NEXT, name));
+        """#
+    tried #"""
+        Took the NOLINT comments out and ran clang-tidy 23.1.8 on Linux: cppcoreguidelines-pro-type-reinterpret-cast reports it on Linux. With std::bit_cast in its place, bugprone-bitwise-pointer-cast refuses the line instead.
+        """#
+    evidence #"""
+        dlsym with RTLD_NEXT returns the next definition of a function as a void * (POSIX.1-2017, dlsym).
+        """#
+    unfixable #"""
+        The libraries the tests preload replace functions of the C library and have to call the ones they replace, which only this conversion reaches.
+        """#
+    reason #"""
+        dlsym returns a definition as a void *, which C++ makes a function pointer only through reinterpret_cast; std::bit_cast is refused between pointers.
+        """#
+}
+
+alibi "ext/lota/native_test/dialogs_windows.cpp" {
+    id "e4f2bf1"
+    snippet #"""
+          // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+          auto *const function = reinterpret_cast<unsigned char *>(found);
+        """#
+    tried #"""
+        Took the NOLINT comments out of dialogs_windows.cpp and ran the Windows checks on x64 with clang-tidy 23.1.8: cppcoreguidelines-pro-type-reinterpret-cast reports the cast of the FARPROC.
+        """#
+    evidence #"""
+        GetProcAddress returns a FARPROC, a function pointer (libloaderapi.h), while VirtualProtect and the copy into the code it unprotects take an object pointer. Every compiler for Windows supports the conversion, since Windows' own APIs pass code both ways.
+        """#
+    unfixable #"""
+        C++ converts a function pointer to an object pointer only through reinterpret_cast, and bugprone-bitwise-pointer-cast forbids std::bit_cast between pointers.
+        """#
+    reason #"""
+        GetProcAddress returns SDL's function as a FARPROC, whose code VirtualProtect and the copy reach only through an object pointer, which C++ makes of it only through reinterpret_cast.
+        """#
+}
+
+alibi "ext/lota/native_test/dialogs_windows.cpp" {
+    id "f8ad640"
+    snippet #"""
+            // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast,performance-no-int-to-ptr)
+            HWND window = reinterpret_cast<HWND>(wparam);
+        """#
+    tried #"""
+        Took the NOLINT comments out of dialogs_windows.cpp and ran the Windows checks on x64 with clang-tidy 23.1.8: cppcoreguidelines-pro-type-reinterpret-cast and performance-no-int-to-ptr report the cast of the hook's WPARAM.
+        """#
+    evidence #"""
+        CBTProc's documentation: Windows passes the window that HCBT_ACTIVATE names as the hook's WPARAM, an integer.
+        """#
+    unfixable #"""
+        The hook takes that type because Windows calls it with it, and C++ makes a pointer of an integer only through reinterpret_cast.
+        """#
+    reason #"""
+        Windows passes a CBT hook's window as its WPARAM, an integer, which C++ makes a window handle only through reinterpret_cast.
+        """#
+}
+
+alibi "ext/lota/native_test/dialogs_windows.cpp" {
+    id "cbbe956"
+    snippet #"""
+                  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast,performance-no-int-to-ptr)
+                  reinterpret_cast<std::vector<HWND> *>(found)->push_back(window);
+        """#
+    tried #"""
+        Took the NOLINT comments out of dialogs_windows.cpp and ran the Windows checks on x64 with clang-tidy 23.1.8: cppcoreguidelines-pro-type-reinterpret-cast and performance-no-int-to-ptr report the cast of the callback's LPARAM.
+        """#
+    evidence #"""
+        EnumWindowsProc's documentation: EnumWindows hands its callback the caller's pointer as an LPARAM, an integer.
+        """#
+    unfixable #"""
+        The callback takes that type because Windows calls it with it, and C++ makes a pointer of an integer only through reinterpret_cast.
+        """#
+    reason #"""
+        EnumWindows passes its callback the caller's pointer as an LPARAM, an integer, which C++ makes a pointer only through reinterpret_cast.
+        """#
+}
+
+seal "sha256:cac933af0cf61503f3e120e2a5f5043fb66e404463a700f0ccf7a95c9bb56803"
