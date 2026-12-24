@@ -45,30 +45,32 @@ CompressedImageData *w_CompressedImageData_clone(const CompressedImageData &t) {
 
 // CompressedImageData:getWidth: w_CompressedImageData_getWidth
 // (wrap_CompressedImageData.cpp:43-53).
-int w_CompressedImageData_getWidth(const CompressedImageData &t, NumberOrText<int> miplevel) {
+int w_CompressedImageData_getWidth(const CompressedImageData &t,
+                                   std::optional<NumberOrText<int>> miplevel) {
   int width = 0;
-  width = t.getWidth(miplevel.value - 1);
+  width = t.getWidth(value_or(miplevel, 1) - 1);
   return width;
 }
 
 // CompressedImageData:getHeight: w_CompressedImageData_getHeight
 // (wrap_CompressedImageData.cpp:55-65).
-int w_CompressedImageData_getHeight(const CompressedImageData &t, NumberOrText<int> miplevel) {
+int w_CompressedImageData_getHeight(const CompressedImageData &t,
+                                    std::optional<NumberOrText<int>> miplevel) {
   int height = 0;
-  height = t.getHeight(miplevel.value - 1);
+  height = t.getHeight(value_or(miplevel, 1) - 1);
   return height;
 }
 
 // CompressedImageData:getDimensions: w_CompressedImageData_getDimensions
 // (wrap_CompressedImageData.cpp:67-82).
 Rice::Array w_CompressedImageData_getDimensions(const CompressedImageData &t,
-                                                NumberOrText<int> miplevel) {
+                                                std::optional<NumberOrText<int>> miplevel) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   int width = 0;
   int height = 0;
-  width = t.getWidth(miplevel.value - 1);
-  height = t.getHeight(miplevel.value - 1);
+  width = t.getWidth(value_or(miplevel, 1) - 1);
+  height = t.getHeight(value_or(miplevel, 1) - 1);
   results.push(width, false);
   results.push(height, false);
   return results;
@@ -118,9 +120,9 @@ bool w_ImageData_isLinear(const ImageData &t) { return t.isLinear(); }
 
 // ImageData:paste: w_ImageData_paste (wrap_ImageData.cpp:223-235).
 void w_ImageData_paste(ImageData &t, ImageData *src, NumberOrText<int> dx, NumberOrText<int> dy,
-                       NumberOrText<int> sx, NumberOrText<int> sy,
+                       std::optional<NumberOrText<int>> sx, std::optional<NumberOrText<int>> sy,
                        std::optional<NumberOrText<int>> sw, std::optional<NumberOrText<int>> sh) {
-  t.paste(src, dx.value, dy.value, sx.value, sy.value, value_or(sw, src->getWidth()),
+  t.paste(src, dx.value, dy.value, value_or(sx, 0), value_or(sy, 0), value_or(sw, src->getWidth()),
           value_or(sh, src->getHeight()));
 }
 
@@ -150,11 +152,11 @@ void define_generated_image(const Rice::Module &native) {
   Methods(Rice::define_class_under<CompressedImageData>(native, "CompressedImageData"))
       .method("clone", &w_CompressedImageData_clone, Rice::Return().takeOwnership())
       .method("width", &w_CompressedImageData_getWidth,
-              Rice::Arg("miplevel") = NumberOrText<int>{1})
+              Rice::Arg("miplevel") = std::optional<NumberOrText<int>>())
       .method("height", &w_CompressedImageData_getHeight,
-              Rice::Arg("miplevel") = NumberOrText<int>{1})
+              Rice::Arg("miplevel") = std::optional<NumberOrText<int>>())
       .method("dimensions", &w_CompressedImageData_getDimensions,
-              Rice::Arg("miplevel") = NumberOrText<int>{1})
+              Rice::Arg("miplevel") = std::optional<NumberOrText<int>>())
       .method("mipmap_count", &w_CompressedImageData_getMipmapCount)
       .method("format", &w_CompressedImageData_getFormat)
       .method("set_linear", &w_CompressedImageData_setLinear, Rice::Arg("linear"))
@@ -165,7 +167,8 @@ void define_generated_image(const Rice::Module &native) {
               Rice::Arg("argument2") = std::optional<TextOrNumber>(),
               Rice::Return().takeOwnership())
       .method("paste", &w_ImageData_paste, Rice::Arg("src"), Rice::Arg("dx"), Rice::Arg("dy"),
-              Rice::Arg("sx") = NumberOrText<int>{0}, Rice::Arg("sy") = NumberOrText<int>{0},
+              Rice::Arg("sx") = std::optional<NumberOrText<int>>(),
+              Rice::Arg("sy") = std::optional<NumberOrText<int>>(),
               Rice::Arg("sw") = std::optional<NumberOrText<int>>(),
               Rice::Arg("sh") = std::optional<NumberOrText<int>>())
       .method("linear?", &w_ImageData_isLinear)

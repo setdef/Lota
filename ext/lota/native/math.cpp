@@ -107,6 +107,25 @@ Math *instance() {
 // and the Ruby wrapper retains one more, as luax_pushtype does.
 RandomGenerator *random_generator() { return instance()->getRandomGenerator(); }
 
+// w_newTransform (wrap_Math.cpp:123-146), whose x and y LÖVE checks and whose
+// other numbers Lota::Math::Transform.new fills in with LÖVE's defaults, but
+// +sy+, whose default is +sx+.
+Transform *new_transform(std::optional<NumberOrText<double>> x,
+                         std::optional<NumberOrText<double>> y, NumberOrText<double> a,
+                         NumberOrText<double> sx, std::optional<NumberOrText<double>> sy,
+                         NumberOrText<double> ox, NumberOrText<double> oy, NumberOrText<double> kx,
+                         NumberOrText<double> ky) {
+  if (!x.has_value()) {
+    return instance()->newTransform();
+  }
+  const auto x_value = static_cast<float>(required(x, "x").value);
+  const auto y_value = static_cast<float>(required(y, "y").value);
+  return instance()->newTransform(
+      x_value, y_value, static_cast<float>(a.value), static_cast<float>(sx.value),
+      static_cast<float>(value_or(sy, static_cast<float>(sx.value))), static_cast<float>(ox.value),
+      static_cast<float>(oy.value), static_cast<float>(kx.value), static_cast<float>(ky.value));
+}
+
 // w_Transform_getMatrix (wrap_Transform.cpp:256-270): the sixteen
 // elements, row-major, each as a lua_Number, a double.
 Rice::Array transform_matrix(const Transform &transform) {
@@ -271,18 +290,24 @@ Rice::Array bezier_control_point(const BezierCurve &curve, NumberOrText<int> idx
   return results;
 }
 
+// render's default accuracy, LÖVE's luaL_optinteger default
+// (wrap_BezierCurve.cpp:177 and 199).
+constexpr int RENDER_ACCURACY = 5;
+
 // w_BezierCurve_render (wrap_BezierCurve.cpp:174-192): the points the
 // curve passes through, at 2^+accuracy+ steps, as one Array of their
 // coordinates, as LÖVE fills one table with them.
-Rice::Array bezier_render(const BezierCurve &curve, NumberOrText<int> accuracy) {
-  return coordinates_of(curve.render(accuracy.value));
+Rice::Array bezier_render(const BezierCurve &curve, std::optional<NumberOrText<int>> accuracy) {
+  return coordinates_of(curve.render(value_or(accuracy, RENDER_ACCURACY)));
 }
 
 // w_BezierCurve_renderSegment (wrap_BezierCurve.cpp:194-214): the same,
 // for the part of the curve from +start+ to +end+.
 Rice::Array bezier_render_segment(const BezierCurve &curve, NumberOrText<double> start,
-                                  NumberOrText<double> end, NumberOrText<int> accuracy) {
-  return coordinates_of(curve.renderSegment(start.value, end.value, accuracy.value));
+                                  NumberOrText<double> end,
+                                  std::optional<NumberOrText<int>> accuracy) {
+  return coordinates_of(
+      curve.renderSegment(start.value, end.value, value_or(accuracy, RENDER_ACCURACY)));
 }
 
 // SPDX-SnippetEnd
@@ -290,15 +315,20 @@ Rice::Array bezier_render_segment(const BezierCurve &curve, NumberOrText<double>
 } // namespace
 
 void define_math(const Rice::Module &native) {
-  // render's default accuracy, LÖVE's luaL_optinteger default
-  // (wrap_BezierCurve.cpp:177 and 199).
-  constexpr int render_accuracy = 5;
   Methods(Rice::define_module_under(native, "Math"))
       .function("open", &open)
       .function("open?", &is_open)
       .function("random_generator", &random_generator)
       .function("new_bezier_curve", &new_bezier_curve, Rice::Arg("coordinates"),
                 Rice::Return().takeOwnership())
+      .function(
+          "new_transform", &new_transform, Rice::Arg("x") = std::optional<NumberOrText<double>>(),
+          Rice::Arg("y") = std::optional<NumberOrText<double>>(),
+          Rice::Arg("a") = NumberOrText<double>{0.0}, Rice::Arg("sx") = NumberOrText<double>{1.0},
+          Rice::Arg("sy") = std::optional<NumberOrText<double>>(),
+          Rice::Arg("ox") = NumberOrText<double>{0.0}, Rice::Arg("oy") = NumberOrText<double>{0.0},
+          Rice::Arg("kx") = NumberOrText<double>{0.0}, Rice::Arg("ky") = NumberOrText<double>{0.0},
+          Rice::Return().takeOwnership())
       .function("triangulate", &triangulate, Rice::Arg("coordinates"))
       .function("convex?", &is_convex, Rice::Arg("coordinates"))
       .function("gamma_to_linear", &gamma_to_linear, Rice::Arg("c"))
@@ -316,9 +346,9 @@ void define_math(const Rice::Module &native) {
   // Its other methods are generated (ext/lota/native/generated/math.cpp).
   Methods(define_engine_class<BezierCurve>(native, "BezierCurve"))
       .method("control_point", &bezier_control_point, Rice::Arg("idx"))
-      .method("render", &bezier_render, Rice::Arg("accuracy") = NumberOrText<int>{render_accuracy})
+      .method("render", &bezier_render, Rice::Arg("accuracy") = std::optional<NumberOrText<int>>())
       .method("render_segment", &bezier_render_segment, Rice::Arg("start"), Rice::Arg("end"),
-              Rice::Arg("accuracy") = NumberOrText<int>{render_accuracy});
+              Rice::Arg("accuracy") = std::optional<NumberOrText<int>>());
   // Its other methods are generated (ext/lota/native/generated/math.cpp).
   Methods(define_engine_class<Transform>(native, "Transform"))
       .method("matrix", &transform_matrix)

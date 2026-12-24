@@ -35,7 +35,7 @@ module Lota
 
       def seek: (number_or_text position) -> bool
 
-      def set_buffer: (Symbol | String mode, ?(number_or_text) size) -> Array[bool | nil | String]
+      def set_buffer: (Symbol | String mode, ?(number_or_text)? size) -> Array[bool | nil | String]
 
       def buffer: () -> ([Symbol, Integer] | [nil, String])
 

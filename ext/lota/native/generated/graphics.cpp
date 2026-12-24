@@ -120,7 +120,7 @@ double w_Font_getLineHeight(const Font &t) {
 // Font:setFilter: w_Font_setFilter (wrap_Font.cpp:150-167).
 void w_Font_setFilter(Font &t, const TextOrNumber &minstr,
                       const std::optional<TextOrNumber> &magstr,
-                      NumberOrText<double> max_anisotropy) {
+                      std::optional<NumberOrText<double>> max_anisotropy) {
   require_main_thread(MODULE);
   SamplerState s = t.getSamplerState();
   if (!SamplerState::getConstant(minstr.c_str(), s.minFilter)) {
@@ -130,7 +130,8 @@ void w_Font_setFilter(Font &t, const TextOrNumber &minstr,
     raise_enum_error("filter mode", SamplerState::getConstants(s.magFilter),
                      magstr.value_or(minstr.c_str()));
   }
-  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy.value)), LOVE_UINT8_MAX);
+  s.maxAnisotropy =
+      std::min(std::max(1, static_cast<int>(value_or(max_anisotropy, 1.0))), LOVE_UINT8_MAX);
   t.setSamplerState(s);
 }
 
@@ -272,7 +273,8 @@ Rice::Array w_getStencilMode() {
 
 // love.graphics.setStencilState: w_setStencilState (wrap_Graphics.cpp:667-691).
 void w_setStencilState(const std::optional<TextOrNumber> &actionstr,
-                       const std::optional<TextOrNumber> &comparestr, NumberOrText<int> value,
+                       const std::optional<TextOrNumber> &comparestr,
+                       std::optional<NumberOrText<int>> value,
                        std::optional<NumberOrText<double>> read_mask,
                        std::optional<NumberOrText<double>> write_mask) {
   if (!comparestr.has_value() && !actionstr.has_value()) {
@@ -288,7 +290,7 @@ void w_setStencilState(const std::optional<TextOrNumber> &actionstr,
   if (!getConstant(comparestr_value, s.compare)) {
     raise_enum_error("compare mode", getConstants(s.compare), comparestr_value);
   }
-  s.value = value.value;
+  s.value = value_or(value, 0);
   s.readMask = static_cast<love::uint32>(value_or(read_mask, LOVE_UINT32_MAX));
   s.writeMask = static_cast<love::uint32>(value_or(write_mask, LOVE_UINT32_MAX));
   instance()->setStencilState(s);
@@ -316,36 +318,36 @@ Rice::Array w_getStencilState() {
 }
 
 // love.graphics.readbackBuffer: w_readbackBuffer (wrap_Graphics.cpp:2388-2408).
-love::data::ByteData *w_readbackBuffer(Buffer *b, NumberOrText<long long> offset,
+love::data::ByteData *w_readbackBuffer(Buffer *b, std::optional<NumberOrText<long long>> offset,
                                        std::optional<NumberOrText<long long>> size,
                                        std::optional<data::ByteData *> argument4,
-                                       NumberOrText<size_t> argument5) {
+                                       std::optional<NumberOrText<size_t>> argument5) {
   data::ByteData *dest = nullptr;
   size_t destoffset = 0;
   if (argument4.has_value()) {
     dest = required(argument4, "argument4");
-    destoffset = argument5.value;
+    destoffset = value_or(argument5, 0);
   }
   love::data::ByteData *data = nullptr;
-  data = instance()->readbackBuffer(b, offset.value, value_or(size, b->getSize() - offset.value),
-                                    dest, destoffset);
+  data = instance()->readbackBuffer(
+      b, value_or(offset, 0), value_or(size, b->getSize() - value_or(offset, 0)), dest, destoffset);
   return data;
 }
 
 // love.graphics.readbackBufferAsync: w_readbackBufferAsync (wrap_Graphics.cpp:2410-2430).
-GraphicsReadback *w_readbackBufferAsync(Buffer *b, NumberOrText<long long> offset,
+GraphicsReadback *w_readbackBufferAsync(Buffer *b, std::optional<NumberOrText<long long>> offset,
                                         std::optional<NumberOrText<long long>> size,
                                         std::optional<data::ByteData *> argument4,
-                                        NumberOrText<size_t> argument5) {
+                                        std::optional<NumberOrText<size_t>> argument5) {
   data::ByteData *dest = nullptr;
   size_t destoffset = 0;
   if (argument4.has_value()) {
     dest = required(argument4, "argument4");
-    destoffset = argument5.value;
+    destoffset = value_or(argument5, 0);
   }
   GraphicsReadback *r = nullptr;
-  r = instance()->readbackBufferAsync(b, offset.value, value_or(size, b->getSize() - offset.value),
-                                      dest, destoffset);
+  r = instance()->readbackBufferAsync(
+      b, value_or(offset, 0), value_or(size, b->getSize() - value_or(offset, 0)), dest, destoffset);
   return r;
 }
 
@@ -454,7 +456,7 @@ Rice::Array w_getBlendMode() {
 
 // love.graphics.setDefaultFilter: w_setDefaultFilter (wrap_Graphics.cpp:2772-2788).
 void w_setDefaultFilter(const TextOrNumber &minstr, const std::optional<TextOrNumber> &magstr,
-                        NumberOrText<double> max_anisotropy) {
+                        std::optional<NumberOrText<double>> max_anisotropy) {
   SamplerState s = instance()->getDefaultSamplerState();
   if (!SamplerState::getConstant(minstr.c_str(), s.minFilter)) {
     raise_enum_error("filter mode", SamplerState::getConstants(s.minFilter), minstr);
@@ -463,7 +465,8 @@ void w_setDefaultFilter(const TextOrNumber &minstr, const std::optional<TextOrNu
     raise_enum_error("filter mode", SamplerState::getConstants(s.magFilter),
                      magstr.value_or(minstr.c_str()));
   }
-  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy.value)), LOVE_UINT8_MAX);
+  s.maxAnisotropy =
+      std::min(std::max(1, static_cast<int>(value_or(max_anisotropy, 1.0))), LOVE_UINT8_MAX);
   instance()->setDefaultSamplerState(s);
 }
 
@@ -488,7 +491,7 @@ Rice::Array w_getDefaultFilter() {
 
 // love.graphics.setDefaultMipmapFilter: w_setDefaultMipmapFilter (wrap_Graphics.cpp:2805-2820).
 void w_setDefaultMipmapFilter(const std::optional<TextOrNumber> &str,
-                              NumberOrText<double> lod_bias) {
+                              std::optional<NumberOrText<double>> lod_bias) {
   SamplerState s = instance()->getDefaultSamplerState();
   s.mipmapFilter = SamplerState::MIPMAP_FILTER_NONE;
   if (str.has_value()) {
@@ -497,7 +500,7 @@ void w_setDefaultMipmapFilter(const std::optional<TextOrNumber> &str,
       raise_enum_error("filter mode", SamplerState::getConstants(s.mipmapFilter), str_value);
     }
   }
-  s.lodBias = -(static_cast<float>(lod_bias.value));
+  s.lodBias = -(static_cast<float>(value_or(lod_bias, 0.0)));
   instance()->setDefaultSamplerState(s);
 }
 
@@ -757,9 +760,9 @@ void w_pop() { instance()->pop(); }
 void w_rotate(NumberOrText<double> angle) { instance()->rotate(static_cast<float>(angle.value)); }
 
 // love.graphics.scale: w_scale (wrap_Graphics.cpp:3962-3968).
-void w_scale(NumberOrText<double> sx, std::optional<NumberOrText<double>> sy) {
-  instance()->scale(static_cast<float>(sx.value),
-                    static_cast<float>(value_or(sy, static_cast<float>(sx.value))));
+void w_scale(std::optional<NumberOrText<double>> sx, std::optional<NumberOrText<double>> sy) {
+  instance()->scale(static_cast<float>(value_or(sx, 1.0F)),
+                    static_cast<float>(value_or(sy, static_cast<float>(value_or(sx, 1.0F)))));
 }
 
 // love.graphics.translate: w_translate (wrap_Graphics.cpp:3970-3976).
@@ -1037,7 +1040,8 @@ void w_ParticleSystem_setEmissionArea(ParticleSystem &t,
                                       const std::optional<TextOrNumber> &argument1,
                                       std::optional<NumberOrText<double>> argument2,
                                       std::optional<NumberOrText<double>> argument3,
-                                      NumberOrText<double> argument4, BooleanArgument argument5) {
+                                      std::optional<NumberOrText<double>> argument4,
+                                      BooleanArgument argument5) {
   require_main_thread(MODULE);
   ParticleSystem::AreaSpreadDistribution distribution = ParticleSystem::DISTRIBUTION_NONE;
   float x = 0.F;
@@ -1054,7 +1058,7 @@ void w_ParticleSystem_setEmissionArea(ParticleSystem &t,
     if (x < 0.0F || y < 0.0F) {
       throw love::Exception("Invalid area spread parameters (must be >= 0)");
     }
-    angle = static_cast<float>(argument4.value);
+    angle = static_cast<float>(value_or(argument4, 0.0F));
     directionRelativeToCenter = opt_boolean(argument5, false);
   }
   t.setEmissionArea(distribution, x, y, angle, directionRelativeToCenter);
@@ -1573,24 +1577,24 @@ Font *w_TextBatch_getFont(const TextBatch &t) {
 }
 
 // TextBatch:getWidth: w_TextBatch_getWidth (wrap_TextBatch.cpp:164-170).
-double w_TextBatch_getWidth(const TextBatch &t, NumberOrText<int> index) {
+double w_TextBatch_getWidth(const TextBatch &t, std::optional<NumberOrText<int>> index) {
   require_main_thread(MODULE);
-  return static_cast<double>(t.getWidth((index.value - 1)));
+  return static_cast<double>(t.getWidth((value_or(index, 0) - 1)));
 }
 
 // TextBatch:getHeight: w_TextBatch_getHeight (wrap_TextBatch.cpp:172-178).
-double w_TextBatch_getHeight(const TextBatch &t, NumberOrText<int> index) {
+double w_TextBatch_getHeight(const TextBatch &t, std::optional<NumberOrText<int>> index) {
   require_main_thread(MODULE);
-  return static_cast<double>(t.getHeight((index.value - 1)));
+  return static_cast<double>(t.getHeight((value_or(index, 0) - 1)));
 }
 
 // TextBatch:getDimensions: w_TextBatch_getDimensions (wrap_TextBatch.cpp:180-187).
-Rice::Array w_TextBatch_getDimensions(const TextBatch &t, NumberOrText<int> index) {
+Rice::Array w_TextBatch_getDimensions(const TextBatch &t, std::optional<NumberOrText<int>> index) {
   require_main_thread(MODULE);
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
-  results.push(static_cast<double>(t.getWidth((index.value - 1))), false);
-  results.push(static_cast<double>(t.getHeight((index.value - 1))), false);
+  results.push(static_cast<double>(t.getWidth((value_or(index, 0) - 1))), false);
+  results.push(static_cast<double>(t.getHeight((value_or(index, 0) - 1))), false);
   return results;
 }
 
@@ -1643,7 +1647,7 @@ int w_Texture_getMSAA(const Texture &t) {
 // Texture:setFilter: w_Texture_setFilter (wrap_Texture.cpp:154-171).
 void w_Texture_setFilter(Texture &t, const TextOrNumber &minstr,
                          const std::optional<TextOrNumber> &magstr,
-                         NumberOrText<double> max_anisotropy) {
+                         std::optional<NumberOrText<double>> max_anisotropy) {
   require_main_thread(MODULE);
   SamplerState s = t.getSamplerState();
   if (!SamplerState::getConstant(minstr.c_str(), s.minFilter)) {
@@ -1653,7 +1657,8 @@ void w_Texture_setFilter(Texture &t, const TextOrNumber &minstr,
     raise_enum_error("filter mode", SamplerState::getConstants(s.magFilter),
                      magstr.value_or(minstr.c_str()));
   }
-  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy.value)), LOVE_UINT8_MAX);
+  s.maxAnisotropy =
+      std::min(std::max(1, static_cast<int>(value_or(max_anisotropy, 1.0))), LOVE_UINT8_MAX);
   t.setSamplerState(s);
 }
 
@@ -1679,7 +1684,7 @@ Rice::Array w_Texture_getFilter(const Texture &t) {
 
 // Texture:setMipmapFilter: w_Texture_setMipmapFilter (wrap_Texture.cpp:192-211).
 void w_Texture_setMipmapFilter(Texture &t, const std::optional<TextOrNumber> &mipmapstr,
-                               NumberOrText<double> lod_bias) {
+                               std::optional<NumberOrText<double>> lod_bias) {
   require_main_thread(MODULE);
   SamplerState s = t.getSamplerState();
   if (!mipmapstr.has_value()) {
@@ -1690,7 +1695,7 @@ void w_Texture_setMipmapFilter(Texture &t, const std::optional<TextOrNumber> &mi
       raise_enum_error("filter mode", SamplerState::getConstants(s.mipmapFilter), mipmapstr_value);
     }
   }
-  s.lodBias = -(static_cast<float>(lod_bias.value));
+  s.lodBias = -(static_cast<float>(value_or(lod_bias, 0.0)));
   t.setSamplerState(s);
 }
 
@@ -1899,7 +1904,7 @@ Rice::Array w_Video_getPixelDimensions(const Video &video) {
 // Video:setFilter: w_Video_setFilter (wrap_Video.cpp:113-130).
 void w_Video_setFilter(Video &video, const TextOrNumber &minstr,
                        const std::optional<TextOrNumber> &magstr,
-                       NumberOrText<double> max_anisotropy) {
+                       std::optional<NumberOrText<double>> max_anisotropy) {
   require_main_thread(MODULE);
   SamplerState s = video.getSamplerState();
   if (!SamplerState::getConstant(minstr.c_str(), s.minFilter)) {
@@ -1909,7 +1914,8 @@ void w_Video_setFilter(Video &video, const TextOrNumber &minstr,
     raise_enum_error("filter mode", SamplerState::getConstants(s.magFilter),
                      magstr.value_or(minstr.c_str()));
   }
-  s.maxAnisotropy = std::min(std::max(1, static_cast<int>(max_anisotropy.value)), LOVE_UINT8_MAX);
+  s.maxAnisotropy =
+      std::min(std::max(1, static_cast<int>(value_or(max_anisotropy, 1.0))), LOVE_UINT8_MAX);
   video.setSamplerState(s);
 }
 
@@ -1945,7 +1951,7 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("origin", &w_origin)
       .function("pop", &w_pop)
       .function("translate", &w_translate, Rice::Arg("x"), Rice::Arg("y"))
-      .function("scale", &w_scale, Rice::Arg("sx") = NumberOrText<double>{1.0},
+      .function("scale", &w_scale, Rice::Arg("sx") = std::optional<NumberOrText<double>>(),
                 Rice::Arg("sy") = std::optional<NumberOrText<double>>())
       .function("shear", &w_shear, Rice::Arg("kx"), Rice::Arg("ky"))
       .function("background_color", &w_getBackgroundColor)
@@ -1970,7 +1976,7 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("set_font", &w_setFont, Rice::Arg("font"))
       .function("set_default_filter", &w_setDefaultFilter, Rice::Arg("minstr"),
                 Rice::Arg("magstr") = std::optional<TextOrNumber>(),
-                Rice::Arg("max_anisotropy") = NumberOrText<double>{1.0})
+                Rice::Arg("max_anisotropy") = std::optional<NumberOrText<double>>())
       .function("font", &w_getFont)
       .function("default_filter", &w_getDefaultFilter)
       .function("set_blend_mode", &w_setBlendMode, Rice::Arg("mode"),
@@ -1999,7 +2005,7 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("set_stencil_state", &w_setStencilState,
                 Rice::Arg("actionstr") = std::optional<TextOrNumber>(),
                 Rice::Arg("comparestr") = std::optional<TextOrNumber>(),
-                Rice::Arg("value") = NumberOrText<int>{0},
+                Rice::Arg("value") = std::optional<NumberOrText<int>>(),
                 Rice::Arg("read_mask") = std::optional<NumberOrText<double>>(),
                 Rice::Arg("write_mask") = std::optional<NumberOrText<double>>())
       .function("stencil_state", &w_getStencilState)
@@ -2017,15 +2023,17 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("set_shader", &w_setShader, Rice::Arg("shader") = std::optional<Shader *>())
       .function("shader", &w_getShader)
       .function("readback_buffer", &w_readbackBuffer, Rice::Arg("b"),
-                Rice::Arg("offset") = NumberOrText<long long>{0},
+                Rice::Arg("offset") = std::optional<NumberOrText<long long>>(),
                 Rice::Arg("size") = std::optional<NumberOrText<long long>>(),
                 Rice::Arg("argument4") = std::optional<data::ByteData *>(),
-                Rice::Arg("argument5") = NumberOrText<size_t>{0}, Rice::Return().takeOwnership())
+                Rice::Arg("argument5") = std::optional<NumberOrText<size_t>>(),
+                Rice::Return().takeOwnership())
       .function("readback_buffer_async", &w_readbackBufferAsync, Rice::Arg("b"),
-                Rice::Arg("offset") = NumberOrText<long long>{0},
+                Rice::Arg("offset") = std::optional<NumberOrText<long long>>(),
                 Rice::Arg("size") = std::optional<NumberOrText<long long>>(),
                 Rice::Arg("argument4") = std::optional<data::ByteData *>(),
-                Rice::Arg("argument5") = NumberOrText<size_t>{0}, Rice::Return().takeOwnership())
+                Rice::Arg("argument5") = std::optional<NumberOrText<size_t>>(),
+                Rice::Return().takeOwnership())
       .function("quad_index_buffer", &w_getQuadIndexBuffer)
       .function("set_stencil_mode", &w_setStencilMode,
                 Rice::Arg("mode") = std::optional<TextOrNumber>(),
@@ -2033,7 +2041,7 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("stencil_mode", &w_getStencilMode)
       .function("set_default_mipmap_filter", &w_setDefaultMipmapFilter,
                 Rice::Arg("str") = std::optional<TextOrNumber>(),
-                Rice::Arg("lod_bias") = NumberOrText<double>{0.0})
+                Rice::Arg("lod_bias") = std::optional<NumberOrText<double>>())
       .function("default_mipmap_filter", &w_getDefaultMipmapFilter)
       .function("low_power_preferred?", &w_isLowPowerPreferred);
   Methods(Rice::define_class_under<Buffer>(native, "Buffer"))
@@ -2051,7 +2059,7 @@ void define_generated_graphics(const Rice::Module &native) {
       .method("dpi_scale", &w_Font_getDPIScale)
       .method("set_filter", &w_Font_setFilter, Rice::Arg("minstr"),
               Rice::Arg("magstr") = std::optional<TextOrNumber>(),
-              Rice::Arg("max_anisotropy") = NumberOrText<double>{1.0})
+              Rice::Arg("max_anisotropy") = std::optional<NumberOrText<double>>())
       .method("filter", &w_Font_getFilter);
   Methods(Rice::define_class_under<GraphicsReadback>(native, "GraphicsReadback"))
       .method("complete?", &w_GraphicsReadback_isComplete)
@@ -2094,7 +2102,7 @@ void define_generated_graphics(const Rice::Module &native) {
               Rice::Arg("argument1") = std::optional<TextOrNumber>(),
               Rice::Arg("argument2") = std::optional<NumberOrText<double>>(),
               Rice::Arg("argument3") = std::optional<NumberOrText<double>>(),
-              Rice::Arg("argument4") = NumberOrText<double>{0.0},
+              Rice::Arg("argument4") = std::optional<NumberOrText<double>>(),
               Rice::Arg("argument5") = BooleanArgument())
       .method("emission_area", &w_ParticleSystem_getEmissionArea)
       .method("set_direction", &w_ParticleSystem_setDirection, Rice::Arg("arg1"))
@@ -2168,9 +2176,12 @@ void define_generated_graphics(const Rice::Module &native) {
       .method("clear", &w_TextBatch_clear)
       .method("set_font", &w_TextBatch_setFont, Rice::Arg("f"))
       .method("font", &w_TextBatch_getFont)
-      .method("width", &w_TextBatch_getWidth, Rice::Arg("index") = NumberOrText<int>{0})
-      .method("height", &w_TextBatch_getHeight, Rice::Arg("index") = NumberOrText<int>{0})
-      .method("dimensions", &w_TextBatch_getDimensions, Rice::Arg("index") = NumberOrText<int>{0});
+      .method("width", &w_TextBatch_getWidth,
+              Rice::Arg("index") = std::optional<NumberOrText<int>>())
+      .method("height", &w_TextBatch_getHeight,
+              Rice::Arg("index") = std::optional<NumberOrText<int>>())
+      .method("dimensions", &w_TextBatch_getDimensions,
+              Rice::Arg("index") = std::optional<NumberOrText<int>>());
   Methods(Rice::define_class_under<Texture>(native, "Texture"))
       .method("canvas?", &w_Texture_isCanvas)
       .method("texture_type", &w_Texture_getTextureType)
@@ -2182,11 +2193,11 @@ void define_generated_graphics(const Rice::Module &native) {
       .method("msaa", &w_Texture_getMSAA)
       .method("set_filter", &w_Texture_setFilter, Rice::Arg("minstr"),
               Rice::Arg("magstr") = std::optional<TextOrNumber>(),
-              Rice::Arg("max_anisotropy") = NumberOrText<double>{1.0})
+              Rice::Arg("max_anisotropy") = std::optional<NumberOrText<double>>())
       .method("filter", &w_Texture_getFilter)
       .method("set_mipmap_filter", &w_Texture_setMipmapFilter,
               Rice::Arg("mipmapstr") = std::optional<TextOrNumber>(),
-              Rice::Arg("lod_bias") = NumberOrText<double>{0.0})
+              Rice::Arg("lod_bias") = std::optional<NumberOrText<double>>())
       .method("mipmap_filter", &w_Texture_getMipmapFilter)
       .method("set_wrap", &w_Texture_setWrap, Rice::Arg("sstr"),
               Rice::Arg("tstr") = std::optional<TextOrNumber>(),
@@ -2212,7 +2223,7 @@ void define_generated_graphics(const Rice::Module &native) {
       .method("pixel_dimensions", &w_Video_getPixelDimensions)
       .method("set_filter", &w_Video_setFilter, Rice::Arg("minstr"),
               Rice::Arg("magstr") = std::optional<TextOrNumber>(),
-              Rice::Arg("max_anisotropy") = NumberOrText<double>{1.0})
+              Rice::Arg("max_anisotropy") = std::optional<NumberOrText<double>>())
       .method("filter", &w_Video_getFilter);
 }
 

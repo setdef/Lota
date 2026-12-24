@@ -26,7 +26,7 @@ module Lota
 
       def linear?: () -> bool
 
-      def paste: (ImageData source, number_or_text dx, number_or_text dy, ?(number_or_text) sx, ?(number_or_text) sy, ?(number_or_text)? sw, ?(number_or_text)? sh) -> nil
+      def paste: (ImageData source, number_or_text dx, number_or_text dy, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? sw, ?(number_or_text)? sh) -> nil
 
       def encode: (Symbol | String format, ?text_or_number? filename) -> Filesystem::FileData
 

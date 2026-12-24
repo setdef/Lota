@@ -89,7 +89,8 @@ Rice::Array w_File_flush(File &file) {
 bool w_File_isEOF(File &file) { return file.isEOF(); }
 
 // File:setBuffer: w_File_setBuffer (wrap_File.cpp:374-396).
-Rice::Array w_File_setBuffer(File &file, const TextOrNumber &bufmode, NumberOrText<double> size) {
+Rice::Array w_File_setBuffer(File &file, const TextOrNumber &bufmode,
+                             std::optional<NumberOrText<double>> size) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   File::BufferMode bufmode_value{};
@@ -98,7 +99,7 @@ Rice::Array w_File_setBuffer(File &file, const TextOrNumber &bufmode, NumberOrTe
   }
   bool success = false;
   try {
-    success = file.setBuffer(bufmode_value, static_cast<love::int64>(size.value));
+    success = file.setBuffer(bufmode_value, static_cast<love::int64>(value_or(size, 0.0)));
   } catch (love::Exception &e) {
     return io_error("%s", e.what());
   }
@@ -376,7 +377,7 @@ void define_generated_filesystem(const Rice::Module &native) {
       .method("flush", &w_File_flush)
       .method("eof?", &w_File_isEOF)
       .method("set_buffer", &w_File_setBuffer, Rice::Arg("bufmode"),
-              Rice::Arg("size") = NumberOrText<double>{0.0})
+              Rice::Arg("size") = std::optional<NumberOrText<double>>())
       .method("buffer", &w_File_getBuffer)
       .method("mode", &w_File_getMode)
       .method("filename", &w_File_getFilename)

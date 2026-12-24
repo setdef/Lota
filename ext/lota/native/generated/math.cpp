@@ -9,11 +9,8 @@
 
 #include "native/binding.hpp"
 
-#include "common/Exception.h"
-#include "common/Module.h"
 #include "common/Vector.h"
 #include "math/BezierCurve.h"
-#include "math/MathModule.h"
 #include "math/RandomGenerator.h"
 #include "math/Transform.h"
 
@@ -29,18 +26,6 @@ namespace {
 // does inside namespace love::math.
 using namespace love;
 using namespace love::math;
-
-constexpr const char *MODULE = "Lota::Math";
-
-// The math module, as LÖVE's instance() macro reaches it
-// (wrap_Math.cpp:43), on any thread.
-Math *instance() {
-  auto *instance = love::Module::getInstance<Math>(love::Module::M_MATH);
-  if (instance == nullptr) {
-    throw love::Exception("%s is not open.", MODULE);
-  }
-  return instance;
-}
 
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -62,29 +47,33 @@ BezierCurve *w_BezierCurve_getDerivative(const BezierCurve &curve) {
 // BezierCurve:setControlPoint: w_BezierCurve_setControlPoint (wrap_BezierCurve.cpp:69-81).
 void w_BezierCurve_setControlPoint(BezierCurve &curve, NumberOrText<int> idx,
                                    NumberOrText<double> vx, NumberOrText<double> vy) {
-  if (idx.value > 0) {
-    idx.value--;
+  int idx_value = idx.value;
+  if (idx_value > 0) {
+    idx_value--;
   }
-  curve.setControlPoint(idx.value,
+  curve.setControlPoint(idx_value,
                         Vector2(static_cast<float>(vx.value), static_cast<float>(vy.value)));
 }
 
 // BezierCurve:insertControlPoint: w_BezierCurve_insertControlPoint (wrap_BezierCurve.cpp:83-95).
 void w_BezierCurve_insertControlPoint(BezierCurve &curve, NumberOrText<double> vx,
-                                      NumberOrText<double> vy, NumberOrText<int> idx) {
-  if (idx.value > 0) {
-    idx.value--;
+                                      NumberOrText<double> vy,
+                                      std::optional<NumberOrText<int>> idx) {
+  int idx_value = value_or(idx, -1);
+  if (idx_value > 0) {
+    idx_value--;
   }
   curve.insertControlPoint(Vector2(static_cast<float>(vx.value), static_cast<float>(vy.value)),
-                           idx.value);
+                           idx_value);
 }
 
 // BezierCurve:removeControlPoint: w_BezierCurve_removeControlPoint (wrap_BezierCurve.cpp:97-107).
 void w_BezierCurve_removeControlPoint(BezierCurve &curve, NumberOrText<int> idx) {
-  if (idx.value > 0) {
-    idx.value--;
+  int idx_value = idx.value;
+  if (idx_value > 0) {
+    idx_value--;
   }
-  curve.removeControlPoint(idx.value);
+  curve.removeControlPoint(idx_value);
 }
 
 // BezierCurve:getControlPointCount: w_BezierCurve_getControlPointCount
@@ -99,15 +88,19 @@ void w_BezierCurve_translate(BezierCurve &curve, NumberOrText<double> dx, Number
 }
 
 // BezierCurve:rotate: w_BezierCurve_rotate (wrap_BezierCurve.cpp:125-133).
-void w_BezierCurve_rotate(BezierCurve &curve, NumberOrText<double> phi, NumberOrText<double> ox,
-                          NumberOrText<double> oy) {
-  curve.rotate(phi.value, Vector2(static_cast<float>(ox.value), static_cast<float>(oy.value)));
+void w_BezierCurve_rotate(BezierCurve &curve, NumberOrText<double> phi,
+                          std::optional<NumberOrText<double>> ox,
+                          std::optional<NumberOrText<double>> oy) {
+  curve.rotate(phi.value,
+               Vector2(static_cast<float>(value_or(ox, 0)), static_cast<float>(value_or(oy, 0))));
 }
 
 // BezierCurve:scale: w_BezierCurve_scale (wrap_BezierCurve.cpp:135-143).
-void w_BezierCurve_scale(BezierCurve &curve, NumberOrText<double> s, NumberOrText<double> ox,
-                         NumberOrText<double> oy) {
-  curve.scale(s.value, Vector2(static_cast<float>(ox.value), static_cast<float>(oy.value)));
+void w_BezierCurve_scale(BezierCurve &curve, NumberOrText<double> s,
+                         std::optional<NumberOrText<double>> ox,
+                         std::optional<NumberOrText<double>> oy) {
+  curve.scale(s.value,
+              Vector2(static_cast<float>(value_or(ox, 0)), static_cast<float>(value_or(oy, 0))));
 }
 
 // BezierCurve:evaluate: w_BezierCurve_evaluate (wrap_BezierCurve.cpp:145-158).
@@ -126,27 +119,6 @@ BezierCurve *w_BezierCurve_getSegment(const BezierCurve &curve, NumberOrText<dou
   BezierCurve *segment = nullptr;
   segment = curve.getSegment(t1.value, t2.value);
   return segment;
-}
-
-// love.math.newTransform: w_newTransform (wrap_Math.cpp:123-146).
-Transform *w_newTransform(std::optional<NumberOrText<double>> x,
-                          std::optional<NumberOrText<double>> y, NumberOrText<double> a,
-                          NumberOrText<double> sx, std::optional<NumberOrText<double>> sy,
-                          NumberOrText<double> ox, NumberOrText<double> oy, NumberOrText<double> kx,
-                          NumberOrText<double> ky) {
-  Transform *t = nullptr;
-  if (!x.has_value()) {
-    t = instance()->newTransform();
-  } else {
-    const float x_value = static_cast<float>(required(x, "x").value);
-    const float y_value = static_cast<float>(required(y, "y").value);
-    t = instance()->newTransform(x_value, y_value, static_cast<float>(a.value),
-                                 static_cast<float>(sx.value),
-                                 static_cast<float>(value_or(sy, static_cast<float>(sx.value))),
-                                 static_cast<float>(ox.value), static_cast<float>(oy.value),
-                                 static_cast<float>(kx.value), static_cast<float>(ky.value));
-  }
-  return t;
 }
 
 // RandomGenerator:setState: w_RandomGenerator_setState (wrap_RandomGenerator.cpp:104-109).
@@ -208,16 +180,17 @@ void w_Transform_shear(Transform &t, NumberOrText<double> kx, NumberOrText<doubl
 void w_Transform_reset(Transform &t) { t.reset(); }
 
 // Transform:setTransformation: w_Transform_setTransformation (wrap_Transform.cpp:216-231).
-void w_Transform_setTransformation(Transform &t, NumberOrText<double> x, NumberOrText<double> y,
-                                   NumberOrText<double> a, NumberOrText<double> sx,
-                                   std::optional<NumberOrText<double>> sy, NumberOrText<double> ox,
-                                   NumberOrText<double> oy, NumberOrText<double> kx,
-                                   NumberOrText<double> ky) {
-  t.setTransformation(static_cast<float>(x.value), static_cast<float>(y.value),
-                      static_cast<float>(a.value), static_cast<float>(sx.value),
-                      static_cast<float>(value_or(sy, static_cast<float>(sx.value))),
-                      static_cast<float>(ox.value), static_cast<float>(oy.value),
-                      static_cast<float>(kx.value), static_cast<float>(ky.value));
+void w_Transform_setTransformation(
+    Transform &t, std::optional<NumberOrText<double>> x, std::optional<NumberOrText<double>> y,
+    std::optional<NumberOrText<double>> a, std::optional<NumberOrText<double>> sx,
+    std::optional<NumberOrText<double>> sy, std::optional<NumberOrText<double>> ox,
+    std::optional<NumberOrText<double>> oy, std::optional<NumberOrText<double>> kx,
+    std::optional<NumberOrText<double>> ky) {
+  t.setTransformation(static_cast<float>(value_or(x, 0.0)), static_cast<float>(value_or(y, 0.0)),
+                      static_cast<float>(value_or(a, 0.0)), static_cast<float>(value_or(sx, 1.0)),
+                      static_cast<float>(value_or(sy, static_cast<float>(value_or(sx, 1.0)))),
+                      static_cast<float>(value_or(ox, 0.0)), static_cast<float>(value_or(oy, 0.0)),
+                      static_cast<float>(value_or(kx, 0.0)), static_cast<float>(value_or(ky, 0.0)));
 }
 
 // Transform:__mul: w_Transform__mul (wrap_Transform.cpp:296-304).
@@ -231,31 +204,22 @@ Transform *w_Transform_mul(const Transform &t1, const Transform *t2) {
 } // namespace
 
 void define_generated_math(const Rice::Module &native) {
-  Methods(Rice::define_module_under(native, "Math"))
-      .function(
-          "new_transform", &w_newTransform, Rice::Arg("x") = std::optional<NumberOrText<double>>(),
-          Rice::Arg("y") = std::optional<NumberOrText<double>>(),
-          Rice::Arg("a") = NumberOrText<double>{0.0}, Rice::Arg("sx") = NumberOrText<double>{1.0},
-          Rice::Arg("sy") = std::optional<NumberOrText<double>>(),
-          Rice::Arg("ox") = NumberOrText<double>{0.0}, Rice::Arg("oy") = NumberOrText<double>{0.0},
-          Rice::Arg("kx") = NumberOrText<double>{0.0}, Rice::Arg("ky") = NumberOrText<double>{0.0},
-          Rice::Return().takeOwnership());
   Methods(Rice::define_class_under<BezierCurve>(native, "BezierCurve"))
       .method("degree", &w_BezierCurve_getDegree)
       .method("derivative", &w_BezierCurve_getDerivative, Rice::Return().takeOwnership())
       .method("set_control_point", &w_BezierCurve_setControlPoint, Rice::Arg("idx"),
               Rice::Arg("vx"), Rice::Arg("vy"))
       .method("insert_control_point", &w_BezierCurve_insertControlPoint, Rice::Arg("vx"),
-              Rice::Arg("vy"), Rice::Arg("idx") = NumberOrText<int>{-1})
+              Rice::Arg("vy"), Rice::Arg("idx") = std::optional<NumberOrText<int>>())
       .method("remove_control_point", &w_BezierCurve_removeControlPoint, Rice::Arg("idx"))
       .method("control_point_count", &w_BezierCurve_getControlPointCount)
       .method("translate", &w_BezierCurve_translate, Rice::Arg("dx"), Rice::Arg("dy"))
       .method("rotate", &w_BezierCurve_rotate, Rice::Arg("phi"),
-              Rice::Arg("ox") = NumberOrText<double>{0.0},
-              Rice::Arg("oy") = NumberOrText<double>{0.0})
+              Rice::Arg("ox") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("oy") = std::optional<NumberOrText<double>>())
       .method("scale", &w_BezierCurve_scale, Rice::Arg("s"),
-              Rice::Arg("ox") = NumberOrText<double>{0.0},
-              Rice::Arg("oy") = NumberOrText<double>{0.0})
+              Rice::Arg("ox") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("oy") = std::optional<NumberOrText<double>>())
       .method("evaluate", &w_BezierCurve_evaluate, Rice::Arg("t"))
       .method("segment", &w_BezierCurve_getSegment, Rice::Arg("t1"), Rice::Arg("t2"),
               Rice::Return().takeOwnership());
@@ -275,13 +239,16 @@ void define_generated_math(const Rice::Module &native) {
               Rice::Arg("sy") = std::optional<NumberOrText<double>>())
       .method("shear", &w_Transform_shear, Rice::Arg("kx"), Rice::Arg("ky"))
       .method("reset", &w_Transform_reset)
-      .method(
-          "set_transformation", &w_Transform_setTransformation,
-          Rice::Arg("x") = NumberOrText<double>{0.0}, Rice::Arg("y") = NumberOrText<double>{0.0},
-          Rice::Arg("a") = NumberOrText<double>{0.0}, Rice::Arg("sx") = NumberOrText<double>{1.0},
-          Rice::Arg("sy") = std::optional<NumberOrText<double>>(),
-          Rice::Arg("ox") = NumberOrText<double>{0.0}, Rice::Arg("oy") = NumberOrText<double>{0.0},
-          Rice::Arg("kx") = NumberOrText<double>{0.0}, Rice::Arg("ky") = NumberOrText<double>{0.0});
+      .method("set_transformation", &w_Transform_setTransformation,
+              Rice::Arg("x") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("y") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("a") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("sx") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("sy") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("ox") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("oy") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("kx") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("ky") = std::optional<NumberOrText<double>>());
 }
 
 } // namespace lota::native

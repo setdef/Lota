@@ -1160,15 +1160,17 @@ double w_MouseJoint_getDamping(const MouseJoint &t) {
 }
 
 // love.physics.newWorld: w_newWorld (wrap_Physics.cpp:53-65).
-World *w_newWorld(NumberOrText<double> gx, NumberOrText<double> gy, BooleanArgument sleep) {
+World *w_newWorld(std::optional<NumberOrText<double>> gx, std::optional<NumberOrText<double>> gy,
+                  BooleanArgument sleep) {
   World *w = nullptr;
-  w = instance()->newWorld(static_cast<float>(gx.value), static_cast<float>(gy.value),
+  w = instance()->newWorld(static_cast<float>(value_or(gx, 0)), static_cast<float>(value_or(gy, 0)),
                            opt_boolean(sleep, true));
   return w;
 }
 
 // love.physics.newBody: w_newBody (wrap_Physics.cpp:67-83).
-Body *w_newBody(World *world, NumberOrText<double> x, NumberOrText<double> y,
+Body *w_newBody(World *world, std::optional<NumberOrText<double>> x,
+                std::optional<NumberOrText<double>> y,
                 const std::optional<TextOrNumber> &argument4) {
   if (!world->isValid()) {
     throw love::Exception("Attempt to use destroyed world.");
@@ -1179,8 +1181,8 @@ Body *w_newBody(World *world, NumberOrText<double> x, NumberOrText<double> y,
     raise_enum_error("Body type", Body::getConstants(btype), typestr);
   }
   Body *body = nullptr;
-  body =
-      instance()->newBody(world, static_cast<float>(x.value), static_cast<float>(y.value), btype);
+  body = instance()->newBody(world, static_cast<float>(value_or(x, 0.0)),
+                             static_cast<float>(value_or(y, 0.0)), btype);
   return body;
 }
 
@@ -1209,7 +1211,7 @@ Rice::Array w_newCircleBody(World *world, const TextOrNumber &btype, NumberOrTex
 // love.physics.newRectangleBody: w_newRectangleBody (wrap_Physics.cpp:109-133).
 Rice::Array w_newRectangleBody(World *world, const TextOrNumber &btype, NumberOrText<double> x,
                                NumberOrText<double> y, NumberOrText<double> w,
-                               NumberOrText<double> h, NumberOrText<double> angle) {
+                               NumberOrText<double> h, std::optional<NumberOrText<double>> angle) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
   if (!world->isValid()) {
@@ -1223,8 +1225,8 @@ Rice::Array w_newRectangleBody(World *world, const TextOrNumber &btype, NumberOr
   PolygonShape *shape = nullptr;
   body = instance()->newRectangleBody(world, btype_value, static_cast<float>(x.value),
                                       static_cast<float>(y.value), static_cast<float>(w.value),
-                                      static_cast<float>(h.value), static_cast<float>(angle.value),
-                                      shape);
+                                      static_cast<float>(h.value),
+                                      static_cast<float>(value_or(angle, 0.0)), shape);
   results.push(Rice::Object(Rice::detail::wrap_engine_object(body, true)), false);
   results.push(Rice::Object(Rice::detail::wrap_engine_object(shape, true)), false);
   return results;
@@ -1300,7 +1302,7 @@ PulleyJoint *w_newPulleyJoint(Body *body1, Body *body2, NumberOrText<double> gx1
                               NumberOrText<double> gy1, NumberOrText<double> gx2,
                               NumberOrText<double> gy2, NumberOrText<double> x1,
                               NumberOrText<double> y1, NumberOrText<double> x2,
-                              NumberOrText<double> y2, NumberOrText<double> ratio,
+                              NumberOrText<double> y2, std::optional<NumberOrText<double>> ratio,
                               BooleanArgument collide_connected) {
   if (body1->body == nullptr) {
     throw love::Exception("Attempt to use destroyed body.");
@@ -1314,12 +1316,12 @@ PulleyJoint *w_newPulleyJoint(Body *body1, Body *body2, NumberOrText<double> gx1
       b2Vec2(static_cast<float>(gx2.value), static_cast<float>(gy2.value)),
       b2Vec2(static_cast<float>(x1.value), static_cast<float>(y1.value)),
       b2Vec2(static_cast<float>(x2.value), static_cast<float>(y2.value)),
-      static_cast<float>(ratio.value), opt_boolean(collide_connected, true));
+      static_cast<float>(value_or(ratio, 1.0)), opt_boolean(collide_connected, true));
   return j;
 }
 
 // love.physics.newGearJoint: w_newGearJoint (wrap_Physics.cpp:622-636).
-GearJoint *w_newGearJoint(Joint *joint1, Joint *joint2, NumberOrText<double> ratio,
+GearJoint *w_newGearJoint(Joint *joint1, Joint *joint2, std::optional<NumberOrText<double>> ratio,
                           BooleanArgument collide_connected) {
   if (!joint1->isValid()) {
     throw love::Exception("Attempt to use destroyed joint.");
@@ -1328,7 +1330,7 @@ GearJoint *w_newGearJoint(Joint *joint1, Joint *joint2, NumberOrText<double> rat
     throw love::Exception("Attempt to use destroyed joint.");
   }
   GearJoint *j = nullptr;
-  j = instance()->newGearJoint(joint1, joint2, static_cast<float>(ratio.value),
+  j = instance()->newGearJoint(joint1, joint2, static_cast<float>(value_or(ratio, 1.0)),
                                opt_boolean(collide_connected, false));
   return j;
 }
@@ -2184,18 +2186,20 @@ bool w_World_isDestroyed(const World &w) { return !w.isValid(); }
 void define_generated_physics(const Rice::Module &native) {
   Methods(Rice::define_module_under(native, "Physics"))
       .function("set_meter", &w_setMeter, Rice::Arg("arg1"))
-      .function("new_world", &w_newWorld, Rice::Arg("gx") = NumberOrText<double>{0.0},
-                Rice::Arg("gy") = NumberOrText<double>{0.0}, Rice::Arg("sleep") = BooleanArgument(),
+      .function("new_world", &w_newWorld, Rice::Arg("gx") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("gy") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("sleep") = BooleanArgument(), Rice::Return().takeOwnership())
+      .function("new_body", &w_newBody, Rice::Arg("world"),
+                Rice::Arg("x") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("y") = std::optional<NumberOrText<double>>(),
+                Rice::Arg("argument4") = std::optional<TextOrNumber>(),
                 Rice::Return().takeOwnership())
-      .function(
-          "new_body", &w_newBody, Rice::Arg("world"), Rice::Arg("x") = NumberOrText<double>{0.0},
-          Rice::Arg("y") = NumberOrText<double>{0.0},
-          Rice::Arg("argument4") = std::optional<TextOrNumber>(), Rice::Return().takeOwnership())
       .function("new_circle_body", &w_newCircleBody, Rice::Arg("world"), Rice::Arg("btype"),
                 Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("radius"), Rice::Return().takeOwnership())
       .function("new_rectangle_body", &w_newRectangleBody, Rice::Arg("world"), Rice::Arg("btype"),
                 Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("w"), Rice::Arg("h"),
-                Rice::Arg("angle") = NumberOrText<double>{0.0}, Rice::Return().takeOwnership())
+                Rice::Arg("angle") = std::optional<NumberOrText<double>>(),
+                Rice::Return().takeOwnership())
       .function("new_edge_body", &w_newEdgeBody, Rice::Arg("world"), Rice::Arg("btype"),
                 Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
                 Rice::Arg("prevx") = std::optional<NumberOrText<double>>(),
@@ -2207,7 +2211,7 @@ void define_generated_physics(const Rice::Module &native) {
                 Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
                 Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
       .function("new_gear_joint", &w_newGearJoint, Rice::Arg("joint1"), Rice::Arg("joint2"),
-                Rice::Arg("ratio") = NumberOrText<double>{1.0},
+                Rice::Arg("ratio") = std::optional<NumberOrText<double>>(),
                 Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
       .function("new_motor_joint", &w_newMotorJoint, Rice::Arg("body1"), Rice::Arg("body2"),
                 Rice::Arg("correction_factor") = std::optional<NumberOrText<double>>(),
@@ -2217,7 +2221,7 @@ void define_generated_physics(const Rice::Module &native) {
       .function("new_pulley_joint", &w_newPulleyJoint, Rice::Arg("body1"), Rice::Arg("body2"),
                 Rice::Arg("gx1"), Rice::Arg("gy1"), Rice::Arg("gx2"), Rice::Arg("gy2"),
                 Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
-                Rice::Arg("ratio") = NumberOrText<double>{1.0},
+                Rice::Arg("ratio") = std::optional<NumberOrText<double>>(),
                 Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
       .function("new_rope_joint", &w_newRopeJoint, Rice::Arg("body1"), Rice::Arg("body2"),
                 Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),

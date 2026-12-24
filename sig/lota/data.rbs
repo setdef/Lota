@@ -39,7 +39,7 @@ module Lota
 
     def ffi_pointer: () -> Fiddle::Pointer
 
-    def string: (?(number_or_text) offset, ?(number_or_text)? size) -> String
+    def string: (?(number_or_text)? offset, ?(number_or_text)? size) -> String
 
     def perform_atomic: [T, R] (*T arguments) { (*T) -> R } -> R
 

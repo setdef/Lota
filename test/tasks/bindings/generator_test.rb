@@ -52,15 +52,14 @@ class GeneratorTest < Minitest::Test
   end
 
   # w_vibrate reads its seconds with luaL_optnumber(L, 1, 0.5), and
-  # clang-tidy's readability-magic-numbers refuses 0.5 in a Rice::Arg, so
+  # clang-tidy's readability-magic-numbers refuses 0.5 in the binding, so
   # the port names it, while a default of 0 or 1 stays as it is.
   def test_a_magic_number_default_is_a_named_constant
     port = port("love.system.vibrate")
 
     assert_equal ["constexpr double W_VIBRATE_SECONDS = 0.5;"], port.default_constants
-    assert_includes port.registration, %(Rice::Arg("seconds") = NumberOrText<double>{W_VIBRATE_SECONDS})
+    assert_includes port.definition, "value_or(seconds, W_VIBRATE_SECONDS)"
     assert_empty port("love.event.pump").default_constants
-    assert_includes port("love.event.pump").registration, %(Rice::Arg("wait_timeout") = NumberOrText<double>{0.0})
   end
 
   # luax_checktouchid reads a touch's id from a light userdata, the
@@ -167,7 +166,7 @@ class GeneratorTest < Minitest::Test
   def test_an_object_read_as_const_is_taken_const
     assert_includes port("SoundData:copyFrom").definition,
       "void w_SoundData_copyFrom(SoundData &dst, const SoundData *src, " \
-        "NumberOrText<int> src_start, NumberOrText<int> count, NumberOrText<int> dst_start)"
+        "NumberOrText<int> src_start, NumberOrText<int> count, std::optional<NumberOrText<int>> dst_start)"
   end
 
   # w_Transform_inverseOf reads its source as a Transform * but calls only
@@ -228,7 +227,7 @@ class GeneratorTest < Minitest::Test
     list.generate("love.graphics.readbackBuffer")
     code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics.cpp")
 
-    assert_includes code, "NumberOrText<long long> offset"
+    assert_includes code, "NumberOrText<long long>> offset"
     refute_includes code, "lua_Integer"
   end
 
@@ -285,7 +284,7 @@ class GeneratorTest < Minitest::Test
   def test_an_optional_boolean_takes_its_default_for_anything_but_true_or_false
     port = port("love.physics.newWorld")
 
-    assert_includes port.definition, "w_newWorld(NumberOrText<double> gx, NumberOrText<double> gy, BooleanArgument sleep)"
+    assert_match(/std::optional<NumberOrText<double>> gy,\s+BooleanArgument sleep\)/, port.definition)
     assert_includes port.definition, "opt_boolean(sleep, true)"
     assert_includes port.registration, %(Rice::Arg("sleep") = BooleanArgument())
     assert_match(/\?bool\? sleep\) -> World\z/, port.rbs)
@@ -363,8 +362,24 @@ class GeneratorTest < Minitest::Test
     refute_includes code, "rawgeti"
   end
 
-  def test_an_optional_reader_with_a_literal_default_becomes_a_rice_default
-    assert_includes port("love.event.pump").registration, %(Rice::Arg("wait_timeout") = NumberOrText<double>{0.0})
+  # luaL_optnumber takes its default for nil as for an argument left out, so
+  # the port takes an empty std::optional for both, and LÖVE's default.
+  def test_an_optional_reader_takes_its_default_for_nil
+    port = port("love.event.pump")
+
+    assert_includes port.definition, "std::optional<NumberOrText<double>> wait_timeout"
+    assert_includes port.definition, "value_or(wait_timeout, 0.0F)"
+    assert_includes port.registration, %(Rice::Arg("wait_timeout") = std::optional<NumberOrText<double>>())
+    assert_match(/\?number_or_text\? wait_timeout\)/, port.rbs)
+  end
+
+  # w_BezierCurve_insertControlPoint counts the index it read down, so the
+  # port reads it into a local it can change.
+  def test_a_variable_loves_code_changes_is_a_local
+    port = port("BezierCurve:insertControlPoint")
+
+    assert_includes port.definition, "int idx_value = value_or(idx, -1);"
+    assert_includes port.definition, "idx_value--;"
   end
 
   # Rule 14: a float result is widened to a Float, an int stays an Integer.
@@ -557,7 +572,7 @@ class GeneratorTest < Minitest::Test
   # statement, and w_getDesktopDimensions its width and height with their
   # initializers; the port declares each apart, with its own.
   def test_variables_declared_together_with_initializers_are_declared_apart
-    assert_includes port("SoundData:slice").definition, "SoundData *c = nullptr;\nc = t.slice(start.value, length.value);"
+    assert_includes port("SoundData:slice").definition, "SoundData *c = nullptr;\nc = t.slice(start.value, value_or(length, -1));"
     assert_includes port("love.window.getDesktopDimensions", main_thread: "Lota::Window").definition,
       "int width = 0;\nint height = 0;\n"
   end
@@ -838,7 +853,7 @@ class GeneratorTest < Minitest::Test
   def test_redundant_copies_and_casts_are_left_out
     assert_includes port("ImageData:encode").definition, %(std::string filename = "Image." + format;)
     assert_includes port("FileData:getFilename").definition, "return t.getFilename();"
-    assert_includes port("ImageData:paste").definition, "t.paste(src, dx.value, dy.value, sx.value, sy.value,"
+    assert_includes port("ImageData:paste").definition, "t.paste(src, dx.value, dy.value, value_or(sx, 0), value_or(sy, 0),"
   end
 
   # w_Texture_setWrap fills the sampler state's fields through

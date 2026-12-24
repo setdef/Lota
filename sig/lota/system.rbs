@@ -17,7 +17,7 @@ module Lota
 
     def self.open_url: (text_or_number url) -> bool
 
-    def self.vibrate: (?(number_or_text) seconds) -> nil
+    def self.vibrate: (?(number_or_text)? seconds) -> nil
 
     def self.background_music?: () -> bool
 

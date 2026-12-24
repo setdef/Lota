@@ -16,7 +16,7 @@ module Lota
 
       def control_point=: ([Integer, number_or_text, number_or_text] point) -> void
 
-      def insert_control_point: (number_or_text x, number_or_text y, ?number_or_text index) -> nil
+      def insert_control_point: (number_or_text x, number_or_text y, ?number_or_text? index) -> nil
 
       def remove_control_point: (number_or_text index) -> nil
 
@@ -24,17 +24,17 @@ module Lota
 
       def translate: (number_or_text dx, number_or_text dy) -> nil
 
-      def rotate: (number_or_text angle, ?(number_or_text) ox, ?(number_or_text) oy) -> nil
+      def rotate: (number_or_text angle, ?(number_or_text)? ox, ?(number_or_text)? oy) -> nil
 
-      def scale: (number_or_text s, ?(number_or_text) ox, ?(number_or_text) oy) -> nil
+      def scale: (number_or_text s, ?(number_or_text)? ox, ?(number_or_text)? oy) -> nil
 
       def evaluate: (number_or_text t) -> [Float, Float]
 
       def segment: (number_or_text t1, number_or_text t2) -> BezierCurve
 
-      def render: (?number_or_text accuracy) -> Array[Float]
+      def render: (?number_or_text? accuracy) -> Array[Float]
 
-      def render_segment: (number_or_text start, number_or_text stop, ?number_or_text accuracy) -> Array[Float]
+      def render_segment: (number_or_text start, number_or_text stop, ?number_or_text? accuracy) -> Array[Float]
     end
   end
 end

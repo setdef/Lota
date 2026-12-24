@@ -54,6 +54,8 @@ module Lota
 
       def self.random_generator: () -> RandomGenerator
 
+      def self.new_transform: (?number_or_text? x, ?number_or_text? y, ?number_or_text a, ?number_or_text sx, ?number_or_text? sy, ?number_or_text ox, ?number_or_text oy, ?number_or_text kx, ?number_or_text ky) -> Transform
+
       def self.new_bezier_curve: (Array[number_or_text] coordinates) -> BezierCurve
 
       def self.triangulate: (Array[number_or_text] coordinates) -> Array[Array[Float]]
@@ -96,9 +98,9 @@ module Lota
 
       def control_point: (number_or_text idx) -> [Float, Float]
 
-      def render: (?number_or_text accuracy) -> Array[Float]
+      def render: (?number_or_text? accuracy) -> Array[Float]
 
-      def render_segment: (number_or_text start, number_or_text end, ?number_or_text accuracy) -> Array[Float]
+      def render_segment: (number_or_text start, number_or_text end, ?number_or_text? accuracy) -> Array[Float]
     end
 
     class Transform
@@ -167,7 +169,7 @@ module Lota
 
         def release: () -> bool
 
-        def string: (?(number_or_text) offset, ?(number_or_text)? size) -> String
+        def string: (?(number_or_text)? offset, ?(number_or_text)? size) -> String
 
         def pointer: () -> Integer
 

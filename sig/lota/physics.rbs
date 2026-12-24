@@ -19,7 +19,7 @@ module Lota
 
     def self.new_circle_body: (World world, Symbol | String type, number_or_text x, number_or_text y, number_or_text radius) -> [Body, CircleShape]
 
-    def self.new_rectangle_body: (World world, Symbol | String type, number_or_text x, number_or_text y, number_or_text width, number_or_text height, ?(number_or_text) angle) -> [Body, PolygonShape]
+    def self.new_rectangle_body: (World world, Symbol | String type, number_or_text x, number_or_text y, number_or_text width, number_or_text height, ?(number_or_text)? angle) -> [Body, PolygonShape]
 
     def self.new_polygon_body: (World world, Symbol | String type, *(number_or_text | Array[number_or_text]) coordinates) -> [Body, PolygonShape]
 

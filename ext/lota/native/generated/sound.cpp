@@ -12,6 +12,8 @@
 #include "sound/Decoder.h"
 #include "sound/SoundData.h"
 
+#include <optional>
+
 namespace lota::native {
 
 namespace {
@@ -57,15 +59,15 @@ SoundData *w_SoundData_clone(const SoundData &t) {
 
 // SoundData:copyFrom: w_SoundData_copyFrom (wrap_SoundData.cpp:124-135).
 void w_SoundData_copyFrom(SoundData &dst, const SoundData *src, NumberOrText<int> src_start,
-                          NumberOrText<int> count, NumberOrText<int> dst_start) {
-  dst.copyFrom(src, src_start.value, count.value, dst_start.value);
+                          NumberOrText<int> count, std::optional<NumberOrText<int>> dst_start) {
+  dst.copyFrom(src, src_start.value, count.value, value_or(dst_start, 0));
 }
 
 // SoundData:slice: w_SoundData_slice (wrap_SoundData.cpp:137-147).
 SoundData *w_SoundData_slice(const SoundData &t, NumberOrText<int> start,
-                             NumberOrText<int> length) {
+                             std::optional<NumberOrText<int>> length) {
   SoundData *c = nullptr;
-  c = t.slice(start.value, length.value);
+  c = t.slice(start.value, value_or(length, -1));
   return c;
 }
 
@@ -83,9 +85,10 @@ void define_generated_sound(const Rice::Module &native) {
   Methods(Rice::define_class_under<SoundData>(native, "SoundData"))
       .method("clone", &w_SoundData_clone, Rice::Return().takeOwnership())
       .method("slice", &w_SoundData_slice, Rice::Arg("start"),
-              Rice::Arg("length") = NumberOrText<int>{-1}, Rice::Return().takeOwnership())
+              Rice::Arg("length") = std::optional<NumberOrText<int>>(),
+              Rice::Return().takeOwnership())
       .method("copy_from", &w_SoundData_copyFrom, Rice::Arg("src"), Rice::Arg("src_start"),
-              Rice::Arg("count"), Rice::Arg("dst_start") = NumberOrText<int>{0});
+              Rice::Arg("count"), Rice::Arg("dst_start") = std::optional<NumberOrText<int>>());
 }
 
 } // namespace lota::native

@@ -13,6 +13,8 @@
 #include "common/Module.h"
 #include "event/Event.h"
 
+#include <optional>
+
 namespace lota::native {
 
 namespace {
@@ -43,8 +45,8 @@ Event *instance() {
 // stack made a parameter and each push the result.
 
 // love.event.pump: w_pump (wrap_Event.cpp:67-72).
-void w_pump(NumberOrText<double> wait_timeout) {
-  instance()->pump(static_cast<float>(wait_timeout.value));
+void w_pump(std::optional<NumberOrText<double>> wait_timeout) {
+  instance()->pump(static_cast<float>(value_or(wait_timeout, 0.0F)));
 }
 
 // love.event.clear: w_clear (wrap_Event.cpp:117-121).
@@ -56,7 +58,7 @@ void w_clear() { instance()->clear(); }
 
 void define_generated_event(const Rice::Module &native) {
   Methods(Rice::define_module_under(native, "Event"))
-      .function("pump", &w_pump, Rice::Arg("wait_timeout") = NumberOrText<double>{0.0})
+      .function("pump", &w_pump, Rice::Arg("wait_timeout") = std::optional<NumberOrText<double>>())
       .function("clear", &w_clear);
 }
 

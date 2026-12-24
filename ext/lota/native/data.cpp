@@ -112,12 +112,12 @@ Rice::Object adopted_as_data(love::Data *data) {
 // w_Data_getString (vendor/love/src/modules/data/wrap_Data.cpp:40-59):
 // +size+ of the Data's bytes from +offset+, or every one from +offset+ on.
 // LÖVE reads both as Lua numbers and truncates them to int64s.
-std::string data_string(const love::Data &data, NumberOrText<double> offset_number,
+std::string data_string(const love::Data &data, std::optional<NumberOrText<double>> offset_number,
                         std::optional<NumberOrText<double>> size_number) {
-  const auto offset = static_cast<love::int64>(offset_number.value);
+  const auto offset = static_cast<love::int64>(value_or(offset_number, 0.0));
   const auto total = static_cast<love::int64>(data.getSize());
-  const love::int64 size =
-      size_number.has_value() ? static_cast<love::int64>(size_number->value) : total - offset;
+  const auto size =
+      static_cast<love::int64>(value_or(size_number, static_cast<double>(total - offset)));
 
   if (size <= 0) {
     throw love::Exception("Invalid size parameter (must be greater than 0)");
@@ -591,7 +591,7 @@ void define_data(const Rice::Module &native) {
       .function("new_data_of_string", &new_data_of_string, Rice::Arg("bytes"));
   // Its size is generated (ext/lota/native/generated/data.cpp).
   Methods(define_engine_class<love::Data>(data_module, "Data"))
-      .method("string", &data_string, Rice::Arg("offset") = NumberOrText<double>{0.0},
+      .method("string", &data_string, Rice::Arg("offset") = std::optional<NumberOrText<double>>(),
               Rice::Arg("size") = std::optional<NumberOrText<double>>())
       .method("pointer", &data_pointer)
       .method("perform_atomic", &perform_atomic, Rice::Arg("call"))

@@ -6,7 +6,7 @@ module Lota
     class Body < Object[Native::Body]
       private def self.from_native: (Native::Body native) -> Body
 
-      def self.new: (World world, ?(number_or_text) x, ?(number_or_text) y, ?(Symbol | String)? type) -> Body
+      def self.new: (World world, ?(number_or_text)? x, ?(number_or_text)? y, ?(Symbol | String)? type) -> Body
 
       def x: () -> Float
 

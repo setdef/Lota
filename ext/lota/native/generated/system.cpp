@@ -13,6 +13,7 @@
 #include "common/Module.h"
 #include "system/System.h"
 
+#include <optional>
 #include <string>
 
 namespace lota::native {
@@ -94,7 +95,9 @@ Rice::Array w_getPowerInfo() {
 bool w_openURL(const TextOrNumber &url) { return instance()->openURL(url); }
 
 // love.system.vibrate: w_vibrate (wrap_System.cpp:97-102).
-void w_vibrate(NumberOrText<double> seconds) { instance()->vibrate(seconds.value); }
+void w_vibrate(std::optional<NumberOrText<double>> seconds) {
+  instance()->vibrate(value_or(seconds, W_VIBRATE_SECONDS));
+}
 
 // love.system.hasBackgroundMusic: w_hasBackgroundMusic (wrap_System.cpp:104-108).
 bool w_hasBackgroundMusic() { return instance()->hasBackgroundMusic(); }
@@ -112,8 +115,7 @@ void define_generated_system(const Rice::Module &native) {
       .function("memory_size", &w_getMemorySize)
       .function("power_info", &w_getPowerInfo)
       .function("open_url", &w_openURL, Rice::Arg("url"))
-      .function("vibrate", &w_vibrate,
-                Rice::Arg("seconds") = NumberOrText<double>{W_VIBRATE_SECONDS})
+      .function("vibrate", &w_vibrate, Rice::Arg("seconds") = std::optional<NumberOrText<double>>())
       .function("background_music?", &w_hasBackgroundMusic);
 }
 

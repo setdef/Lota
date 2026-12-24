@@ -28,9 +28,9 @@ module Lota
 
       def sample=: (Array[Float | Integer] arguments) -> void
 
-      def copy_from: (SoundData source, number_or_text source_start, number_or_text count, ?number_or_text destination_start) -> nil
+      def copy_from: (SoundData source, number_or_text source_start, number_or_text count, ?number_or_text? destination_start) -> nil
 
-      def slice: (number_or_text start, ?number_or_text length) -> SoundData
+      def slice: (number_or_text start, ?number_or_text? length) -> SoundData
     end
   end
 end

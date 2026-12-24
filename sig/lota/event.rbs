@@ -3,7 +3,7 @@
 
 module Lota
   module Event
-    def self.pump: (?(number_or_text) wait_timeout) -> nil
+    def self.pump: (?(number_or_text)? wait_timeout) -> nil
 
     def self.poll: () { (Symbol name, *Callbacks::argument arguments) -> void } -> nil
                  | () -> Enumerator[Array[Callbacks::argument], nil]

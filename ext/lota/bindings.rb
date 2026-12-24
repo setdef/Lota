@@ -1075,7 +1075,10 @@ bound_by_hand "RandomGenerator:_random",
 bound_from_lua "RandomGenerator:randomNormal"
 generate "RandomGenerator:getState"
 generate "RandomGenerator:setState"
-generate "love.math.newTransform"
+bound_by_hand "love.math.newTransform",
+  reason: "reads x and y with a check and the rest with a default, which the generator ports as nine parameters " \
+    "of one type that clang-tidy's bugprone-easily-swappable-parameters refuses, since the check of y uses it " \
+    "apart from the rest; Lota::Math::Transform.new fills in LÖVE's defaults"
 generate "Transform:clone"
 generate "Transform:inverse"
 generate "Transform:inverseOf"

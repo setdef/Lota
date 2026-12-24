@@ -18,7 +18,7 @@ module Lota
 
       private def self.from_native: (Native::World native) -> World
 
-      def self.new: (?(number_or_text) gx, ?(number_or_text) gy, ?bool sleep) -> World
+      def self.new: (?(number_or_text)? gx, ?(number_or_text)? gy, ?bool? sleep) -> World
 
       def update: (number_or_text dt, ?number_or_text? velocity_iterations, ?number_or_text? position_iterations) -> nil
 

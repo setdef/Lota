@@ -60,7 +60,7 @@ module Lota
 
     def self.translate: (number_or_text x, number_or_text y) -> nil
 
-    def self.scale: (?(number_or_text) sx, ?(number_or_text)? sy) -> nil
+    def self.scale: (?(number_or_text)? sx, ?(number_or_text)? sy) -> nil
 
     def self.shear: (number_or_text kx, number_or_text ky) -> nil
 

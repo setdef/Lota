@@ -33,9 +33,12 @@ module Bindings
     # [kind] Its Analysis::Read kind.
     # [cpp] The C++ type LÖVE reads it as, before std::optional.
     # [object] The class of an :object parameter.
-    # [optional] Whether the binding tests for it at run time
-    #   (lua_isnoneornil), so it is a std::optional.
-    # [default] The C++ literal Rice passes when it is left out, or nil.
+    # [optional] Whether a game may give nil for it, or leave it out, so it
+    #   is a std::optional: the binding tests for it at run time
+    #   (lua_isnoneornil), or reads it with a default (luaL_optnumber).
+    # [default] The C++ literal LÖVE's read takes for it where it is nil or
+    #   left out, or what Rice passes for a boolean LÖVE reads that way, and
+    #   nil where there is neither.
     # [checked] Whether it is optional only because it follows an optional
     #   parameter, as a Ruby method's positional parameters must, while LÖVE
     #   reads it with a check: the form that reads it requires it. An
@@ -59,16 +62,15 @@ module Bindings
       PLAIN_DEFAULTS = %w[0 1 2 3 4 0.0 1.0 100.0].freeze
 
       # Whether its default is a number clang-tidy's
-      # readability-magic-numbers refuses in a Rice::Arg.
+      # readability-magic-numbers refuses in the binding.
       def magic_default?
         !default.nil? && default.match?(/\A-?\d+(?:\.\d+)?\z/) && !PLAIN_DEFAULTS.include?(default.delete_prefix("-"))
       end
 
-      # Its Rice::Arg, with its default, which a magic number gets as the
-      # named constant +constant+ (Port#default_constants).
-      def rice_arg(constant = nil)
+      # Its Rice::Arg, with what Rice passes when it is left out.
+      def rice_arg
         return %(Rice::Arg("#{name}") = std::optional<#{base}>()) if optional
-        return %(Rice::Arg("#{name}") = #{default_value(constant || default)}) if default
+        return %(Rice::Arg("#{name}") = #{default}) if kind == :boolean && default
 
         %(Rice::Arg("#{name}"))
       end
@@ -87,7 +89,6 @@ object:,
         type = "(#{type})" if type.include?("|") && (optional || default)
         # luax_optboolean takes nil, as it takes anything, for its default.
         return "?#{type}? #{name}" if optional || (kind == :boolean && default)
-        return "?#{type} #{name}" if default
 
         "#{type} #{name}"
       end
@@ -108,11 +109,6 @@ object:,
       # Whether it's a number, whose C++ type holds it as its value.
       def number?
         kind in :number | :integer | :touch_id
-      end
-
-      # Its default as a value of its type, which Rice asks for.
-      private def default_value(value)
-        number? ? "#{base}{#{value}}" : value
       end
     end
 
@@ -240,7 +236,7 @@ object:,
 
     # The Rice call that binds it, on a Rice::Module or Data_Type.
     def registration
-      args = parameters.map { |parameter| parameter.rice_arg(default_constant(parameter)) }
+      args = parameters.map(&:rice_arg)
       args << "Rice::Return().takeOwnership()" if owned?
       kind = singleton? ? "function" : "method"
       ".#{kind}(#{[%("#{native_name}"), "&#{cpp_name}", *args].join(', ')})"
@@ -477,10 +473,11 @@ object:,
       @reads.select { |read| read[:variable] }.each do |read|
         value = read_value(read[:call], read[:cast] || cast_of(read[:declared], read[:call]))
         value = "(#{value} #{read[:rest]})" unless read[:rest].empty?
-        next @aliases[read[:variable]] = value unless value.match?(RAISING_READ)
+        changed = reassigned?(read)
+        next @aliases[read[:variable]] = value unless changed || value.match?(RAISING_READ)
 
         local = "#{Rules.snake_case(read[:variable])}_value"
-        @hoisted[read[:text]] = hoisted(read, local, value)
+        @hoisted[read[:text]] = hoisted(read, local, value, changed:)
         @aliases[read[:variable]] = local
       end
     end
@@ -491,11 +488,26 @@ object:,
     # that is not one raises from this one, and C++ leaves the order of a
     # call's arguments unspecified (GCC evaluates them right to left on
     # x86_64), so inlining it would raise for another argument than LÖVE's
-    # first.
-    private def hoisted(read, local, value)
+    # first. A variable LÖVE changes afterward is a local too, which it can
+    # change, since no expression can stand for it.
+    private def hoisted(read, local, value, changed:)
       declared = read[:declared].gsub(/\blua_Number\b/, "double")
-      type = declared.end_with?("*") ? "#{read[:constant] ? 'const ' : ''}#{declared}const" : "const #{declared}"
+      type = if changed then declared
+      elsif declared.end_with?("*") then "#{read[:constant] ? 'const ' : ''}#{declared}const"
+      else "const #{declared}"
+      end
       "#{type} #{local} = #{value.gsub(/\blua_Number\b/, 'double')}"
+    end
+
+    # Whether a statement after +read+'s assigns or steps its variable, as
+    # w_BezierCurve_insertControlPoint counts its index down
+    # (wrap_BezierCurve.cpp:90-91).
+    private def reassigned?(read)
+      change = %r{(?<![\w.>])#{Regexp.escape(read[:variable])}\s*(?:[-+*/%|&^]?=(?!=)|\+\+|--)}
+      walk_texts(@body) do |text, _node|
+        return true if text != read[:text] && text.match?(change)
+      end
+      false
     end
 
     # +parameters+, each after an optional one made optional too: Ruby
@@ -561,11 +573,12 @@ line: node.line,
       optional = @optional.include?(index)
       # luax_optboolean's default is taken where LÖVE takes it
       # (boolean_value), so Rice passes a boolean left out as nil.
-      default = if optional || !call.base_name.match?(/opt/) then nil
+      defaulted = !optional && call.base_name.match?(/opt/)
+      default = if !defaulted then nil
       elsif kind == :boolean then "BooleanArgument()"
       else literal_default(call.arguments.last, cpp)
       end
-      optional ||= call.base_name.match?(/opt/) && default.nil?
+      optional ||= defaulted && kind != :boolean
       Parameter.new(index:, name:, kind:, cpp:, object: (kind == :object) ? helper_type(call) : nil, optional:, default:,
         checked: false)
     end
@@ -1070,7 +1083,7 @@ line: node.line,
         # std::string can hold.
         return "#{parameter.name}.has_value() ? #{parameter.name}->c_str() : nullptr"
       elsif parameter.optional && call.base_name.match?(/opt/)
-        fallback = rewrite(call.arguments.last)
+        fallback = default_constant(parameter) || rewrite(call.arguments.last)
         parameter.number? ? "value_or(#{parameter.name}, #{fallback})" : "#{parameter.name}.value_or(#{fallback})"
       elsif parameter.optional
         "#{parameter.name}.value()"

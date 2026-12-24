@@ -220,7 +220,7 @@ module Lota
     end
 
     class PulleyJoint < Joint[Native::PulleyJoint]
-      def self.new: (Body body1, Body body2, number_or_text gx1, number_or_text gy1, number_or_text gx2, number_or_text gy2, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?(number_or_text) ratio, ?bool? collide_connected) -> PulleyJoint
+      def self.new: (Body body1, Body body2, number_or_text gx1, number_or_text gy1, number_or_text gx2, number_or_text gy2, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?(number_or_text)? ratio, ?bool? collide_connected) -> PulleyJoint
 
       def ground_anchors: () -> Array[Float]
 
@@ -232,7 +232,7 @@ module Lota
     end
 
     class GearJoint < Joint[Native::GearJoint]
-      def self.new: (Joint joint1, Joint joint2, ?(number_or_text) ratio, ?bool? collide_connected) -> GearJoint
+      def self.new: (Joint joint1, Joint joint2, ?(number_or_text)? ratio, ?bool? collide_connected) -> GearJoint
 
       def ratio: () -> Float
 

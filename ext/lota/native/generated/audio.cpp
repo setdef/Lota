@@ -56,9 +56,9 @@ int w_getActiveSourceCount() { return instance()->getActiveSourceCount(); }
 
 // love.audio.newQueueableSource: w_newQueueableSource (wrap_Audio.cpp:104-117).
 Source *w_newQueueableSource(NumberOrText<int> samplerate, NumberOrText<int> bitdepth,
-                             NumberOrText<int> channels, NumberOrText<int> buffers) {
+                             NumberOrText<int> channels, std::optional<NumberOrText<int>> buffers) {
   Source *t = nullptr;
-  t = instance()->newSource(samplerate.value, bitdepth.value, channels.value, buffers.value);
+  t = instance()->newSource(samplerate.value, bitdepth.value, channels.value, value_or(buffers, 0));
   return t;
 }
 
@@ -70,11 +70,11 @@ double w_getVolume() { return static_cast<double>(instance()->getVolume()); }
 
 // love.audio.setPosition: w_setPosition (wrap_Audio.cpp:224-232).
 void w_setPosition(NumberOrText<double> argument1, NumberOrText<double> argument2,
-                   NumberOrText<double> argument3) {
+                   std::optional<NumberOrText<double>> argument3) {
   std::array<float, 3> v{};
   v.at(0) = static_cast<float>(argument1.value);
   v.at(1) = static_cast<float>(argument2.value);
-  v.at(2) = static_cast<float>(argument3.value);
+  v.at(2) = static_cast<float>(value_or(argument3, 0));
   instance()->setPosition(v.data());
 }
 
@@ -92,11 +92,11 @@ Rice::Array w_getPosition() {
 
 // love.audio.setVelocity: w_setVelocity (wrap_Audio.cpp:270-278).
 void w_setVelocity(NumberOrText<double> argument1, NumberOrText<double> argument2,
-                   NumberOrText<double> argument3) {
+                   std::optional<NumberOrText<double>> argument3) {
   std::array<float, 3> v{};
   v.at(0) = static_cast<float>(argument1.value);
   v.at(1) = static_cast<float>(argument2.value);
-  v.at(2) = static_cast<float>(argument3.value);
+  v.at(2) = static_cast<float>(value_or(argument3, 0));
   instance()->setVelocity(v.data());
 }
 
@@ -272,11 +272,11 @@ double w_Source_getVolume(const Source &t) { return static_cast<double>(t.getVol
 
 // Source:setPosition: w_Source_setPosition (wrap_Source.cpp:147-156).
 void w_Source_setPosition(Source &t, NumberOrText<double> argument1, NumberOrText<double> argument2,
-                          NumberOrText<double> argument3) {
+                          std::optional<NumberOrText<double>> argument3) {
   std::array<float, 3> v{};
   v.at(0) = static_cast<float>(argument1.value);
   v.at(1) = static_cast<float>(argument2.value);
-  v.at(2) = static_cast<float>(argument3.value);
+  v.at(2) = static_cast<float>(value_or(argument3, 0));
   t.setPosition(v.data());
 }
 
@@ -294,11 +294,11 @@ Rice::Array w_Source_getPosition(const Source &t) {
 
 // Source:setVelocity: w_Source_setVelocity (wrap_Source.cpp:169-178).
 void w_Source_setVelocity(Source &t, NumberOrText<double> argument1, NumberOrText<double> argument2,
-                          NumberOrText<double> argument3) {
+                          std::optional<NumberOrText<double>> argument3) {
   std::array<float, 3> v{};
   v.at(0) = static_cast<float>(argument1.value);
   v.at(1) = static_cast<float>(argument2.value);
-  v.at(2) = static_cast<float>(argument3.value);
+  v.at(2) = static_cast<float>(value_or(argument3, 0));
   t.setVelocity(v.data());
 }
 
@@ -316,11 +316,12 @@ Rice::Array w_Source_getVelocity(const Source &t) {
 
 // Source:setDirection: w_Source_setDirection (wrap_Source.cpp:191-200).
 void w_Source_setDirection(Source &t, NumberOrText<double> argument1,
-                           NumberOrText<double> argument2, NumberOrText<double> argument3) {
+                           NumberOrText<double> argument2,
+                           std::optional<NumberOrText<double>> argument3) {
   std::array<float, 3> v{};
   v.at(0) = static_cast<float>(argument1.value);
   v.at(1) = static_cast<float>(argument2.value);
-  v.at(2) = static_cast<float>(argument3.value);
+  v.at(2) = static_cast<float>(value_or(argument3, 0));
   t.setDirection(v.data());
 }
 
@@ -338,9 +339,11 @@ Rice::Array w_Source_getDirection(const Source &t) {
 
 // Source:setCone: w_Source_setCone (wrap_Source.cpp:213-222).
 void w_Source_setCone(Source &t, NumberOrText<double> inner_angle, NumberOrText<double> outer_angle,
-                      NumberOrText<double> outer_volume, NumberOrText<double> outer_high_gain) {
+                      std::optional<NumberOrText<double>> outer_volume,
+                      std::optional<NumberOrText<double>> outer_high_gain) {
   t.setCone(static_cast<float>(inner_angle.value), static_cast<float>(outer_angle.value),
-            static_cast<float>(outer_volume.value), static_cast<float>(outer_high_gain.value));
+            static_cast<float>(value_or(outer_volume, 0.0)),
+            static_cast<float>(value_or(outer_high_gain, 1.0)));
 }
 
 // Source:getCone: w_Source_getCone (wrap_Source.cpp:224-234).
@@ -469,17 +472,18 @@ void define_generated_audio(const Rice::Module &native) {
       .function("set_volume", &w_setVolume, Rice::Arg("v"))
       .function("volume", &w_getVolume)
       .function("set_position", &w_setPosition, Rice::Arg("argument1"), Rice::Arg("argument2"),
-                Rice::Arg("argument3") = NumberOrText<double>{0.0})
+                Rice::Arg("argument3") = std::optional<NumberOrText<double>>())
       .function("position", &w_getPosition)
       .function("set_velocity", &w_setVelocity, Rice::Arg("argument1"), Rice::Arg("argument2"),
-                Rice::Arg("argument3") = NumberOrText<double>{0.0})
+                Rice::Arg("argument3") = std::optional<NumberOrText<double>>())
       .function("velocity", &w_getVelocity)
       .function("set_doppler_scale", &w_setDopplerScale, Rice::Arg("scale"))
       .function("doppler_scale", &w_getDopplerScale)
       .function("set_distance_model", &w_setDistanceModel, Rice::Arg("distance_model"))
       .function("new_queueable_source", &w_newQueueableSource, Rice::Arg("samplerate"),
                 Rice::Arg("bitdepth"), Rice::Arg("channels"),
-                Rice::Arg("buffers") = NumberOrText<int>{0}, Rice::Return().takeOwnership())
+                Rice::Arg("buffers") = std::optional<NumberOrText<int>>(),
+                Rice::Return().takeOwnership())
       .function("max_scene_effects", &w_getMaxSceneEffects)
       .function("max_source_effects", &w_getMaxSourceEffects)
       .function("effects_supported?", &w_isEffectsSupported)
@@ -514,17 +518,18 @@ void define_generated_audio(const Rice::Module &native) {
       .method("get_type", &w_Source_getType)
       .method("clone", &w_Source_clone, Rice::Return().takeOwnership())
       .method("set_position", &w_Source_setPosition, Rice::Arg("argument1"), Rice::Arg("argument2"),
-              Rice::Arg("argument3") = NumberOrText<double>{0.0})
+              Rice::Arg("argument3") = std::optional<NumberOrText<double>>())
       .method("position", &w_Source_getPosition)
       .method("set_velocity", &w_Source_setVelocity, Rice::Arg("argument1"), Rice::Arg("argument2"),
-              Rice::Arg("argument3") = NumberOrText<double>{0.0})
+              Rice::Arg("argument3") = std::optional<NumberOrText<double>>())
       .method("velocity", &w_Source_getVelocity)
       .method("set_direction", &w_Source_setDirection, Rice::Arg("argument1"),
-              Rice::Arg("argument2"), Rice::Arg("argument3") = NumberOrText<double>{0.0})
+              Rice::Arg("argument2"),
+              Rice::Arg("argument3") = std::optional<NumberOrText<double>>())
       .method("direction", &w_Source_getDirection)
       .method("set_cone", &w_Source_setCone, Rice::Arg("inner_angle"), Rice::Arg("outer_angle"),
-              Rice::Arg("outer_volume") = NumberOrText<double>{0.0},
-              Rice::Arg("outer_high_gain") = NumberOrText<double>{1.0})
+              Rice::Arg("outer_volume") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("outer_high_gain") = std::optional<NumberOrText<double>>())
       .method("cone", &w_Source_getCone)
       .method("set_relative", &w_Source_setRelative, Rice::Arg("enable"))
       .method("relative?", &w_Source_isRelative)
