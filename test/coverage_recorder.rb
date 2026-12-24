@@ -34,6 +34,16 @@ module CoverageRecorder
     [options, OPTION].compact.join(" ")
   end
 
+  # +command+, an Array of a program and its arguments, with the recorder
+  # ahead of them where the program is +ruby+. Ruby loads what a command
+  # line's -r names before what RUBYOPT's does (Feature #21951), so a
+  # library that such an -r loads is counted only so.
+  def self.command(command, ruby: RbConfig.ruby)
+    return command unless command.first == ruby
+
+    [ruby, OPTION, *command.drop(1)]
+  end
+
   # Counts from here on, and writes the record to +folder+ as the process
   # exits, after its tests, whose exit procs are registered later.
   #

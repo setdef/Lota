@@ -63,4 +63,11 @@ class CoverageRecorderTest < Minitest::Test
     assert_equal CoverageRecorder::OPTION, CoverageRecorder.rubyopt(nil, env: recorded)
     assert_equal "-Ilib", CoverageRecorder.rubyopt("-Ilib", env: {})
   end
+
+  # What a test loads into a Ruby with -r, as it does lota, is counted.
+  def test_a_ruby_command_runs_the_recorder_before_its_own_options
+    assert_equal ["/ruby", CoverageRecorder::OPTION, "-rlota", "-e", "1"],
+      CoverageRecorder.command(["/ruby", "-rlota", "-e", "1"], ruby: "/ruby")
+    assert_equal ["/love", "game"], CoverageRecorder.command(["/love", "game"], ruby: "/ruby")
+  end
 end

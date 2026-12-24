@@ -491,7 +491,7 @@ class SaveDirectoryTest < Minitest::Test
   def compiled(source, name)
     Dir.mktmpdir do |folder|
       path = File.join(folder, "chunk")
-      output, status = capture2e(NativeHelper::TOOL_ENV.merge("RUBYOPT" => nil), RbConfig.ruby, "--disable=gems", "-e", <<~RUBY, source, name, path)
+      output, status = capture2e(NativeHelper::TOOL_ENV.merge("RUBYOPT" => nil, CoverageRecorder::FOLDER => nil), RbConfig.ruby, "--disable=gems", "-e", <<~RUBY, source, name, path)
         source, name, path = ARGV
         File.binwrite(path, RubyVM::InstructionSequence.compile(source, name).to_binary)
       RUBY

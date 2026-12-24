@@ -140,7 +140,7 @@ module NativeHelper
   # A Ruby it starts refuses the dialogs nobody can answer, as this process
   # does (DialogGuard.command).
   def self.spawn(command, output, variables)
-    command = DialogGuard.command(command)
+    command = CoverageRecorder.command(DialogGuard.command(command))
     return WindowsSupport.spawn(command, output, variables) if TestHome::WINDOWS
 
     output.nonblock = false
