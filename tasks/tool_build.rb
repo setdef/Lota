@@ -12,17 +12,21 @@ require "rbconfig"
 # can't, its task says why and leaves the check to CI, which runs it where it
 # can: the verdict is on the files, the same on every system.
 class ToolBuild
-  # +glibc+ is the oldest one its Linux build loads, and +unbuilt+ names the
-  # computers it has no build for, by how their arch starts.
-  def initialize(name:, glibc:, unbuilt:)
+  # +glibc+ is the oldest one its Linux build loads, +darwin+ the oldest
+  # Darwin its macOS build runs on, and +unbuilt+ names the computers it has
+  # no build for, by how their arch starts.
+  def initialize(name:, glibc:, unbuilt:, darwin: 0)
     @name = name
     @glibc = Gem::Version.new(glibc)
+    @darwin = darwin
     @unbuilt = unbuilt
   end
 
   # Why the tool can't run on this computer, or nil where it can.
-  def missing(arch: RbConfig::CONFIG["arch"], glibc: ToolBuild.glibc)
-    unbuilt(arch) || old_glibc(glibc)
+  # +release+ is the running kernel's, which the arch of a Ruby built on an
+  # older macOS doesn't say.
+  def missing(arch: RbConfig::CONFIG["arch"], glibc: ToolBuild.glibc, release: Etc.uname[:release])
+    unbuilt(arch) || old_macos(arch, release) || old_glibc(glibc)
   end
 
   # Runs the block where the tool runs, and elsewhere says that +task+ leaves
@@ -37,18 +41,29 @@ class ToolBuild
     etc.confstr(etc::CS_GNU_LIBC_VERSION).split.last if etc.const_defined?(:CS_GNU_LIBC_VERSION)
   end
 
-  private
-
-  def unbuilt(arch)
+  private def unbuilt(arch)
     computer = @unbuilt.find { |start, _| arch.start_with?(start) }&.last
     "#{@name} has no build for #{computer}" if computer
   end
 
-  def old_glibc(glibc)
+  # From Darwin 25, which is macOS 26, a macOS release is numbered one past
+  # its Darwin.
+  private def old_macos(arch, release)
+    return unless arch.include?("darwin") && release.to_i < @darwin
+
+    "#{@name}'s macOS build needs macOS #{@darwin + 1}"
+  end
+
+  private def old_glibc(glibc)
     return unless glibc && Gem::Version.new(glibc) < @glibc
 
     "#{@name}'s Linux build needs glibc #{@glibc}, and this computer has #{glibc}"
   end
 
   ALIBI = new(name: "Alibi", glibc: "2.38", unbuilt: { "aarch64-mingw" => "Windows on ARM64" })
+  CROSSLINT = new(name: "CrossLint", glibc: "2.39", darwin: 25, unbuilt: {
+    "aarch64-mingw" => "Windows on ARM64",
+    "aarch64-linux" => "Linux on ARM64",
+    "x86_64-darwin" => "macOS on Intel",
+  })
 end

@@ -17,7 +17,9 @@ class ToolBuildTest < Minitest::Test
     def self.confstr(_name) = "glibc 2.35"
   end
 
-  def alibi(arch, glibc: nil) = ToolBuild::ALIBI.missing(arch:, glibc:)
+  def alibi(arch, glibc: nil) = ToolBuild::ALIBI.missing(arch:, glibc:, release: "25.0.0")
+
+  def crosslint(arch, glibc: nil, release: "25.0.0") = ToolBuild::CROSSLINT.missing(arch:, glibc:, release:)
 
   def test_alibi_runs_on_macos_and_on_linux_with_a_new_enough_glibc
     assert_nil alibi("arm64-darwin25")
@@ -34,6 +36,31 @@ class ToolBuildTest < Minitest::Test
 
   def test_alibi_has_no_build_for_windows_on_arm64
     assert_equal "Alibi has no build for Windows on ARM64", alibi("aarch64-mingw-ucrt")
+  end
+
+  def test_crosslint_runs_where_it_has_a_build
+    assert_nil crosslint("arm64-darwin25")
+    assert_nil crosslint("x86_64-linux", glibc: "2.39")
+    assert_nil crosslint("x64-mingw-ucrt")
+  end
+
+  # The kernel's release says which macOS this is, not the one Ruby was built
+  # for, and Darwin 25 is macOS 26.
+  def test_an_older_macos_is_named_as_why_crosslint_cannot_run
+    assert_equal "CrossLint's macOS build needs macOS 26", crosslint("arm64-darwin23", release: "24.6.0")
+    assert_nil ToolBuild::ALIBI.missing(arch: "arm64-darwin23", glibc: nil, release: "23.0.0")
+  end
+
+  # Ubuntu 22.04, where CI's Linux gates run, has glibc 2.35.
+  def test_crosslint_needs_a_newer_glibc_than_alibi
+    assert_equal "CrossLint's Linux build needs glibc 2.39, and this computer has 2.38",
+      crosslint("x86_64-linux", glibc: "2.38")
+  end
+
+  def test_the_computers_crosslint_has_no_build_for_are_named
+    assert_equal "CrossLint has no build for Windows on ARM64", crosslint("aarch64-mingw-ucrt")
+    assert_equal "CrossLint has no build for Linux on ARM64", crosslint("aarch64-linux", glibc: "2.43")
+    assert_equal "CrossLint has no build for macOS on Intel", crosslint("x86_64-darwin25")
   end
 
   def test_glibcs_version_is_read_where_there_is_a_glibc

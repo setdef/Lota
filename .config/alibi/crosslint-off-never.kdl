@@ -1,0 +1,10 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    A CrossLint rule turned off, a warning let through, or a violation recorded as debt leaves the files free to drift apart, while rake lint:crosslint still passes. This finds a policy with enabled=#false, warnings set to anything but error, and the debt plugin.
+    """#
+files ".config/crosslint/**/*.kdl"
+pattern #"enabled[ \t]*=[ \t]*#false|^[ \t]*warnings[ \t]+(?!"error")|^[ \t]*plugin[ \t]+"debt""#
+
+seal "sha256:9990b02eb2e955c0f9cbf55a2bc5ba5f33d79e97a9f34ebab1616dd6b00a0878"

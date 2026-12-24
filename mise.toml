@@ -57,6 +57,18 @@ ccache = { version = "4.14.4", os = ["linux", "macos"] }
 # publishes none for Windows on ARM64. Its program is at the root of the
 # archive, whose bin folder holds a Ruby that would hide Lota's.
 "github:setdef/Cutter" = { version = "0.10.21", strip_components = 1, bin_path = ".", os = ["linux", "macos", "windows/x64"] }
+# CrossLint checks the rules about how files relate that .config/crosslint/
+# states (rake lint:crosslint). It has no build for Windows or Linux on
+# ARM64 or for macOS on Intel, its Linux build needs glibc 2.39, and its
+# macOS build macOS 26 (tasks/tool_build.rb). Its program is at the top of
+# the archive's one folder, which strip_components takes off, and the
+# folder's bin holds a Ruby that would hide Lota's.
+[tools."github:setdef/CrossLint"]
+version = "0.5.0"
+strip_components = 1
+bin_path = "."
+os = ["linux/x64", "macos/arm64", "windows/x64"]
+
 # Alibi fails the gates at each place where a check is switched off with no
 # alibi in .config/alibi/ (rake lint:alibi). It has no build for Windows on
 # ARM64, and its Linux build needs glibc 2.38 (tasks/lint.rake).

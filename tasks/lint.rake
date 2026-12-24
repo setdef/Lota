@@ -122,7 +122,7 @@ namespace :lint do
   task docs: %w[safe_rdoc_coverage rubycritic reuse:lint]
   task code: %w[rubocop rubycritic]
   task licenses: %w[reuse:lint]
-  task all: %w[docs code licenses rbs workflows changelog alibi]
+  task all: %w[docs code licenses rbs workflows changelog alibi crosslint]
 
   # actionlint runs shellcheck over each step's script only when it finds
   # it, and passes without a word when it does not, so a missing shellcheck
@@ -149,6 +149,9 @@ namespace :lint do
 
   desc "Check that each switched-off check has its alibi in .config/alibi/"
   task(:alibi) { ToolBuild::ALIBI.check("lint:alibi") { sh "alibi" } }
+
+  desc "Check the rules about how files relate that .config/crosslint/ states"
+  task(:crosslint) { ToolBuild::CROSSLINT.check("lint:crosslint") { sh "crosslint", "check" } }
 
   namespace :fix do
     desc "Auto-fix RuboCop offenses (most aggressive)"

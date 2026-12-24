@@ -409,6 +409,10 @@ class RakeTasksTest < Minitest::Test
     assert_includes prerequisites("lint:all"), "alibi"
   end
 
+  def test_the_lint_gate_checks_how_files_relate
+    assert_includes prerequisites("lint:all"), "crosslint"
+  end
+
   def test_what_loads_the_extension_compiles_it_first
     %w[test:ruby rbs:parity package:check package:install package:native].each do |name|
       assert_includes prerequisites(name), "compile", name

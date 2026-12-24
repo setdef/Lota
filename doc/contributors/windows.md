@@ -46,7 +46,7 @@ A runner has no GPU, so the job puts Mesa's OpenGL beside Ruby's program. It tak
 
 If you have a Windows computer, you can run Lota's Windows checks there while you work on what Lota does on Windows, rather than find out from CI. Install [mise](https://mise.jdx.dev), then run `bin/setup.ps1` from PowerShell in the checkout. It installs what the checks need from Lota's own pins, and running it again changes nothing:
 
-- Ruby, Python, the REUSE tool, clang-format, which the pre-push hook runs, and on x64 clang-tidy and [Alibi](https://github.com/setdef/Alibi), through mise, at `mise.toml`'s versions. `mise.toml` limits every other tool to Linux and macOS with mise's `os` option.
+- Ruby, Python, the REUSE tool, clang-format, which the pre-push hook runs, and on x64 clang-tidy, [Alibi](https://github.com/setdef/Alibi), and [CrossLint](https://github.com/setdef/CrossLint), through mise, at `mise.toml`'s versions. `mise.toml` limits every other tool to Linux and macOS with mise's `os` option.
 - The packages `windows.yml` installs, in the MSYS2 at `C:\msys64` or in a RubyInstaller devkit's: `patch`, `make`, and UCRT64's GCC, CMake, Ninja, and ccache. When there is neither, it asks, then installs MSYS2 with winget, which may need administrator rights.
 - LÖVE's source, the `vendor/love` submodule.
 

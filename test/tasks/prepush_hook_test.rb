@@ -47,7 +47,10 @@ class PrePushHookTest < Minitest::Test
       task(:lint) { stand_in("reuse:lint") }
     end
     task(:steep) { stand_in("steep") }
-    namespace(:lint) { task(:alibi) { stand_in("lint:alibi") } }
+    namespace(:lint) do
+      task(:alibi) { stand_in("lint:alibi") }
+      task(:crosslint) { stand_in("lint:crosslint") }
+    end
     namespace(:coverage) { task(:check) { stand_in("coverage:check") } }
     def record_coverage = stand_in("record_coverage")
     namespace(:api) { task(:check, [:sha]) { stand_in("api:check") } }
@@ -122,7 +125,7 @@ class PrePushHookTest < Minitest::Test
     assert_includes output, "push_check: rubocop:changed[#{@base}..#{tip}] passed"
     assert_equal %w[record_coverage sources:fetch compile], ran.first(3)
     assert_equal "coverage:check", ran.last
-    assert_equal ["lint:alibi", "red_before_green:apart[#{@base}..#{tip}]", "reuse:changed", "steep", "test:at_once", "test:unit"],
+    assert_equal ["lint:alibi", "lint:crosslint", "red_before_green:apart[#{@base}..#{tip}]", "reuse:changed", "steep", "test:at_once", "test:unit"],
       ran[3...-1].sort
   end
 
