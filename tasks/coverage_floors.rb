@@ -28,6 +28,10 @@ class CoverageFloors
 
   def self.read(path) = parse(File.read(path))
 
+  # Writes the file at +path+, with the same bytes on every system: text
+  # mode on Windows would end each line with CRLF.
+  def write(path) = File.binwrite(path, to_s)
+
   # The floors that +text+, a file of them, has.
   def self.parse(text) = new(YAML.safe_load(text))
 

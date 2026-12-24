@@ -80,7 +80,7 @@ namespace :coverage do
 
   desc "Lower what the coverage floors in .config/coverage allow to what the last recorded run of the tests missed"
   task :raise do
-    File.write(COVERAGE_FLOORS, CoverageFloors.read(COVERAGE_FLOORS).raised(missed_places).to_s)
+    CoverageFloors.read(COVERAGE_FLOORS).raised(missed_places).write(COVERAGE_FLOORS)
     puts "coverage: wrote #{COVERAGE_FLOORS}"
   end
 end

@@ -69,4 +69,15 @@ class CoverageFloorsTest < Minitest::Test
       end
     end
   end
+
+  def test_the_file_is_written_with_the_same_bytes_on_every_system
+    Dir.mktmpdir do |folder|
+      path = File.join(folder, "floors.yml")
+
+      FLOORS.write(path)
+
+      assert_equal FLOORS.to_s.b, File.binread(path)
+      refute_includes File.binread(path), "\r"
+    end
+  end
 end
