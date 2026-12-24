@@ -14,7 +14,6 @@
 // in Fledge's OTHER_LDFLAGS. Info.plist names SDLUIKitSceneDelegate as the scene's
 // delegate, and LotaApplication, below, as the app's UIApplication.
 @import FledgeRuby;
-@import AVFoundation;
 @import Foundation;
 @import UIKit;
 
@@ -94,24 +93,6 @@ static int run_ruby(int argc, char *argv[]) {
   return status;
 }
 
-// The audio session's category, from Info.plist's LotaAudioSessionCategory:
-// ambient mixes with other apps' audio and the silent switch mutes it,
-// soloAmbient (the system's default) stops other apps' audio and the
-// switch mutes it, playback stops other apps' audio and plays through
-// the switch. Empty or missing leaves the system's default.
-static AVAudioSessionCategory AudioCategory(void) {
-  NSString *name = NSBundle.mainBundle.infoDictionary[@"LotaAudioSessionCategory"];
-  if ([name isEqualToString:@"ambient"])
-    return AVAudioSessionCategoryAmbient;
-  if ([name isEqualToString:@"soloAmbient"])
-    return AVAudioSessionCategorySoloAmbient;
-  if ([name isEqualToString:@"playback"])
-    return AVAudioSessionCategoryPlayback;
-  if (name.length > 0)
-    os_log_error(app_log, "unknown LotaAudioSessionCategory %{public}@, kept the default", name);
-  return nil;
-}
-
 int main(int argc, char *argv[]) {
   @autoreleasepool {
     NSString *identifier = NSBundle.mainBundle.bundleIdentifier;
@@ -129,11 +110,6 @@ int main(int argc, char *argv[]) {
     } else if (fledge_ruby_forward_output(identifier.UTF8String) != 0) {
       os_log_error(app_log, "could not send the app's output to the log: %{public}s",
                    strerror(errno));
-    }
-    AVAudioSessionCategory category = AudioCategory();
-    NSError *error = nil;
-    if (category != nil && ![AVAudioSession.sharedInstance setCategory:category error:&error]) {
-      os_log_error(app_log, "could not set the audio session's category: %{public}@", error);
     }
   }
   return SDL_RunApp(argc, argv, run_ruby, NULL);

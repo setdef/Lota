@@ -382,10 +382,13 @@ module Lota
     # Sets whether the game's sound mixes with other apps' sound, matching
     # love.audio.setMixWithSystem (src/modules/audio/wrap_Audio.cpp,
     # w_setMixWithSystem), and returns whether it could (rule 7 of
-    # doc/contributors/design/translation.md): only iOS and Android can, so on
-    # the desktop it returns +false+. Lota::Boot calls it with
+    # doc/contributors/design/translation.md): only iOS can, so elsewhere it
+    # returns +false+. On iOS it makes the audio session's category
+    # <tt>playback</tt>. Lota::Boot calls it with
     # <tt>t.audio.mixwithsystem</tt> before the audio module opens, as LÖVE's
-    # boot does. Raises TypeError unless +mix+ is +true+ or +false+.
+    # boot does, unless the app's Info.plist has a category under
+    # <tt>LotaAudioSessionCategory</tt>, which then stands until the game
+    # calls this. Raises TypeError unless +mix+ is +true+ or +false+.
     #
     # === Example
     #

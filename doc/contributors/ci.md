@@ -106,7 +106,7 @@ A launch passes when no crash report appears, no line holds `[BUG]`, and every q
 
 - **`OS_ACTIVITY_DT_MODE` stays unset.** With it in the environment, whatever its value, the unified log copies every entry to standard error, and forwarding standard error to the log would feed the app its own output until it froze. The host and Fledge's runtime both leave the streams alone when it is set, and the kit's scheme never sets it. Xcode's console and XCTest's launches do set it, so their output stays on the app's own streams.
 - **Standard output is written line by line.** On a phone `$stdout` is never a terminal, and Fledge's runtime still writes each line as the game prints it, as Ruby writes to a terminal, with `$stdout.sync` false as under `ruby main.rb`, so a game's lines reach the log as it prints them.
-- **The audio session is ambient by default**, as a game's usually is: it mixes with other apps' audio, and the silent switch mutes it.
+- **The audio session's category is the game's to choose, as in LÖVE.** LÖVE's boot sets `playback` for either value of `t.audio.mixwithsystem`, so the host leaves the category alone, and a developer's `LotaAudioSessionCategory` is applied by Lota's boot after that setting, where the host, which runs before it, would be overridden.
 
 ### What no run proves
 

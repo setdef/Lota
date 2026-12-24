@@ -67,10 +67,9 @@ on:
         type: string
         default: ""
       audio_category:
-        description: The audio session's category
-        type: choice
-        options: [ambient, solo-ambient, playback, default]
-        default: ambient
+        description: "The audio session's category: ambient, solo-ambient, playback, or default (empty to leave it to the game, as LÖVE does)"
+        type: string
+        default: ""
       hide_status_bar:
         description: Hide the status bar
         type: boolean
@@ -151,9 +150,9 @@ on:
         type: string
         default: ""
       audio_category:
-        description: The audio session's category
+        description: "The audio session's category: ambient, solo-ambient, playback, or default (empty to leave it to the game, as LÖVE does)"
         type: string
-        default: ambient
+        default: ""
       hide_status_bar:
         description: Hide the status bar
         type: boolean
@@ -214,7 +213,7 @@ env:
   KIT_PROGRAM: ${{ inputs.program }}
   KIT_ICON: ${{ inputs.icon }}
   KIT_ORIENTATIONS: ${{ inputs.orientations }}
-  KIT_AUDIO_CATEGORY: ${{ inputs.audio_category || 'ambient' }}
+  KIT_AUDIO_CATEGORY: ${{ inputs.audio_category }}
   KIT_HIDE_STATUS_BAR: ${{ inputs.hide_status_bar }}
   KIT_QUESTIONS: ${{ inputs.kit_questions }}
   KIT_SMOKE_ENV: ${{ inputs.smoke_env }}

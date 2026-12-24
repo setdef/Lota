@@ -22,6 +22,8 @@
 #ifdef LOVE_APPLE_USE_FRAMEWORKS
 #ifdef LOVE_IOS
 #include <OpenAL/alc.h>
+
+#include "native/audio_session_ios.h"
 #else
 #include <OpenAL-Soft/alc.h>
 #endif
@@ -254,6 +256,22 @@ void stop_source(Source &source) { source.stop(); }
 // device asks the system for the microphone, which only Android does.
 void set_request_recording_permission(bool request) {
   love::audio::setRequestRecordingPermission(request);
+}
+
+// Lota's own, with no counterpart in LÖVE: whether the app's Info.plist has
+// an audio session category, having set it. Only an iOS app has
+// an audio session, so it is false everywhere else.
+bool apply_bundle_category() {
+#ifdef LOVE_IOS
+  const char *problem = nullptr;
+  const bool applied = lota_apply_bundle_audio_category(&problem);
+  if (problem != nullptr) {
+    rb_warn("%s", problem);
+  }
+  return applied;
+#else
+  return false;
+#endif
 }
 
 // w_pause with no Source (wrap_Audio.cpp:184-198): pauses every Source
@@ -784,6 +802,7 @@ void define_audio(const Rice::Module &native) {
   Methods(Rice::define_module_under(native, "Audio"))
       .function("set_request_recording_permission", &set_request_recording_permission,
                 Rice::Arg("request"))
+      .function("apply_bundle_category", &apply_bundle_category)
       .function("pause", &pause)
       .function("pause_source", &pause_source, Rice::Arg("source"))
       .function("play_sources", &play_sources, Rice::Arg("sources"))

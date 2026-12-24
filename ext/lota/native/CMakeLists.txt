@@ -40,6 +40,10 @@ add_library(lota_native ${LOTA_EXTENSION_TYPE}
 	video.cpp
 	window.cpp
 )
+# What only iOS's audio session has.
+if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
+	target_sources(lota_native PRIVATE audio_session_ios.mm)
+endif()
 if(LOTA_SANITIZE)
 	set(load_directory ${CMAKE_BINARY_DIR}/lib/lota)
 else()

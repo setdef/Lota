@@ -11,8 +11,8 @@
    Answer:
    Note:
 
-4. Sound plays, and the silent switch does what README.txt says it
-   should. (y/n)
+4. Sound plays, and the silent switch mutes it or leaves it playing,
+   as "What you should see" in README.txt says. (y/n)
    Answer:
    Note:
 

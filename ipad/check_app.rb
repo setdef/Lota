@@ -21,7 +21,7 @@ kit = JSON.parse(File.read(kit_json, encoding: "UTF-8"))
 plist, status = Open3.capture2("plutil", "-convert", "json", "-o", "-", File.join(app, "Info.plist"))
 abort "plutil could not read #{app}/Info.plist" unless status.success?
 info = JSON.parse(plist.force_encoding("UTF-8"))
-audio = { "ambient" => "ambient", "solo-ambient" => "soloAmbient", "playback" => "playback", "default" => "" }
+audio = { "" => "", "ambient" => "ambient", "solo-ambient" => "soloAmbient", "playback" => "playback", "default" => "soloAmbient" }
 
 checks = {
   "CFBundleDisplayName is #{kit['display_name'].inspect}" => info["CFBundleDisplayName"] == kit["display_name"],

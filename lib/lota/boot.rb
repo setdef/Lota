@@ -551,12 +551,17 @@ module Lota
 
     # love._setAudioMixWithSystem with t.audio.mixwithsystem, when it is
     # set, and love._requestRecordingPermission with whether t.audio.mic
-    # is (boot.lua:337-345).
+    # is (boot.lua:337-345). An iOS app whose Info.plist chooses the audio
+    # session's category gets that one in place of mixwithsystem's, which
+    # would replace it with playback. Each run applies it again, so a
+    # restart undoes a set_mix_with_system the last run made, as LÖVE's
+    # boot does.
     private def prepare_audio
       audio = @settings.audio
       audio = nil unless audio.is_a?(Settings::Audio)
       mix = audio&.mixwithsystem
-      Native::Audio.set_mix_with_system(mix) unless mix.nil?
+      chosen = Native::Audio.apply_bundle_category
+      Native::Audio.set_mix_with_system(mix) unless chosen || mix.nil?
       Native::Audio.set_request_recording_permission(audio&.mic ? true : false)
     end
 

@@ -72,7 +72,7 @@ Once installed, @DISPLAY_NAME@ is on the Home Screen. It runs without the Mac un
 
 ## What you should see
 
-@DISPLAY_NAME@ fills the screen. @STATUS_BAR@ On an iPhone it turns to @IPHONE_ORIENTATIONS@; on an iPad to @IPAD_ORIENTATIONS@. Its sound category is @AUDIO@.
+@DISPLAY_NAME@ fills the screen. @STATUS_BAR@ On an iPhone it turns to @IPHONE_ORIENTATIONS@; on an iPad to @IPAD_ORIENTATIONS@. Its sound category is @AUDIO@. To have the silent switch mute it, set `LotaAudioSessionCategory` in `Host/Info.plist` to `ambient`, which also mixes with other apps' audio, or to `soloAmbient`, which stops it.
 
 The host makes one choice LÖVE does not. Its `LotaApplication` (`Host/main.m`, named by `NSPrincipalClass` in `Info.plist`) reports the window scene's orientation where iOS 27 no longer reports one to SDL, which would otherwise give a game launched in landscape a portrait window. Keep the class and that key if you change the host.
 
@@ -94,7 +94,7 @@ The game saves in the app's container, under Library/Application Support. To cop
 
 ## Making it your own
 
-The project is a normal Xcode project. Change the name under the icon in Build Settings > User-Defined > `APP_DISPLAY_NAME`, the orientations and status bar in `Host/Info.plist` or the target's General tab, the icon in `Host/Assets.xcassets`, and the audio session's category in `Info.plist`'s `LotaAudioSessionCategory` (`ambient`, `soloAmbient`, or `playback`). Archive it (Product > Archive) with a paid team to send it to TestFlight.
+The project is a normal Xcode project. Change the name under the icon in Build Settings > User-Defined > `APP_DISPLAY_NAME`, the orientations and status bar in `Host/Info.plist` or the target's General tab, the icon in `Host/Assets.xcassets`, and the audio session's category in `Info.plist`'s `LotaAudioSessionCategory` (`ambient`, `soloAmbient`, or `playback`, or empty to leave it to the game's `t.audio.mixwithsystem`; a category there wins over `mixwithsystem`). Archive it (Product > Archive) with a paid team to send it to TestFlight.
 
 ## After 7 days
 

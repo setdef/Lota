@@ -64,8 +64,12 @@ module KitPrepare
     true => "The app hides the status bar, though a game whose window is not fullscreen (`t.window.fullscreen`) may still show it.",
     false => "The status bar is hidden while the game's window is fullscreen (`t.window.fullscreen`) or borderless.",
   }.freeze
-  AUDIO = { "ambient" => "ambient", "solo-ambient" => "soloAmbient", "playback" => "playback", "default" => "" }.freeze
+  # The host's LotaAudioSessionCategory for each audio_category: none,
+  # which leaves the category to the game as in LÖVE, when the input is
+  # empty, and iOS's default category by name.
+  AUDIO = { "" => "", "ambient" => "ambient", "solo-ambient" => "soloAmbient", "playback" => "playback", "default" => "soloAmbient" }.freeze
   AUDIO_PROSE = {
+    "" => "left to the game, as in LÖVE: playback, which the silent switch does not mute, mixing with other apps' audio unless t.audio.mixwithsystem is false",
     "ambient" => "ambient: it mixes with other apps' audio, and the silent switch mutes it",
     "solo-ambient" => "solo ambient: it stops other apps' audio, and the silent switch mutes it",
     "playback" => "playback: it stops other apps' audio and plays through the silent switch",
@@ -186,7 +190,7 @@ module KitPrepare
     if hide_status_bar
       text = replace_once(text, %r{\t<key>UILaunchScreen</key>\n\t<dict/>\n}, -> (m) { "#{m[0]}#{STATUS_BAR_HIDDEN}" }, file)
     end
-    text = replace_once(text, %r{(<key>LotaAudioSessionCategory</key>\s*<string>)ambient(</string>)},
+    text = replace_once(text, %r{(<key>LotaAudioSessionCategory</key>\s*<string>)(</string>)},
       -> (m) { "#{m[1]}#{audio}#{m[2]}" }, file)
     text = replace_once(text, %r{(<key>UISupportedInterfaceOrientations</key>\s*<array>\n).*?(\t</array>)}m,
       -> (m) { "#{m[1]}#{plist_strings(iphone)}#{m[2]}" }, file)
@@ -222,8 +226,8 @@ module KitPrepare
     identifier = env("KIT_IDENTIFIER", "com.example.#{app_name}")
     fail!("identifier #{identifier.inspect} is not reverse-DNS: letters, digits, and hyphens, between dots") unless identifier.match?(/\A[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+\z/)
     chosen = orientations(env("KIT_ORIENTATIONS"))
-    audio = env("KIT_AUDIO_CATEGORY", "ambient")
-    fail!("audio_category #{audio.inspect} is not one of #{AUDIO.keys.join(', ')}") unless AUDIO.key?(audio)
+    audio = env("KIT_AUDIO_CATEGORY")
+    fail!("audio_category #{audio.inspect} is not empty or one of #{AUDIO.keys.reject(&:empty?).join(', ')}") unless AUDIO.key?(audio)
     hide_status_bar = env("KIT_HIDE_STATUS_BAR") == "true"
     program = env("KIT_PROGRAM")
 

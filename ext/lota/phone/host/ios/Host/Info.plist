@@ -16,11 +16,13 @@
     in your Info.plist for mouse support" without it).
   - NSPrincipalClass, LotaApplication from Host/main.m, which reads the
     window scene's orientation where iOS 27 no longer reports it to SDL.
-  - LotaAudioSessionCategory, which Host/main.m reads: the audio session's
-    category, set before SDL and OpenAL open the audio device. ambient
-    mixes with other apps' audio and the silent switch mutes it;
-    soloAmbient and playback stop other apps' audio, and playback plays
-    through the switch.
+  - LotaAudioSessionCategory, which Lota reads as the game boots: the
+    audio session's category, set before OpenAL opens the audio device.
+    Empty, as here, leaves it to the game's t.audio.mixwithsystem, as in
+    LÖVE: playback, which the silent switch does not mute. ambient mixes
+    with other apps' audio and the switch mutes it; soloAmbient stops
+    other apps' audio and the switch mutes it; playback stops other apps'
+    audio and plays through the switch.
 
   It says nothing of the status bar, as LÖVE's iOS app says nothing, so
   SDL hides it for a fullscreen or borderless window and shows it
@@ -61,7 +63,7 @@
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>LotaAudioSessionCategory</key>
-	<string>ambient</string>
+	<string></string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

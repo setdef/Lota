@@ -888,6 +888,8 @@ module Lota
 
       def self.set_request_recording_permission: (bool request) -> nil
 
+      def self.apply_bundle_category: () -> bool
+
       def self.pause: () -> Array[Source]
 
       def self.pause_source: (Source source) -> nil

@@ -68,7 +68,7 @@ Only `lota_ref` and `game_repository` are required.
 - **`program`** is the Ruby program the app runs, relative to `game_path`. Empty writes the program `lota fuse` writes, which boots your game as a shipped game. Name your own to boot the game another way.
 - **`icon`** is a folder, a glob such as `icons/icon-*.png`, or a PNG, relative to the repository's root. The workflow takes the 1024 by 1024 PNG, from which Xcode makes every other size. Without one the app gets a plain generated icon, and the run warns you.
 - **`orientations`** reads like `iphone: portrait landscape; ipad: all`, which is the default. The words are `portrait`, `upside-down`, `landscape-left`, `landscape-right`, `landscape` (both), and `all`. A list without `iphone:` or `ipad:` sets both.
-- **`audio_category`** is the audio session's category: `ambient` (the default, which mixes with other apps' audio and which the silent switch mutes), `solo-ambient`, `playback`, or `default`.
+- **`audio_category`** is the audio session's category, which replaces what `t.audio.mixwithsystem` chooses: `ambient`, `solo-ambient`, `playback`, or `default`. It's empty by default, which leaves [sound and the silent switch](#sound-and-the-silent-switch) to your game.
 - **`hide_status_bar`** is false by default, so the status bar [follows the game's window](#screens-and-input), as in LÖVE. When true, the app also asks iOS to hide it, though on an iPad a game whose window is not fullscreen still shows it.
 - **`kit_questions`** names a text file of playtest questions. A line such as `Does the paddle follow your finger? | y/n` becomes a numbered question with blanks for an answer and a note. The types are `y/n`, `yes/no`, `yes/no + text`, `rating` (1 to 5), `choice: a/b/c`, and `text`. The kit carries the questions as `APP_NAME-results.txt`, with the game's and Lota's commits already filled in. Empty uses a short generic questionnaire.
 - **`artifact_name`** names the kit's artifact, `ios-kit` by default. Give each call its own name if one workflow calls the kit twice.
@@ -374,7 +374,7 @@ Fledge writes the project afresh each time, so keep such a change in a host of y
 
 SDL owns a phone's screen and its main loop, so a Lota app starts through SDL's startup files rather than Fledge's own. Lota's gem carries a host for each system in `ext/lota/phone/host`, and Fledge copies it over the project it writes. To change a host, copy its folder into your project, such as `cp -R ~/Lota/tmp/phone/lota/ext/lota/phone/host host`, and name the copy in `fledge.kdl` without `gem`, as `host "host/android"`. Keep the parts this section marks, and compare your copy with Lota's when you move to a newer Lota.
 
-**iOS** (`ios`). `Host/main.m` runs the game's Ruby on the main thread inside SDL, with a 64 MB stack, and sends what the game prints to the unified log under the app's identifier. `Host/Info.plist` runs the app at the screen's own size, allows every orientation on an iPad and portrait and both landscapes on an iPhone, reads a mouse or trackpad, and sets the audio session to `ambient` (`LotaAudioSessionCategory`: `ambient`, `soloAmbient`, or `playback`). The name under the icon is the target's; set `CFBundleDisplayName` for another. The host departs from LÖVE's iOS app once. On iOS 27, SDL gives a game launched in landscape a portrait window, cut off and black on one side, in LÖVE's own iOS app as well, because it reads the orientation from a place iOS 27 no longer fills (`doc/contributors/upstream/019.md`). The host's `LotaApplication`, named as `NSPrincipalClass` in `Info.plist`, answers with the window scene's orientation instead. Keep both the class and that key.
+**iOS** (`ios`). `Host/main.m` runs the game's Ruby on the main thread inside SDL, with a 64 MB stack, and sends what the game prints to the unified log under the app's identifier. `Host/Info.plist` runs the app at the screen's own size, allows every orientation on an iPad and portrait and both landscapes on an iPhone, reads a mouse or trackpad, and leaves the audio session's category to your game unless you name one (`LotaAudioSessionCategory`; see [Sound and the silent switch](#sound-and-the-silent-switch)). The name under the icon is the target's; set `CFBundleDisplayName` for another. The host departs from LÖVE's iOS app once. On iOS 27, SDL gives a game launched in landscape a portrait window, cut off and black on one side, in LÖVE's own iOS app as well, because it reads the orientation from a place iOS 27 no longer fills (`doc/contributors/upstream/019.md`). The host's `LotaApplication`, named as `NSPrincipalClass` in `Info.plist`, answers with the window scene's orientation instead. Keep both the class and that key.
 
 **Android** (`android`). `MainActivity.java` is SDL's Activity. It loads SDL, OpenAL Soft, and Fledge's Ruby, runs the game's Ruby on a thread with a 64 MB stack, logs the game's exit status under the app's identifier and `.host`, and has the methods LÖVE's engine calls on it. Lota's engine and extension are a library of their own, `libfledgeext.lota.native.so`, which Ruby loads on its own thread when the game requires Lota; if you change the libraries the activity loads, leave that one out. Being C++, it links the NDK's shared C++ runtime, `libc++_shared.so`, which Fledge puts beside it in each ABI, and which Android loads with it. `AndroidManifest.xml` asks for OpenGL ES 3.0, vibration, and a full screen. The host departs from LÖVE's Android app twice:
 
@@ -400,6 +400,21 @@ As in LÖVE 12, the accelerometer isn't a joystick, since SDL 3 doesn't list it 
 `Lota::Event.restart` runs the game again in the app's process, as on a desktop and as LÖVE does, with `Lota.restart` holding the value.
 
 On iPhone and iPad, a game that quits starts again from the beginning, as a LÖVE game does there, since LÖVE never lets an iOS app end itself. That covers `Lota::Event.quit`, leaving the error screen, and a failure to boot. `Lota.restart` then holds the quit's second value, or `nil`, and the app's log gets a line with the status, `Lota: the game quit with status 0, so it starts again, as a LÖVE game does on iOS.` On Android, a game that quits closes its app.
+
+## Sound and the silent switch
+
+On iPhone and iPad, a Lota game sounds as a LÖVE game does. It plays with the silent switch on, and its sound mixes with other apps'. `t.audio.mixwithsystem` is `true` by default; set it to `false` to stop other apps' sound instead. Either way the audio session's category is `playback`, which the switch doesn't mute. `Lota::Audio.set_mix_with_system` makes the same choice while the game runs.
+
+To have the silent switch mute your game, choose a category for the app. In the iOS kit, set `audio_category`; in a project you build by hand, set `LotaAudioSessionCategory` in the `Host/Info.plist` of [a host of your own](#the-hosts).
+
+| `audio_category` | `LotaAudioSessionCategory` | The silent switch | Other apps' sound |
+|---|---|---|---|
+| empty | empty | plays through | mixes, or stops with `mixwithsystem = false` |
+| `ambient` | `ambient` | mutes | mixes |
+| `solo-ambient` or `default` | `soloAmbient` | mutes | stops |
+| `playback` | `playback` | plays through | stops |
+
+A category you choose wins over `t.audio.mixwithsystem`, each time the game starts or restarts. A call to `Lota::Audio.set_mix_with_system` while the game runs changes the category to `playback`, as in LÖVE, until the next start.
 
 ## Sound files
 
@@ -439,7 +454,7 @@ OpenAL Soft is under the GNU Library General Public License, version 2 or later,
 
 On every push, Lota's CI takes this page's steps on a sample game:
 
-- **iOS**, in an iPhone 17 Pro and an iPad Pro 13-inch (M5) Simulator. The project builds for the Simulator and, unsigned, for devices, Debug and Release, and archives. The game restarts once in its process, then draws on Metal at the screen's own pixels, plays a tone, decodes an AIFF and an M4A sound through Core Audio, saves a file, finds graphics from another thread refused, quits with status 0, and starts again. The iOS kit's checks run its sample games in more Simulators, in portrait and landscape, with taps and turns.
+- **iOS**, in an iPhone 17 Pro and an iPad Pro 13-inch (M5) Simulator. The project builds for the Simulator and, unsigned, for devices, Debug and Release, and archives. The game restarts once in its process then draws on Metal at the screen's own pixels, plays a tone, decodes an AIFF and an M4A sound through Core Audio, saves a file, finds graphics from another thread refused, quits with status 0, and starts again. The iOS kit's checks run its sample games in more Simulators, in portrait and landscape, with taps and turns.
 - **Android**, on `x86_64` emulators of Android 16 and Android 13. The project builds a debug APK, a release APK, and an App Bundle, and the release builds sign. On Android 16 the game restarts once in its process, then draws with OpenGL ES through the emulator's software renderer, plays its tone, saves a file, takes a tap, and quits with status 0, and Back reaches it as `:escape`. On Android 13 the same APK draws with Vulkan. On both, sent home, to the recent apps, and to a dark screen, it comes back each time and draws again.
 
 On real devices, outside CI:

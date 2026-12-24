@@ -116,6 +116,18 @@ class PhoneHostTest < Minitest::Test
     assert_includes File.read(File.join(HOST, "ios/Host/main.m")), "SDL_RunApp(argc, argv, run_ruby, NULL)"
   end
 
+  # LÖVE's boot sets the audio session's category to playback for either
+  # value of t.audio.mixwithsystem, which is true by default, so the silent
+  # switch does not mute a LÖVE game. A category here would replace that for
+  # every game, and a host that set one of its own before Ruby boots would be
+  # overridden by the boot.
+  def test_the_ios_app_leaves_the_audio_category_to_the_game_as_loves_does
+    plist = File.read(File.join(HOST, "ios/Host/Info.plist")).gsub(/<!--.*?-->/m, "")
+
+    assert_equal "", plist[%r{<key>LotaAudioSessionCategory</key>\s*<string>(.*?)</string>}, 1]
+    refute_includes File.read(File.join(HOST, "ios/Host/main.m")), "AVAudioSession"
+  end
+
   # LÖVE's iOS app leaves the status bar to SDL, which hides it for a
   # fullscreen or borderless window. Either key here would take it from
   # SDL, at launch or for good.
