@@ -75,9 +75,12 @@ class TestMethodTest < Minitest::Test
 
   # love.test.graphics.Font ends with an image font of "ABCD" set
   # (vendor/love/testing/tests/graphics.lua:315-324), which draws nothing
-  # of other text.
+  # of other text. Lovetest.load sets the line style and the default filter
+  # for every Lövetest test, once, so it runs before the push whose pop
+  # would undo them.
   def test_a_graphics_test_leaves_the_font_it_found_for_the_tests_after_it
     EngineHelper.open_window
+    Lovetest.load
 
     Lota::Graphics.push(:all) do
       font = Lota::Graphics::Font.new(24)
