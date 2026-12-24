@@ -9,14 +9,17 @@ require_relative "bindings_helper"
 require_relative "../../../tasks/bindings/choices"
 require_relative "../../native/forms"
 
-# Every form of a call that LÖVE chooses by its arguments' types, by how
-# many there are, or by what a table holds, has a call in
-# test/native/forms.rb, or a reason in ext/lota/bindings.rb why Lota has no
-# such form (left_out:). The choices are read from LÖVE's source
-# (tasks/bindings/choices.rb), so a form that a LÖVE upgrade adds fails here
-# until Lota has it. A test of whether an argument is given at all
-# (lua_isnoneornil) isn't one of them, and neither is what the engine's own
-# C++ does with a lua_State, as some of love.physics's does.
+# Every form of a call that LÖVE chooses has a call in Forms::CALLS
+# (test/native/forms.rb), or a reason in ext/lota/bindings.rb why Lota has
+# no such form (left_out:). The choices are read from LÖVE's source: its
+# wrap files' C++, the engine's C++ that reads the lua_State, and its wrap
+# files' Lua (tasks/bindings/choices.rb). So a form that a LÖVE upgrade adds
+# fails here until Lota has it.
+#
+# No choice is read where LÖVE hands a call on to another function through
+# luax_convobj, such as newFont's to newRasterizer, nor where an argument is
+# read with luaL_opt*, which takes a nil as left out, nor of a value's
+# range or its enum's names.
 class FormsListedTest < Minitest::Test
   include BindingsHelper
 
