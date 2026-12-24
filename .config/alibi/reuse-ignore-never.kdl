@@ -1,0 +1,31 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    The REUSE tool reads nothing between REUSE-IgnoreStart and REUSE-IgnoreEnd, so what is there counts for neither copyright nor license.
+    """#
+files "{**/*.{rb,rbs,rake,md,rdoc,toml,yml,yaml,sh,cpp,cc,c,h,hpp,mm,m,java,kts,swift},.githooks/*,bin/*,Rakefile}"
+pattern #"REUSE-IgnoreStart[\s\S]*?(?:REUSE-IgnoreEnd|\z)"#
+
+alibi "test/tasks/ruby_header_test.rb" {
+    id "8b23c24"
+    snippet #"""
+          # REUSE-IgnoreStart
+          SPDX = "# SPDX-FileCopyrightText: 2026 A\n# SPDX-License-Identifier: MIT\n"
+          # REUSE-IgnoreEnd
+        """#
+    tried #"""
+        Took REUSE-IgnoreStart and REUSE-IgnoreEnd out and ran reuse (6.3.0): reuse lint passed, and reuse spdx then listed the test's sample copyright line, with the sample license line after it, as copyright text of the test file.
+        """#
+    evidence #"""
+        test/tasks/ruby_header_test.rb holds a sample header, a string of SPDX lines, that RubyHeader is tested on.
+        """#
+    unfixable #"""
+        The test needs real SPDX lines as its input, and the REUSE tool reads them wherever they are not ignored.
+        """#
+    reason #"""
+        The sample SPDX header is the test's input, not the file's copyright or license, which the REUSE tool would otherwise record.
+        """#
+}
+
+seal "sha256:b743e9c4abe5ae1a086e7c25fd723eb0e20ebdf4b4ce4c95dcad1d31acec59a0"
