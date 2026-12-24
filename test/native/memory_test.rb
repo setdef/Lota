@@ -38,8 +38,7 @@ class MemoryTest < Minitest::Test
   # object not destroyed still has its wrapper (NativeHelper#live_wrappers):
   # a leak would leave objects with no wrapper, and a double release would
   # destroy objects whose wrappers live. Each survivor needs a stale word of
-  # its own on some thread's stack (DroppedWrappers), so there are only ever
-  # a few.
+  # its own on some stack (DroppedWrappers), so there are only ever a few.
   def test_a_million_dropped_wrappers_free_a_million_objects
     on_a_finished_thread { 1_000_000.times { Counted.new } }
     collect_garbage
@@ -198,6 +197,45 @@ class MemoryTest < Minitest::Test
       assert_equal 2, LotaNativeTest.held_reference_count
       assert_held_references(1)
     end
+  end
+
+  # A word on another Fiber's stack is as stale as one on this stack. It can
+  # hold any object's address, so here it keeps an Array with the wrapper in
+  # it.
+  def test_a_wrapper_only_a_stale_word_on_another_fibers_stack_keeps_is_not_a_leak
+    hold_new_counted
+    other = Fiber.new do
+      LotaNativeTest.keep_on_stack(-> { [LotaNativeTest.held] }) { Fiber.yield }
+    end
+    other.resume
+    collect_garbage
+
+    assert_equal 2, LotaNativeTest.held_reference_count
+    assert_held_references(1)
+    assert_nothing_holds(live_addresses(Counted, @generation))
+  ensure
+    other&.resume
+  end
+
+  def test_a_wrapper_only_a_stale_word_on_another_threads_stack_keeps_is_not_a_leak
+    hold_new_counted
+    kept = Thread::Queue.new
+    release = Thread::Queue.new
+    other = Thread.new do
+      LotaNativeTest.keep_on_stack(-> { LotaNativeTest.held }) do
+        kept << true
+        release.pop
+      end
+    end
+    kept.pop
+    collect_garbage
+
+    assert_equal 2, LotaNativeTest.held_reference_count
+    assert_held_references(1)
+    assert_nothing_holds(live_addresses(Counted, @generation))
+  ensure
+    release << true
+    other&.join
   end
 
   def test_a_wrapper_ruby_keeps_is_a_leak_and_the_failure_says_what_keeps_it

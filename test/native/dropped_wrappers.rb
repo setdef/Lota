@@ -10,17 +10,18 @@ require_relative "heap_dump"
 # Assertions about engine objects whose wrappers a test has dropped and
 # collected. Include it beside NativeHelper.
 #
-# A dropped wrapper can outlive the collection because a stale word on the
+# A dropped wrapper can outlive the collection because a stale word on a
 # stack holds its address (HeapDump), and that is no leak of Lota's. Anything
 # else that keeps a wrapper, and any reference C++ keeps, is one. So these
-# assertions allow one more reference for each wrapper that only the stack
-# keeps, and no other.
+# assertions allow one more reference for each wrapper that nothing holds but
+# the stacks and the other Fibers HeapDump doesn't follow, and no other.
 module DroppedWrappers
-  # A live wrapper, and how the heap reaches it: nil where only the stack does.
+  # A live wrapper, and how the heap reaches it: nil where HeapDump finds no
+  # path.
   Survivor = Data.define(:engine_address, :path) do
     def held? = !path.nil?
 
-    def to_s = held? ? "wrapper alive, held by #{path}" : "wrapper alive, kept by a stale word on the stack"
+    def to_s = held? ? "wrapper alive, held by #{path}" : "wrapper alive, kept by a stack or another Fiber"
   end
 
   # Asserts that the objects LotaNativeTest observes have the +expected+
@@ -34,8 +35,8 @@ module DroppedWrappers
     assert_references([expected], [LotaNativeTest.held_address]) { [LotaNativeTest.held_reference_count] }
   end
 
-  # Asserts that only the stack keeps any live wrapper of the objects at
-  # +addresses+.
+  # Asserts that HeapDump finds nothing holding any live wrapper of the objects
+  # at +addresses+.
   def assert_nothing_holds(addresses)
     held = survivors(addresses).select(&:held?)
 
