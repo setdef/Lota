@@ -142,6 +142,21 @@ Inside its displays `rake` also sets what the checks need with no desktop, unles
 
 `LOTA_HEADLESS=1` starts the displays even on a desktop, so no window opens there, and `LOTA_HEADLESS=0` never starts them. `LOTA_GATE_GPU` chooses where they draw: `off` is Xvfb on llvmpipe, as on CI; `opengl` gives each display a weston of its own, whose headless backend renders on the GPU at `/dev/dri/renderD128`, with a rootful Xwayland in it as the X display; `vulkan` does the same with Vulkan visible. The GPU modes need weston, Xwayland, glxinfo, and for `vulkan` vulkaninfo, and fall back, saying why, to Xvfb, or from `vulkan` to `opengl` when the GPU has no Vulkan driver.
 
+### Checking Lota on a Linux GPU
+
+CI draws with Mesa's llvmpipe, and a game's player draws with a GPU's driver, which can round a line's pixel another way or lack a pixel format. To check Lota against LÖVE on a Linux computer's GPU, run these, with `LOTA_GATE_GPU=vulkan` and again with `LOTA_GATE_GPU=opengl`:
+
+```sh
+export LOTA_GATE_GPU=vulkan
+LOTA_JOBS=4 bundle exec rake test:at_once TEST='test/native/**/*_test.rb,test/lovetest/**/*_test.rb'
+bundle exec rake test:parity
+bundle exec rake reference:lovetest
+```
+
+The first runs Lota's native tests and its translation of Lövetest, the second the [parity games](parity.md), and the third Lövetest itself in LÖVE. None of them needs a desktop or a login (below). Each says where it draws as it starts, such as `headless: displays :300 :301 :302 :303 (GPU: vulkan)`. A run that says `GPU: off` or, when you asked for `vulkan`, `GPU: opengl`, didn't check what you asked for, and the lines before it say why.
+
+When a test fails on the GPU, run it with `LOTA_GATE_GPU=off LOTA_HEADLESS=1` to see whether the GPU has a part in it. Then run it in LÖVE: a test of Lövetest's that fails in `rake reference:lovetest` too, or a picture LÖVE draws as Lota does, is the driver's difference, not Lota's. [upstream/023.md](upstream/023.md) lists the two tests of Lövetest's that fail so.
+
 ### The Windows checks, on a Windows computer of your own
 
 The gate has only ever run on macOS and Linux, and Windows has checks of its own outside it ([windows.md](windows.md)), which CI runs after you push; the pre-push hook runs on Windows as it does elsewhere, and none of them. A change to the native code, the build, or anything of Windows' own can break there alone. If you have a Windows computer, you can run Lota's Windows checks there while you work on such a change. They aren't part of what a push waits for. Install [mise](https://mise.jdx.dev) and run `bin/setup.ps1` from PowerShell, which does what `bin/setup` does there: it installs the tools `mise.toml` pins that the checks use, Ruby among them, and the MSYS2 packages ([windows.md](windows.md) lists them). Then, from the checkout's root, in a UCRT64 shell on the computer's desktop, run:
