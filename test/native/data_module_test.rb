@@ -320,6 +320,7 @@ class DataModuleFunctionsTest < Minitest::Test
       [">f", 0.5] => "\x3F\x00\x00\x00",
       ["<d", 0.5] => "\x00\x00\x00\x00\x00\x00\xE0\x3F",
       ["c2", "ab"] => "ab",
+      ["=I1", 7] => "\x07",
     }.each do |(format, *values), bytes|
       assert_equal bytes.b, Lota::Data.pack(:string, format, *values), format
       assert_equal [*values, bytes.bytesize + 1], Lota::Data.unpack(format, bytes.b), format
@@ -330,6 +331,8 @@ class DataModuleFunctionsTest < Minitest::Test
     {
       "invalid next option for option 'X'" => -> { Lota::Data.unpack("X", "") },
       "string length does not fit in given size" => -> { Lota::Data.pack(:string, "s1", "x" * 256) },
+      "missing size for format option 'c'" => -> { Lota::Data.unpack("c", "a") },
+      "format asks for alignment not power of 2" => -> { Lota::Data.unpack("!4i3", "\x00" * 4) },
       "format result too large" => -> { Lota::Data.packed_size("c214748363" * 11) },
       "initial position out of string" => -> { Lota::Data.unpack("B", "\x01\x02", -9) },
       "data string too short" => -> { Lota::Data.unpack("s1", "\x05ab") },

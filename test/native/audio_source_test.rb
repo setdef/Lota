@@ -8,6 +8,7 @@
 require_relative "native_helper"
 require_relative "../engine_helper"
 require_relative "../lovetest/lovetest_helper"
+require_relative "../replaced_method"
 
 # The forms of love.audio.newSource (src/modules/audio/wrap_Audio.cpp:
 # 47-102), Source's positional methods and seek (wrap_Source.cpp), and the
@@ -15,6 +16,8 @@ require_relative "../lovetest/lovetest_helper"
 # (test/lovetest/tests/audio.rb): sources from memory, LÖVE's type rules,
 # and the errors LÖVE raises.
 class AudioSourceTest < Minitest::Test
+  include ReplacedMethod
+
   Source = Lota::Audio::Source
 
   def setup
@@ -284,5 +287,17 @@ class AudioSourceTest < Minitest::Test
     assert_operator Lota::Audio::QueueableSource, :===, Lota::Audio::QueueableSource.new(44_100, 16, 1, 4)
     refute_operator Lota::Audio::QueueableSource, :===, Lota::Audio::Source.new("resources/clickmono.ogg", :static)
     refute_operator Lota::Audio::QueueableSource, :===, :queue
+  end
+
+  # Whether a system has effects is OpenAL Soft's to say, so a stand-in for
+  # the engine's Source has one here.
+  def test_a_sources_effect_has_its_filter
+    source = Lota::Audio::Source.new("resources/clickmono.ogg", :static)
+    replacing(source.__send__(:native), :effect, -> (_name) { [true, [["type", "lowpass"], ["volume", 0.5]]] }) do
+      set, filter = source.effect("cave")
+
+      assert set
+      assert_equal [:lowpass, 0.5], [filter.type, filter.volume]
+    end
   end
 end

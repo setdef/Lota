@@ -79,4 +79,10 @@ class PhysicsModuleTest < Minitest::Test
     @body.destroy
     assert_raises(RuntimeError) { Physics.compute_linear_frequency(1, 1, @body) }
   end
+
+  def test_a_query_needs_a_block
+    [:query_shapes_in_area, :ray_cast].each do |name|
+      assert_raises(ArgumentError, TypeError, name.to_s) { @world.public_send(name, 0, 0, 9, 9) }
+    end
+  end
 end

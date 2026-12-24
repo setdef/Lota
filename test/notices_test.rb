@@ -227,4 +227,10 @@ component("glslang", file: "lib/lota/native.bundle",
       assert_equal "the gem has no notices.json", error.message
     end
   end
+
+  def test_a_license_text_with_no_last_newline_gets_one
+    read = Lota::Notices.new(components: [], texts: { Lota::Notices::LICENSE => "The license." }, platform: "arm64-darwin", gem_folder: "gems/lota")
+
+    assert read.text.end_with?("====\n\nThe license.\n")
+  end
 end
