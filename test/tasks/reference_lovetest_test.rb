@@ -40,18 +40,32 @@ class ReferenceLovetestTest < Minitest::Test
     end
   end
 
-  private def lovetest(report)
+  # LÖVE's recording test fails with no device that records; ALSA's null
+  # device is one, and no microphone.
+  def test_lovetest_records_from_alsas_null_device_on_linux_and_nowhere_else
+    { "x86_64-linux" => TestAudio::RECORDS, "arm64-darwin25" => TestAudio::PLAYS }.each do |platform, settings|
+      lovetest("<!-- PASSED 1 || FAILED 0 || SKIPPED 0 -->", platform:) do |_testing, runner, _out, heard|
+        runner.run
+
+        assert_equal settings, File.read(heard)
+      end
+    end
+  end
+
+  private def lovetest(report, platform: RUBY_PLATFORM)
     Dir.mktmpdir do |directory|
       testing = File.join(directory, "testing")
       FileUtils.mkdir_p(File.join(testing, "output"))
       love = File.join(directory, "love")
+      heard = File.join(directory, "alsoft_conf")
       File.write(love, <<~RUBY, perm: 0o755)
         #!#{RbConfig.ruby}
+        File.write(#{heard.inspect}, ENV.fetch("ALSOFT_CONF"))
         report = #{report.inspect}
         File.write(File.join(ARGV.fetch(0), "output/lovetest_all.md"), report) if report
       RUBY
       out = StringIO.new
-      yield testing, ReferenceLovetest.new(love:, testing:, root: File.join(directory, "run"), out:), out
+      yield testing, ReferenceLovetest.new(love:, testing:, root: File.join(directory, "run"), out:, platform:), out, heard
     end
   end
 end

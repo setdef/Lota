@@ -29,13 +29,15 @@ class ReferenceLovetest
   # [root] Where the run goes: a copy of +testing+, since Lövetest writes
   #        into its own folder, and the run's home.
   # [out] Where the report is printed.
-  def initialize(love:, testing:, root:, out: $stdout)
+  # [platform] The RUBY_PLATFORM of the run.
+  def initialize(love:, testing:, root:, out: $stdout, platform: RUBY_PLATFORM)
     @love = love
     @testing = testing
     @copy = File.join(root, "testing")
     @home = File.join(root, "home")
     @root = root
     @out = out
+    @platform = platform
   end
 
   # Runs every test, prints Lövetest's report, and raises Failure unless
@@ -61,9 +63,13 @@ class ReferenceLovetest
 
   # What Lota's tests run under (test/test_helper.rb): no sound and no
   # microphone, windows that stay in the background, and nothing saved
-  # outside the run's home.
+  # outside the run's home. But where LÖVE's recording test would fail on a
+  # Linux computer, for want of a device that records, it records from
+  # ALSA's null device (test/alsoft_records.conf), which opens no
+  # microphone either; Lota's translation of the test skips there instead.
   private def environment
-    TestFiles.environment.merge("ALSOFT_CONF" => TestAudio::PLAYS, "ALSOFT_DRIVERS" => nil,
+    audio = @platform.include?("linux") ? TestAudio::RECORDS : TestAudio::PLAYS
+    TestFiles.environment.merge("ALSOFT_CONF" => audio, "ALSOFT_DRIVERS" => nil,
       "SDL_MAC_BACKGROUND_APP" => "1", "SDL_WINDOW_ACTIVATE_WHEN_SHOWN" => "0",
       "SDL_WINDOW_ACTIVATE_WHEN_RAISED" => "0", **TestHome.environment(@home))
   end

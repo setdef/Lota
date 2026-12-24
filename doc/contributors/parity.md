@@ -19,7 +19,7 @@ Lövetest's recording test skips on a GitHub runner, and wherever it finds no re
 
 `test/native/lota_run_test.rb` runs them all again through the `lota` program, and expects as many runs as Lövetest's Lua defines tests, so a test the game never loads is noticed, and as many skips as `LovetestSkips.expected` counts for the run's environment, with those only the machine can tell, its sensors and GLSL 4.
 
-`bundle exec rake reference:lovetest` runs Lövetest itself, untranslated, in the reference `love` that the parity harness builds (below). It prints Lövetest's report, which gives the renderer it drew with, and fails if a test did. When a translated test fails on a computer, run this there: a test that fails in both isn't Lota's.
+`bundle exec rake reference:lovetest` runs Lövetest itself, untranslated, in the reference `love` that the parity harness builds (below). It prints Lövetest's report, which gives the renderer it drew with, and fails if a test did. On Linux its recording test records from ALSA's `null` device, which needs no sound card and gives silence. When a translated test fails on a computer, run this there: a test that fails in both isn't Lota's.
 
 ## The parity harness
 
