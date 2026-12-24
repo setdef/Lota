@@ -32,7 +32,7 @@ module Bindings
     # writes in C++, by LÖVE's name for it.
     def self.in_cpp(named, love)
       engine = LoveEngine.load(love)
-      helpers = header_helpers(love)
+      helpers = shared_helpers(love)
       reader = BodyChoices.new(engine.constants)
       named.select { |entry| entry.source == :cpp }.to_h do |entry|
         found = Reach.new(entry.function, helpers, engine).bodies.flat_map { |body| reader.of(body) }
@@ -40,12 +40,27 @@ module Bindings
       end
     end
 
-    # The functions LÖVE's wrap headers define, by name.
-    def self.header_helpers(love)
-      paths = Dir.glob("src/modules/**/wrap_*.h", base: love)
-      paths.flat_map { |path| WrapFile.new(CppSource.read(File.join(love, path))).functions }.to_h do |function|
-        [function.name, function]
+    # The functions LÖVE's wrap files share through their headers, by name:
+    # those a header defines, and those it declares that its wrap file
+    # defines, as luax_writebufferdata is, each with the functions of its own
+    # file, which it may call.
+    def self.shared_helpers(love)
+      Dir.glob("src/modules/**/wrap_*.h", base: love).each_with_object({}) do |header, helpers|
+        declared = CppSource.read(File.join(love, header))
+        helpers.update(WrapFile.new(declared).functions.to_h { |function| [function.name, [function]] })
+        helpers.update(declared_helpers(love, header, declared.text))
       end
+    end
+
+    # The functions the wrap file of +header+, whose text is +text+, defines
+    # and +header+ declares.
+    def self.declared_helpers(love, header, text)
+      path = File.join(love, header.sub(/h\z/, "cpp"))
+      return {} unless File.exist?(path)
+
+      functions = WrapFile.new(CppSource.read(path)).functions
+      shared = functions.select { |function| text.match?(/\b#{function.name}\s*\(\s*lua_State\b[^{]*;/) }
+      shared.to_h { |function| [function.name, [function, *functions]] }
     end
 
     # The choices of each function of +named+ that LÖVE writes in Lua, by

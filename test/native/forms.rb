@@ -101,6 +101,16 @@ module Forms
       to.close
     end
 
+    # Yields a File of +text+ in the save folder, and closes it: LÖVE can't
+    # change the save folder while one is open.
+    def saved(text)
+      written { |to| to.write(text) }
+      from = Lota::Filesystem.open_file("forms.txt", :r).first
+      yield from
+    ensure
+      from&.close
+    end
+
     # The elements of a 4 by 4 matrix that changes nothing.
     def identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
 
@@ -1098,7 +1108,8 @@ module Forms
   require_relative "forms_given"
   require_relative "forms_elsewhere"
   require_relative "forms_defaulted"
+  require_relative "forms_shared"
 
-  CALLS = TYPED.merge(GIVEN, ELSEWHERE, DEFAULTED) { |_name, one, other| one.merge(other) { |_test, calls, more| [*calls, *more] } }
+  CALLS = TYPED.merge(GIVEN, ELSEWHERE, DEFAULTED, SHARED) { |_name, one, other| one.merge(other) { |_test, calls, more| [*calls, *more] } }
     .transform_values { |forms| forms.transform_values { |calls| calls.is_a?(String) ? calls : Array(calls) } }.freeze
 end

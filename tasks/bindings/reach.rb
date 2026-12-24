@@ -11,7 +11,8 @@ module Bindings
   # calls, and that of each of the engine's that reads the lua_State for
   # them.
   class Reach
-    CALLED = /\b([A-Za-z_]\w*)\s*\(/
+    # A call of a function, or of a template, as w_Data_getT<float>(L) is.
+    CALLED = /\b([A-Za-z_]\w*)\s*(?:<\s*[\w:]+\s*>)?\s*\(/
     # A call of one of the engine's functions from a wrap file: a method, a
     # callback's constructor, or, between the engine's, a plain call.
     METHOD_CALLED = /(?:->|\.)(\w+)\s*\(\s*L\b|\b(\w+Callback)\s+\w+\s*\(\s*L\b/
@@ -23,8 +24,9 @@ module Bindings
     end
 
     # [function] A Catalog::LoveFunction.
-    # [helpers] The functions LÖVE's wrap headers define, by name, such as
-    #   luax_checkstandardtransform, which reads where a sprite goes.
+    # [helpers] The functions LÖVE's wrap files share, by name, each as the
+    #   function and those of its file, such as luax_checkstandardtransform,
+    #   which reads where a sprite goes (Choices.shared_helpers).
     # [engine] The LoveEngine it calls into.
     def initialize(function, helpers, engine)
       @function = function
@@ -40,11 +42,23 @@ module Bindings
     end
 
     private def wrapped_texts
-      siblings = @function.wrap.functions.to_h { |sibling| [sibling.name, sibling] }
+      known = by_name(@function.wrap.functions)
       follow([@function.definition.name]) do |name|
-        body = (siblings[name] || @helpers[name])&.body
-        body && [body, body.scan(CALLED).flatten]
+        found = known[name] || shared(name, known)
+        found && [found.body, found.body.scan(CALLED).flatten]
       end
+    end
+
+    # The shared function +name+, after adding those of its file to +known+,
+    # or nil.
+    private def shared(name, known)
+      found, *file = @helpers[name]
+      known.replace(by_name(file).merge(known)) if found
+      found
+    end
+
+    private def by_name(functions)
+      functions.to_h { |function| [function.name, function] }
     end
 
     private def engine_texts(wrapped)

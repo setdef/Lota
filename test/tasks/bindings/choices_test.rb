@@ -96,4 +96,15 @@ class ChoicesTest < Minitest::Test
     assert_chooses "love.window.setMode", "luaL_optinteger x", "luaL_optinteger y"
     assert_chooses "ImageData:setPixel", "luaL_optnumber element"
   end
+
+  def test_a_choice_a_shared_function_of_the_wrap_files_makes_is_the_functions
+    assert_chooses "love.graphics.draw", "luaL_optnumber idx + 4"
+    assert_chooses "Mesh:setVertex", "luaL_optnumber startidx + i", "luax_optnumberclamped startidx + i"
+    assert_chooses "love.sound.newDecoder", "luax_getfiledata idx"
+  end
+
+  def test_a_templates_choice_is_the_functions_that_calls_it
+    assert_chooses "Data:getFloat", "luaL_optinteger 3"
+    assert_chooses "ByteData:setFloat", "lua_type 3"
+  end
 end
