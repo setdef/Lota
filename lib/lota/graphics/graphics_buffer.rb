@@ -113,7 +113,7 @@ module Lota
           indirectarguments:, usage:, debugname:)
       end
 
-      # Makes the buffer for +location+, where a notice says it was made.
+      # Makes the buffer; +where+ is where a notice says it was made.
       private_class_method def self.create(where, format, content, vertex: false, index: false, texel: false, shaderstorage: false,
         indirectarguments: false, usage: nil, debugname: nil
       )

@@ -2012,8 +2012,9 @@ module Lota
     #
     #   mode, sharpness = Lota::Graphics.default_mipmap_filter # => [:linear, 0.0]
     def self.default_mipmap_filter
-      mode, sharpness = Native::Graphics.default_mipmap_filter #: [String, Float]
-      [mode.to_sym, sharpness]
+      case Native::Graphics.default_mipmap_filter
+      in [String => mode, Float => sharpness] then [mode.to_sym, sharpness]
+      end
     end
 
     # Sets the color the window is cleared to before each frame, matching

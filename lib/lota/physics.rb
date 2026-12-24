@@ -289,6 +289,8 @@ module Lota
       when Native::PolygonShape then PolygonShape.__send__(:from_native, native)
       when Native::EdgeShape then EdgeShape.__send__(:from_native, native)
       when Native::ChainShape then ChainShape.__send__(:from_native, native)
+      when nil then nil
+      else raise TypeError, "Lota has no class for the shape #{native.class}"
       end
     end
 

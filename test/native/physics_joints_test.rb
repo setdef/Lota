@@ -335,4 +335,11 @@ class PhysicsJointsTest < Minitest::Test
 
     assert_equal "Lota has no class for the joint Lota::Physics::Body", error.message
   end
+
+  def test_a_shape_of_no_known_kind_is_refused_and_no_shape_is_nil
+    error = assert_raises(TypeError) { Physics.__send__(:shape, @body) }
+
+    assert_equal "Lota has no class for the shape Lota::Physics::Body", error.message
+    assert_nil Physics.__send__(:shape, nil)
+  end
 end

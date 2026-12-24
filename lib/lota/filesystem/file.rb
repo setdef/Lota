@@ -263,8 +263,9 @@ module Lota
       #
       #   file.buffer # => [:full, 10000]
       def buffer
-        mode, size = @native.buffer #: [String, Integer]
-        [mode.to_sym, size]
+        case @native.buffer
+        in [String => mode, Integer => size] then [mode.to_sym, size]
+        end
       end
 
       # The file's lines, each a String without its line ending, as an

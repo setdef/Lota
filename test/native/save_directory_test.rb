@@ -7,6 +7,7 @@
 
 require_relative "native_helper"
 require_relative "../engine_helper"
+require_relative "../replaced_method"
 require "fileutils"
 require "tmpdir"
 
@@ -18,6 +19,8 @@ class SaveDirectoryTest < Minitest::Test
   include NativeHelper
 
   IDENTITY = "lota-filesystem-test"
+
+  include ReplacedMethod
 
   def setup
     EngineHelper.open_window
@@ -644,6 +647,27 @@ class SaveDirectoryTest < Minitest::Test
     assert_nil data
     assert_kind_of String, message
     refute_empty message
+  ensure
+    file&.close
+  end
+
+  # An answer of the engine's that Lota does not expect stops the game,
+  # rather than reach it as an empty name, a 0, or nothing.
+  def test_an_answer_the_engine_should_not_give_is_an_error
+    replacing(Lota::Native::Filesystem, :read, -> (*) { ["text", nil] }) do
+      assert_raises(NoMatchingPatternError) { Lota::Filesystem.read("any.txt") }
+    end
+    replacing(Lota::Native::Filesystem, :new_file_data_of_file, -> (*) { [nil, nil] }) do
+      assert_raises(NoMatchingPatternError) { Lota::Filesystem.new_file_data("any.txt") }
+    end
+    saved("answer.txt", "text")
+    file, = Lota::Filesystem.open_file("answer.txt", :r)
+    replacing(file, :read, -> (*) { [nil, nil] }) do
+      assert_raises(NoMatchingPatternError) { Lota::Filesystem.new_file_data(file) }
+    end
+    replacing(file.__send__(:native), :buffer, -> { ["full", nil] }) do
+      assert_raises(NoMatchingPatternError) { file.buffer }
+    end
   ensure
     file&.close
   end

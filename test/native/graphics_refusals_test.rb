@@ -7,10 +7,13 @@
 
 require_relative "../test_helper"
 require_relative "../engine_helper"
+require_relative "../replaced_method"
 
 # What Lota::Graphics says to a game that hands a method the wrong kind of
 # thing, which the game's error screen shows, as LÖVE's does.
 class GraphicsRefusalsTest < Minitest::Test
+  include ReplacedMethod
+
   Graphics = Lota::Graphics
 
   def setup
@@ -91,6 +94,16 @@ class GraphicsRefusalsTest < Minitest::Test
   def test_an_alignment_is_a_name
     assert_refused("wrong argument type Integer for the alignment (expected Symbol)") do
       Graphics.printf("card", 0, 0, 100, 1)
+    end
+  end
+
+  # An answer of the engine's that Lota does not expect stops the game.
+  def test_a_mipmap_filter_with_no_sharpness_is_an_error
+    replacing(Lota::Native::Graphics, :default_mipmap_filter, -> { ["linear", nil] }) do
+      assert_raises(NoMatchingPatternError) { Graphics.default_mipmap_filter }
+    end
+    replacing(@canvas.__send__(:native), :mipmap_filter, -> { [nil, 0.0] }) do
+      assert_raises(NoMatchingPatternError) { @canvas.mipmap_filter }
     end
   end
 end
