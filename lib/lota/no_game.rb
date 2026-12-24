@@ -19,7 +19,7 @@ module Lota
   # NoGame defines the same callbacks, which do what nogame.lua's do, and
   # Lota::Boot calls it where boot.lua calls love.nogame. What nogame.lua
   # draws is LÖVE's own artwork, which Lota never uses (AGENTS.md,
-  # Trademarks), so the screen draws TEXT instead, and nogame.lua's
+  # Trademarks), so the screen draws words instead, and nogame.lua's
   # update and resize callbacks, which only move that artwork, have no
   # counterpart. The screen's words, title, and colors are the
   # constants below, and nothing else.
@@ -29,10 +29,19 @@ module Lota
     # and its codename (line 3276); Lota's names Lota.
     TITLE = "Lota #{VERSION}".freeze
 
-    # What the screen says, centred in the window.
+    # What the screen says, centered in the window, on every system that
+    # PHONE_TEXTS doesn't list.
     TEXT = "No game\n\nDrop a .lota file or a game's folder here to play it.\nPress Escape to quit."
 
-    # The size of TEXT's font, in units.
+    # What the screen says on a phone or tablet, by Lota::System.os, where
+    # nobody can drop a file or count on a key. Android's app opens a
+    # .lota, and iOS has no app of Lota's that does.
+    PHONE_TEXTS = {
+      "Android" => "No game\n\nOpen or share a .lota file to play it.",
+      "iOS" => "No game",
+    }.freeze
+
+    # The size of the font the screen's words are drawn in, in units.
     TEXT_SIZE = 20
 
     # The color the screen clears to, and the color of TEXT, each red,
@@ -74,14 +83,20 @@ module Lota
       @font = Lota::Graphics::Font.new(TEXT_SIZE)
     end
 
-    # Draws TEXT in the middle of the window.
+    # What the screen says on the system Lota::System.os calls +os+.
+    def self.text(os)
+      PHONE_TEXTS.fetch(os, TEXT)
+    end
+
+    # Draws the screen's words in the middle of the window.
     def self.draw
       font = @font or return
+      words = text(Lota::System.os)
       width = Lota::Graphics.width
       height = Lota::Graphics.height
-      lines = TEXT.count("\n") + 1
+      lines = words.count("\n") + 1
       Lota::Graphics.color = FOREGROUND
-      Lota::Graphics.printf(TEXT, font, 0, ((height - (lines * font.height)) / 2).floor, width, :center)
+      Lota::Graphics.printf(words, font, 0, ((height - (lines * font.height)) / 2).floor, width, :center)
     end
 
     # love.mousepressed (nogame.lua:3255-3262).

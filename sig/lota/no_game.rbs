@@ -7,6 +7,8 @@ module Lota
 
     TEXT: String
 
+    PHONE_TEXTS: Hash[String, String]
+
     TEXT_SIZE: Integer
 
     BACKGROUND: Array[Float]
@@ -20,6 +22,8 @@ module Lota
     def self.call: () -> nil
 
     def self.load: () -> void
+
+    def self.text: (String os) -> String
 
     def self.draw: () -> void
 

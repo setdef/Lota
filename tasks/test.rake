@@ -42,6 +42,7 @@ UNIT_TESTS = %w[
   test/fuser_test.rb
   test/list_argument_test.rb
   test/lua_test.rb
+  test/no_game_test.rb
   test/notices_test.rb
   test/restart_snapshot_test.rb
   test/restart_test.rb

@@ -133,6 +133,16 @@ class NoGameRunTest < Minitest::Test
     assert_empty logged_loads, output
   end
 
+  # A phone or tablet has no file to drop on the window, so the screen
+  # says what can be done there instead.
+  def test_the_screen_on_android_says_to_open_or_share_a_lota
+    output, status = start_with_no_game("escape", GAME, { "LOTA_NO_GAME_OS" => "Android" })
+
+    assert_equal 0, status.exitstatus, output
+    assert_includes output, Lota::NoGame::PHONE_TEXTS.fetch("Android"), output
+    refute_includes output, Lota::NoGame::TEXT, output
+  end
+
   # Where the archive unpacks: a cache folder in the test's own folder.
   private def cache_home
     home = File.join(@directory, "home")
