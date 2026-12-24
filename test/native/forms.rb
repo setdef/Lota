@@ -20,6 +20,9 @@ module Forms
   # The format of a vertex of one number.
   FLOAT = [{ format: :float, location: 0 }].freeze
 
+  # A vertex attribute that a SpriteBatch takes.
+  TINT = { name: "Tint", format: :floatvec4, location: 3 }.freeze
+
   # What the calls are made on.
   class Things < ExtraArguments::Things
     thing(:font_data) { Lota::Filesystem.new_file_data("resources/font.ttf").first }
@@ -74,6 +77,9 @@ module Forms
       Lota::Filesystem.write("forms.rb", "1")
       "forms.rb"
     end
+    thing(:four_sprites) { Lota::Graphics::SpriteBatch.new(image, 4) }
+    thing(:tints) { Lota::Graphics::Buffer.new([TINT], [[1, 0, 0, 1]] * 4, vertex: true) }
+    thing(:tinted) { Lota::Graphics::Mesh.new([TINT], 4, :fan) }
     thing(:channel) { Lota::Thread::Channel.new }
     thing(:stream) { Lota::Video::VideoStream.new("resources/sample.ogv") }
 
@@ -118,6 +124,27 @@ module Forms
       yield
     rescue RuntimeError => e
       raise unless e.message.match?(/support/i)
+    end
+
+    # Yields the id of a finger on the screen, which it lifts afterwards.
+    def with_finger
+      LotaNativeTest.push_finger("down", 7, [0.5, 0.5, 0, 0, 1])
+      Lota::Event.pump
+      yield 7
+    ensure
+      LotaNativeTest.push_finger("up", 7, [0.5, 0.5, 0, 0, 1])
+      Lota::Event.pump
+    end
+
+    # Yields a joystick SDL makes in software, a gamepad, which it unplugs
+    # afterwards.
+    def with_joystick
+      id = LotaNativeTest.attach_virtual_joystick(true, "Lota forms joystick")
+      Lota::Event.pump
+      yield Lota::Joystick.joysticks.last
+    ensure
+      LotaNativeTest.detach_virtual_joystick(id)
+      Lota::Event.pump
     end
 
     # Makes a stencil call where there is a stencil buffer to draw it to.
@@ -286,6 +313,22 @@ module Forms
       **fields({ defines: { A: 1 }, debugname: "forms", write: false }, &make),
       "lua_istable defines" => defines,
       "lua_type element" => defines,
+    }
+  end
+
+  # love.touch's functions of a finger, by LÖVE's name.
+  TOUCHES = { "getPosition" => :position, "getPressure" => :pressure, "getDeviceType" => :device_type, "isMouse" => :mouse? }.freeze
+
+  # A Joystick's tests of its buttons, by LÖVE's name, each with two
+  # buttons it takes.
+  BUTTONS = { "isDown" => [:down?, 1, 2], "isGamepadDown" => [:gamepad_down?, :a, :b] }.freeze
+
+  # The forms of a Joystick's test of its buttons, +name+, with the buttons
+  # +one+ and +two+.
+  def self.pressed(name, one, two)
+    {
+      "lua_istable 2" => -> { with_joystick { |stick| stick.public_send(name, [one]) } },
+      "lua_gettop" => [-> { with_joystick { |stick| stick.public_send(name, one) } }, -> { with_joystick { |stick| stick.public_send(name, one, two) } }],
     }
   end
 
@@ -637,13 +680,19 @@ module Forms
       "luax_checkstandardtransform 3" => PLACED.call(-> (*placement) { Graphics.draw_instanced(mesh, 2, *placement) }),
     },
     "love.graphics.drawFromShader" => {
-      "luax_istype 1 Buffer" => "needs a shader that makes its vertices, and test/native/buffer_copy_test.rb calls both forms with one",
+      "luax_istype 1 Buffer" => [
+        -> { drawing { Graphics.draw_from_shader(:triangles, 3) } },
+        -> { drawing { Graphics.draw_from_shader(indices, 3) } },
+      ],
     },
     "love.graphics.drawFromShaderIndirect" => {
-      "luax_istype 1 Buffer" => "needs a shader that makes its vertices, and test/native/buffer_copy_test.rb calls both forms with one",
+      "luax_istype 1 Buffer" => [
+        -> { drawing { where_supported { Graphics.draw_from_shader_indirect(:triangles, four_arguments) } } },
+        -> { drawing { where_supported { Graphics.draw_from_shader_indirect(indices, arguments) } } },
+      ],
     },
     "love.graphics.drawIndirect" => {
-      "luax_checkstandardtransform 4" => "needs a renderer that draws so, and test/native/buffer_test.rb asks for one",
+      "luax_checkstandardtransform 4" => PLACED.call(-> (*placement) { where_supported { Graphics.draw_indirect(mesh, four_arguments, 1, *placement) } }),
     },
     "love.graphics.print" => {
       "luax_checkcoloredstring 1" => [-> { Graphics.print("a") }, -> { Graphics.print([[1, 0, 0], "a", [0, 1, 0, 1], "b"]) }, -> { Graphics.print(7) }],
@@ -841,8 +890,8 @@ module Forms
       "luax_istype 1 File" => -> { Lota::Thread::Thread.new(file("test.txt")) },
       "luax_istype 1 FileData" => -> { Lota::Thread::Thread.new(archive) },
     },
-    **%w[getPosition getPressure getDeviceType isMouse].to_h do |name|
-      ["love.touch.#{name}", { "lua_islightuserdata idx" => "needs a finger on the screen, and test/native/touch_test.rb puts one there" }]
+    **TOUCHES.to_h do |love, name|
+      ["love.touch.#{love}", { "lua_islightuserdata idx" => -> { with_finger { |id| Lota::Touch.public_send(name, id) } } }]
     end,
     "love.video.newVideoStream" => {
       "luax_getfile 1" => with([-> { "resources/sample.ogv" }, -> { file("sample.ogv") }]) { |given| Lota::Video::VideoStream.new(given) },
@@ -971,7 +1020,10 @@ module Forms
     },
     "SpriteBatch:setColor" => { "lua_istable 2" => [-> { batch.color = [1, 1, 1] }, -> { batch.color = 1, 1, 1, 1 }] },
     "SpriteBatch:attachAttribute" => {
-      "luax_istype 3 Buffer" => "needs an attribute for each vertex of the batch, and test/native/buffer_copy_test.rb attaches both",
+      "luax_istype 3 Buffer" => [
+        -> { four_sprites.attach_attribute("Tint", tints) },
+        -> { four_sprites.attach_attribute("Tint", tinted) },
+      ],
     },
     "TextBatch:set" => { "luax_checkcoloredstring 2" => [-> { text.set("a") }, -> { text.set([[1, 0, 0], "a"]) }] },
     "TextBatch:setf" => {
@@ -1026,8 +1078,8 @@ module Forms
       "luax_istype 2 Source" => -> { stream.sync = source },
       "luax_istype 2 VideoStream" => [-> { stream.sync = Lota::Video::VideoStream.new("resources/sample.ogv") }, -> { stream.sync = nil }],
     },
-    **{ "Joystick:isDown" => 1, "Joystick:isGamepadDown" => 1 }.transform_values do
-      { "lua_istable 2" => "needs a joystick, which test/native/joystick_test.rb plugs in", "lua_gettop" => "as with a table" }
+    **BUTTONS.to_h do |love, buttons|
+      ["Joystick:#{love}", pressed(*buttons)]
     end,
     "love.graphics.newComputeShader" => {
       **sources { |*given| where_supported { Graphics::ComputeShader.new(computed(given.last)) } },

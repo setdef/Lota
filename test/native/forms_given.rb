@@ -428,7 +428,9 @@ module Forms
     "ImageData:encode" => {
       "lua_isnoneornil 3" => [-> { image_data.encode(:png, nil) }, -> { image_data.encode(:png, "forms.png") }],
     },
-    "Joystick:setVibration" => { "lua_isnoneornil 2" => "needs a joystick, which test/native/joystick_test.rb plugs in" },
+    "Joystick:setVibration" => {
+      "lua_isnoneornil 2" => [-> { with_joystick { |stick| stick.set_vibration(nil) } }, -> { with_joystick { |stick| stick.set_vibration(1, 1) } }],
+    },
     "RandomGenerator:setSeed" => {
       "lua_isnoneornil idx + 1" => [-> { generator.seed = 1, nil }, -> { generator.seed = 1, 2 }],
     },
