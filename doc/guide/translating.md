@@ -184,4 +184,10 @@ LÖVE's error messages come through word for word, except that they name Lota's 
 
 ### Deprecated names
 
-A setting or function LÖVE 12 has deprecated, such as `t.window.highdpi` or `love.graphics.newText`, works as it does in LÖVE. Its first use prints LÖVE's notice of what replaced it.
+A setting or function LÖVE 12 has deprecated, such as `t.window.highdpi` or `love.graphics.newText`, works as it does in LÖVE. Unless the game is fused, its first use prints LÖVE's notice of what replaced it, such as this one for `Lota::Event.wait`:
+
+```
+Lota - Warning: /home/you/my_game/main.rb:3: Using deprecated function Lota::Event.wait (replaced by waitTimeout parameter in Lota::Event.pump)
+```
+
+The notice has Lota's names for modules and functions, and keeps LÖVE's names for parameters, such as `waitTimeout`.

@@ -86,6 +86,8 @@ A module the settings turn off is `nil` through its accessor (`lota.timer` with 
 - A setting LÖVE does not know is accepted and ignored, as LÖVE ignores unknown keys in its table. A translated `conf.lua` with keys of its own still runs.
 - Reading a setting that was never set returns `nil`, as reading a missing key does in Lua.
 
+Lota does not add a renderer fallback to the engine's, so that a game gets the same renderer in Lota as in LÖVE. The engine tries the next renderer only when it cannot create a graphics module (`createInstance` in `src/modules/graphics/Graphics.cpp`), not when the window then fails to open. A game that may meet an unusable Vulkan leaves it out with `t.graphics.excluderenderers`, as in LÖVE.
+
 ## `require` looks in the game folder
 
 The `lota` program puts the game folder on `$LOAD_PATH`, as LÖVE's `require` searches the game's own folder. It leaves the working directory alone, as LÖVE does.

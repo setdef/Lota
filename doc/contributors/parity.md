@@ -9,7 +9,7 @@ Lota promises that a game behaves in Lota as the same game behaves in LÖVE. Tes
 
 ## Lövetest
 
-`test/lovetest` holds LÖVE's own Lövetest tests (`vendor/love/testing`), translated to Ruby by the translation rules and marked as Zlib snippets. Each compares what Lota draws with LÖVE's expected image, by Lövetest's own rule. As in Lövetest, a test that asserts nothing fails with "no asserts defined" (`Lovetest::TestMethod#after_teardown`).
+`test/lovetest` holds LÖVE's own Lövetest tests (`vendor/love/testing`), translated to Ruby by the translation rules and marked as Zlib snippets. Translate from the copy in `vendor/love`, which is under LÖVE's Zlib license, never from Lövetest's standalone repository, [ellraiser/love-test](https://github.com/ellraiser/love-test), which has no license. Each test compares what Lota draws with LÖVE's expected image, by Lövetest's own rule. As in Lövetest, a test that asserts nothing fails with "no asserts defined" (`Lovetest::TestMethod#after_teardown`).
 
 The tests open a real window, as Lövetest does. SDL's offscreen driver cannot create a Metal or OpenGL context on macOS, so run them in a logged-in session. On Linux they run on a display, where LÖVE draws with OpenGL, through Mesa's software renderer on CI's Xvfb, as LÖVE's Linux CI runs Lövetest.
 
@@ -22,6 +22,8 @@ What the translation must hold comes from Lövetest's own Lua, never from the tr
 `test/parity` runs a published LÖVE game, unchanged, in a reference `love` built from `vendor/love`, and runs the game's Ruby translation in Lota. Both get a fixed `dt` and the same scripted keys and mouse, and the harness compares every frame the two show by Lövetest's rule.
 
 The games are pinned submodules under `test/fixtures`: the arkanoid tutorial, Gravity-Wars, KleleAtoms, whose two runs must also save the same settings and game, byte for byte, and FLASH-BLIP, the heaviest, which draws every frame through four shaders and its text a rectangle a pixel, and whose two runs must save the same progress. Their translations live in `test/games`. Lota's lint, its REUSE check, and the gem all leave `test/fixtures` out, as they leave out `vendor/`. A published game joins only when its code and every asset are under licenses compatible with AGPL-3.0-or-later.
+
+The game runs unchanged. If one written for an older LÖVE uses a name that LÖVE has since renamed, a patch beside the game makes the renames that `vendor/love/changes.txt` lists, and no other change. None of these games needs such a patch.
 
 ### Running it
 

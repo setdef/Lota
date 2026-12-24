@@ -215,7 +215,17 @@ module Lota
       # order.
       attr_accessor :renderers
 
-      # Array of renderer names never to try, or +nil+ (the default).
+      # Array of renderer names never to try, such as <tt>[:vulkan]</tt>,
+      # or +nil+ (the default).
+      #
+      # Lota takes the first renderer that starts, as LÖVE does. When the
+      # window then fails to open with it, Lota raises an error rather than
+      # try the next one. So a game that may meet a computer whose Vulkan
+      # is installed but unusable leaves it out:
+      #
+      #   def Lota.conf(t)
+      #     t.graphics.excluderenderers = [:vulkan]
+      #   end
       attr_accessor :excluderenderers
 
       # LÖVE's defaults for <tt>t.graphics</tt>.
