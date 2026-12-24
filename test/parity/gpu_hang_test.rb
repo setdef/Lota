@@ -53,7 +53,17 @@ class GpuHangTest < Minitest::Test
 
   def runs(path) = File.exist?("#{path}.runs") ? File.size("#{path}.runs") : 0
 
-  def love_run(path) = Parity::LoveRun.new("game", SCRIPT, Dir.mktmpdir("love", @dir), love: path, cache: nil)
+  # A GitHub Actions step's files, in the test's folder, in place of those of
+  # the step that runs the test, which a stand-in's hang must not write to.
+  def step
+    { "GITHUB_OUTPUT" => File.join(@dir, "output"), "GITHUB_STEP_SUMMARY" => File.join(@dir, "summary") }
+  end
+
+  def told(name) = File.exist?(step.fetch(name)) ? File.read(step.fetch(name), encoding: "UTF-8") : ""
+
+  def love_run(path, step: self.step)
+    Parity::LoveRun.new("game", SCRIPT, Dir.mktmpdir("love", @dir), love: path, cache: nil, step:)
+  end
 
   def lota_run(path, love)
     run = nil
@@ -89,6 +99,7 @@ class GpuHangTest < Minitest::Test
     assert_predicate run.output, :gpu_hung?
     assert_equal 0, run.compared
     assert_equal 2, runs(lota)
+    assert_empty told("GITHUB_OUTPUT")
   end
 
   def test_a_hang_that_repeats_under_both_engines_skips_the_test
@@ -96,6 +107,23 @@ class GpuHangTest < Minitest::Test
     error = assert_raises(Minitest::Skip) { run.output }
 
     assert_equal Parity::GPU_BROKEN, error.message
+    assert_equal "uncompared=true\n", told("GITHUB_OUTPUT")
+    assert_equal "- `game` was not compared with LÖVE: #{Parity::GPU_BROKEN}\n", told("GITHUB_STEP_SUMMARY")
+  end
+
+  # Each test of a game's class asks for the same run.
+  def test_the_summary_names_a_game_once_however_many_tests_skip
+    love = love_run(engine("love", "hang", "hang"))
+    2.times { assert_raises(Minitest::Skip) { love.output } }
+
+    assert_equal 1, told("GITHUB_STEP_SUMMARY").lines.size
+  end
+
+  def test_a_skip_outside_github_actions_writes_nothing
+    love = love_run(engine("love", "hang", "hang"), step: {})
+
+    assert_raises(Minitest::Skip) { love.output }
+    assert_empty Dir[File.join(@dir, "{output,summary}")]
   end
 
   # LÖVE runs again after one hang of its own, so two hangs, with no Lota
@@ -107,6 +135,7 @@ class GpuHangTest < Minitest::Test
     assert_raises(Minitest::Skip) { love.output }
     assert_raises(Minitest::Skip) { lota_run(lota, love) }
     assert_equal 0, runs(lota)
+    assert_equal "uncompared=true\n", told("GITHUB_OUTPUT").lines.uniq.join
   end
 
   def test_a_reference_the_gpu_hung_in_once_is_the_second_run

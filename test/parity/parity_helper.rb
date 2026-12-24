@@ -68,11 +68,24 @@ module Parity
   # is no reference to compare Lota with.
   GPU_BROKEN = "the GPU hung under the reference love in two runs of the game, so Lota was not compared with it"
 
-  # Skips the running test for GPU_BROKEN, and on GitHub Actions shows it on
-  # the run's page, since a skipped test leaves the run green.
-  def self.skip_for_broken_gpu
-    puts "::warning::A parity test was skipped: #{GPU_BROKEN}" if ENV["GITHUB_ACTIONS"] == "true"
+  # Skips the running test for GPU_BROKEN, after telling +step+, the
+  # environment of the GitHub Actions step that runs it, that +game+ was not
+  # compared: a skipped test leaves the run green, and such a run must not
+  # release.
+  def self.skip_for_broken_gpu(game, step)
+    tell_step(game, step) if step.key?("GITHUB_OUTPUT")
     raise Minitest::Skip, GPU_BROKEN
+  end
+
+  # Sets the step's output uncompared, which ci.yml releases nothing after,
+  # and names +game+ once in the step's summary. It writes both to the step's
+  # files, since GitHub reads a workflow command in the log only at the start
+  # of a line, and Minitest's --verbose has begun one with the test's name.
+  def self.tell_step(game, step)
+    File.write(step.fetch("GITHUB_OUTPUT"), "uncompared=true\n", mode: "a")
+    summary = step.fetch("GITHUB_STEP_SUMMARY")
+    line = "- `#{game.delete_prefix("#{ROOT}/")}` was not compared with LÖVE: #{GPU_BROKEN}\n"
+    File.write(summary, line, mode: "a") unless File.exist?(summary) && File.read(summary, encoding: "UTF-8").include?(line)
   end
 
   # The Output of Lota's run, which the block runs, and whether the GPU is
@@ -356,7 +369,9 @@ module Parity
     # nothing saved and leaves nothing behind. When +cache+ holds a run
     # under the same inputs (ReferenceCache), what that run wrote and
     # printed stands in for running +love+ again.
-    def initialize(game, script, directory, love: Parity.reference_love, cache: ReferenceCache.default)
+    def initialize(game, script, directory, love: Parity.reference_love, cache: ReferenceCache.default, step: ENV)
+      @game = game
+      @step = step
       @frames_dir = File.join(directory, "love")
       Dir.mkdir(@frames_dir)
       @home = File.join(directory, "home")
@@ -379,9 +394,13 @@ module Parity
     # What the run printed, and how it ended. Skips the test that asks when
     # the GPU hung in it (GPU_BROKEN).
     def output
-      Parity.skip_for_broken_gpu if gpu_hung?
+      skip_for_broken_gpu if gpu_hung?
       @output
     end
+
+    # Skips the test that asks, since the GPU is broken and the game is not
+    # compared (Parity.skip_for_broken_gpu).
+    def skip_for_broken_gpu = Parity.skip_for_broken_gpu(@game, @step)
 
     # Whether the GPU hung in the run this keeps, the second when it failed
     # in the first.
@@ -456,6 +475,7 @@ module Parity
     # follows it. +watch+ is the Ruby expression the report lists the
     # values of (test/parity/probe.rb), if given.
     def initialize(game, script, love, directory, command: COMMAND, watch: nil)
+      @love = love
       @love_output = love.output
       @watch = watch ? { "LOTA_PARITY_WATCH" => watch } : {}
       runs = 0
@@ -468,7 +488,7 @@ module Parity
     # What the run printed, and how it ended. Skips the test that asks when
     # the GPU is broken (GPU_BROKEN).
     def output
-      Parity.skip_for_broken_gpu if @gpu_broken
+      @love.skip_for_broken_gpu if @gpu_broken
       @output
     end
 

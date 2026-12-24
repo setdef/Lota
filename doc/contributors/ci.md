@@ -23,6 +23,7 @@ A job of the quick gate's also runs [Alibi](https://github.com/setdef/Alibi) on 
 - **Next version**, which asks Cutter what the run's commit would release as, and **Decide the version**, which passes that on to every job that builds, so that everything the run builds carries it ([releasing.md](releasing.md)).
 - **Public API**, which calls `api.yml` to run `rake api:check`, and fails when something of Lota's API broke since the last release and nobody marked it in `CHANGELOG.md` ([releasing.md](releasing.md)). The quick gate calls it too, so the run of the push that brought the break fails.
 - **Gate**, on macOS 26 on Apple Silicon (`macos-26`), and **Gate (x86_64-linux-gnu)** and **Gate (aarch64-linux-gnu)** on Ubuntu 22.04. Each runs `bundle exec rake`, fails if the gate changed a file (its autocorrect would otherwise pass unnoticed), and builds the precompiled gem with `rake package:native` as an artifact.
+- **Every game compared with LÖVE**, which the run skips when the macOS gate skipped a comparison, so that it releases nothing ([releasing.md](releasing.md)).
 - **Delivery**, one for each of those three, which installs that gem on a fresh runner and runs Lövetest from it.
 - **Windows build** and **Delivery** for x64 and ARM64, which build and test the Windows gems without the gate ([windows.md](windows.md)). The build and its tests are `windows.yml`, which the quick gate calls too.
 - **Phones**, which calls `phones.yml`.

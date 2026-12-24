@@ -150,6 +150,26 @@ class WorkflowRunsTest < Minitest::Test
     ].each { |run| refute releases?(run), run.ref }
   end
 
+  # Whether the job Every game compared with LÖVE runs after a gate whose
+  # step set the output uncompared to +output+, or set none, for "".
+  def compared?(output)
+    needs = workflow("ci.yml").dig("jobs", "compared", "if")
+    run_of.value(needs.sub("needs.gate.outputs.uncompared", output.inspect))
+  end
+
+  # A parity test sets the output (test/parity/gpu_hang_test.rb). Cutter
+  # releases nothing from a run with a skipped job, so the skip holds the
+  # release, and a later run that compares every game releases.
+  def test_a_run_that_did_not_compare_every_game_skips_a_job_the_release_needs
+    jobs = workflow("ci.yml").fetch("jobs")
+    step = jobs.dig("gate", "steps").find { |one| one["run"] == "bundle exec rake" }
+
+    assert_equal "${{ steps.#{step['id']}.outputs.uncompared }}", jobs.dig("gate", "outputs", "uncompared")
+    assert_includes jobs.dig("release", "needs"), "compared"
+    refute compared?("true")
+    assert compared?("")
+  end
+
   # A run started on a branch builds every file of a release and releases
   # none, so it needs a version though Cutter names none for it.
   def test_only_a_run_started_on_another_branch_is_a_rehearsal

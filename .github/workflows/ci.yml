@@ -202,6 +202,11 @@ jobs:
     if: needs.proven.outputs.proven != 'true'
     runs-on: macos-26
     timeout-minutes: 100
+    # "true" when a parity test skipped its comparison, the runner's GPU
+    # being broken (Parity.skip_for_broken_gpu). Only this gate draws with a
+    # GPU that can hang: Linux's draw with Mesa's software renderer.
+    outputs:
+      uncompared: ${{ steps.gate.outputs.uncompared }}
     steps:
       # The engine builds from vendor/love and links the frameworks in
       # vendor/love-apple-dependencies.
@@ -297,10 +302,18 @@ jobs:
       # check that hangs fails with its processes' stacks printed instead
       # of being stopped here with nothing printed.
       - name: Run the gate
+        id: gate
         timeout-minutes: 70
         env:
           A: --verbose
         run: bundle exec rake
+
+      - name: Warn that the run did not compare every game with LÖVE
+        timeout-minutes: 5
+        if: always() && steps.gate.outputs.uncompared == 'true'
+        run: >-
+          echo "::warning::The runner's GPU hung, so Lota was not compared with LÖVE in every game, and this run
+          releases nothing. The next run that compares every game releases."
 
       # The gate starts with lint:fix, which corrects RuboCop offenses and
       # adds missing license headers, so an offense would pass as a fix
@@ -375,6 +388,20 @@ jobs:
           path: pkg/lota-*-arm64-darwin.gem*
           if-no-files-found: error
           retention-days: 14
+
+  # Skipped when the gate skipped a comparison with LÖVE, which leaves the
+  # run green. The job release needs this one, and Cutter releases nothing
+  # from a run with a skipped job, and names it.
+  compared:
+    name: Every game compared with LÖVE
+    needs: gate
+    if: needs.gate.outputs.uncompared != 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - name: Say so
+        timeout-minutes: 5
+        run: echo "The gate skipped no comparison with LÖVE"
 
   # The gem the gate built, on a runner that never built it: no engine
   # build, no compiled bundle in lib/. The checkout holds the tasks that
@@ -1123,8 +1150,8 @@ jobs:
   # run for trunk, a release/ branch, or a version's tag may.
   release:
     name: Release
-    needs: [proven, next-version, version, api, gate, delivery, linux-gate, linux-delivery, windows-build, windows-delivery, phones,
-      ios-kit, ios-kit-call, phone-engines, fuse, release-files]
+    needs: [proven, next-version, version, api, gate, compared, delivery, linux-gate, linux-delivery, windows-build, windows-delivery,
+      phones, ios-kit, ios-kit-call, phone-engines, fuse, release-files]
     if: >-
       ${{ !cancelled() && github.repository == 'setdef/Lota' && (github.ref == 'refs/heads/trunk'
       || startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/tags/v1.0.0') }}
