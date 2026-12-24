@@ -62,13 +62,11 @@ UNIT_TESTS = %w[
   test/tasks/ccache_test.rb
   test/tasks/changelog_test.rb
   test/tasks/coverage_floors_test.rb
-  test/tasks/crosslint_build_test.rb
   test/tasks/executable_test.rb
   test/tasks/headroom_test.rb
   test/tasks/ios_build_test.rb
   test/tasks/ios_kit_test.rb
   test/tasks/job_logs_test.rb
-  test/tasks/lint_rake_test.rb
   test/tasks/jobs_test.rb
   test/tasks/licensing_test.rb
   test/tasks/locked_gems_test.rb

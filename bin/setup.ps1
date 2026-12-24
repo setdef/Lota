@@ -8,8 +8,8 @@
 #
 # It needs mise (https://mise.jdx.dev), which it does not install. It
 # installs the tools mise.toml pins for Windows (Ruby, Python, the REUSE
-# tool, clang-format, and on x64 clang-tidy, Alibi, and CrossLint; CMake
-# and Ninja come from MSYS2), and the MSYS2 packages .github/windows_checks.sh builds with, in
+# tool, clang-format, and on x64 clang-tidy and Alibi; CMake and Ninja
+# come from MSYS2), and the MSYS2 packages .github/windows_checks.sh builds with, in
 # the MSYS2 at C:\msys64 or in a RubyInstaller devkit's, offering to
 # install MSYS2 with winget when there is neither. It installs no bundle:
 # those checks run without Bundler, and the pre-push hook
@@ -26,7 +26,7 @@ if (-not (Get-Command mise -ErrorAction SilentlyContinue)) {
 git submodule update --init
 
 # mise.toml gives Windows only Ruby, Python, uv, the REUSE tool,
-# clang-format, and on x64 clang-tidy, Alibi, and CrossLint: its other tools carry an os option
+# clang-format, and on x64 clang-tidy and Alibi: its other tools carry an os option
 # that leaves Windows out.
 mise install
 mise x -- reuse --version

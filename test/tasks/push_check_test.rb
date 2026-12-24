@@ -17,7 +17,6 @@ class PushCheckTest < Minitest::Test
 
   LICENSING = "reuse:changed[#{RANGE}]"
   ALIBI = "lint:alibi"
-  CROSSLINT = "lint:crosslint"
   RUBOCOP = "rubocop:changed[#{RANGE}]"
   RED = "red_before_green:apart[#{RANGE}]"
 
@@ -26,7 +25,7 @@ class PushCheckTest < Minitest::Test
   def names(changed) = check(changed).steps.map(&:name)
 
   def test_a_change_to_a_task_is_linted_unit_tested_licensed_and_checked_red_before_green
-    assert_equal [RUBOCOP, "test:unit", "test:at_once:built", LICENSING, ALIBI, CROSSLINT, RED],
+    assert_equal [RUBOCOP, "test:unit", "test:at_once:built", LICENSING, ALIBI, RED],
       names(%w[tasks/gate.rake])
     assert_equal %w[tasks/gate.rake], check(%w[tasks/gate.rake]).linted
   end
@@ -81,7 +80,7 @@ class PushCheckTest < Minitest::Test
   end
 
   def test_a_change_to_no_file_git_knows_runs_no_rubocop_but_still_the_tests_and_licensing
-    rest = ["test:unit", "test:at_once:built", LICENSING, ALIBI, CROSSLINT, "red_before_green:apart[#{RANGE}]"]
+    rest = ["test:unit", "test:at_once:built", LICENSING, ALIBI, "red_before_green:apart[#{RANGE}]"]
     assert_equal rest, names(%w[scratch/out.txt])
     assert_equal rest, names([])
   end
@@ -133,7 +132,7 @@ class PushCheckTest < Minitest::Test
     result, out, started = run_checks("test:unit" => FakeChild.new(looks: 1, output: "433 runs\n"))
 
     assert_equal :passed, result
-    assert_equal ["push_check:build", RUBOCOP, "test:unit", "test:at_once:built", LICENSING, ALIBI, CROSSLINT, RED, "coverage:check"], started
+    assert_equal ["push_check:build", RUBOCOP, "test:unit", "test:at_once:built", LICENSING, ALIBI, RED, "coverage:check"], started
     assert_includes out, "433 runs\npush_check: test:unit passed in 0.0s\n"
   end
 

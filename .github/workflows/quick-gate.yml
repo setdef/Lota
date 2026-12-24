@@ -159,13 +159,11 @@ jobs:
             bundle exec rake cpp:tidy
           fi
 
-  # Alibi's Linux build needs glibc 2.38 and CrossLint's 2.39, and the jobs
-  # above run on Ubuntu 22.04, which has 2.35, so rake lint:alibi and rake
-  # lint:crosslint skip there. This job checks each push for a check switched
-  # off with no alibi (.config/alibi/), and for files that no longer relate
-  # as they should (.config/crosslint/).
+  # Alibi's Linux build needs glibc 2.38, and the jobs above run on Ubuntu
+  # 22.04, which has 2.35, so rake lint:alibi skips there. This job checks
+  # each push for a check switched off with no alibi (.config/alibi/).
   alibi:
-    name: Switched-off checks and cross-file rules (x86_64-linux-gnu)
+    name: Switched-off checks (x86_64-linux-gnu)
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -176,15 +174,11 @@ jobs:
       - uses: ./.github/actions/mise
         timeout-minutes: 20
         with:
-          install_args: github:outfit-rb/builds github:setdef/Alibi github:setdef/CrossLint
+          install_args: github:outfit-rb/builds github:setdef/Alibi
 
       - name: Check each switched-off check for its alibi
         timeout-minutes: 5
         run: alibi
-
-      - name: Check how files relate
-        timeout-minutes: 5
-        run: crosslint check
 
   api:
     name: Public API

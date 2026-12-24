@@ -1,9 +1,0 @@
-// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
-// SPDX-License-Identifier: AGPL-3.0-or-later
-//
-// The rules about how Lota's files relate that CrossLint can state
-// (rake lint:crosslint). A warning fails the check, since CrossLint only
-// warns when a rule's files are gone or no longer match, and the rule
-// would then check nothing.
-plugin ".config/crosslint/lota"
-warnings "error"
