@@ -65,6 +65,15 @@ class TestPoolRunTest < Minitest::Test
     end
   end
 
+  def test_a_process_that_is_killed_shows_which_test_was_running
+    killed = "class KilledTest < Minitest::Test\n  def test_it = Process.kill(:KILL, Process.pid)\nend\n"
+
+    pool({ "killed" => killed }) do |passed, out|
+      refute passed
+      assert_match(%r{test/killed_test\.rb failed in .*SIGKILL.*KilledTest#test_it = *$}m, out)
+    end
+  end
+
   def test_the_slices_of_a_file_run_each_test_once
     body = <<~RUBY
       class SlicedTest < Minitest::Test

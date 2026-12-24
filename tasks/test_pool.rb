@@ -105,7 +105,8 @@ class TestPool
   end
 
   # Runs every Part, prints what each that failed printed, and answers
-  # whether all passed.
+  # whether all passed. Each process names a test as it starts it, so the
+  # last one named was running when a process crashed or was killed.
   def run
     @running = {}
     @failed = []
@@ -149,7 +150,8 @@ class TestPool
 
   private def attempt(part, worker, environment)
     started = @clock.now
-    child = Gate::Child.new([RbConfig.ruby, "-w", "-Ilib", "-Itest", "-e", part.program, "--", *@options], environment:)
+    child = Gate::Child.new([RbConfig.ruby, "-w", "-Ilib", "-Itest", "-e", part.program, "--", "--verbose", *@options],
+      environment:)
     @lock.synchronize { @running[worker] = [part, child] }
     child.finish_by(Float::INFINITY)
     @lock.synchronize do
