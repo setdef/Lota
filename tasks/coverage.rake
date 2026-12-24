@@ -44,7 +44,8 @@ namespace :coverage do
 
   desc "Check the last recorded run of the tests against the coverage floors in .config/coverage"
   task :check do
-    next puts("coverage: #{COVERAGE_FLOORS} doesn't exist, so this system has no floors to check") unless File.exist?(COVERAGE_FLOORS)
+    # A system with no floors yet lists what they would have to allow.
+    next Rake::Task["coverage:report"].invoke unless File.exist?(COVERAGE_FLOORS)
 
     problems = CoverageFloors.read(COVERAGE_FLOORS).problems(missed_places)
     next puts("coverage: no file misses more than its floor allows") if problems.empty?

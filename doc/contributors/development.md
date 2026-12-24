@@ -97,7 +97,7 @@ bundle exec rake coverage
 
 Write a test that runs them, or delete the code if nothing needs it. `tmp/coverage/report/index.html` shows every file, with what it misses marked, and `rake coverage:report` lists the files that miss the most first. That task and `rake coverage:check` read the last recorded run, without running the tests again.
 
-The floors are in `.config/coverage/`, a file for each system, since each has code that only it runs. They list how many lines and branches of each file the tests may miss. A file that isn't listed may miss none, so every line and branch of a new file has to be tested. A system whose file doesn't exist has nothing to check. The numbers only go down:
+The floors are in `.config/coverage/`, a file for each system, since each has code that only it runs. They list how many lines and branches of each file the tests may miss. A file that isn't listed may miss none, so every line and branch of a new file has to be tested. On a system whose file doesn't exist, as on macOS, `rake coverage:check` only lists what the tests miss. The numbers only go down:
 
 - When your tests cover more, run `rake coverage:raise` on that system and commit what it writes.
 - `rake "coverage:floors[OLD..NEW]"` fails when a commit lets a file miss more than before.
