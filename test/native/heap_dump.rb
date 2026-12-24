@@ -30,50 +30,80 @@ class HeapDump
   STACK = "machine_context"
 
   def initialize
-    @objects = {}
-    @parents = {}
     @running = JSON.parse(ObjectSpace.dump(Fiber.current)).fetch("address")
-    roots = ObjectSpace.dump_all(output: :string).each_line.filter_map { |line| read(JSON.parse(line)) }
-    walk(roots.reject { |root| root["root"] == STACK })
+    @dump = ObjectSpace.dump_all(output: :string).b
   end
 
   # How the object at +address+, as the dump writes it, is reached from a
   # root, or nil where only a stack or another Fiber keeps it.
+  #
+  # The search goes from the object to what refers to it, and on up to the
+  # nearest root. A process has a million objects and the way up passes a
+  # few, so it reads those lines of the dump alone.
   def path_to(address)
-    return unless @parents.key?(address)
+    below = { address => nil }
+    level = [address]
+    until level.empty?
+      holders = holders_of(level)
+      root = holders.find { |holder| holder["type"] == "ROOT" }
+      return describe(root, reached(root, level), below) if root
 
-    steps = []
-    while @objects.key?(address)
-      steps.unshift(describe(address))
-      address = @parents[address]
+      level = holders.filter_map do |holder|
+        found = holder.fetch("address")
+        next if below.key?(found)
+
+        below[found] = reached(holder, level)
+        found
+      end
     end
-    ["root #{address}", *steps].join(" > ")
   end
 
-  # Keeps +entry+, one line of the dump, and returns it if it is a root.
-  private def read(entry)
-    return entry if entry["type"] == "ROOT"
-
-    @objects[entry["address"]] = entry if entry["address"]
-    entry.delete("references") if another_fiber?(entry)
-    nil
+  # The entries of the dump that hold any of the objects at +addresses+.
+  private def holders_of(addresses)
+    lines_with(addresses).map { |line| JSON.parse(line) }.select { |entry| follows?(entry) && reached(entry, addresses) }
   end
 
-  private def another_fiber?(entry) = entry["struct"] == "fiber" && entry["address"] != @running
-
-  # Records, for each object reached from +roots+, the one it was first
-  # reached from, nearest the roots first.
-  private def walk(roots)
-    reached = roots.flat_map { |root| reach(root["root"], root["references"]) }
-    reached.each { |address| reached.concat(reach(address, @objects.dig(address, "references"))) }
+  # The lines of the dump that have any of +addresses+ in them.
+  private def lines_with(addresses)
+    pattern = Regexp.union(addresses.map { |address| "\"#{address}\"" })
+    lines = []
+    from = 0
+    while (found = @dump.index(pattern, from))
+      first = (@dump.rindex("\n", found) || -1) + 1
+      from = @dump.index("\n", found) || @dump.size
+      lines << @dump[first...from]
+    end
+    lines
   end
 
-  private def reach(parent, references)
-    Array(references).reject { |address| @parents.key?(address) }.each { |address| @parents[address] = parent }
+  # The first of +addresses+ that +entry+ refers to.
+  private def reached(entry, addresses) = (Array(entry["references"]) & addresses).first
+
+  # Whether what +entry+ refers to is no word on a stack.
+  private def follows?(entry)
+    return entry["root"] != STACK if entry["type"] == "ROOT"
+
+    entry["struct"] != "fiber" || entry["address"] == @running
   end
 
-  private def describe(address)
-    object = @objects.fetch(address)
-    [object["type"], @objects.dig(object["class"], "name")].compact.join(" ")
+  # The way from +root+ down to the object the search began at, first to
+  # +address+, then by what each step holds in +below+.
+  private def describe(root, address, below)
+    steps = []
+    while address
+      steps << name(address)
+      address = below[address]
+    end
+    ["root #{root['root']}", *steps].join(" > ")
+  end
+
+  private def name(address)
+    object = entry_at(address)
+    [object["type"], entry_at(object["class"])["name"]].compact.join(" ")
+  end
+
+  private def entry_at(address)
+    start = address && @dump.index("{\"address\":\"#{address}\"")
+    start ? JSON.parse(@dump[start...(@dump.index("\n", start) || @dump.size)]) : {}
   end
 end
