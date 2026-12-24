@@ -131,6 +131,20 @@ class CppGatesTest < Minitest::Test
     end
   end
 
+  # A source named for a phone is that phone's whatever its language, so
+  # macOS's clang-tidy, whose build leaves it out, does not ask for it.
+  def test_objective_cpp_named_for_ios_is_ios_not_macos
+    in_tree do |root|
+      %w[ext/a.cpp ext/b_ios.mm ext/c.mm].each { |path| write(root, path) }
+      git_stage(root)
+
+      assert_equal(%w[ext/a.cpp ext/c.mm].map { |path| File.join(root, path) },
+        CppGates::Files.new(root:, platform: "macos").sources)
+      assert_equal(%w[ext/a.cpp ext/b_ios.mm].map { |path| File.join(root, path) },
+        CppGates::Files.new(root:, platform: "ios").sources)
+    end
+  end
+
   def test_files_skips_a_staged_file_deleted_from_the_tree
     in_tree do |root|
       write(root, "ext/gone.cpp")

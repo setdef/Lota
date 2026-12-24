@@ -70,20 +70,21 @@ module CppGates
     end
 
     # The platform the source at +path+ is compiled on alone, or nil for a
-    # source every platform compiles: Objective-C and Objective-C++ on
-    # macOS, a source named for Linux (<tt>dialogs_linux.cpp</tt>) on
-    # Linux, one named for Windows (<tt>preload_windows.cpp</tt>) on
-    # Windows, and one named for iOS (<tt>native_ios.c</tt>) or Android
+    # source every platform compiles: a source named for Linux
+    # (<tt>dialogs_linux.cpp</tt>) on Linux, one named for Windows
+    # (<tt>preload_windows.cpp</tt>) on Windows, and one named for iOS
+    # (<tt>native_ios.c</tt>, <tt>audio_session_ios.mm</tt>) or Android
     # (<tt>native_android.c</tt>) for that phone, whose build no gate runs,
-    # so clang-tidy never reads it. The iOS host's sources
+    # so clang-tidy never reads it. Any other Objective-C or Objective-C++
+    # is compiled on macOS. The iOS host's sources
     # (<tt>phone/host/ios</tt>) keep the names of the Fledge files they
     # replace in an app's project, such as <tt>Host/main.m</tt>, so their
     # folder says they are iOS's.
     def self.platform_of(path)
       return "ios" if path.include?("/phone/host/ios/")
-      return "macos" if %w[.m .mm].include?(File.extname(path))
 
-      File.basename(path, ".*")[/_(linux|windows|ios|android)\z/, 1]
+      named = File.basename(path, ".*")[/_(linux|windows|ios|android)\z/, 1]
+      named || ("macos" if %w[.m .mm].include?(File.extname(path)))
     end
 
     # Every source and header, as absolute paths.
