@@ -61,7 +61,13 @@ module Forms
       GLSL
     end
     thing(:cube) { Lota::Graphics::CubeTexture.new(8, canvas: true) }
-    thing(:depth) { Lota::Graphics::Canvas.new(8, 8, format: :depth24stencil8) }
+    # A depth and stencil format the GPU has, chosen as LÖVE chooses one
+    # (graphics/Graphics.cpp, setRenderTargets): AMD's Vulkan driver has no
+    # depth24stencil8.
+    thing(:depth) do
+      packed = Lota::Graphics.texture_formats(canvas: true).depth24stencil8
+      Lota::Graphics::Canvas.new(8, 8, format: packed ? :depth24stencil8 : :depth32fstencil8)
+    end
     thing(:named) do
       Lota::Graphics::Buffer.new([{ name: "VertexPosition", format: :floatvec2, location: 0 }],
         [[0, 0], [1, 0], [0, 1]], vertex: true)
