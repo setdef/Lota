@@ -390,7 +390,7 @@ jobs:
       # What the tests need beside Ruby's own gems (windows_gems.sh).
       - name: Install the tests' gems
         timeout-minutes: 20
-        run: bin/retry bash .github/windows_gems.sh minitest rubocop desktop_input_lock
+        run: bin/retry bash .github/windows_gems.sh minitest simplecov rubocop desktop_input_lock
 
       # Lota's tests, each file in a Ruby of its own, as rake test runs
       # them, with a PATH of Ruby, Windows, Windows PowerShell, which the

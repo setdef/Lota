@@ -21,8 +21,8 @@ COVERAGE_FLOORS = { /darwin/ => "macos", /mingw/ => "windows", /linux/ => "linux
 # Empties COVERAGE_RECORDS, and has every test task from here on, in this
 # process or one it starts, record there.
 def record_coverage
-  rm_rf COVERAGE_RECORDS, verbose: false
-  mkdir_p COVERAGE_RECORDS, verbose: false
+  FileUtils.rm_rf(COVERAGE_RECORDS)
+  FileUtils.mkdir_p(COVERAGE_RECORDS)
   ENV[CoverageRecorder::FOLDER] = COVERAGE_RECORDS
 end
 

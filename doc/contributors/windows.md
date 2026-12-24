@@ -28,11 +28,11 @@ The **Windows build** job runs once for x64 and once for ARM64:
 5. It builds the gem (`ruby .github/windows_checks.rb package`).
 6. It runs Lota's tests on Mesa's software OpenGL, llvmpipe, as LÖVE's own Windows CI runs Lövetest. On x64 Mesa comes from mesa-dist-win's release 24.2.4, as LÖVE's does. On ARM64, which mesa-dist-win does not build for, it comes from MSYS2, with llvmpipe's linear rasterizer off (`LP_PERF=no_rast_linear`), which from Mesa 25 reads the wrong elements of a uniform array or matrix. Mesa goes beside Ruby's program, where Windows finds it before System32's.
 
-`ruby .github/windows_checks.rb tests` runs each file of `rake test`'s suite in a Ruby of its own, keeps each one's output as the artifact `windows-tests-PLATFORM`, and lists every skip with its reason in the run's summary.
+`ruby .github/windows_checks.rb tests` runs each file of `rake test`'s suite in a Ruby of its own, keeps each one's output as the artifact `windows-tests-PLATFORM`, and lists every skip with its reason in the run's summary. It then lists the files with lines or branches that no test ran ([development.md](development.md#what-no-test-runs-rake-coverage)).
 
 ## What the tests skip on Windows
 
-- `test/tasks`, whose tasks drive the macOS and Linux builds, and `test/native/bundle_test.rb`, which reads rpaths, do not run.
+- `test/tasks`, whose tasks drive the macOS and Linux builds, does not run, but for its unit tests, nor does `test/native/bundle_test.rb`, which reads rpaths.
 - A test that reads `/dev/fd`, deletes a file another handle holds open, or runs `lota` under the bundle skips.
 - On the ARM64 runner a window of the shell's holds the foreground, so Windows gives no test window keyboard focus. CI sets `LOTA_FOREGROUND_HELD=1` there, and Lövetest's `setGrabbed` test skips (`test/lovetest/held_foreground.rb`). LÖVE's own CI runs no Lövetest on Windows ARM64.
 

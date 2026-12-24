@@ -57,7 +57,9 @@
 #   tasks/test.rake). The tests that need the desktop to themselves
 #   (tasks/windows_desktop.rb) run with the rest, unless --shared leaves
 #   them out, for a desktop that other programs share, or --desktop runs
-#   them alone, from only the files that hold them.
+#   them alone, from only the files that hold them. Without --quick and
+#   --desktop, it also records which lines and branches the tests run, and
+#   lists the files with some that they miss.
 #
 # package, deliver, and tests load tasks/*.rake without Bundler, whose
 # Gemfile holds gems the Ruby would have to compile.
@@ -67,7 +69,7 @@ require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
-require_relative "../tasks/windows_desktop"
+require_relative "../tasks/windows_test_run"
 
 # The checks, one method each.
 module WindowsChecks
@@ -399,42 +401,28 @@ module WindowsChecks
   TEST_BUDGET = 900
 
   def tests(logs, *flags)
-    known = (flags - %w[--quick --shared --desktop]).empty? && flags.uniq == flags
-    unless known && (flags & %w[--shared --desktop]).size < 2
-      abort "tests takes LOGS and, optionally, --quick, and --shared or --desktop"
-    end
+    run = WindowsTestRun.new(flags)
+    load_test_tasks
     FileUtils.mkdir_p(logs)
-    files = test_files
-    files &= WindowsDesktop.files if flags.include?("--desktop")
-    results = files.map { |file| run_test_file(file, logs, test_options(flags)) }
+    run.before.each { |name| Rake::Task[name].invoke }
+    files = run.files(Dir[*TEST_SUITES.fetch(:ruby)], units: UNIT_TESTS, excluded: WINDOWS_EXCLUDED.keys)
+    results = files.map { |file| run_test_file(file, logs, run.options(QUICK_EXCLUDE)) }
     report(results)
     WINDOWS_EXCLUDED.each { |file, reason| puts "Not run: #{file}, #{reason}" }
     failed = results.reject { |result| result[:passed] }
     abort "#{failed.size} of #{files.size} test files failed: #{failed.map { |result| result[:file] }.join(', ')}" if failed.any?
 
     puts "All #{files.size} test files passed"
+    run.after.each { |name| Rake::Task[name].invoke }
   end
 
-  # Minitest's options for the tests +flags+ choose (#tests).
-  def test_options(flags)
-    quick = QUICK_EXCLUDE if flags.include?("--quick")
-    if flags.include?("--desktop")
-      ["--include", WindowsDesktop.only, *(quick && ["--exclude", quick])]
-    elsif flags.include?("--shared")
-      ["--exclude", WindowsDesktop.leave_out(quick)]
-    else
-      quick ? ["--exclude", quick] : []
-    end
-  end
-
-  # TEST_SUITES' test:ruby files, from tasks/test.rake, but those
-  # WINDOWS_EXCLUDED leaves out.
-  def test_files
+  # tasks/test.rake, which has the suites, and tasks/coverage.rake, loaded
+  # without the bundle.
+  def load_test_tasks
     require "rake"
     TOPLEVEL_BINDING.receiver.extend(Rake::DSL)
     Dir.chdir(ROOT)
-    Kernel.load(File.join(ROOT, "tasks/test.rake"))
-    Dir[*TEST_SUITES.fetch(:ruby)].sort.reject { |file| WINDOWS_EXCLUDED.keys.any? { |left| file.start_with?(left) } }
+    %w[coverage test].each { |name| Kernel.load(File.join(ROOT, "tasks/#{name}.rake")) }
   end
 
   # Runs +file+ as Minitest's task does, with its tests' names and times,
@@ -444,7 +432,8 @@ module WindowsChecks
   def run_test_file(file, logs, options = [])
     log = File.join(logs, "#{file.delete_suffix('.rb').tr('/', '-')}.log")
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    pid = Process.spawn({ "RUBYLIB" => File.join(ROOT, "lib") }, RbConfig.ruby, "-w", "-Ilib", "-Itest", file,
+    environment = { "RUBYLIB" => File.join(ROOT, "lib"), "RUBYOPT" => CoverageRecorder.rubyopt(ENV.fetch("RUBYOPT", nil)) }
+    pid = Process.spawn(environment, RbConfig.ruby, "-w", "-Ilib", "-Itest", file,
       "--verbose", *options, chdir: ROOT, in: File::NULL, out: log, err: %i[child out])
     status = wait_within(pid, TEST_BUDGET)
     seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started

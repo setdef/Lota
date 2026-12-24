@@ -92,6 +92,7 @@ UNIT_TESTS = %w[
   test/tasks/test_start_test.rb
   test/tasks/tool_stamp_test.rb
   test/tasks/windows_desktop_test.rb
+  test/tasks/windows_test_run_test.rb
   test/tasks/workflow_checkouts_test.rb
   test/tasks/workflow_limits_test.rb
   test/tasks/workflow_runs_test.rb
@@ -215,7 +216,8 @@ QUICK_SANITIZED = %w[
 ].freeze
 
 # The tests rake test runs that Windows leaves out, a file or a folder each,
-# with why (.github/windows_checks.rb, tests).
+# with why (.github/windows_checks.rb, tests). The unit tests among them run
+# there all the same.
 WINDOWS_EXCLUDED = {
   "test/tasks/" => "it tests the gate's Rake tasks and the builds they drive, which run on macOS and Linux " \
     "with those systems' tools and paths; on Windows the build job's steps and its checks build and check",

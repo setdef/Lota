@@ -23,7 +23,7 @@ class CoverageFloors
     #
     # The lines and branches of each file that no test runs on this system.
     # A file that isn't here has none. rake coverage:raise writes this file
-    # (doc/contributors/development.md, "Coverage").
+    # (doc/contributors/development.md, "What no test runs").
   TEXT
 
   def self.read(path) = parse(File.read(path))
