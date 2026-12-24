@@ -79,4 +79,12 @@ class PhysicsContactTest < Minitest::Test
   ensure
     capture_io { Lota::Deprecation.output = output }
   end
+
+  def test_a_contact_turns_off
+    assert_predicate @contact, :enabled?
+
+    @contact.enabled = false
+
+    refute_predicate @contact, :enabled?
+  end
 end

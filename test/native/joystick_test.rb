@@ -305,4 +305,12 @@ class JoystickEventsTest < Minitest::Test
   def test_lota_joystick_is_the_module
     assert_same Lota::Joystick, lota.joystick
   end
+
+  def test_background_events_read_back
+    assert_predicate Lota::Joystick, :background_events?
+
+    Lota::Joystick.background_events = false
+
+    refute_predicate Lota::Joystick, :background_events?
+  end
 end

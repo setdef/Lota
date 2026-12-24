@@ -577,4 +577,21 @@ class BufferTest < Minitest::Test
     Lota::Graphics.dispatch_indirect(shader, groups)
     Lota::Graphics.dispatch_indirect(shader, groups, 1)
   end
+
+  # LÖVE's errors for a format table's entries (wrap_Buffer.cpp), and Ruby's
+  # for a value of the wrong kind.
+  def test_each_part_of_a_format_is_checked
+    {
+      [3] => "wrong argument type Integer (expected Hash)",
+      3 => "wrong argument type Integer (expected Array)",
+      [{ format: :float, name: [] }] => "wrong argument type Array (expected String)",
+      [{ name: "a" }] => "'format' field expected in array element #1 of format table",
+      [{ format: :float, location: [] }] => "wrong argument type Array (expected Integer)",
+    }.each do |format, message|
+      error = assert_raises(ArgumentError, TypeError, message) { Lota::Graphics::GraphicsBuffer.new(format, 4, texel: true) }
+      assert_equal message, error.message
+    end
+    error = assert_raises(ArgumentError) { Lota::Graphics::GraphicsBuffer.new([{ format: :floatvec2, name: "a" }], 4, vertex: true) }
+    assert_equal "'location' field expected in array element #1 of format table", error.message
+  end
 end

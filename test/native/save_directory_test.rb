@@ -595,4 +595,31 @@ class SaveDirectoryTest < Minitest::Test
   ensure
     reading&.close
   end
+
+  # Paths and settings of the filesystem's that Lövetest has no test for.
+  def test_the_programs_paths_are_absolute
+    paths = [Lota::Filesystem.appdata_directory, Lota::Filesystem.executable_path, Lota::Filesystem.canonicalize_real_path(".")]
+
+    paths.each { |path| assert_equal File.expand_path(path), path.tr("\\", "/").delete_suffix("/") }
+  end
+
+  def test_symbolic_links_turn_on_and_off
+    enabled = Lota::Filesystem.symlinks_enabled?
+    Lota::Filesystem.symlinks_enabled = !enabled
+
+    assert_equal !enabled, Lota::Filesystem.symlinks_enabled?
+  ensure
+    Lota::Filesystem.symlinks_enabled = enabled
+  end
+
+  def test_a_file_that_was_opened_has_a_name_an_extension_and_a_mode
+    saved("score.txt", "10")
+    file, = Lota::Filesystem.open_file("score.txt", :r)
+
+    assert_equal ["score.txt", "txt", [:r]], [file.filename, file.extension, file.mode]
+    error = assert_raises(TypeError) { file.write([]) }
+    assert_equal "wrong argument type Array (expected String or Lota::Data)", error.message
+  ensure
+    file&.close
+  end
 end

@@ -156,6 +156,13 @@ end
 # in the same process, finds it as a game starts. Without that, this
 # fails with text input on, where the test it runs left it.
 class KeyboardSettingsTextInputTest < Minitest::Test
+  def test_text_input_turns_off_with_no_area
+    EngineHelper.open_window
+    Lota::Keyboard.text_input = [false]
+
+    refute_predicate Lota::Keyboard, :text_input?
+  end
+
   def test_a_keyboard_settings_test_leaves_text_input_off
     EngineHelper.open_window
     Lota::Keyboard.text_input = false
