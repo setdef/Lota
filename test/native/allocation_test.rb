@@ -31,9 +31,12 @@ class AllocationTest < Minitest::Test
   # once; the warm-up runs every call site the measurement runs, the
   # block's and count's own, so that only what the calls allocate is
   # counted, while an allocation in each call still counts +calls+ times.
+  # The count takes in what any thread allocates meanwhile, so it is the
+  # least of three: what each call allocates counts in every one, and what
+  # happens once does not.
   def allocations(calls = 100, &)
     count(1, &)
-    count(calls, &)
+    Array.new(3) { count(calls, &) }.min
   end
 
   def count(calls)
