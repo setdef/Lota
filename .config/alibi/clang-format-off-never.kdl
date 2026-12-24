@@ -1,0 +1,10 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    A clang-format off comment leaves the lines below it out of the layout check.
+    """#
+files "ext/**/*.{c,cc,cpp,cxx,m,mm,h,hh,hpp,hxx}"
+pattern #"clang-format[ \t]+off"#
+
+seal "sha256:e0fdf2eba71c062abb5ce5864480810d045a376aefae6fefe3bdd86f0d66063e"

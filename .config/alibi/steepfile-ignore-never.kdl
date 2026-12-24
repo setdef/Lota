@@ -1,0 +1,10 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    ignore and ignore_signature in the Steepfile take files out of what Steep checks, and configure_code_diagnostics can turn a diagnostic down to a warning, a hint, or nothing. The build says nothing about either.
+    """#
+files "Steepfile"
+pattern #"^[ \t]*+(?!#)[^#\n]*?(?<![\w@$:/"'-])(?:ignore(?:_signature)?|configure_code_diagnostics)(?![\w?!:])"#
+
+seal "sha256:78e0512cc9797ce4de48bc5b3872bb9383905ae21c63ff4e32f3b16d6162f460"

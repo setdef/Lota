@@ -1,0 +1,10 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    A steep:ignore comment keeps what Steep found out of its output, and the code stays unchecked from then on, with nothing in the build to say so. This covers the one-line form and the steep:ignore:start and steep:ignore:end pair.
+    """#
+files "{**/*.{rb,rake,gemspec},**/Gemfile,Rakefile,Steepfile,exe/*,bin/*}"
+pattern #"(?<!["'])#\s*steep:ignore\b"#
+
+seal "sha256:914a5f692792323153ed5d040f8622fb317ccb219dfc1d5e56d08ee83d3c608b"

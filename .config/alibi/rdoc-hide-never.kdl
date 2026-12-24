@@ -1,0 +1,10 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    RDoc leaves whatever follows :stopdoc: or :enddoc: out of its output and out of its coverage count, so the check of documentation coverage passes over it. This doesn't cover :nodoc:, which hides one definition.
+    """#
+files "{lib,ext,examples,sig}/**/*.{rb,rbs,c,cc,cpp,mm}"
+pattern #"(?i):(?:stopdoc|enddoc):"#
+
+seal "sha256:ff5bed9033e5f33ea72b7b4685097fc11c4f026a5bdf9605fb2de3fdc8cda9af"
