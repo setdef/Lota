@@ -54,7 +54,7 @@ LÖVE function is in the RDoc.
 - A program that returns on iOS leaves the app on its last frame.
 
 **Renderer**
-- LÖVE 12 tries Vulkan first on Windows, Linux, and Android, and does not fall
+- LÖVE 12 tries Vulkan before OpenGL on Windows x64, Linux, and Android, and does not fall
   back to OpenGL if Vulkan finds no usable GPU when the window opens (it
   raises "Failed to initialize graphics"). A game that may run on such a
   machine sets `t.graphics.excluderenderers = [:vulkan]` in `conf.rb`, as

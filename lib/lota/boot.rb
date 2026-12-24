@@ -560,10 +560,14 @@ module Lota
       Native::Audio.set_request_recording_permission(audio&.mic ? true : false)
     end
 
-    # The renderers to try, in order (boot.lua:282-326): LÖVE's defaults,
-    # or t.renderers, or t.graphics.renderers, without t.excluderenderers
-    # or t.graphics.excluderenderers. Each excluded name removes its last
-    # occurrence, as boot.lua's loop does. Names may be Symbols, as rule 9
+    # The renderers the engine may use (boot.lua:282-326): LÖVE's
+    # defaults, or t.renderers, or t.graphics.renderers, without
+    # t.excluderenderers or t.graphics.excluderenderers. The order of the
+    # list makes no difference: the engine tries the renderers on it in an
+    # order of its own, Metal, Vulkan, OpenGL, with OpenGL before Vulkan on
+    # Windows on ARM64 (rendererOrder, src/modules/graphics/Graphics.cpp).
+    # Each excluded name removes its last occurrence, as boot.lua's loop
+    # does. Names may be Symbols, as rule 9
     # makes them, or Strings. The arguments' <tt>--renderers</tt> and
     # <tt>--excluderenderers</tt>, each a list of names with commas between
     # them, win over the settings, as on LÖVE's command line.

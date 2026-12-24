@@ -210,17 +210,21 @@ module Lota
       # +false+ by default.
       attr_accessor :lowpower
 
-      # Array of renderer names to try, in order, such as
-      # <tt>[:metal, :opengl]</tt>, or +nil+ (the default) for LÖVE's own
-      # order.
+      # Array of the renderer names the game may use, such as
+      # <tt>[:vulkan, :opengl]</tt>, or +nil+ (the default) for all of
+      # them: +:metal+, +:vulkan+, and +:opengl+.
+      #
+      # The order of the names makes no difference. Lota tries the renderers
+      # the list holds in LÖVE's order: Metal, then Vulkan, then OpenGL,
+      # except on Windows on ARM64, where OpenGL comes before Vulkan.
       attr_accessor :renderers
 
       # Array of renderer names never to try, such as <tt>[:vulkan]</tt>,
       # or +nil+ (the default).
       #
-      # Lota takes the first renderer that starts, as LÖVE does. When the
-      # window then fails to open with it, Lota raises an error rather than
-      # try the next one. So a game that may meet a computer whose Vulkan
+      # Lota takes the first renderer that starts, trying them in LÖVE's
+      # order (see +renderers+). When the window then fails to open with it,
+      # Lota raises an error rather than try the next one. So a game that may meet a computer whose Vulkan
       # is installed but unusable leaves it out:
       #
       #   def Lota.conf(t)
