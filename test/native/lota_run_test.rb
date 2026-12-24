@@ -586,6 +586,16 @@ class LotaRunTest < Minitest::Test
     end
   end
 
+  # Before Lota::Boot opens them, no module is open, as before LÖVE's boot
+  # there is no love.timer.
+  def test_every_module_is_nil_through_its_accessor_until_it_is_opened
+    script = "p Lota::Boot::MODULES.keys.filter_map { |name| Lota.public_send(name) }"
+    output, status = ruby_of_its_own("-rlota", "-e", script)
+
+    assert_predicate status, :success?, output
+    assert_equal "[]\n", output
+  end
+
   # LÖVE's require searches the game's folder, from conf.lua as from
   # main.lua, and LÖVE leaves the working directory alone
   # (doc/contributors/design/game.md).
@@ -1067,6 +1077,56 @@ class LotaRunTest < Minitest::Test
     end
   end
 
+  # The save directory's files are listed with the archive's and stay out
+  # of the game's copy.
+  def test_what_the_game_saved_is_not_unpacked_with_it
+    in_archive("saver.lota", ARCHIVED_GAME) do |archive, environment, cache|
+      script = <<~RUBY
+        Lota::Native::Filesystem.open
+        Lota::Native::Filesystem.init($PROGRAM_NAME)
+        Lota::Native::Filesystem.set_source(ARGV[0])
+        Lota::Filesystem.identity = "lota-unpack-test"
+        Lota::Filesystem.write("saved.txt", "a score")
+        p Dir.children(Lota::Archive.new(ARGV[0]).unpack(ARGV[1])).sort
+        Lota::Filesystem.remove("saved.txt")
+      RUBY
+      output, status = ruby_of_its_own("-rlota", "-e", script, archive, cache, environment:)
+
+      assert_predicate status, :success?, output
+      assert_equal "[\"conf.rb\", \"data\", \"lib\", \"main.rb\", \"title.rb\"]\n", output
+    end
+  end
+
+  # The bytes of Lövetest's video, less the pages of its Vorbis stream.
+  def silent_video
+    pages = File.binread(File.join(ROOT, "test/lovetest/resources/sample.ogv")).split(/(?=OggS)/n)
+    vorbis = pages.find { |page| page.include?("\x01vorbis".b) }.byteslice(14, 4)
+    pages.reject { |page| page.byteslice(14, 4) == vorbis }.join
+  end
+
+  # love.graphics.newVideo plays a file's sound when it has some, and asked
+  # for sound it cannot have, says why.
+  def test_a_video_with_no_sound_plays_unless_sound_is_asked_for
+    main = <<~RUBY
+      def Lota.load
+        p Lota::Graphics::Video.new("silent.ogv").source
+        Lota::Graphics::Video.new("silent.ogv", audio: true)
+      rescue RuntimeError => e
+        puts e.message
+        Lota::Event.quit
+      end
+    RUBY
+    { "true" => "Video had no audio track", "false" => "Lota::Audio was not loaded" }.each do |audio, message|
+      in_game("conf.rb" => "def Lota.conf(t) = (t.modules.audio = #{audio})\n", "main.rb" => main,
+        "silent.ogv" => silent_video) do |directory|
+        output, status = lota_run(directory)
+
+        assert_predicate status, :success?, output
+        assert_equal "nil\n#{message}\n", output
+      end
+    end
+  end
+
   # A thread of a file runs under the file's real path, so __dir__ and
   # require_relative work from its folder; in a game in one file, that is
   # the copy unpacked from the archive, as for the game's other Ruby.
@@ -1116,6 +1176,14 @@ class LotaRunTest < Minitest::Test
       assert_equal 4, status.exitstatus, output
       assert_path_exists File.join(game, "lib/weapon.rb")
 
+      # A record another layout of the cache wrote is no record.
+      File.write(File.join(File.dirname(game), "unpacked"), "lota-archive 0\n")
+      File.delete(File.join(game, "lib/weapon.rb"))
+      output, status = lota_run(archive, archive, environment:)
+
+      assert_equal 4, status.exitstatus, output
+      assert_path_exists File.join(game, "lib/weapon.rb")
+
       File.delete(File.join(File.dirname(game), "unpacked"))
       File.write(File.join(game, "main.rb"), "raise 'half written'\n")
       output, status = lota_run(archive, archive, environment:)
@@ -1137,6 +1205,7 @@ class LotaRunTest < Minitest::Test
         %(its entry "lib" has the same name as "Lib" but for case),
       { "lib" => :directory, "lib/ext.so" => "\x7FELF" } => %(its entry "lib/ext.so" is native code),
       { "CON.rb" => "" } => %(its entry "CON.rb" has a name Windows reserves for a device),
+      { "locked.txt" => [:encrypted, "what only a password opens"] } => %(its entry "locked.txt" cannot be read: ),
     }.each do |entries, message|
       in_archive("refused.lota", { "main.rb" => "puts 'played'\n", **entries }) do |archive, environment, cache|
         output, status = lota_run(archive, environment:)

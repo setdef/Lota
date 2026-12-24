@@ -137,4 +137,46 @@ class ArchiveTest < Minitest::Test
       Lota::Archive.cache_directory("Windows", { "LOCALAPPDATA" => "C:\\Users\\you\\AppData\\Local" }, "C:/Users/you")
     assert_equal "C:/Users/you/AppData/Local/Lota/Cache/games", Lota::Archive.cache_directory("Windows", {}, "C:/Users/you/")
   end
+
+  # Where the system can make no path longer than MAX_PATH, as on Windows
+  # without long paths, or where nothing can be made at all.
+  def test_a_folder_that_takes_no_long_path_has_the_limit
+    Dir.mktmpdir do |folder|
+      file = File.join(folder, "file")
+      File.write(file, "")
+
+      refute archive.__send__(:long_paths?, file)
+    end
+  end
+
+  # Writes the folder +folder+ as one finished unpacking of +digest+.
+  def unpacked_folder(folder, digest)
+    FileUtils.mkdir_p(File.join(folder, "game"))
+    File.write(File.join(folder, "unpacked"), "#{Lota::Archive::RECORD_HEADER} #{digest}\n")
+    File.write(File.join(folder, "winner"), "")
+  end
+
+  # Two copies of a game started at once both unpack it, and the one that
+  # settles second plays what the first left.
+  def test_an_unpack_that_loses_the_race_leaves_the_winners
+    Dir.mktmpdir do |cache|
+      folder = File.join(cache, "folder")
+      temporary = File.join(cache, "temporary")
+      unpacked_folder(folder, "digest")
+      unpacked_folder(temporary, "digest")
+      File.delete(File.join(temporary, "winner"))
+
+      archive.__send__(:settle, temporary, folder, "digest")
+
+      assert_path_exists File.join(folder, "winner")
+    end
+  end
+
+  def test_an_unpack_that_cannot_take_its_place_raises
+    Dir.mktmpdir do |cache|
+      assert_raises(SystemCallError) do
+        archive.__send__(:settle, File.join(cache, "gone"), File.join(cache, "folder"), "digest")
+      end
+    end
+  end
 end
