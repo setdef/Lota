@@ -13,18 +13,20 @@ $LOAD_PATH.unshift(lib) unless $LOAD_PATH.include?(lib)
 require "fileutils"
 require "minitest"
 require "tmpdir"
+require_relative "test_audio"
 require_relative "test_home"
 
 # Every test, and every program a test starts, gets a home of its own
 # before the engine loads (test/test_home.rb), so a test that saves never
-# touches yours. OpenAL Soft plays into a wave file in that home
-# (test/alsoft.conf), so no test makes a sound.
+# touches yours. OpenAL Soft plays into a wave file in that home, so no
+# test makes a sound, and records nowhere but on a GitHub runner on Linux
+# (test/test_audio.rb).
 unless ENV["LOTA_TEST_HOME"]
   home = Dir.mktmpdir("lota-test-home-")
   TestHome.enter(home)
   Minitest.after_run { FileUtils.rm_rf(home) }
 end
-ENV["ALSOFT_CONF"] = File.expand_path("alsoft.conf", __dir__)
+TestAudio.set_up
 
 # The windows the tests open, here and in every program they start, the
 # parity harness's LÖVE among them, stay in the background, so they take

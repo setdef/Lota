@@ -350,17 +350,19 @@ class AudioTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.audio.RecordingDevice
-  # (audio.lua:12-54), which skips as Lövetest does: on a GitHub runner,
-  # whose OpenAL Soft plays into the wave writer, as this suite's does on
-  # every computer (Lovetest::PLAYBACK_ONLY), and where there is no
-  # recording device. getRecordingDevices becomes
+  # (audio.lua:12-54), which skips on a GitHub runner, as Lövetest does,
+  # and where there is no recording device. It runs all the same on a
+  # GitHub runner on Linux, where Lota records from the null device
+  # (Lovetest::RECORDS), and records nowhere else, so that it never
+  # listens to a microphone. getRecordingDevices becomes
   # recording_devices (rule 3), whose table is an Array; the device's
   # getters drop get (rule 3), and isRecording becomes recording? (rule
   # 8). Lua's devices[1] is the Array's first, and assertMatch of a list
   # assert_includes.
   def test_recording_device
     # skip recording device on runners, they cant emulate it
-    skip("cant emulate recording devices in CI") if Lovetest::GITHUB_RUNNER || Lovetest::PLAYBACK_ONLY
+    skip("cant emulate recording devices in CI") if Lovetest::GITHUB_RUNNER && !Lovetest::RECORDS
+    skip("records only from a virtual device, which this run lacks") unless Lovetest::RECORDS
 
     # check devices first
     devices = Lota::Audio.recording_devices

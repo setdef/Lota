@@ -120,16 +120,10 @@ module Lovetest
   # GitHub says to Lota's with GITHUB_ACTIONS.
   GITHUB_RUNNER = LovetestSkips.github_runner?(ENV)
 
-  # Whether the tests' OpenAL Soft plays through a driver that cannot
-  # record: its wave file writer, as test/alsoft.conf has it play on every
-  # computer and as LÖVE's CI has Lövetest play on its runners
-  # (vendor/love/testing/resources/alsoft.conf), or its null driver, as
-  # the package check's runs play (tasks/alsoft.conf). That is why
-  # Lövetest's recording test skips on a runner ("cant emulate recording
-  # devices in CI"). Without a driver that records, LÖVE lists one
-  # nameless recording device, which cannot start, and Lota lists none
-  # (doc/contributors/upstream/009.md); the skip stays, as Lövetest's.
-  PLAYBACK_ONLY = LovetestSkips.playback_only?(ENV)
+  # Whether the tests' OpenAL Soft records from the null device, as on a
+  # GitHub runner on Linux (test/test_audio.rb). Elsewhere it can't record,
+  # and Lövetest's recording test skips.
+  RECORDS = TestAudio.records?(ENV)
 
   # Lövetest's love.test.windowmode (vendor/love/testing/classes/
   # TestSuite.lua:25): whether the tests run with a window, which they

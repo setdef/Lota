@@ -964,6 +964,19 @@ class LotaRunTest < Minitest::Test
     end
   end
 
+  # OpenAL Soft's wave writer (test/alsoft.conf) cannot record. LÖVE then
+  # lists one device named "" that cannot start (openal/Audio.cpp:573-593);
+  # its own comment says the list is empty then, and Lota's is
+  # (doc/contributors/upstream/009.md).
+  def test_a_computer_that_cannot_record_lists_no_recording_device
+    in_game("main.rb" => "def Lota.load = (p Lota::Audio.recording_devices; Lota::Event.quit)\n") do |directory|
+      output, status = lota_run(directory, environment: { "ALSOFT_CONF" => TestAudio::PLAYS })
+
+      assert_predicate status, :success?, output
+      assert_equal "[]\n", output
+    end
+  end
+
   # LÖVE closes its modules when it closes its Lua state at exit
   # (love.cpp:291), and so the audio device, and Lota closes the audio
   # module at exit too. OpenAL Soft's wave writer, which the tests play

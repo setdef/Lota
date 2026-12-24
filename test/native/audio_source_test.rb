@@ -32,18 +32,10 @@ class AudioSourceTest < Minitest::Test
     assert_equal [:static, 1, 4410.0], [source.get_type, source.channel_count, source.duration(:samples)]
   end
 
-  # OpenAL Soft here plays into the wave file writer (test/alsoft.conf),
-  # which cannot record. LÖVE lists one device named "" that cannot start
-  # (openal/Audio.cpp:573-593); its own comment says the list is empty
-  # then, and Lota's is (doc/contributors/upstream/009.md).
-  def test_a_computer_that_cannot_record_lists_no_recording_device
-    assert_equal [], Lota::Audio.recording_devices
-  end
-
   # w_RecordingDevice_start (wrap_RecordingDevice.cpp:44-50) reads
   # samples with luaL_checkinteger once it is given any argument, so an
-  # explicit nil raises where no arguments at all record as before. No
-  # machine here can record, so the device has no engine object behind it:
+  # explicit nil raises where no arguments at all record as before. The
+  # device here has no engine object behind it, since most runs can't record:
   # start must refuse before it asks the engine for anything.
   def test_recording_needs_its_samples_once_any_setting_is_given
     device = Lota::Audio::RecordingDevice.__send__(:from_native, nil)

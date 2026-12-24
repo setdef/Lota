@@ -48,6 +48,7 @@ UNIT_TESTS = %w[
   test/restart_snapshot_test.rb
   test/restart_test.rb
   test/rubocop_test.rb
+  test/test_audio_test.rb
   test/translation_examples_test.rb
   test/variant_test.rb
   test/version_test.rb

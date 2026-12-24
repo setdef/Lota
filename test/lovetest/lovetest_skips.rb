@@ -7,6 +7,7 @@
 
 require_relative "lovetest_lua"
 require_relative "held_foreground"
+require_relative "../test_audio"
 
 # Where Lövetest's translated tests (test/lovetest/tests) may skip: where
 # Lövetest's own Lua skips them (LovetestLua.skips), under the same
@@ -42,14 +43,6 @@ module LovetestSkips
     github_runner?(env) && platform.include?("linux")
   end
 
-  # Whether OpenAL Soft, as the run's ALSOFT_CONF sets it, plays through a
-  # driver that cannot record: its wave file writer, as test/alsoft.conf
-  # has it play, or its null driver, as tasks/alsoft.conf has it play.
-  def self.playback_only?(env)
-    conf = env.fetch("ALSOFT_CONF", "")
-    File.file?(conf) && File.read(conf).match?(/^\s*drivers\s*=\s*(?:wave|null)\s*$/)
-  end
-
   # What each condition Lövetest skips under means in Lota, by its Lua.
   # Lövetest's own conditions are each ported where its test is; this
   # asks the same of the run, so a translation whose condition differs
@@ -82,11 +75,11 @@ module LovetestSkips
   EXCEPTIONS = [
     Allowed.new(
       test: "love.test.audio.RecordingDevice",
-      reason: "cant emulate recording devices in CI",
-      condition: Condition.new("where OpenAL Soft plays through a driver that cannot record", false,
-        -> (env, _platform) { playback_only?(env) }),
-      why: "Lota's tests play into OpenAL Soft's wave writer, or its null driver, everywhere, " \
-        "where Lövetest's do only on its CI's runners (doc/contributors/upstream/009.md)"
+      reason: "records only from a virtual device, which this run lacks",
+      condition: Condition.new("where the run's OpenAL Soft has no virtual recording device", false,
+        -> (env, _platform) { !TestAudio.records?(env) }),
+      why: "running Lota's tests never listens to a microphone, so they record only from the null device " \
+        "(test/test_audio.rb)"
     ),
     Allowed.new(
       test: "love.test.mouse.setGrabbed",
@@ -112,8 +105,8 @@ module LovetestSkips
     # (Condition#machine): those Lövetest always skips, those it skips on
     # a GitHub runner or one on Linux, and EXCEPTIONS', where each holds.
     def expected_tests(env: ENV, platform: RUBY_PLATFORM)
-      allowed.reject { |skip| skip.condition.machine }.select { |skip| skip.condition.holds.call(env, platform) }
-        .map(&:test).uniq
+      made_here(allowed, env).reject { |skip| skip.condition.machine }
+        .select { |skip| skip.condition.holds.call(env, platform) }.map(&:test).uniq
     end
 
     # How many tests expected_tests names.
@@ -125,6 +118,7 @@ module LovetestSkips
     # whose condition holds, and a test one of Lövetest's skips holds for
     # must skip.
     def verdict(test, message, env: ENV, platform: RUBY_PLATFORM, skips: allowed.select { |skip| skip.test == test })
+      skips = made_here(skips, env)
       holding = skips.select { |skip| skip.condition.holds.call(env, platform) }
       if message
         return if holding.any? { |skip| skip.reason == message }
@@ -134,6 +128,15 @@ module LovetestSkips
       elsif (skip = holding.find { |each| each.why.nil? })
         "#{test} ran, where Lövetest skips it #{skip.condition.lota} (#{skip.reason})"
       end
+    end
+
+    # +skips+ less Lövetest's own of its recording test where Lota has a
+    # recording device to give it, which Lövetest's CI lacks: there the
+    # test runs, and any skip of it fails.
+    private def made_here(skips, env)
+      return skips unless TestAudio.records?(env)
+
+      skips.reject { |skip| skip.why.nil? && skip.test == "love.test.audio.RecordingDevice" }
     end
   end
 end

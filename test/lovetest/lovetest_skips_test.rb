@@ -18,8 +18,9 @@ class LovetestSkipsTest < Minitest::Test
   MACOS = "arm64-darwin27"
   LINUX = "x86_64-linux"
   WINDOWS = "aarch64-mingw-ucrt"
-  # OpenAL Soft's settings for the tests, which play into the wave writer.
-  PLAYS_ONLY = { "ALSOFT_CONF" => File.expand_path("../alsoft.conf", __dir__) }.freeze
+  # A run whose OpenAL Soft records from the null device.
+  RECORDING = { "GITHUB_ACTIONS" => "true", "ALSOFT_CONF" => TestAudio::RECORDS }.freeze
+  RECORDING_TEST = "love.test.audio.RecordingDevice"
 
   # A file of Lövetest's, as its files are written, with what the reader
   # must see past: comments, strings and long strings that hold keywords,
@@ -133,10 +134,11 @@ class LovetestSkipsTest < Minitest::Test
 
   # Away from GitHub, Lövetest skips its discard, requestAttention,
   # showMessageBox, openURL, vibrate, pump, wait, getSource, and setSource
-  # tests, and Lota its RecordingDevice test too, where OpenAL Soft plays
-  # only.
+  # tests, and Lota its RecordingDevice test too, where it has no virtual
+  # device to record from.
   def test_a_run_skips_what_lovetest_always_skips
     always = %w[
+      love.test.audio.RecordingDevice
       love.test.event.pump
       love.test.event.wait
       love.test.filesystem.getSource
@@ -149,9 +151,7 @@ class LovetestSkipsTest < Minitest::Test
     ]
 
     assert_equal always.sort, LovetestSkips.expected_tests(env: {}, platform: MACOS).sort
-    assert_equal [*always, "love.test.audio.RecordingDevice"].sort,
-      LovetestSkips.expected_tests(env: PLAYS_ONLY, platform: MACOS).sort
-    assert_equal 10, LovetestSkips.expected(env: PLAYS_ONLY, platform: MACOS)
+    assert_equal 10, LovetestSkips.expected(env: {}, platform: MACOS)
   end
 
   # On a GitHub runner Lövetest skips its recording test, and on one on
@@ -161,18 +161,30 @@ class LovetestSkipsTest < Minitest::Test
 
     assert_equal 10, LovetestSkips.expected(env: runner, platform: MACOS)
     assert_equal 17, LovetestSkips.expected(env: runner, platform: LINUX)
-    assert_equal 17, LovetestSkips.expected(env: runner.merge(PLAYS_ONLY), platform: LINUX)
+  end
+
+  # Where Lota has a device to record from, its recording test runs, though
+  # Lövetest skips it on a runner, and may not skip.
+  def test_the_recording_test_runs_where_it_has_a_virtual_device
+    assert_equal 16, LovetestSkips.expected(env: RECORDING, platform: LINUX)
+    assert_nil LovetestSkips.verdict(RECORDING_TEST, nil, env: RECORDING, platform: LINUX)
+    ["cant emulate recording devices in CI", "cant test this works: no recording devices found"].each do |reason|
+      assert_equal "#{RECORDING_TEST} skipped (#{reason}), a skip Lövetest does not make here: " \
+        "it skips this test where the run's OpenAL Soft has no virtual recording device " \
+        "(records only from a virtual device, which this run lacks)",
+        LovetestSkips.verdict(RECORDING_TEST, reason, env: RECORDING, platform: LINUX)
+    end
   end
 
   def test_each_exception_counts_where_its_switch_is_on
-    assert_equal 10, LovetestSkips.expected(env: { "LOTA_FOREGROUND_HELD" => "1" }, platform: WINDOWS)
-    assert_equal 9, LovetestSkips.expected(env: { "LOTA_FOREGROUND_HELD" => "1" }, platform: MACOS)
+    assert_equal 11, LovetestSkips.expected(env: { "LOTA_FOREGROUND_HELD" => "1" }, platform: WINDOWS)
+    assert_equal 10, LovetestSkips.expected(env: { "LOTA_FOREGROUND_HELD" => "1" }, platform: MACOS)
   end
 
   # Lövetest skips its isOccluded test nowhere, and nor may Lota.
   def test_the_is_occluded_test_skips_nowhere
     assert_empty LovetestSkips.allowed.select { |skip| skip.test == "love.test.window.isOccluded" }
-    assert_equal 9, LovetestSkips.expected(env: { "LOTA_DESKTOP_UNSEEN" => "1" }, platform: MACOS)
+    assert_equal 10, LovetestSkips.expected(env: { "LOTA_DESKTOP_UNSEEN" => "1" }, platform: MACOS)
   end
 
   def test_a_skip_lovetest_makes_passes
