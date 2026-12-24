@@ -1,0 +1,124 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    An include-what-you-use pragma changes what clang-tidy's misc-include-cleaner reports: keep spares an include that it would call unused, and export lets a file that includes this one use names from it with no include of its own.
+    """#
+files "ext/**/*.{c,cc,cpp,cxx,m,mm,h,hh,hpp,hxx}"
+pattern #"IWYU[ \t]+pragma:[^\n]*"#
+
+alibi "ext/lota/native/binding.hpp" {
+    id "5459451"
+    snippet #"""
+        #include "native/arguments.hpp" // IWYU pragma: export
+        """#
+    tried #"""
+        Took Lota's six IWYU pragmas out and ran clang-tidy 23.1.8 over its C++ on Linux: 153 findings name a lota::native type or function as having no header included directly.
+        """#
+    evidence #"""
+        A binding takes the types of its parameters through binding.hpp. clang-tidy's misc-include-cleaner, which ext/.clang-tidy turns on, asks each file to include the header that declares each name it uses.
+        """#
+    unfixable #"""
+        Each binding would have to include the headers that this one brings in for it, which is the list that this header is there to keep in one place.
+        """#
+    reason #"""
+        A binding uses the types of its parameters through binding.hpp, so binding.hpp re-exports arguments.hpp.
+        """#
+}
+
+alibi "ext/lota/native/binding.hpp" {
+    id "1d0ac8e"
+    snippet #"""
+        #include "native/rice.hpp"      // IWYU pragma: export
+        """#
+    tried #"""
+        Took Lota's six IWYU pragmas out and ran clang-tidy 23.1.8 over its C++ on Linux: 266 findings name a Rice class or function as having no header included directly.
+        """#
+    evidence #"""
+        A binding uses Rice through binding.hpp. clang-tidy's misc-include-cleaner, which ext/.clang-tidy turns on, asks each file to include the header that declares each name it uses.
+        """#
+    unfixable #"""
+        Each binding would have to include the headers that this one brings in for it, which is the list that this header is there to keep in one place.
+        """#
+    reason #"""
+        A binding uses Rice through binding.hpp, so binding.hpp re-exports rice.hpp.
+        """#
+}
+
+alibi "ext/lota/native/binding.hpp" {
+    id "bec725e"
+    snippet #"""
+        #include "common/Object.h" // IWYU pragma: export
+        """#
+    tried #"""
+        Took Lota's six IWYU pragmas out and ran clang-tidy 23.1.8 over its C++ on Linux: love::Object, love::StrongRef, and love::Acquire, which common/Object.h declares, are named in findings as having no header included directly.
+        """#
+    evidence #"""
+        A binding uses love::Object through binding.hpp. clang-tidy's misc-include-cleaner, which ext/.clang-tidy turns on, asks each file to include the header that declares each name it uses.
+        """#
+    unfixable #"""
+        Each binding would have to include the headers that this one brings in for it, which is the list that this header is there to keep in one place.
+        """#
+    reason #"""
+        A binding uses love::Object through binding.hpp, so binding.hpp re-exports common/Object.h.
+        """#
+}
+
+alibi "ext/lota/native/native.cpp" {
+    id "be4c459"
+    snippet #"""
+        #include "common/config.h" // IWYU pragma: keep
+        """#
+    tried #"""
+        Took Lota's six IWYU pragmas out and ran clang-tidy 23.1.8 over its C++ on Linux: it reports common/config.h in native.cpp as not used directly. On macOS it reports nothing there.
+        """#
+    evidence #"""
+        native.cpp includes common/macos.h under #ifdef LOVE_MACOS, a macro that LÖVE's common/config.h defines.
+        """#
+    unfixable #"""
+        On Linux the macro is undefined, so misc-include-cleaner sees no use of the header, which the test of the macro needs.
+        """#
+    reason #"""
+        common/config.h defines the platform macro that native.cpp tests, which misc-include-cleaner can't see where the macro is undefined.
+        """#
+}
+
+alibi "ext/lota/native/rice.hpp" {
+    id "0afa924"
+    snippet #"""
+        #include <rice/rice.hpp> // IWYU pragma: export
+        """#
+    tried #"""
+        Took Lota's six IWYU pragmas out and ran clang-tidy 23.1.8 over its C++ on Linux: Rice's names are reported in the bindings as having no header included directly.
+        """#
+    evidence #"""
+        rice.hpp is the one header that includes rice/rice.hpp, inside the diagnostic pragmas that its warnings need.
+        """#
+    unfixable #"""
+        A file that included rice/rice.hpp itself would get it without those pragmas, and GCC's warnings on Rice's and Ruby's headers would stop the build.
+        """#
+    reason #"""
+        rice.hpp is Lota's way to include Rice, with GCC's false warnings off, so it re-exports rice/rice.hpp.
+        """#
+}
+
+alibi "ext/lota/native/rice.hpp" {
+    id "690caa6"
+    snippet #"""
+        #include <rice/stl.hpp>  // IWYU pragma: export
+        """#
+    tried #"""
+        Took Lota's six IWYU pragmas out and ran clang-tidy 23.1.8 over its C++ on Linux: names from Rice's standard library conversions are among the Rice names reported.
+        """#
+    evidence #"""
+        rice.hpp includes rice/stl.hpp, which gives Rice its conversions of the standard library's types, beside rice/rice.hpp.
+        """#
+    unfixable #"""
+        A file that included rice/stl.hpp itself would get it without the diagnostic pragmas around Rice's headers.
+        """#
+    reason #"""
+        The bindings take Rice's conversions of standard library types through rice.hpp, so it re-exports rice/stl.hpp.
+        """#
+}
+
+seal "sha256:2c224c12076b1e2d0958c2aa28d5bc54be5ac08d12b309228a35c9dda8223615"
