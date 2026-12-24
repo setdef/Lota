@@ -21,14 +21,19 @@ class NumberTextArgumentsTest < Minitest::Test
     EngineHelper.open_window
   end
 
-  # The pixels a small canvas has once the block has drawn to it.
+  # The pixels a small canvas has once the block has drawn to it, in the
+  # drawing state LÖVE starts with, so a font or anything else that an
+  # earlier test left set changes nothing.
   def drawn
-    canvas = Lota::Graphics::Canvas.new(60, 40)
-    Lota::Graphics.canvas = canvas
-    Lota::Graphics.clear(0, 0, 0, 1)
-    yield
-    Lota::Graphics.canvas = nil
-    pixels = Lota::Graphics.readback_texture(canvas).string
+    pixels = Lota::Graphics.push(:all) do
+      Lota::Graphics.reset
+      canvas = Lota::Graphics::Canvas.new(60, 40)
+      Lota::Graphics.canvas = canvas
+      Lota::Graphics.clear(0, 0, 0, 1)
+      yield
+      Lota::Graphics.canvas = nil
+      Lota::Graphics.readback_texture(canvas).string
+    end
     assert lit?(pixels), "nothing was drawn"
     pixels
   end
@@ -77,8 +82,21 @@ class NumberTextArgumentsTest < Minitest::Test
     refute_equal drawn { Lota::Graphics.print("Score", 0, 10) }, drawn { Lota::Graphics.print("Score", "10", 10) }
   end
 
+  # The font a test draws in may be one that lacks the test's glyphs, as
+  # the image font of "ABCD" that Lövetest's test of Font ends with.
+  def test_the_tests_of_text_pass_after_a_font_without_their_glyphs
+    Lota::Graphics.push(:all) do
+      Lota::Graphics.font = Lota::Graphics::ImageFont.new("resources/font-letters-cd.png", "CD")
+
+      %w[
+        test_print_takes_a_number_to_print_and_text_for_a_position
+        test_a_glyph_given_as_text_is_not_a_number
+      ].each { |name| assert_predicate NumberTextArgumentsTest.new(name).run, :passed?, name }
+    end
+  end
+
   def test_colored_text_takes_numbers_in_both_its_places
-    font = Lota::Graphics.font
+    font = Lota::Graphics::Font.new
 
     assert_equal Lota::Graphics::TextBatch.new(font, "0.1").dimensions,
       Lota::Graphics::TextBatch.new(font, [["1", 0, 0], 0.1]).dimensions
@@ -98,7 +116,7 @@ class NumberTextArgumentsTest < Minitest::Test
   # lua_type tells a glyph's text from its number, so text that reads as a
   # number is text here.
   def test_a_glyph_given_as_text_is_not_a_number
-    font = Lota::Graphics.font
+    font = Lota::Graphics::Font.new
 
     assert_equal font.width("A"), font.width(65)
     refute_equal font.width("A"), font.width("65")
