@@ -6,10 +6,13 @@
 #++
 
 require_relative "native_helper"
+require_relative "../replaced_method"
 
 # Lota::Native::RandomGenerator binds love::math::RandomGenerator
 # (vendor/love/src/modules/math/RandomGenerator.h) as its C++ defines it.
 class RandomGeneratorTest < Minitest::Test
+  include ReplacedMethod
+
   RandomGenerator = Lota::Native::RandomGenerator
 
   def test_it_binds_the_engine_class
@@ -94,5 +97,12 @@ class RandomGeneratorTest < Minitest::Test
     generator.state = "0x1234"
 
     assert_equal unit + 3.0, generator.random_normal(nil, 3.0)
+  end
+
+  def test_a_generator_needs_the_math_module
+    replacing(Lota::Native::Math, :open?, -> { false }) do
+      error = assert_raises(RuntimeError) { Lota::Math::RandomGenerator.new }
+      assert_equal "Lota::Math is not open.", error.message
+    end
   end
 end

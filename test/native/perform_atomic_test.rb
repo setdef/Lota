@@ -6,6 +6,7 @@
 #++
 
 require_relative "native_helper"
+require_relative "../engine_helper"
 
 # Data#perform_atomic keeps out every other thread's perform_atomic of
 # the Data while its block runs, as Data:performAtomic does
@@ -40,5 +41,12 @@ class PerformAtomicTest < Minitest::Test
 
     assert_predicate status, :success?, output
     assert_equal "[:first, :second]\n", output
+  end
+
+  def test_performing_needs_a_block
+    EngineHelper.open_window
+    error = assert_raises(ArgumentError) { Lota::Thread::Channel.new.perform_atomic }
+
+    assert_equal "no block given", error.message
   end
 end

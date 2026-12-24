@@ -360,4 +360,20 @@ class FontModuleFunctionsTest < Minitest::Test
   end
 
   # SPDX-SnippetEnd
+
+  def test_a_truetype_rasterizer_takes_no_third_setting_in_place
+    rasterizer = Lota::Font::TrueTypeRasterizer
+
+    error = assert_raises(ArgumentError) { rasterizer.new(12, :normal, 1, 1) }
+    assert_equal "wrong number of arguments (given 4, expected 0..3)", error.message
+    error = assert_raises(ArgumentError) { rasterizer.new("resources/font.ttf", 12, :normal, 1, 1) }
+    assert_equal "wrong number of arguments (given 5, expected 1..4)", error.message
+  end
+
+  def test_a_hinting_mode_is_a_name
+    [-> { Lota::Font::TrueTypeRasterizer.new(12, hinting: 3) }, -> { Lota::Graphics::Font.new(12, hinting: 3) }].each do |make|
+      error = assert_raises(TypeError, &make)
+      assert_equal "wrong argument type Integer for hinting (expected Symbol)", error.message
+    end
+  end
 end

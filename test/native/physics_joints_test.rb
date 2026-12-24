@@ -303,4 +303,28 @@ class PhysicsJointsTest < Minitest::Test
       assert_equal "Attempt to use destroyed joint.", error.message
     end
   end
+
+  # Each joint a Body lists is the one the game made, of its own class.
+  def test_a_body_lists_its_joints_as_they_were_made
+    other = Physics::Body.new(@world, 60, 60, :dynamic)
+    Physics::CircleShape.new(other, 5)
+    axis = Physics::RevoluteJoint.new(@ground, @body, 60, 0)
+    slide = Physics::PrismaticJoint.new(@ground, other, 60, 60, 1, 0)
+    joints = [
+      axis,
+      slide,
+      Physics::DistanceJoint.new(@ground, @body, 0, 0, 60, 0),
+      Physics::FrictionJoint.new(@ground, @body, 60, 0),
+      Physics::GearJoint.new(axis, slide),
+      Physics::MotorJoint.new(@ground, @body),
+      Physics::MouseJoint.new(@body, 60, 0),
+      Physics::PulleyJoint.new(@body, other, 60, -60, 120, -60, 60, 0, 60, 60),
+      Physics::RopeJoint.new(@ground, @body, 0, 0, 60, 0, 90),
+      Physics::WeldJoint.new(@ground, @body, 60, 0),
+      Physics::WheelJoint.new(@ground, @body, 60, 0, 0, 1),
+    ]
+
+    joints.each { |joint| assert_includes @world.joints, joint, joint.class.name }
+    assert_equal joints.size, @world.joint_count
+  end
 end

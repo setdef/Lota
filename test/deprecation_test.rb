@@ -83,4 +83,9 @@ class DeprecationTest < Minitest::Test
     assert_raises(ArgumentError) { Deprecation.mark("test.bad", :table) }
     assert_raises(ArgumentError) { Deprecation.mark("test.bad", :field, :removed) }
   end
+
+  def test_a_caller_nobody_knows_is_nowhere
+    assert_equal "", Lota::Deprecation.where(nil)
+    assert_equal "", Lota::Deprecation.where([])
+  end
 end

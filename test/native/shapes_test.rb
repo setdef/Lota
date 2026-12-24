@@ -328,4 +328,35 @@ class ShapesTest < Minitest::Test
 
     assert_equal 0, blended(drawn(16) { Lota::Graphics.draw(canvas) }, 16)
   end
+
+  def test_a_quad_of_two_sizes_needs_both
+    error = assert_raises(TypeError) { Lota::Graphics::Quad.new(0, 0, 1, 1, 1, nil, 8) }
+
+    assert_equal "wrong argument type nil (expected Float)", error.message
+  end
+
+  # A channel hands back a message's engine object, and the wrapper this
+  # Ractor has of it.
+  def test_a_channel_hands_back_the_same_mesh
+    mesh = Lota::Graphics::Mesh.new([[0, 0], [8, 0], [0, 8]], :strip)
+    channel = Lota::Thread::Channel.new
+    channel.push(mesh)
+
+    assert_same mesh, channel.pop
+  end
+
+  def test_a_meshs_buffers_are_all_buffers
+    format = [{ format: :floatvec2, location: 0, name: "VertexPosition" }]
+    buffer = Lota::Graphics::GraphicsBuffer.new(format, 3, vertex: true)
+    attributes = [{ buffer:, location: 0, name: "VertexPosition" }, { buffer: 3, location: 1, name: "VertexColor" }]
+    error = assert_raises(TypeError) { Lota::Graphics::Mesh.new(attributes, :strip) }
+
+    assert_equal "wrong argument type Integer (expected Lota::Graphics::GraphicsBuffer)", error.message
+  end
+
+  # Flushing sends what changed to the GPU now, and answers nothing.
+  def test_a_mesh_and_a_sprite_batch_flush
+    assert_nil Lota::Graphics::Mesh.new([[0, 0], [8, 0], [0, 8]], :strip).flush
+    assert_nil Lota::Graphics::SpriteBatch.new(Lota::Graphics::Canvas.new(8, 8), 4).flush
+  end
 end

@@ -7,6 +7,7 @@
 
 require_relative "native_helper"
 require_relative "../engine_helper"
+require_relative "../replaced_method"
 
 # The rest of Lota::System, translated from love.system
 # (vendor/love/src/modules/system/wrap_System.cpp): what the computer says
@@ -14,6 +15,8 @@ require_relative "../engine_helper"
 # (test/lovetest/tests/system.rb) and skips openURL and vibrate, which
 # these check as far as they can without opening a browser.
 class SystemInfoTest < Minitest::Test
+  include ReplacedMethod
+
   def setup
     EngineHelper.open_window
   end
@@ -34,6 +37,18 @@ class SystemInfoTest < Minitest::Test
     assert_includes %i[unknown battery nobattery charging charged], state
     assert(percent.nil? || (0..100).cover?(percent))
     assert(seconds.nil? || seconds >= 0)
+  end
+
+  # What each of the engine's answers becomes, whatever battery this computer
+  # has.
+  def test_power_info_passes_on_what_the_engine_knows_of_the_battery
+    {
+["charging", 80, nil] => [:charging, 80, nil],
+["battery", 41, 3600] => [:battery, 41, 3600],
+["nobattery", nil, nil] => [:nobattery, nil, nil],
+}.each do |answer, info|
+      replacing(Lota::Native::System, :power_info, -> { answer }) { assert_equal info, Lota::System.power_info }
+    end
   end
 
   def test_preferred_locales_are_strings

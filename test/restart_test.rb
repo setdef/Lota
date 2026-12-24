@@ -97,4 +97,11 @@ class RestartTest < Minitest::Test
   def test_asking_to_restart_with_what_cannot_cross_raises_before_the_game_ends
     assert_raises(TypeError) { Lota::Restart.dup.__send__(:keep, [Object.new]) }
   end
+
+  def test_text_that_holds_no_value_is_refused
+    ["", "nil:nil:", "number:12", "table:(nil:", "table:(nil:;nil:)", "table:(string:61,nil: "].each do |text|
+      error = assert_raises(ArgumentError, text) { Lota::Restart::Text.parse(text) }
+      assert_equal "not a restart value", error.message
+    end
+  end
 end

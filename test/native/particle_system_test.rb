@@ -197,4 +197,14 @@ class ParticleSystemTest < Minitest::Test
 
     assert_equal [5.0, 6.0], @particles.position
   end
+
+  # A channel hands back a message's engine object, and the wrapper this
+  # Ractor has of it.
+  def test_a_channel_hands_back_the_same_particle_system
+    system = Lota::Graphics::ParticleSystem.new(Lota::Graphics::Canvas.new(8, 8), 4)
+    channel = Lota::Thread::Channel.new
+    channel.push(system)
+
+    assert_same system, channel.pop
+  end
 end

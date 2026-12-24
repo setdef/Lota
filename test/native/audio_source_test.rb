@@ -265,4 +265,24 @@ class AudioSourceTest < Minitest::Test
   def test_orientation_needs_six_numbers
     assert_raises(TypeError) { Lota::Audio.orientation = 1, 2, 3 }
   end
+
+  def test_an_effect_is_settings_or_false
+    error = assert_raises(TypeError) { Lota::Audio.set_effect("cave", true) }
+
+    assert_equal "wrong argument type TrueClass (expected false)", error.message
+  end
+
+  # Which filters there are, and whether one is on, is the system's to say.
+  def test_the_spatialization_is_whether_it_is_on_and_a_filter_the_system_has
+    on, = Lota::Audio.output_spatialization
+
+    assert_includes [true, false], on
+    assert(Lota::Audio.output_spatialization_filters.all?(String))
+  end
+
+  def test_a_queueable_source_is_a_source_of_type_queue
+    assert_operator Lota::Audio::QueueableSource, :===, Lota::Audio::QueueableSource.new(44_100, 16, 1, 4)
+    refute_operator Lota::Audio::QueueableSource, :===, Lota::Audio::Source.new("resources/clickmono.ogg", :static)
+    refute_operator Lota::Audio::QueueableSource, :===, :queue
+  end
 end

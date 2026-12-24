@@ -296,4 +296,47 @@ class DataModuleFunctionsTest < Minitest::Test
     error = assert_raises(ArgumentError) { Lota::Data.packed_size("s1") }
     assert_equal "variable-length format", error.message
   end
+
+  def test_unpacking_reads_text_or_a_data
+    error = assert_raises(TypeError) { Lota::Data.unpack("B", []) }
+
+    assert_equal "wrong argument type Array (expected String or Lota::Data)", error.message
+    empty, = Lota::Filesystem.new_file_data("", "empty")
+    assert_equal ["", 1], Lota::Data.unpack("c0", empty)
+  end
+
+  # What Lua 5.3's string.pack writes, and string.unpack reads back, for
+  # formats whose sizes, alignment, or byte order come from their defaults.
+  def test_packing_reads_back_what_it_wrote
+    {
+      ["<i", -2] => "\xFE\xFF\xFF\xFF",
+      [">i2", -2] => "\xFF\xFE",
+      ["<!2 b i4", 1, 2] => "\x01\x00\x02\x00\x00\x00",
+      ["<i10", -2] => "\xFE#{"\xFF" * 9}",
+      [">i10", -2] => "#{"\xFF" * 9}\xFE",
+      ["<I10", 1] => "\x01#{"\x00" * 9}",
+      ["<i8", -1] => "\xFF" * 8,
+      ["<f", 0.5] => "\x00\x00\x00\x3F",
+      [">f", 0.5] => "\x3F\x00\x00\x00",
+      ["<d", 0.5] => "\x00\x00\x00\x00\x00\x00\xE0\x3F",
+      ["c2", "ab"] => "ab",
+    }.each do |(format, *values), bytes|
+      assert_equal bytes.b, Lota::Data.pack(:string, format, *values), format
+      assert_equal [*values, bytes.bytesize + 1], Lota::Data.unpack(format, bytes.b), format
+    end
+  end
+
+  def test_a_format_or_bytes_that_dont_fit_raise_luas_errors
+    {
+      "invalid next option for option 'X'" => -> { Lota::Data.unpack("X", "") },
+      "string length does not fit in given size" => -> { Lota::Data.pack(:string, "s1", "x" * 256) },
+      "format result too large" => -> { Lota::Data.packed_size("c214748363" * 11) },
+      "initial position out of string" => -> { Lota::Data.unpack("B", "\x01\x02", -9) },
+      "data string too short" => -> { Lota::Data.unpack("s1", "\x05ab") },
+      "10-byte integer does not fit into Lua Integer" => -> { Lota::Data.unpack("<i10", "#{"\x00" * 9}\x01") },
+    }.each do |message, call|
+      error = assert_raises(ArgumentError, RuntimeError, &call)
+      assert_includes error.message, message
+    end
+  end
 end

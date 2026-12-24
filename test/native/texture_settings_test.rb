@@ -157,4 +157,23 @@ class TextureSettingsTest < Minitest::Test
 
     assert_equal "Invalid mipmap index: 2", error.message
   end
+
+  def test_a_layered_canvas_in_settings_alone_needs_its_layers
+    error = assert_raises(ArgumentError) { Graphics::Canvas.new(width: 8, height: 8, type: :array) }
+
+    assert_equal "expected integer field 'layers' in table", error.message
+    assert_equal 3, Graphics::Canvas.new(width: 8, height: 8, type: :array, layers: 3).layer_count
+  end
+
+  def test_a_name_among_the_settings_is_a_symbol_or_a_string
+    error = assert_raises(TypeError) { Graphics::Texture.new(8, 8, format: []) }
+
+    assert_equal "wrong argument type Array for format (expected Symbol or String)", error.message
+  end
+
+  def test_an_array_texture_is_a_texture_of_that_type
+    assert_operator Graphics::ArrayTexture, :===, Graphics::Canvas.new(8, 8, 2)
+    refute_operator Graphics::ArrayTexture, :===, Graphics::Canvas.new(8, 8)
+    refute_operator Graphics::ArrayTexture, :===, :array
+  end
 end
