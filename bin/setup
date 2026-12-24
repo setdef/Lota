@@ -51,7 +51,7 @@ if command -v mise >/dev/null 2>&1; then
   # A CI runner or a build machine (CI=true) runs the checks alone: it
   # commits nothing and reads no documentation.
   if [ "${CI:-}" != true ]; then
-    pre-commit install
+    mise x -- pre-commit install
   fi
   # The pre-push hook, .githooks/pre-push, runs from whichever worktree
   # pushes. The clone's shared hooks folder gets a stub that hands off to
@@ -75,7 +75,7 @@ STUB
     echo "Git hooks: $stub runs .githooks/pre-push, so git push runs rake push_check first."
   fi
   if [ "${CI:-}" != true ]; then
-    bundle exec rake rdoc
+    mise x -- bundle exec rake rdoc
   fi
 else
   echo "mise isn't installed. Please install it to continue." >&2
