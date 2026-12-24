@@ -23,7 +23,7 @@ The submodules hold what Lota builds against. `vendor/love` is LÖVE's source at
 
 `bin/setup` needs [mise](https://mise.jdx.dev). It does the rest:
 
-- It installs the tools `mise.toml` pins: Ruby, CMake, Ninja, ccache, clang-format, clang-tidy, the REUSE tool, actionlint, shellcheck, Cutter's command line, Alibi, and on Linux patchelf.
+- It installs the tools `mise.toml` pins: Ruby, CMake, Ninja, ccache, clang-format, clang-tidy, the REUSE tool, actionlint, shellcheck, Cutter's command line, Alibi, CrossLint, and on Linux patchelf.
 - Among them is Ruby, which mise downloads from the releases of [outfit-rb/builds](https://github.com/outfit-rb/builds), and compiles nothing. It checks each download against the SHA-256 in `mise.lock`. Lota's lockfile needs mise 2026.12.2 or newer.
 - It runs `bundle install`, which puts the gems in the checkout's own `vendor/bundle` rather than in the Ruby's gem folder, which every checkout using that Ruby shares. Then it runs `rake sources:fetch`, which downloads the source archives the precompiled gem carries, such as OpenAL Soft's, into `vendor/sources`, and keeps each only if its SHA-256 matches `ext/lota/licenses.rb`. On Linux it also downloads the release of each library LÖVE's Makefile builds. On Linux and macOS the downloads go into one cache that every checkout on the computer shares, `lota/sources` in `XDG_CACHE_HOME` (or `~/.cache`), one fetch at a time, and each checkout links them in file by file. The gate runs `sources:fetch` first, so it downloads only what no checkout here has fetched yet.
 - It installs pre-commit's hook, which checks that `Gemfile.lock` matches the `Gemfile` when you commit a change to either, and Lota's pre-push hook (below), and writes the API documentation into `tmp/rdoc`. With `CI=true`, as on a CI runner or a build machine that only runs the checks, it skips pre-commit's hooks and the documentation.
@@ -128,6 +128,7 @@ Then it runs these checks at once:
 - `rake test:at_once` (above), every other test but those left to CI;
 - the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml`, `LICENSES/`, or `tasks/ruby_header.rb`. It also fails a Ruby file whose header `rake reuse:normalize_ruby` would rewrite;
 - `rake lint:alibi`, over every file git knows, which fails a check switched off with no alibi ([below](#switching-a-check-off));
+- `rake lint:crosslint`, which fails files that no longer relate as `.config/crosslint/` says ([below](#how-files-relate));
 - Steep, when they change `lib/`, `sig/`, `Steepfile`, or `Gemfile.lock`;
 - `rake lint:changelog`, when they change `CHANGELOG.md` or `.config/cutter.yml`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over both, by the rules each release's version and notes are made by ([releasing.md](releasing.md));
 - `rake api:check`, when they change `sig/` or `CHANGELOG.md`, which fails a break of the public API that the changelog doesn't mark ([releasing.md](releasing.md)). In a clone that lacks the last release's tag, it fetches that tag from GitHub first;
@@ -138,7 +139,7 @@ Then it runs these checks at once:
 
 Once these pass, `rake coverage:check` reads what the tests recorded, and fails if they missed code that they have to run ([above](#what-no-test-runs-rake-coverage)).
 
-`rake push_check` prints how long the build took, then what each check printed and how long it took as it ends. When one fails, it ends the rest. The tests, the licensing check, and Alibi run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
+`rake push_check` prints how long the build took, then what each check printed and how long it took as it ends. When one fails, it ends the rest. The tests, the licensing check, Alibi, and CrossLint run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
 
 Together the checks may take 60 seconds. When the time is up, `rake push_check` ends those still running, prints what they had printed, and lists them, and `rake test:at_once` lists the test files it didn't finish. A check or a test that had failed by then stops the push. Otherwise, `rake push_check` measures for about a second how much of the computer is left with the checks ended (`tasks/headroom.rb`), to tell two causes apart:
 
@@ -159,7 +160,7 @@ bundle exec rake quick_gate
 bundle exec rake
 ```
 
-`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, Cutter's check of the changelog, Alibi, and the package checks. Once every test has run, it lists what they miss ([above](#what-no-test-runs-rake-coverage)). `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
+`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, Cutter's check of the changelog, Alibi, CrossLint, and the package checks. Once every test has run, it lists what they miss ([above](#what-no-test-runs-rake-coverage)). `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
 
 The checks run at once, in lanes (`tasks/gate.rake`). Each check's output prints whole when it ends, and the gate closes with a table of how long each check took. `LOTA_GATE_JOBS=1` runs them one after another.
 
@@ -247,6 +248,19 @@ $ mise x -- alibi add .config/alibi/rubocop-directives-never.kdl lib/lota/exampl
 `alibi add` asks what you tried, what shows the check has to be off there, why no change to the code satisfies it, and the reason. Each file in `.config/alibi/` says what it bans and why. Commit it with the code. Only Alibi writes these files. When the code an alibi quotes changes, the check fails until you remove the alibi and, if the check is still off there, add it again.
 
 Alibi has no build for Windows on ARM64, and its Linux build needs glibc 2.38. There `rake lint:alibi` says so and checks nothing, and CI checks your push.
+
+### How files relate
+
+Some rules hold between files, such as that each workflow calls the release of [Cutter](https://github.com/setdef/Cutter) that `mise.toml` pins. [CrossLint](https://github.com/setdef/CrossLint) checks those it can state as data, in `.config/crosslint/`, and `rake lint:crosslint` fails a file that breaks one, before your push and in the gates:
+
+```console
+$ bundle exec rake lint:crosslint
+.github/workflows/ci.yml:1: ci: other-version at .github/workflows/ci.yml:142 (lota/cutter-of-one-release)
+```
+
+Each rule's comment in `.config/crosslint/lota/plugin.kdl` says why it holds. A warning fails the check too, since CrossLint only warns when the files a rule reads are gone or no longer match. Rules that need Lota loaded stay in Ruby: `rake rbs:parity` compares `sig/` with what Ruby itself says `lib/` and the extension define, and tests under `test/` hold the rest.
+
+CrossLint has no build for Windows or Linux on ARM64 or for macOS on Intel, its Linux build needs glibc 2.39, and its macOS build needs macOS 26. There `rake lint:crosslint` says so and checks nothing, and CI checks your push.
 
 ### Other tasks
 

@@ -9,6 +9,7 @@ require "rubocop/rake_task"
 require "rubycritic/rake_task"
 require "inch/rake"
 require_relative "alibi_build"
+require_relative "crosslint_build"
 require_relative "push_check"
 require_relative "reuse_lint"
 require_relative "ruby_header"
@@ -122,7 +123,7 @@ namespace :lint do
   task docs: %w[safe_rdoc_coverage rubycritic reuse:lint]
   task code: %w[rubocop rubycritic]
   task licenses: %w[reuse:lint]
-  task all: %w[docs code licenses rbs workflows changelog alibi]
+  task all: %w[docs code licenses rbs workflows changelog alibi crosslint]
 
   # actionlint runs shellcheck over each step's script only when it finds
   # it, and passes without a word when it does not, so a missing shellcheck
@@ -153,6 +154,14 @@ namespace :lint do
     next puts("lint:alibi: #{missing}; CI checks it") if missing
 
     sh "alibi"
+  end
+
+  desc "Check the rules about how files relate that .config/crosslint/ states"
+  task :crosslint do
+    missing = CrossLintBuild.missing
+    next puts("lint:crosslint: #{missing}; CI checks it") if missing
+
+    sh "crosslint", "check"
   end
 
   namespace :fix do

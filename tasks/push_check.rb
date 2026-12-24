@@ -24,7 +24,7 @@ require_relative "locked_gems"
 # waits for (rake test:at_once), the licensing of the
 # files they change (or of every file git knows, when they change the
 # licenses or their settings), Alibi's check of the places where a check is
-# switched off, Steep when they change typed code or its
+# switched off, CrossLint's check of how files relate, Steep when they change typed code or its
 # signatures, Cutter's check of the changelog when they change it or
 # Cutter's settings, api:check when they change sig/ or the changelog, the
 # check of a generated file when they change it or what writes it, and
@@ -32,10 +32,10 @@ require_relative "locked_gems"
 # change Lota's C++ or what writes or checks it. clang-tidy takes minutes
 # and is CI's to run (rake cpp). red_before_green, over the unit
 # tests they add or change, puts other commits' code in the checkout it
-# runs in, so it has one of its own. The tests, the licensing, and Alibi
-# always run: nobody has to say which tests a change can affect. Once every
-# check has passed, coverage:check reads what the tests recorded, within
-# the same limit.
+# runs in, so it has one of its own. The tests, the licensing, Alibi, and
+# CrossLint always run: nobody has to say which tests a change can affect.
+# Once every check has passed, coverage:check reads what the tests recorded,
+# within the same limit.
 #
 # When the checks run out of time, either one of them has become slow, or
 # the computer was busy with other work. The first stops the push, and the
@@ -130,6 +130,10 @@ class PushCheck
   # file in about a second.
   ALIBI_STEP = Step.new(name: "lint:alibi")
 
+  # The check of the rules about how files relate, which reads the files it
+  # names in about a second.
+  CROSSLINT_STEP = Step.new(name: "lint:crosslint")
+
   # The check of a change to Lota's C++, whatever it changes, since it reads
   # every file in about a second.
   CPP_STEP = Step.new(name: "cpp:format")
@@ -185,6 +189,7 @@ class PushCheck
       TESTS,
       Step.new(name: licensing),
       ALIBI_STEP,
+      CROSSLINT_STEP,
       *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
       *(CHANGELOG_STEP if @changed.any? { |path| path.match?(RELEASING) }),
       *(Step.new(name: "coverage:floors[#{@range}]") if @changed.any? { |path| path.match?(FLOORS) }),

@@ -183,15 +183,6 @@ class WorkflowRunsTest < Minitest::Test
     assert_match(/\A\h{40}\z/, pins.first)
   end
 
-  # The changelog's check before a push goes by the rules of the Cutter that
-  # mise.toml pins, and the release by those of the workflows'.
-  def test_cutters_command_line_is_of_the_release_whose_workflows_run
-    texts = Dir[File.join(ROOT, ".github/workflows/*.yml")].map { |path| File.read(path) }
-    called = texts.flat_map { |text| text.scan(%r{setdef/Cutter/\S+@\h{40} # v(\S+)}).flatten }.uniq
-
-    assert_equal called, [File.read(File.join(ROOT, "mise.toml"))[%r{^"github:setdef/Cutter" = \{ version = "([^"]+)"}, 1]]
-  end
-
   # The key of setdef's GitHub App stands in where GitHub refuses a run's
   # token, and no token of a person's is stored.
   def test_only_the_release_and_the_build_cop_read_a_secret_and_it_is_the_apps_key

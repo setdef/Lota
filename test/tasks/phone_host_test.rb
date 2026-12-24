@@ -62,18 +62,6 @@ class PhoneHostTest < Minitest::Test
     assert_empty called - NOT_NEEDED.keys - defined
   end
 
-  # Lota's extension looks this method up on the activity by name and JNI
-  # signature (ext/lota/native/event.cpp, watch_android_pause), and skips
-  # the wait for a host without it, so a rename on either side would bring
-  # back the crash of a Vulkan game leaving the screen
-  # (doc/contributors/upstream/017.md) with no error to show for it.
-  def test_the_activity_has_the_method_the_extension_reports_a_pause_to
-    looked_up = File.read(File.join(ROOT, "ext/lota/native/event.cpp"))[/GetStaticMethodID\(\w+, "(\w+)", "\(Z\)V"\)/, 1]
-
-    assert_equal "gamePaused", looked_up
-    assert_match(/^    public static void #{looked_up}\(boolean \w+\) \{/, File.read(ACTIVITY))
-  end
-
   # The pause that Lota's extension reports to the activity is safe only
   # with the activity's own surface.
   def test_the_activity_draws_on_the_games_surface
