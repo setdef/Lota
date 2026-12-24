@@ -26,10 +26,16 @@ class CrashReportTest < Minitest::Test
     refute_predicate status, :success?
     assert_includes output, "[BUG]"
     assert_includes output, "* Loaded script: CrashingTest#test_a_crash"
-    assert_match(/C level backtrace information(?:(?!^-- ).)*lota_native_test\./m, output)
-    # Windows can't name the functions in the stack, so there the report
-    # has the thread's name. Elsewhere, thread_runner is where each of
-    # LÖVE's threads starts (vendor/love/src/modules/thread/sdl/Thread.cpp).
-    assert_match(TestHome::WINDOWS ? /on the thread "CrashingThread"/ : /thread_runner/, output)
+    # On Windows, Ruby names no function of a DLL's that the DLL doesn't
+    # export, and on ARM64 its stack has none of the thread's frames, so
+    # there the line above its report has the library and the thread's name.
+    # Elsewhere, thread_runner is where each of LÖVE's threads starts
+    # (vendor/love/src/modules/thread/sdl/Thread.cpp).
+    if TestHome::WINDOWS
+      assert_match(/^Exception .* in .*lota_native_test\.so\+0x\h+ on the thread "CrashingThread"$/, output)
+    else
+      assert_match(/C level backtrace information(?:(?!^-- ).)*lota_native_test\./m, output)
+      assert_match(/thread_runner/, output)
+    end
   end
 end
