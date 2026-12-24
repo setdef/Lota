@@ -1,0 +1,68 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    A check that .clang-tidy takes out of Checks, or a header that it tells a check to ignore, is off for every file, and a clean run of clang-tidy says nothing about it. An IgnoreHeaders match runs over the line that lists the headers.
+    """#
+files "**/.clang-tidy"
+pattern #"(?m)^[ \t]+-[a-z][^\n]*$|^[ \t]+misc-include-cleaner\.IgnoreHeaders[^\n]*\n[^\n]*"#
+
+alibi "ext/.clang-tidy" {
+    id "4acfc65"
+    snippet #"""
+          -modernize-use-trailing-return-type,
+        """#
+    tried #"""
+        Switched modernize-use-trailing-return-type on and ran clang-tidy 23.1.8 over Lota's C++ on macOS: 1380 findings.
+        """#
+    evidence #"""
+        ext/.clang-tidy: the check asks for trailing return types everywhere, which is style with no defect behind it.
+        """#
+    unfixable #"""
+        Code could be rewritten to satisfy it, by giving every function a trailing return type. That changes how each signature is written and fixes no defect, so the check stays off.
+        """#
+    reason #"""
+        Trailing return types everywhere are style with no defect behind them.
+        """#
+}
+
+alibi "ext/.clang-tidy" {
+    id "3de5961"
+    snippet #"""
+          -readability-identifier-length
+        """#
+    tried #"""
+        Switched readability-identifier-length on and ran clang-tidy 23.1.8 over Lota's C++ on macOS: 1142 findings.
+        """#
+    evidence #"""
+        ext/.clang-tidy: the check's minimum length rejects the conventional i, x, and y.
+        """#
+    unfixable #"""
+        Code could be renamed to satisfy it. That would give up the conventional names for coordinates and indexes, and fix no defect.
+        """#
+    reason #"""
+        A minimum identifier length rejects the conventional i, x, and y, with no defect behind it.
+        """#
+}
+
+alibi "ext/.clang-tidy" {
+    id "5fb05da"
+    snippet #"""
+          misc-include-cleaner.IgnoreHeaders: >-
+            [/\\](windows|minwindef|windef|winnt|basetsd|winnls|stringapiset|libloaderapi|errhandlingapi|memoryapi|processthreadsapi)\.h;[/\\]ruby-[^/\\]+[/\\](ruby\.h|ruby[/\\].*|[^/\\]+[/\\]ruby[/\\].*)
+        """#
+    tried #"""
+        Took CheckOptions out and ran clang-tidy 23.1.8 over Lota's C++ on macOS: misc-include-cleaner reports 25 names, such as VALUE and Qnil, as having no header included directly.
+        """#
+    evidence #"""
+        Ruby gives its C API through ruby.h, and says of each header under ruby/internal that its path is an implementation detail. Microsoft's page for each Windows function names the header that declares it and says to include Windows.h instead.
+        """#
+    unfixable #"""
+        Satisfying the check would mean including headers that Ruby and Windows tell a program not to include.
+        """#
+    reason #"""
+        misc-include-cleaner asks for the header that declares each name, which for Ruby and Windows is not the header their makers tell a program to include.
+        """#
+}
+
+seal "sha256:5db94f77132293a70e51c03968bb6d59d481792203c5dc045cdc7d57fd8dac12"
