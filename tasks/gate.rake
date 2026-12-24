@@ -21,10 +21,12 @@ require_relative "gate"
 # move the pointer (Lövetest's mouse tests, and the game package:install
 # runs in front) hold the desktop input lock (the desktop_input_lock gem), so
 # they wait for each other.
-# test:ruby and test:parity run as their shards (tasks/test.rake), each
-# parity shard in a lane of its own, since together they were the longest
-# check; the generator's and the tasks' shards, and cpp, lint, and steep,
-# are short enough to share a lane, and open no window.
+# test:ruby and test:parity run as their shards (tasks/test.rake), since
+# together they were the longest check. Gravity-Wars and the parity
+# harness's other games have a lane each, and FLASH-BLIP's menus follow the
+# native tests, whose lane ends first of those that open windows. The
+# generator's and the tasks' shards, and cpp, lint, and steep, are short
+# enough to share a lane, and open no window.
 #
 # LOTA_GATE_JOBS=1 runs the same checks one after another, in the order of
 # the lanes below, for finding which check a problem belongs to.
@@ -43,7 +45,7 @@ require_relative "gate"
 GATE_PREPARE = %w[sources:fetch lint:fix engine compile].freeze
 GATE_LANES = [
   [Gate::Check.of("test:shard:rake_tasks"), Gate::Check.of("package:check"), Gate::Check.of("package:install")],
-  [Gate::Check.of("test:shard:native")],
+  [Gate::Check.of("test:shard:native"), Gate::Check.of("test:shard:flash_blip_menus")],
   [Gate::Check.of("test:shard:gravity_wars")],
   [Gate::Check.of("test:shard:parity")],
   [Gate::Check.of("test:shard:unit"), Gate::Check.of("test:shard:generator"), Gate::Check.of("test:shard:tasks")],

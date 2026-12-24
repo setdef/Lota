@@ -29,7 +29,7 @@ The game runs unchanged. If one written for an older LÖVE uses a name that LÖV
 
 ### Running it
 
-`bundle exec rake test:parity` runs the harness, after `rake reference:love` builds the reference `love` into `tmp/reference`. On macOS that build uses LÖVE's own CI commands (`xcodebuild` archive and export, read from `vendor/love/.github/workflows/main.yml`), so it needs Xcode itself, not only its command line tools. On Linux it is the build LÖVE's Linux CI makes with love-appimage-source's Makefile, beside the libraries Lota links (`tasks/linux_build.rb`). Both compile through ccache when it is on your `PATH`. The gate runs the harness in two shards, Gravity-Wars and everything else (`PARITY_SHARDS` in `tasks/test.rake`), since Gravity-Wars alone takes as long as the rest.
+`bundle exec rake test:parity` runs the harness, after `rake reference:love` builds the reference `love` into `tmp/reference`. On macOS that build uses LÖVE's own CI commands (`xcodebuild` archive and export, read from `vendor/love/.github/workflows/main.yml`), so it needs Xcode itself, not only its command line tools. On Linux it is the build LÖVE's Linux CI makes with love-appimage-source's Makefile, beside the libraries Lota links (`tasks/linux_build.rb`). Both compile through ccache when it is on your `PATH`. The gate runs the harness in three shards (`PARITY_SHARDS` in `tasks/test.rake`): Gravity-Wars, FLASH-BLIP's menus, and everything else. Each lane of the gate has a time limit, which Gravity-Wars or the menus would take too much of if they shared one with the rest.
 
 When a frame differs, the harness reports the first one and the pixel where, and keeps that frame as each engine showed it in `tmp/parity-mismatches`, which CI uploads when the gate fails.
 

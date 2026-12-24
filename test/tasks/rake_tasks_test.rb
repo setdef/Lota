@@ -197,6 +197,7 @@ class RakeTasksTest < Minitest::Test
     test:shard:native
     test:shard:gravity_wars
     test:shard:parity
+    test:shard:flash_blip_menus
     test:quick:sanitized
     test:quick:native
     test:quick:parity

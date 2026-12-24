@@ -117,12 +117,15 @@ RUBY_SHARDS = {
   ).freeze
 end
 
-# The gate runs test:parity as two shards, which together hold exactly its
+# The gate runs test:parity as shards, which together hold exactly its
 # files, since the harness was the gate's longest check: LÖVE's run of
 # Gravity-Wars, which every test of gravity_wars_test.rb shares, took
 # about as long in the gate as every other parity test together.
+# FLASH-BLIP's menus have a shard of their own, since the rest of the
+# harness leaves too little of a lane's time limit for them.
 PARITY_SHARDS = {
   gravity_wars: %w[test/parity/gravity_wars_test.rb],
+  flash_blip_menus: %w[test/parity/flash_blip_menus_test.rb],
 }.then do |shards|
   shards.merge(parity: (Dir[*TEST_SUITES.fetch(:parity)] - shards.values.flat_map { |globs| Dir[*globs] }).sort).freeze
 end
