@@ -25,7 +25,6 @@ module Lota
     class VideoStream < Object
       # Wraps a VideoStream the engine made, in the one Ruby object it
       # has while that lives, as LÖVE pushes one Lua userdata for each.
-      # :nodoc:
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found

@@ -64,7 +64,6 @@ module Lota
       # The engine's Rasterizer for +arguments+, the definition, images, and
       # DPI scale. A BMFont has no TrueType settings, so given +settings+,
       # as Lota::Font::Rasterizer.new may be, it raises ArgumentError.
-      # :nodoc:
       private_class_method def self.native(arguments, settings)
         raise ArgumentError, "a BMFont takes no hinting, dpiscale:, or sdf: settings" if settings
         raise ArgumentError, "wrong number of arguments (given #{arguments.size}, expected 1..3)" if arguments.size > 3
