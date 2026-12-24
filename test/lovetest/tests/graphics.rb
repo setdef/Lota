@@ -3362,10 +3362,14 @@ class GraphicsTest < Lovetest::TestMethod
   # (rule 6), and isPlaying playing? (rule 8). waitSeconds is
   # wait_seconds, and assertRange assert_includes of a Range, as
   # test_source in tests/audio.rb has it; the rest as test_circle names.
-  # Lövetest lets the video play 0.1 seconds longer than the 0.25 it waits
-  # for, and this 0.1 longer than it waited, since a busy computer resumes
-  # it later. The video keeps time by its sound, which a busy computer can
-  # be late to mix, so this waits up to LATE_SOUND seconds for it.
+  # Lövetest plays the video with its file's sound, about 1 second long,
+  # and reads 0.2..0.35 after 0.25. A video keeps time by its sound. The
+  # tests play into OpenAL Soft's wave writer, which mixes at once all that
+  # a busy computer kept it from mixing, so the sound can run ahead of the
+  # clock, or end before the test reads it. So this plays a minute of
+  # silence in its place, and reads the video against that sound rather
+  # than the clock. It waits up to LATE_SOUND seconds for the sound to
+  # start.
   def test_video
     # create video obj
     video = Lota::Graphics::Video.new("resources/sample.ogv")
@@ -3398,16 +3402,24 @@ class GraphicsTest < Lovetest::TestMethod
     assert_object(source)
     stream = video.stream
     assert_object(stream)
+    video.seek(0.5)
+    assert_equal(0.5, source.tell, "check video seeks its sound")
+    video.rewind
 
     # check playing / pausing / seeking states
+    silence = Lota::Audio::Source.new(Lota::Sound::SoundData.new(60 * 8000, 8000, 8, 1))
+    video.source = silence
     started = Lota::Timer.time
     video.play
     wait_seconds(0.25)
     wait_frames(1) while video.tell < 0.2 && Lota::Timer.time < started + LATE_SOUND
     video.pause
-    waited = Lota::Timer.time - started
+    position = video.tell
+    sound = silence.tell
     # runners can be a bit funny and just not play anything sometimes
-    assert_includes(0.2..(waited + 0.1), video.tell, "check video playing for 0.25s") unless Lovetest::GITHUB_RUNNER
+    assert_includes(0.2..sound, position, "check video playing for 0.25s") unless Lovetest::GITHUB_RUNNER
+    silence.stop
+    video.source = source
     video.seek(0.2)
     assert_equal(0.2, video.tell, "check video seeking")
     video.rewind
