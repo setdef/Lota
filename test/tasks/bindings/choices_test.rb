@@ -87,4 +87,13 @@ class ChoicesTest < Minitest::Test
     assert_chooses "love.graphics.setCanvas", "lua_istable element"
     assert_chooses "love.graphics.points", "lua_istable element"
   end
+
+  def test_a_read_that_takes_a_default_for_nil_is_a_choice
+    assert_chooses "love.physics.newWorld", "luaL_optnumber 1", "luax_optboolean 3"
+    assert_chooses "love.graphics.draw", "luaL_optnumber idx + 4"
+    assert_chooses "love.graphics.newMesh", "luax_optnumberclamped01 element", "luaL_optinteger startindex"
+    assert_chooses "love.graphics.setColor", "luaL_optnumber element", "luaL_optnumber 4"
+    assert_chooses "love.window.setMode", "luaL_optinteger x", "luaL_optinteger y"
+    assert_chooses "ImageData:setPixel", "luaL_optnumber element"
+  end
 end

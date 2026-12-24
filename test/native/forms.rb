@@ -72,6 +72,7 @@ module Forms
       Lota::Graphics::Buffer.new([{ name: "VertexPosition", format: :floatvec2, location: 0 }],
         [[0, 0], [1, 0], [0, 1]], vertex: true)
     end
+    thing(:threadgroups) { Lota::Graphics::Buffer.new(:uint32, [1, 1, 1], indirectarguments: true) }
     thing(:four_arguments) { Lota::Graphics::Buffer.new(:uint32, [3, 1, 0, 0], indirectarguments: true) }
     thing(:more_numbers) { Lota::Graphics::Buffer.new(FLOAT, 4, vertex: true) }
     thing(:pixels) { Lota::Graphics::Buffer.new([{ format: :unorm8vec4, location: 0 }], 64, vertex: true) }
@@ -1096,7 +1097,8 @@ module Forms
 
   require_relative "forms_given"
   require_relative "forms_elsewhere"
+  require_relative "forms_defaulted"
 
-  CALLS = TYPED.merge(GIVEN, ELSEWHERE) { |_name, one, other| one.merge(other) }
+  CALLS = TYPED.merge(GIVEN, ELSEWHERE, DEFAULTED) { |_name, one, other| one.merge(other) { |_test, calls, more| [*calls, *more] } }
     .transform_values { |forms| forms.transform_values { |calls| calls.is_a?(String) ? calls : Array(calls) } }.freeze
 end

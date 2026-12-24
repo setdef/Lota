@@ -7,8 +7,9 @@
 
 module Bindings
   # The C++ one wrap function runs that can read its arguments: its own body,
-  # that of each function of its file that it calls, and that of each of the
-  # engine's that reads the lua_State for them.
+  # that of each function of its file, or template of a wrap header, that it
+  # calls, and that of each of the engine's that reads the lua_State for
+  # them.
   class Reach
     CALLED = /\b([A-Za-z_]\w*)\s*\(/
     # A call of one of the engine's functions from a wrap file: a method, a
@@ -22,9 +23,12 @@ module Bindings
     end
 
     # [function] A Catalog::LoveFunction.
+    # [helpers] The functions LÖVE's wrap headers define, by name, such as
+    #   luax_checkstandardtransform, which reads where a sprite goes.
     # [engine] The LoveEngine it calls into.
-    def initialize(function, engine)
+    def initialize(function, helpers, engine)
       @function = function
+      @helpers = helpers
       @engine = engine
     end
 
@@ -38,7 +42,7 @@ module Bindings
     private def wrapped_texts
       siblings = @function.wrap.functions.to_h { |sibling| [sibling.name, sibling] }
       follow([@function.definition.name]) do |name|
-        body = siblings[name]&.body
+        body = (siblings[name] || @helpers[name])&.body
         body && [body, body.scan(CALLED).flatten]
       end
     end

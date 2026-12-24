@@ -16,10 +16,11 @@ require_relative "../../native/forms"
 # files' Lua (tasks/bindings/choices.rb). So a form that a LÖVE upgrade adds
 # fails here until Lota has it.
 #
-# No choice is read where LÖVE hands a call on to another function through
-# luax_convobj, such as newFont's to newRasterizer, nor where an argument is
-# read with luaL_opt*, which takes a nil as left out, nor of a value's
-# range or its enum's names.
+# Among them are the reads that take a default for nil, luaL_optnumber and
+# its like, each of which has a call that writes a nil there
+# (test/native/forms_defaulted.rb). No choice is read where LÖVE hands a
+# call on to another function through luax_convobj, such as newFont's to
+# newRasterizer, nor of a value's range or its enum's names.
 class FormsListedTest < Minitest::Test
   include BindingsHelper
 

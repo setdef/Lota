@@ -8,9 +8,10 @@
 module Bindings
   # The choices one Reach::Body makes, each written as what makes it: a test
   # of an argument, such as "lua_istable 1" for lua_istable(L, 1); a field
-  # read from a table, such as "field hinting"; or a test of a value read
-  # from a table, such as "lua_type vsync", or "lua_istable element" for one
-  # of its elements.
+  # read from a table, such as "field hinting"; a test of a value read from a
+  # table, such as "lua_type vsync", or "lua_istable element" for one of its
+  # elements; or a read that takes its default for nil, such as
+  # "luaL_optnumber 2" for luaL_optnumber(L, 2, 0.0).
   class BodyChoices
     # A test, or one of LÖVE's helpers that makes one, of the argument at a
     # position: lua_istable(L, 1), luax_istype(L, 2, Data::type), or
@@ -28,8 +29,16 @@ module Bindings
       (?:"(?<name>\w+)"|(?:settingName|Texture::getConstant)\s*\(\s*(?<constant>\w+::\w+)\s*\)|(?<variable>\w+))|
       \blua_pushstring\s*\(\s*L\s*,\s*(?<pushed>\w+)\s*\)\s*;\s*lua_rawget\b)
     /x
+    # A read that takes its default where it is given nil, as where it is
+    # given nothing: Lua's luaL_opt* functions and LÖVE's luax_opt* ones.
+    # LÖVE's luax_optmodule and its readers of one kind of setting, such as
+    # luax_optbuffersettings, aren't listed: the first reads no argument, and
+    # what the others ask of an argument is read in their own bodies.
+    OPTIONAL = /
+      \b(?<optional>luaL_opt\w+|luax_opt(?:boolean|int|numberclamped(?:01)?))\s*\(\s*L\b\s*,\s*(?<position>(?:[^(),]|\([^()]*\))+)
+    /x
     ELEMENT = /\b(?<element>lua_rawgeti|lua_next)\s*\(\s*L\b/
-    PATTERN = Regexp.union(FIELD, ELEMENT, CHOOSES)
+    PATTERN = Regexp.union(FIELD, ELEMENT, OPTIONAL, CHOOSES)
 
     # The tests of whether an argument is given at all. Of a field, the
     # field's own choice says as much.
@@ -47,16 +56,18 @@ module Bindings
     # The choices of +body+, in order, so that a test of a value counted from
     # the end of the stack is of the field or element read last.
     def of(body)
-      last_read = nil
+      reads = []
       body.text.to_enum(:scan, PATTERN).map { Regexp.last_match }.flat_map do |match|
         if match[:element]
-          last_read = "element"
+          reads << "element"
           []
+        elsif match[:optional]
+          [defaulted(match, reads)]
         elsif match[:test]
-          [tested(match, last_read, body)].compact
+          [tested(match, reads.last, body)].compact
         else
           fields = names(match)
-          last_read = fields.first
+          reads << fields.first
           fields.map { |name| "field #{name}" }
         end
       end
@@ -70,6 +81,17 @@ module Bindings
       @constants.filter_map { |constant, name| name if wanted.call(constant) }.tap do |found|
         raise KeyError, "the engine names no constant of #{match[0]}" if found.empty?
       end
+    end
+
+    # +match+, a read with a default, as a choice. A position counted from the
+    # end of the stack is that of a value pushed after the arguments, so it is
+    # named by +reads+, the fields and elements read so far: -2 is the one
+    # before the last.
+    private def defaulted(match, reads)
+      position = match[:position].strip
+      from_end = position[/\A\(?-(\w+)/, 1]
+      position = reads[-from_end.to_i] || reads.last || position if from_end
+      "#{match[:optional]} #{position}"
     end
 
     # +match+, a test in +body+, as a choice, with +last_read+, the field or
