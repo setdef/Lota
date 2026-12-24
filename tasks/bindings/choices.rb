@@ -23,7 +23,7 @@ module Bindings
     # position: lua_istable(L, 1), luax_istype(L, 2, Data::type), or
     # luax_totype<Quad>(L, 2).
     CHOOSES = /
-      \b(?<test>lua_is(?!none|nil\b)\w+|lua_type|lua_gettop|luax_istype|luax_totype|luax_isarrayoftables|luax_can\w+|
+      \b(?<test>lua_is\w+|lua_type|lua_gettop|luax_istype|luax_totype|luax_isarrayoftables|luax_can\w+|
         luax_get(?:filedata|data|file)|luax_check(?:standardtransform|coloredstring|matrix|variant)|luax_optbodyforshape)
       \s*(?:<(?<template>[^>]*)>)?\s*\(\s*L\b\s*(?:,\s*(?<index>[^(),]+))?(?:,\s*(?<type>[\w:]+)::type)?
     /x
@@ -35,6 +35,9 @@ module Bindings
       (?:"(?<name>\w+)"|(?:settingName|Texture::getConstant)\s*\(\s*(?<constant>\w+::\w+)\s*\)|(?<variable>\w+))|
       \blua_pushstring\s*\(\s*L\s*,\s*(?<pushed>\w+)\s*\)\s*;\s*lua_rawget\b)
     /x
+    # The tests of whether an argument is given at all. Of a field, the
+    # field's own choice says as much.
+    PRESENCE = %w[lua_isnone lua_isnoneornil lua_isnil].freeze
     ELEMENT = /\b(?<element>lua_rawgeti|lua_next)\s*\(\s*L\b/
     CALLED = /\b([A-Za-z_]\w*)\s*\(/
 
@@ -110,7 +113,11 @@ module Bindings
       return if @function.type_name && index == "1"
 
       test = match[:test].sub("totype", "istype")
-      return "#{test} #{read || index}" if index&.start_with?("-")
+      if index&.start_with?("-")
+        return if PRESENCE.include?(test)
+
+        return "#{test} #{read || index}"
+      end
 
       type = (match[:type] || match[:template])&.split("::")&.last
       [test, index, type].compact.join(" ")

@@ -629,7 +629,8 @@ module Lota
       #
       #   source.set_filter(type: :lowpass, volume: 0.5, highgain: 0.3) # => true
       #   source.set_filter # => true
-      def set_filter(**settings)
+      def set_filter(*no_settings, **settings)
+        ArgumentCount.none_after(0, no_settings.all?(&:nil?) && (no_settings.empty? || settings.empty?))
         @native.set_filter(Audio.__send__(:setting_pairs, settings))
       end
 

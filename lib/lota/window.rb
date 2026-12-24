@@ -95,10 +95,11 @@ module Lota
     # === Example
     #
     #   Lota::Window.set_mode(800, 600, resizable: true, minwidth: 400, minheight: 300)
-    def self.set_mode(width, height, fullscreen: nil, fullscreentype: nil, vsync: nil, msaa: nil, stencil: nil,
+    def self.set_mode(width, height, *no_settings, fullscreen: nil, fullscreentype: nil, vsync: nil, msaa: nil, stencil: nil,
       depth: nil, resizable: nil, minwidth: nil, minheight: nil, borderless: nil, centered: nil, displayindex: nil,
       display: nil, highdpi: nil, usedpiscale: nil, refreshrate: nil, x: nil, y: nil
     )
+      ArgumentCount.none_after(2, no_settings.all?(&:nil?))
       _ = refreshrate
       settings = read_window_settings(Native::WindowSettings.new, fullscreen:, fullscreentype:, vsync:, msaa:,
         stencil:, depth:, resizable:, minwidth:, minheight:, borderless:, centered:, displayindex:, display:, highdpi:,
@@ -129,10 +130,11 @@ module Lota
     #
     #   Lota::Window.update_mode(460, 364)
     #   Lota::Window.update_mode(resizable: true)
-    def self.update_mode(width = (nothing = true) && nil, height = nil, fullscreen: nil, fullscreentype: nil, vsync: nil, msaa: nil,
+    def self.update_mode(width = (nothing = true) && nil, height = nil, *no_settings, fullscreen: nil, fullscreentype: nil, vsync: nil, msaa: nil,
       stencil: nil, depth: nil, resizable: nil, minwidth: nil, minheight: nil, borderless: nil, centered: nil,
       displayindex: nil, display: nil, highdpi: nil, usedpiscale: nil, refreshrate: nil, x: nil, y: nil
     )
+      ArgumentCount.none_after(2, no_settings.all?(&:nil?))
       settings = Native::WindowSettings.new
       w, h = Native::Window.get_window(settings)
       given = [
@@ -914,9 +916,10 @@ module Lota
     #   end
     #
     #   Lota::Window.show_file_dialog(:savefile, method(:save_to), defaultname: "level.txt")
-    def self.show_file_dialog(type, callable = nil, title: nil, acceptlabel: nil, cancellabel: nil, defaultname: nil,
+    def self.show_file_dialog(type, callable = nil, *no_settings, title: nil, acceptlabel: nil, cancellabel: nil, defaultname: nil,
       filters: nil, multiselect: nil, attachtowindow: nil, &block
     )
+      ArgumentCount.none_after(2, no_settings.all?(&:nil?))
       data = Native::FileDialogData.new
       unless data.set_type(EnumName.of(type))
         expected = Native::Window.file_dialog_types.map { |name| "'#{name}'" }.join(", ")

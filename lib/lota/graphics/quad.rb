@@ -108,6 +108,9 @@ module Lota
       #   quad.viewport = 16, 0, 16, 16, 512, 512
       def viewport=(viewport)
         values = Array(viewport)
+        # w_Quad_setViewport reads the texture's size only where
+        # lua_isnoneornil finds one (wrap_Quad.cpp:44).
+        values = values.first(4) if values.size > 4 && values.drop(4).all?(&:nil?)
         unless values.size == 4 || values.size == 6
           raise ArgumentError, "wrong number of arguments (given #{values.size}, expected 4 or 6)"
         end

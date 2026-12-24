@@ -84,7 +84,7 @@ module Lota
 
       type setting = Float | Integer | bool | Symbol | String
 
-      def set_filter: (**setting settings) -> bool
+      def set_filter: (*nil no_settings, **setting settings) -> bool
 
       def filter: () -> Filter?
 

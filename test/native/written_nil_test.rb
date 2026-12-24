@@ -9,7 +9,8 @@ require_relative "native_helper"
 require_relative "../engine_helper"
 
 # A nil that a game writes is an argument, where LÖVE counts its arguments
-# with lua_gettop or asks whether there is one with lua_isnone (rule 46 of
+# with lua_gettop or asks whether there is one with lua_isnone, and is the
+# same as nothing where LÖVE asks lua_isnoneornil (rule 46 of
 # doc/contributors/design/translation.md).
 class WrittenNilTest < Minitest::Test
   Graphics = Lota::Graphics
@@ -78,5 +79,76 @@ class WrittenNilTest < Minitest::Test
     assert Lota::Window.update_mode(nil)
     assert_equal size, Lota::Window.mode.first(2)
     assert_raises(RuntimeError) { Lota::Window.update_mode }
+  end
+
+  # luax_checktexturesettings' callers (wrap_Graphics.cpp:953-1250) read no
+  # settings where lua_isnoneornil finds none.
+  def test_a_nil_where_a_textures_settings_go_is_no_settings
+    image = Lota::Image::ImageData.new(4, 4)
+
+    [Graphics::Image, Graphics::Texture].each { |factory| assert_equal [4, 4], factory.new(image, nil).dimensions }
+    assert_equal [4, 4], Graphics::CubeTexture.new(4, nil, nil).dimensions
+    assert_equal 2, Graphics::ArrayImage.new(4, 4, 2, nil).layer_count
+    assert_equal 2, Graphics::Canvas.new(4, 4, 2, nil).layer_count
+    assert_raises(ArgumentError) { Graphics::Image.new(image, 1) }
+    assert_raises(ArgumentError) { Graphics::ArrayImage.new(4, 4, 2, 1) }
+  end
+
+  # w_setMode and w_updateMode (wrap_Window.cpp:130-177).
+  def test_a_nil_where_the_windows_settings_go_is_no_settings
+    assert Lota::Window.set_mode(320, 240, nil)
+    assert_equal [320, 240], Lota::Window.mode.first(2)
+    assert Lota::Window.update_mode(400, 300, nil)
+    assert_equal [400, 300], Lota::Window.mode.first(2)
+    assert_raises(ArgumentError) { Lota::Window.set_mode(320, 240, 1) }
+  ensure
+    Lota::Window.set_mode(800, 600)
+  end
+
+  # w_Source_setFilter (wrap_Source.cpp:355-362) clears the filter.
+  def test_a_nil_filter_clears_a_sources_filter
+    source = Lota::Audio::Source.new(Lota::Sound::SoundData.new(64, 44_100, 16, 1))
+    source.set_filter(type: :lowpass)
+
+    assert source.set_filter(nil)
+    assert_nil source.filter
+    assert_raises(ArgumentError) { source.set_filter(1) }
+    assert_raises(ArgumentError) { source.set_filter(nil, type: :lowpass) }
+  end
+
+  # w_Quad_setViewport (wrap_Quad.cpp:36-50) reads the texture's size only
+  # where lua_isnoneornil finds one.
+  def test_a_nil_after_a_viewport_leaves_the_textures_size
+    quad = Graphics::Quad.new(0, 0, 1, 1, 4, 4)
+
+    quad.viewport = 1, 1, 2, 2, nil
+    assert_equal [1.0, 1.0, 2.0, 2.0], quad.viewport
+    assert_equal [4.0, 4.0], quad.texture_dimensions
+    assert_raises(ArgumentError) { quad.viewport = 0, 0, 1, 1, 4 }
+  end
+
+  # luax_optbodyforshape (wrap_Physics.cpp:298-305) reads a nil as the Body,
+  # which luax_checkbody then refuses.
+  def test_a_nil_body_is_refused_as_no_body
+    shapes = {
+Lota::Physics::CircleShape => [1],
+Lota::Physics::RectangleShape => [1, 1],
+Lota::Physics::PolygonShape => [0, 0, 1, 0, 0, 1],
+Lota::Physics::EdgeShape => [0, 0, 1, 1],
+Lota::Physics::ChainShape => [false, 0, 0, 1, 0],
+}
+
+    shapes.each do |shape, arguments|
+      error = assert_raises(TypeError) { shape.new(nil, *arguments) }
+      assert_equal "wrong argument type NilClass (expected Lota::Physics::Body)", error.message
+    end
+  end
+
+  # w_showFileDialog (wrap_Window.cpp:693) reads no settings where
+  # lua_isnoneornil finds none, so the call gets as far as its type.
+  def test_a_nil_where_a_file_dialogs_settings_go_is_no_settings
+    error = assert_raises(ArgumentError) { Lota::Window.show_file_dialog(:forms, -> {}, nil) }
+
+    assert_match(/\AInvalid file dialog type/, error.message)
   end
 end

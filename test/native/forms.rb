@@ -63,6 +63,17 @@ module Forms
       Lota::Graphics::Buffer.new([{ name: "VertexPosition", format: :floatvec2, location: 0 }],
         [[0, 0], [1, 0], [0, 1]], vertex: true)
     end
+    thing(:four_arguments) { Lota::Graphics::Buffer.new(:uint32, [3, 1, 0, 0], indirectarguments: true) }
+    thing(:more_numbers) { Lota::Graphics::Buffer.new(FLOAT, 4, vertex: true) }
+    thing(:pixels) { Lota::Graphics::Buffer.new([{ format: :unorm8vec4, location: 0 }], 64, vertex: true) }
+    thing(:paged) do
+      Lota::Image::ImageData.new(4, 4).encode(:png, "ab.png")
+      bmfont
+    end
+    thing(:ruby_file) do
+      Lota::Filesystem.write("forms.rb", "1")
+      "forms.rb"
+    end
     thing(:channel) { Lota::Thread::Channel.new }
     thing(:stream) { Lota::Video::VideoStream.new("resources/sample.ogv") }
 
@@ -93,12 +104,28 @@ module Forms
     # FileData.
     def computed(given) = given.is_a?(String) ? COMPUTE : Lota::Filesystem.new_file_data(COMPUTE, "a.glsl").first
 
+    # Makes a call that draws with a shader that makes its own vertices, to a
+    # canvas.
+    def drawing
+      Lota::Graphics.canvas = canvas
+      Lota::Graphics.shader = Lota::Graphics::Shader.new(VERTICES)
+      yield
+    end
+
     # Makes a call that only some renderers can carry out. LÖVE's refusal
     # comes after Lota has taken the call's form.
     def where_supported
       yield
     rescue RuntimeError => e
       raise unless e.message.match?(/support/i)
+    end
+
+    # Makes a call of a file dialog of no type LÖVE has, which fails for that
+    # once Lota has taken the call's form.
+    def refused_type
+      yield
+    rescue ArgumentError => e
+      raise unless e.message.start_with?("Invalid file dialog type")
     end
 
     # Makes a call that shows a dialog, which nobody can answer and which the
@@ -257,7 +284,7 @@ module Forms
   end
 
   # Each function's calls, by the test in LÖVE that chooses the form.
-  CALLS = {
+  TYPED = {
     "love.audio.newSource" => {
       "luax_istype 1 SoundData" => -> { Lota::Audio::Source.new(sound) },
       "luax_istype 1 Decoder" => -> { Lota::Audio::Source.new(Lota::Sound::Decoder.new(sound_file)) },
@@ -1000,5 +1027,11 @@ module Forms
       **sources { |*given| where_supported { Graphics::ComputeShader.new(computed(given.last)) } },
       **options { |option| where_supported { Graphics::ComputeShader.new(COMPUTE, **option) } },
     },
-  }.transform_values { |forms| forms.transform_values { |calls| calls.is_a?(String) ? calls : Array(calls) } }.freeze
+  }.freeze
+  private_constant :TYPED
+
+  require_relative "forms_given"
+
+  CALLS = TYPED.merge(GIVEN) { |_name, typed, given| typed.merge(given) }
+    .transform_values { |forms| forms.transform_values { |calls| calls.is_a?(String) ? calls : Array(calls) } }.freeze
 end

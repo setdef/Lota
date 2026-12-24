@@ -62,6 +62,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A `nil` where LÖVE reads a table of settings or nothing does what leaving it out does, as in `Lota::Graphics::Image.new(data, nil)`, `Lota::Window.set_mode(800, 600, nil)`, `Lota::Window.update_mode(800, 600, nil)`, and a Source's `set_filter(nil)`. So does a `nil` after the four numbers of `quad.viewport = 0, 0, 16, 16, nil`. They raised ArgumentError.
+
+- A Shape made with a `nil` for its Body raises TypeError, as LÖVE refuses it. It raised NoMethodError.
+
 - The API reference, in `ri` too, has `Lota::Thread.channel`, most of `Lota::Graphics`'s methods, such as `circle`, `draw`, and `print`, and the methods of `Lota::Graphics::Texture` and `Lota::Graphics::GraphicsBuffer`. It left them out.
 
 - A line or polygon outline with a sharp corner between short segments no longer has a spike far outside the line, and a point repeated in a line no longer breaks its bevel joins.

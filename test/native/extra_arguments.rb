@@ -87,6 +87,7 @@ module ExtraArguments
       -> { Lota::Audio::Source.new("resources/click.ogg", :static, :memory) },
       -> { Lota::Audio::Source.new(sound_file, :stream, nil) },
     ],
+    "Lota::Audio::Source#set_filter" => -> { source.set_filter(1) },
     "Lota::Audio::Source#set_effect" => -> { source.set_effect("cave", true, type: :lowpass) },
     "Lota::Audio::Source#queue" => [
       -> { queueable.queue(sound, 0, 2, 3) },
@@ -390,6 +391,8 @@ module ExtraArguments
       -> { Lota::Sound::SoundData.new(sound_file, 4096, nil) },
     ],
     "Lota::Sound::SoundData#sample=" => -> { sound.sample = 0, 1, 0.5, 4 },
+    "Lota::Window.set_mode" => -> { Lota::Window.set_mode(800, 600, 1) },
+    "Lota::Window.show_file_dialog" => -> { Lota::Window.show_file_dialog(:openfile, -> {}, 1) },
     "Lota::Window.update_mode" => -> { Lota::Window.update_mode(nil, 600) },
     "Lota::Window.position=" => -> { Lota::Window.position = 0, 0, 1, false, 5 },
     "Lota::Window.show_message_box" => -> { Lota::Window.show_message_box("a", "b", :info, true, 5) },

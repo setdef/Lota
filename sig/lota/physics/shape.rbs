@@ -6,6 +6,8 @@ module Lota
     class Shape[out N < Native::Shape = Native::Shape] < Object[N]
       private def self.from_native: (Native::Shape native) -> instance
 
+      private def self.body_of: (Lota::Physics::Body first) -> Lota::Native::Body
+
       private def self.mark_without_body: (String name, Array[::Thread::Backtrace::Location]? locations) -> nil
 
       def body: () -> Body?

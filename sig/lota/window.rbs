@@ -3,9 +3,9 @@
 
 module Lota
   module Window
-    def self.set_mode: (number_or_text width, number_or_text height, ?fullscreen: bool?, ?fullscreentype: (Symbol | String)?, ?vsync: (number_or_text | bool)?, ?msaa: number_or_text?, ?stencil: bool?, ?depth: (bool | number_or_text)?, ?resizable: bool?, ?minwidth: number_or_text?, ?minheight: number_or_text?, ?borderless: bool?, ?centered: bool?, ?displayindex: number_or_text?, ?display: (number_or_text)?, ?highdpi: bool?, ?usedpiscale: bool?, ?refreshrate: (number_or_text)?, ?x: number_or_text?, ?y: number_or_text?) -> bool
+    def self.set_mode: (number_or_text width, number_or_text height, *nil no_settings, ?fullscreen: bool?, ?fullscreentype: (Symbol | String)?, ?vsync: (number_or_text | bool)?, ?msaa: number_or_text?, ?stencil: bool?, ?depth: (bool | number_or_text)?, ?resizable: bool?, ?minwidth: number_or_text?, ?minheight: number_or_text?, ?borderless: bool?, ?centered: bool?, ?displayindex: number_or_text?, ?display: (number_or_text)?, ?highdpi: bool?, ?usedpiscale: bool?, ?refreshrate: (number_or_text)?, ?x: number_or_text?, ?y: number_or_text?) -> bool
 
-    def self.update_mode: (?(number_or_text)? width, ?(number_or_text)? height, ?fullscreen: bool?, ?fullscreentype: (Symbol | String)?, ?vsync: (number_or_text | bool)?, ?msaa: number_or_text?, ?stencil: bool?, ?depth: (bool | number_or_text)?, ?resizable: bool?, ?minwidth: number_or_text?, ?minheight: number_or_text?, ?borderless: bool?, ?centered: bool?, ?displayindex: number_or_text?, ?display: (number_or_text)?, ?highdpi: bool?, ?usedpiscale: bool?, ?refreshrate: (number_or_text)?, ?x: number_or_text?, ?y: number_or_text?) -> bool
+    def self.update_mode: (?(number_or_text)? width, ?(number_or_text)? height, *nil no_settings, ?fullscreen: bool?, ?fullscreentype: (Symbol | String)?, ?vsync: (number_or_text | bool)?, ?msaa: number_or_text?, ?stencil: bool?, ?depth: (bool | number_or_text)?, ?resizable: bool?, ?minwidth: number_or_text?, ?minheight: number_or_text?, ?borderless: bool?, ?centered: bool?, ?displayindex: number_or_text?, ?display: (number_or_text)?, ?highdpi: bool?, ?usedpiscale: bool?, ?refreshrate: (number_or_text)?, ?x: number_or_text?, ?y: number_or_text?) -> bool
 
     def self.mode: () -> [Integer, Integer, Mode]
 
@@ -102,7 +102,7 @@ module Lota
 
     type file_dialog_callable = ::Object & _FileDialogCallable
 
-    def self.show_file_dialog: (Symbol | String type, ?file_dialog_callable? callable, ?title: String?, ?acceptlabel: String?, ?cancellabel: String?, ?defaultname: String?, ?filters: Hash[String, text_or_number]?, ?multiselect: bool?, ?attachtowindow: bool?) ?{ (Array[String] files, String? filter, String? error) -> void } -> nil
+    def self.show_file_dialog: (Symbol | String type, ?file_dialog_callable? callable, *nil no_settings, ?title: String?, ?acceptlabel: String?, ?cancellabel: String?, ?defaultname: String?, ?filters: Hash[String, text_or_number]?, ?multiselect: bool?, ?attachtowindow: bool?) ?{ (Array[String] files, String? filter, String? error) -> void } -> nil
 
     private def self.file_dialog_callable: (file_dialog_callable? callable, Proc? block) -> file_dialog_callable
 

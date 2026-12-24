@@ -158,8 +158,12 @@ module Lota
       end
 
       # An ArgumentError unless +arguments+ holds as many as +count+ allows.
+      # A nil past them is no settings, as LÖVE asks lua_isnoneornil where
+      # its settings table goes.
       def self.check_count(arguments, count)
         return if count.cover?(arguments.size)
+        most = count.max.to_i
+        return if arguments.size > most && arguments.drop(most).all?(&:nil?)
 
         expected = (count.min == count.max) ? count.min.to_s : "#{count.min}..#{count.max}"
         raise ArgumentError, "wrong number of arguments (given #{arguments.size}, expected #{expected})"

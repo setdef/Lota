@@ -96,6 +96,8 @@ Lota::Graphics.color = 1, 0.5, 0, 1   # red, green, blue, and alpha
 Lota::Graphics.color = 1, 0.5, 0, 1, 255
 ```
 
+Where LÖVE takes an argument or `nil` for none, Lota takes the `nil` too, even where the argument is a table of settings that Lota takes as keywords: `Lota::Window.set_mode(800, 600, nil)` is `Lota::Window.set_mode(800, 600)`.
+
 A method with several forms raises for an argument that only another form reads, even a `nil`. `Lota::Graphics.draw(ship, transform, 10)` raises, since the Transform places the ship, and so does `Lota::Graphics::Font.new("pixel.ttf", hinting: :mono)`, since LÖVE reads a font file's settings only after a size.
 
 `texture:renderTo(draw, player)` hands `player` on to `draw`. `texture.render_to` takes a block instead, which sees the variables around it, so write `texture.render_to { draw(player) }`.

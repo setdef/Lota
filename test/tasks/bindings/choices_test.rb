@@ -24,6 +24,12 @@ class ChoicesTest < Minitest::Test
     assert_chooses "love.graphics.draw", "luax_istype 2 Quad"
   end
 
+  def test_a_test_of_whether_an_argument_is_given_is_a_choice
+    assert_chooses "love.graphics.rectangle", "lua_isnoneornil 6", "lua_isnoneornil 8"
+    assert_chooses "love.audio.stop", "lua_isnone 1"
+    assert_chooses "love.graphics.setScissor", "lua_isnil 1"
+  end
+
   def test_a_field_read_from_a_table_is_a_choice
     assert_chooses "love.font.newTrueTypeRasterizer", "field hinting", "field dpiscale", "field sdf"
     assert_chooses "love.graphics.setCanvas", "field depthstencil", "field mipmap", "field layer", "field face"

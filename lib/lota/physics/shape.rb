@@ -50,6 +50,14 @@ module Lota
 
       # SPDX-SnippetEnd
 
+      # The engine's Body of +first+, a factory's Body argument, which
+      # luax_checkbody refuses when it is nil (wrap_Physics.cpp:298-305).
+      private_class_method def self.body_of(first) # :nodoc:
+        raise TypeError, "wrong argument type NilClass (expected Lota::Physics::Body)" if first.nil?
+
+        first.__send__(:native)
+      end
+
       # The Body the Shape is attached to, or +nil+, matching
       # Shape:getBody.
       #
@@ -415,7 +423,7 @@ module Lota
       #   Lota::Physics::CircleShape.new(body, 0, 0, 20)
       def self.new(first, *arguments)
         if first.nil? || first.is_a?(Object)
-          body = first.__send__(:native)
+          body = Shape.__send__(:body_of, first)
           numbers = arguments
         else
           mark_without_body("Lota::Physics::CircleShape.new", caller_locations(1, 1))
@@ -480,7 +488,7 @@ module Lota
       #   Lota::Physics::PolygonShape.new(body, [0, 0, 2, 3, 2, 1])
       def self.new(first, *coordinates)
         if first.nil? || first.is_a?(Object)
-          body = first.__send__(:native)
+          body = Shape.__send__(:body_of, first)
           numbers = coordinates
         else
           mark_without_body("Lota::Physics::PolygonShape.new", caller_locations(1, 1))
@@ -534,7 +542,7 @@ module Lota
       #   Lota::Physics::EdgeShape.new(body, 0, 0, 10, 10)
       def self.new(first, *arguments)
         if first.nil? || first.is_a?(Object)
-          body = first.__send__(:native)
+          body = Shape.__send__(:body_of, first)
           numbers = arguments
         else
           mark_without_body("Lota::Physics::EdgeShape.new", caller_locations(1, 1))
@@ -627,7 +635,7 @@ module Lota
       #   Lota::Physics::ChainShape.new(body, false, [0, 0, 10, 0, 10, 10])
       def self.new(first, *arguments)
         if first.nil? || first.is_a?(Object)
-          body = first.__send__(:native)
+          body = Shape.__send__(:body_of, first)
           loop = arguments.first #: bool
           coordinates = arguments.drop(1)
         else
@@ -773,7 +781,7 @@ module Lota
       #   Lota::Physics::RectangleShape.new(body, 5, 5, 10, 10)
       def self.new(first, *arguments)
         if first.nil? || first.is_a?(Object)
-          body = first.__send__(:native)
+          body = Shape.__send__(:body_of, first)
           numbers = arguments
         else
           Shape.__send__(:mark_without_body, "Lota::Physics::RectangleShape.new", caller_locations(1, 1))
