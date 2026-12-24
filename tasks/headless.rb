@@ -69,6 +69,7 @@ class Headless
     default
     gate
     quick_gate
+    coverage
     red_before_green
     package:install
     package:deliver
@@ -82,7 +83,7 @@ class Headless
 
   # The tasks whose processes each open windows on a display of their own,
   # even where DISPLAY names one that works.
-  AT_ONCE = /\Atest:at_once(?::|\z)/
+  AT_ONCE = /\A(?:test:at_once(?::|\z)|coverage\z)/
 
   # The render node a GPU mode draws on.
   RENDER_NODE = "/dev/dri/renderD128"

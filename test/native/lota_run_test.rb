@@ -119,8 +119,8 @@ class LotaRunTest < Minitest::Test
   # travels in RUBYOPT, which the restarted process inherits.
   def test_the_fuse_game_saves_the_screenshot_lovetest_expects
     load_path = run_load_path.split(File::PATH_SEPARATOR).map { |path| "-I#{path}" }.join(" ")
-    output, status = capture2e({ "RUBYOPT" => load_path }, RbConfig.ruby, "-w", File.join(ROOT, "exe/lota"),
-      game("fuse"))
+    output, status = capture2e({ "RUBYOPT" => CoverageRecorder.rubyopt(load_path) }, RbConfig.ruby, "-w",
+      File.join(ROOT, "exe/lota"), game("fuse"))
 
     assert_equal 3, status.exitstatus, output
     screenshot = output[/^screenshot: (.*)$/, 1]

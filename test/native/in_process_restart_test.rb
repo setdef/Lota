@@ -56,7 +56,7 @@ class InProcessRestartTest < Minitest::Test
   def variables
     native = File.dirname(File.dirname(loaded("lota/native")))
     load_path = [native, File.join(ROOT, "lib")].uniq.map { |path| "-I#{path}" }.push("-r#{@marker}").join(" ")
-    { "RUBYOPT" => load_path, "LOTA_RESTART_LOG" => @log }
+    { "RUBYOPT" => CoverageRecorder.rubyopt(load_path), "LOTA_RESTART_LOG" => @log }
   end
 
   # The lines of the log: [kind, fields] for each, with the fields as a

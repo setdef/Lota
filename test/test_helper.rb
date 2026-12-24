@@ -13,6 +13,7 @@ $LOAD_PATH.unshift(lib) unless $LOAD_PATH.include?(lib)
 require "fileutils"
 require "minitest"
 require "tmpdir"
+require_relative "coverage_recorder"
 require_relative "test_audio"
 require_relative "test_home"
 

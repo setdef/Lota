@@ -52,7 +52,7 @@ class NoGameRunTest < Minitest::Test
     native = File.dirname(File.dirname(loaded("lota/native")))
     load_path = [native, File.join(ROOT, "lib")].uniq.map { |path| "-I#{path}" }.join(" ")
     environment = {
-      "RUBYOPT" => load_path,
+      "RUBYOPT" => CoverageRecorder.rubyopt(load_path),
       "LOTA_RESTART_LOG" => @log,
       "LOTA_RESTART_ARGUMENT" => "never",
       "LOTA_NO_GAME_GAME" => game,

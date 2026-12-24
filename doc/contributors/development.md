@@ -81,6 +81,22 @@ It leaves these to CI:
 
 On Linux each process opens its windows on an X display of its own, even when you have a desktop, so nothing else is left out there. On macOS and Windows the windows open on your desktop, behind the program you're using.
 
+### What no test runs: `rake coverage`
+
+```sh
+bundle exec rake coverage
+```
+
+`rake coverage` runs the unit tests and `rake test:at_once`, and records each line and branch of Lota's Ruby that they run, in every process they start. Then it lists the files with lines or branches that they miss, those that miss the most first. `tmp/coverage/report/index.html` shows every file, with what it misses marked. `rake coverage:report` lists the last recorded run again, without running the tests.
+
+The count takes in every Ruby file git knows, except those in `test/`, `vendor/`, and `doc/`: `lib/`, `exe/`, `ext/`, `tasks/`, `ipad/`, `.github/`, `bin/`, and the `Rakefile`. A file that no process loads misses all it has. Three kinds of code need care, because Ruby doesn't count them:
+
+- **Code that runs in a Ractor.** Ruby counts only what the main Ractor runs, so put the code in a method, and test that method on the main Ractor too.
+- **Code evaluated from a String,** as `ext/lota/bindings.rb` and `ext/lota/licenses.rb` are. They miss every line, though the tests read them.
+- **Code in a process that is killed or calls `exec`.** The process writes its record as it exits.
+
+A test that gives a program another `RUBYOPT` passes it through `CoverageRecorder.rubyopt` (`test/coverage_recorder.rb`), so that the program is still recorded.
+
 ### Before every push: `rake push_check`
 
 ```sh

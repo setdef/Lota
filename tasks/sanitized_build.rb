@@ -150,6 +150,6 @@ PRELOADS.fetch(@platform) => [*preloaded, *dialogs].join(separator),
   def command(tests, load_path: [], env: ENV)
     runner = ['require "minitest/autorun"', *tests.map { |test| %(require "#{File.expand_path(test)}") }]
     options = ["--", *Shellwords.split(env.fetch("A", ""))]
-    [environment.merge(TestFiles::SELECTION), RbConfig.ruby, "-I#{[lib, *load_path].join(File::PATH_SEPARATOR)}", "-w", "-e", runner.join("; "), *options]
+    [environment.merge(TestFiles::SELECTION, CoverageRecorder::FOLDER => nil), RbConfig.ruby, "-I#{[lib, *load_path].join(File::PATH_SEPARATOR)}", "-w", "-e", runner.join("; "), *options]
   end
 end

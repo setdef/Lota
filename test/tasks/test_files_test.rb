@@ -102,18 +102,38 @@ class TestFilesTest < Minitest::Test
     end
   end
 
-  def test_a_task_runs_its_tests_in_that_environment
-    environment = TestFiles.environment
+  # The command that a task the block sets up runs its tests with.
+  def command_of_a_task
     previous = Rake.application
     Rake.application = Rake::Application.new
-    task = TestFiles::Task.create(:probe) { |t| t.test_globs = %w[test/*_test.rb] }
+    task = TestFiles::Task.create(:probe) do |t|
+      t.test_globs = %w[test/*_test.rb]
+      yield t if block_given?
+    end
     ran = nil
     task.define_singleton_method(:sh) { |*command, **| ran = command }
     in_test_tree { Rake::Task[:probe].invoke }
-
-    assert_equal [environment, RbConfig.ruby], ran.first(2)
+    ran
   ensure
     Rake.application = previous
+  end
+
+  def test_a_task_runs_its_tests_in_that_environment
+    assert_equal [TestFiles.environment, RbConfig.ruby], command_of_a_task.first(2)
+  end
+
+  def test_a_run_that_records_what_it_covers_starts_the_recorder
+    recorded = { CoverageRecorder::FOLDER => "records", "RUBYOPT" => "-rbundler/setup" }
+
+    assert_equal "-rbundler/setup #{CoverageRecorder::OPTION}", TestFiles.environment(env: recorded, linux: false).fetch("RUBYOPT")
+    assert_equal "-rbundler/setup", TestFiles.environment(env: recorded.slice("RUBYOPT"), linux: false).fetch("RUBYOPT")
+  end
+
+  def test_an_unrecorded_task_never_records
+    environment = command_of_a_task { |task| task.unrecorded = true }.first
+
+    assert_includes environment, CoverageRecorder::FOLDER
+    assert_nil environment.fetch(CoverageRecorder::FOLDER)
   end
 
   def guarded = Object.new.extend(UnitGuard::Kernel)

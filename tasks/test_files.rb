@@ -7,6 +7,7 @@
 
 require "minitest/test_task"
 require "shellwords"
+require_relative "../test/coverage_recorder"
 
 # Which test files a test task runs. TEST, as Rake's own TestTask reads
 # it, names files or globs, separated by commas, to run in place of the
@@ -51,11 +52,13 @@ module TestFiles
   # and Windows a library loaded into every program would reach the
   # system's programs too, which may not load it, so the test extension
   # refuses dialogs in the Ruby processes that load it instead
-  # (test/dialog_guard.rb).
+  # (test/dialog_guard.rb). Where +env+ says to, the run records what it
+  # covers (test/coverage_recorder.rb).
   def self.environment(env: ENV, library: DIALOGS, linux: RUBY_PLATFORM.include?("linux"))
-    return SELECTION unless linux && File.exist?(library)
+    recorded = SELECTION.merge("RUBYOPT" => CoverageRecorder.rubyopt(env["RUBYOPT"], env:))
+    return recorded unless linux && File.exist?(library)
 
-    SELECTION.merge("LD_PRELOAD" => [env.fetch("LD_PRELOAD", nil), library].compact.reject(&:empty?).join(" "))
+    recorded.merge("LD_PRELOAD" => [env.fetch("LD_PRELOAD", nil), library].compact.reject(&:empty?).join(" "))
   end
 
   # Fails as Rake's +sh+ fails when a test run, +command+, did not pass,
@@ -80,12 +83,18 @@ module TestFiles
   # Rake's +ruby+, cannot give a program, and fails as TestFiles.check
   # says.
   class Task < Minitest::TestTask
+    # True for tests whose coverage never counts, even in a run that records
+    # it.
+    attr_accessor :unrecorded
+
     def define
       super
       defined = task(name)
       defined.clear_actions
       defined.enhance do
-        command = [TestFiles.environment, RbConfig.ruby, *Shellwords.split(make_test_cmd)]
+        environment = TestFiles.environment
+        environment = environment.merge(CoverageRecorder::FOLDER => nil) if unrecorded
+        command = [environment, RbConfig.ruby, *Shellwords.split(make_test_cmd)]
         sh(*command, verbose:) { |passed, status| TestFiles.check(passed, status, command) }
       end
     end

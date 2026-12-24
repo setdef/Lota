@@ -301,6 +301,9 @@ namespace :test do
     PARITY_SHARDS.each do |name, globs|
       TestFiles::Task.create(name) do |t|
         t.test_globs = globs
+        # The harness can't run everywhere that rake test does, so nothing
+        # may count on what it covers.
+        t.unrecorded = true
       end
       task name => %w[compile reference:love]
     end
