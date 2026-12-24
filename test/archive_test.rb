@@ -179,4 +179,12 @@ class ArchiveTest < Minitest::Test
       end
     end
   end
+
+  def test_the_probe_for_long_paths_leaves_the_folder_as_it_was
+    Dir.mktmpdir do |folder|
+      archive.__send__(:long_paths?, folder)
+
+      assert_empty Dir.children(folder)
+    end
+  end
 end

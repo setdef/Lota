@@ -348,4 +348,22 @@ class ShaderTest < Minitest::Test
   ensure
     capture_io { Lota::Deprecation.output = output }
   end
+
+  # w_newShader marks a vertex input with no location (wrap_Graphics.cpp:
+  # 1644-1647). The engine here gives every input a location, so a stand-in
+  # names one without.
+  def test_a_vertex_input_without_a_location_is_marked_deprecated
+    output = Lota::Deprecation.output?
+    EngineHelper.forget_deprecations
+    Lota::Deprecation.output = true
+    native = Object.new
+    def native.deprecated_texture_functions? = false
+    def native.deprecated_texture_uniform? = false
+    def native.unset_vertex_input_locations = "Extra"
+    out, = capture_io { Lota::Graphics::Shader.__send__(:mark_deprecated_uses, native, "game.rb:1: ") }
+
+    assert_includes out, "vertex input attribute(s) Extra without a 'location' layout qualifier in shader code"
+  ensure
+    capture_io { Lota::Deprecation.output = output }
+  end
 end

@@ -356,4 +356,18 @@ class BootTest < Minitest::Test
       end
     end
   end
+
+  # An iOS app whose Info.plist chose the audio session's category keeps
+  # it, whatever t.audio.mixwithsystem says.
+  def test_a_category_the_app_chose_wins_over_mix_with_system
+    boot.settings.audio.mixwithsystem = true
+    set = []
+    replacing(Lota::Native::Audio, :apply_bundle_category, -> { true }) do
+      replacing(Lota::Native::Audio, :set_mix_with_system, -> (mix) { set << mix }) do
+        replacing(Lota::Native::Audio, :set_request_recording_permission, -> (_ask) {}) { boot.__send__(:prepare_audio) }
+      end
+    end
+
+    assert_empty set
+  end
 end

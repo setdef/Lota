@@ -546,7 +546,8 @@ module Lota
     # +lota fuse+ is run from, and the variables they set, never choose it.
     private def bundler
       path = IO.popen(environment(@directory), [RbConfig.ruby, "-e", BUNDLER_PATH], chdir: @directory, err: File::NULL, &:read)
-      return [RbConfig.ruby, path] if $?&.success? && !path.empty?
+      status = $? #: Process::Status
+      return [RbConfig.ruby, path] if status.success? && !path.empty?
 
       raise Error, "found no Bundler for #{RbConfig.ruby}; install it with gem install bundler."
     end

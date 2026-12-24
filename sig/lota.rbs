@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
+  private def self.preload: (String platform, ?load: ^(String) -> bool) -> bool?
+
   extend DefaultCallbacks
 
   extend Info

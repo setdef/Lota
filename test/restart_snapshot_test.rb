@@ -6,6 +6,7 @@
 #++
 
 require_relative "test_helper"
+require_relative "replaced_method"
 require "lota/restart"
 require "tmpdir"
 
@@ -14,6 +15,8 @@ require "tmpdir"
 # Each test loads a game's file from a folder of its own, as Lota::Boot
 # loads main.rb, and restores the snapshot taken before it.
 class RestartSnapshotTest < Minitest::Test
+  include ReplacedMethod
+
   def setup
     super
     @directory = Dir.mktmpdir("lota-snapshot-test")
@@ -187,5 +190,18 @@ class RestartSnapshotTest < Minitest::Test
   ensure
     Lota.__send__(:remove_const, :SnapshotTestPointer)
     Object.__send__(:remove_const, :SnapshotTestOutside)
+  end
+
+  # Ruby records no place for some constants, so Lota cannot tell that the
+  # game made one, and it stays.
+  def test_a_constant_ruby_records_no_place_for_stays
+    snapshot = Lota::Restart::Snapshot.new
+    load_game("SNAPSHOT_TEST_PLACELESS = 1\n")
+
+    replacing(Object, :const_source_location, -> (*) { [] }) { snapshot.restore(@directory) }
+
+    assert Object.const_defined?(:SNAPSHOT_TEST_PLACELESS)
+  ensure
+    Object.__send__(:remove_const, :SNAPSHOT_TEST_PLACELESS)
   end
 end

@@ -102,4 +102,14 @@ class LotaTest < Minitest::Test
   ensure
     Lota.singleton_class.remove_method(:lota_test_callback)
   end
+
+  def test_windows_loads_lotas_dlls_before_its_extension_and_no_other_system_does
+    loaded = []
+    load = -> (feature) { loaded << feature }
+
+    Lota.__send__(:preload, "x86_64-linux", load:)
+    Lota.__send__(:preload, "x64-mingw-ucrt", load:)
+
+    assert_equal ["lota/preload"], loaded
+  end
 end
