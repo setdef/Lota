@@ -28,6 +28,12 @@ class HeadroomTest < Minitest::Test
     refute_predicate headroom(processes: 3), :enough?
   end
 
+  # The checks pass with little more than half of the processes, so a check
+  # that runs out of time there has become slow.
+  def test_a_computer_with_memory_for_half_of_the_test_processes_has_enough
+    assert_predicate headroom(processes: 5), :enough?
+  end
+
   def test_it_says_what_was_left
     assert_equal "left the checks 41% of its processor time", headroom(processor: 0.412).to_s
     assert_equal "left the checks 98% of its processor time, and memory for 3 of the 10 test processes its cores can run",

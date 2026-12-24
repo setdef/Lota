@@ -108,7 +108,7 @@ Then it runs these checks at once:
 
 Together the checks may take 60 seconds. When the time is up, `rake push_check` ends those still running, prints what they had printed, and lists them, and `rake test:at_once` lists the test files it didn't finish. A check or a test that had failed by then stops the push. Otherwise, `rake push_check` measures for about a second how much of the computer is left with the checks ended (`tasks/headroom.rb`), to tell two causes apart:
 
-- **The computer is busy with other work.** It gives less than three quarters of its processor time, or its free memory or `LOTA_JOBS` allows less than three quarters of the test processes that its cores can run. The push goes through. A line with `NOT CHECKED` lists the checks that didn't finish, which CI runs after the push. When you run `rake push_check` by hand, it exits with status 75.
+- **The computer is busy with other work.** It gives less than three quarters of its processor time, or its free memory or `LOTA_JOBS` allows less than half of the test processes that its cores can run. The push goes through. A line with `NOT CHECKED` lists the checks that didn't finish, which CI runs after the push. When you run `rake push_check` by hand, it exits with status 75.
 - **A check has become slow.** The push stops. Make the check faster, as you would fix a failing test. If other work ended just before the measurement, push again.
 
 ### CI's first verdict: `rake quick_gate`

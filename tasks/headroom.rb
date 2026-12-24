@@ -26,12 +26,17 @@ require_relative "test_pool"
 #             is free and LOTA_JOBS.
 # [most] How many the cores alone would allow.
 class Headroom < Data.define(:processor, :processes, :most)
-  # The least that leaves the checks their time. Of the computers they were
-  # timed on without other work, the slowest, a Windows one, took 48 of the
-  # 60 seconds, with a build that had nothing to do. With less than three
-  # quarters of a computer, 60 seconds can be too few for checks that are as
-  # fast as ever.
-  ENOUGH = 0.75
+  # The least share of the processor's time that leaves the checks theirs. Of
+  # the computers they were timed on without other work, the slowest, a
+  # Windows one, took 48 of the 60 seconds, with a build that had nothing to
+  # do. With less than three quarters of a computer, 60 seconds can be too
+  # few for checks that are as fast as ever.
+  PROCESSOR = 0.75
+
+  # The least share of the test processes its cores can run that leaves the
+  # checks their time. With 13 to 16 of 24, on x64 Windows, the checks passed
+  # within the 60 seconds. With fewer than half, nothing shows that they fit.
+  PROCESSES = 0.5
 
   # The seconds the measuring processes may take in all. They compute for
   # one, and a computer that can't start them sooner is busy.
@@ -60,7 +65,7 @@ class Headroom < Data.define(:processor, :processes, :most)
   end
 
   # Whether it leaves the checks the time they need.
-  def enough? = [processor, processes.fdiv(most)].min >= ENOUGH
+  def enough? = processor >= PROCESSOR && processes >= most * PROCESSES
 
   # What the computer's other work did, as the end of a sentence.
   def to_s
