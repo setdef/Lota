@@ -48,6 +48,8 @@ class PrePushHookTest < Minitest::Test
     end
     task(:steep) { stand_in("steep") }
     namespace(:lint) { task(:alibi) { stand_in("lint:alibi") } }
+    namespace(:coverage) { task(:check) { stand_in("coverage:check") } }
+    def record_coverage = stand_in("record_coverage")
     namespace(:api) { task(:check, [:sha]) { stand_in("api:check") } }
     namespace(:red_before_green) do
       task(:apart, [:range]) { |_task, args| stand_in("red_before_green:apart[\#{args[:range]}]") }
@@ -118,9 +120,10 @@ class PrePushHookTest < Minitest::Test
     assert status.success?, output
     assert_includes output, "Inspecting 1 file\n"
     assert_includes output, "push_check: rubocop:changed[#{@base}..#{tip}] passed"
-    assert_equal %w[sources:fetch compile], ran.first(2)
+    assert_equal %w[record_coverage sources:fetch compile], ran.first(3)
+    assert_equal "coverage:check", ran.last
     assert_equal ["lint:alibi", "red_before_green:apart[#{@base}..#{tip}]", "reuse:changed", "steep", "test:at_once", "test:unit"],
-      ran.drop(2).sort
+      ran[3...-1].sort
   end
 
   # The tests would otherwise run against what an earlier commit built.
@@ -132,7 +135,7 @@ class PrePushHookTest < Minitest::Test
 
     refute status.success?, output
     assert_includes output, "push_check: push_check:build failed"
-    assert_equal %w[sources:fetch compile], ran
+    assert_equal %w[record_coverage sources:fetch compile], ran
   end
 
   # Steep reports a call to what a deleted file declared, and the REUSE

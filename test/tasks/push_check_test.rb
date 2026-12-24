@@ -74,6 +74,11 @@ class PushCheckTest < Minitest::Test
     refute_includes names(%w[README.md test/tasks/changelog_test.rb]), "lint:changelog"
   end
 
+  def test_a_change_to_the_coverage_floors_checks_that_none_allows_more
+    assert_includes names(%w[.config/coverage/linux.yml]), "coverage:floors[#{RANGE}]"
+    refute_includes names(%w[.config/cutter.yml]), "coverage:floors[#{RANGE}]"
+  end
+
   def test_a_change_to_no_file_git_knows_runs_no_rubocop_but_still_the_tests_and_licensing
     rest = ["test:unit", "test:at_once:built", LICENSING, ALIBI, "red_before_green:apart[#{RANGE}]"]
     assert_equal rest, names(%w[scratch/out.txt])
@@ -127,7 +132,7 @@ class PushCheckTest < Minitest::Test
     result, out, started = run_checks("test:unit" => FakeChild.new(looks: 1, output: "433 runs\n"))
 
     assert_equal :passed, result
-    assert_equal ["push_check:build", RUBOCOP, "test:unit", "test:at_once:built", LICENSING, ALIBI, RED], started
+    assert_equal ["push_check:build", RUBOCOP, "test:unit", "test:at_once:built", LICENSING, ALIBI, RED, "coverage:check"], started
     assert_includes out, "433 runs\npush_check: test:unit passed in 0.0s\n"
   end
 
@@ -139,6 +144,30 @@ class PushCheckTest < Minitest::Test
     assert_predicate unit, :ended?
     assert_predicate red, :ended?
     assert_includes out, "push_check: #{LICENSING} failed"
+  end
+
+  # A test that failed or didn't finish leaves places unrun that it covers.
+  def test_the_coverage_is_checked_only_once_every_test_has_passed
+    result, _, started = run_checks("test:unit" => FakeChild.new(exits: 1))
+
+    assert_equal :failed, result
+    refute_includes started, "coverage:check"
+  end
+
+  def test_code_that_no_test_runs_fails
+    result, out, = run_checks("coverage:check" => FakeChild.new(exits: 1, output: "lib/lota/lua.rb misses lines 5 (0 allowed)\n"))
+
+    assert_equal :failed, result
+    assert_includes out, "lib/lota/lua.rb misses lines 5 (0 allowed)\npush_check: coverage:check failed"
+  end
+
+  def test_the_coverage_check_shares_the_limit_of_the_rest
+    coverage = FakeChild.new(looks: 1000)
+    result, out, = run_checks(:clock => Ticking.new, :headroom => BUSY, "coverage:check" => coverage)
+
+    assert_equal :unfinished, result
+    assert_predicate coverage, :ended?
+    assert_includes out, "NOT CHECKED: coverage:check."
   end
 
   def test_nothing_runs_when_the_build_fails
@@ -179,7 +208,7 @@ class PushCheckTest < Minitest::Test
     assert_equal :failed, result
     assert_predicate unit, :ended?
     assert_includes out, "running font_test.rb\npush_check: test:unit was still running"
-    assert_includes out, "push_check: 60 seconds were too few for test:unit. With the checks ended, this computer's other work " \
+    assert_includes out, "push_check: 60 seconds were too few for test:unit, coverage:check. With the checks ended, this computer's other work " \
       "left the checks 97% of its processor time.\npush_check: so a check has become slow"
   end
 
@@ -192,7 +221,7 @@ class PushCheckTest < Minitest::Test
     assert_equal :unfinished, result
     assert_predicate unit, :ended?
     assert_includes out, "left the checks 41% of its processor time"
-    assert_includes out, "NOT CHECKED: test:unit. CI checks it after the push."
+    assert_includes out, "NOT CHECKED: test:unit, coverage:check. CI checks it after the push."
   end
 
   def test_a_check_that_fails_on_a_busy_computer_fails
@@ -215,7 +244,7 @@ class PushCheckTest < Minitest::Test
     assert_equal :unfinished, result
     refute_predicate tests, :ended?
     assert_includes out, "didn't finish: test/a_test.rb\npush_check: test:at_once:built ran out of time"
-    assert_includes out, "NOT CHECKED: test:at_once:built."
+    assert_includes out, "NOT CHECKED: test:at_once:built, coverage:check."
   end
 
   def test_a_test_that_had_failed_when_the_time_was_up_fails

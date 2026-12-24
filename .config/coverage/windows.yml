@@ -1,0 +1,447 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# The lines and branches of each file that no test runs on this system.
+# A file that isn't here has none. rake coverage:raise writes this file
+# (doc/contributors/development.md, "Coverage").
+".github/fuse_check.rb":
+  lines: 58
+  branches: 22
+".github/phones/same_members.rb":
+  lines: 39
+  branches: 23
+".github/windows_checks.rb":
+  lines: 269
+  branches: 110
+Rakefile:
+  lines: 8
+  branches: 0
+bin/auto-revert:
+  lines: 19
+  branches: 10
+bin/console:
+  lines: 4
+  branches: 0
+binding_exceptions.rb:
+  lines: 2
+  branches: 0
+ext/lota/bindings.rb:
+  lines: 1091
+  branches: 0
+ext/lota/extconf.rb:
+  lines: 37
+  branches: 20
+ext/lota/licenses.rb:
+  lines: 80
+  branches: 0
+ext/lota/phone/android.rb:
+  lines: 49
+  branches: 16
+ext/lota/phone/engine.rb:
+  lines: 4
+  branches: 12
+ext/lota/phone/extension.rb:
+  lines: 0
+  branches: 1
+ext/lota/phone/ios.rb:
+  lines: 54
+  branches: 16
+ipad/check_app.rb:
+  lines: 14
+  branches: 8
+ipad/icon.rb:
+  lines: 16
+  branches: 4
+ipad/prepare.rb:
+  lines: 145
+  branches: 81
+ipad/simulator.rb:
+  lines: 201
+  branches: 73
+lib/lota.rb:
+  lines: 0
+  branches: 12
+lib/lota/archive.rb:
+  lines: 2
+  branches: 5
+lib/lota/boot.rb:
+  lines: 8
+  branches: 24
+lib/lota/callbacks.rb:
+  lines: 32
+  branches: 27
+lib/lota/cli.rb:
+  lines: 2
+  branches: 1
+lib/lota/cli/commands/fuse.rb:
+  lines: 30
+  branches: 19
+lib/lota/filesystem.rb:
+  lines: 3
+  branches: 3
+lib/lota/filesystem/file.rb:
+  lines: 3
+  branches: 4
+lib/lota/fuse.rb:
+  lines: 163
+  branches: 97
+lib/lota/fuse/lockfile.rb:
+  lines: 13
+  branches: 2
+lib/lota/fuser.rb:
+  lines: 0
+  branches: 4
+lib/lota/fuser/screen.rb:
+  lines: 2
+  branches: 3
+lib/lota/graphics.rb:
+  lines: 6
+  branches: 15
+lib/lota/graphics/graphics_buffer.rb:
+  lines: 3
+  branches: 8
+lib/lota/graphics/render_targets.rb:
+  lines: 0
+  branches: 1
+lib/lota/graphics/shader.rb:
+  lines: 3
+  branches: 5
+lib/lota/graphics/texture.rb:
+  lines: 0
+  branches: 1
+lib/lota/graphics/texture_settings.rb:
+  lines: 0
+  branches: 1
+lib/lota/graphics/video.rb:
+  lines: 2
+  branches: 4
+lib/lota/image/image_data.rb:
+  lines: 0
+  branches: 1
+lib/lota/joystick.rb:
+  lines: 1
+  branches: 0
+lib/lota/keyboard.rb:
+  lines: 0
+  branches: 1
+lib/lota/lua.rb:
+  lines: 0
+  branches: 3
+lib/lota/math/transform.rb:
+  lines: 0
+  branches: 1
+lib/lota/mouse.rb:
+  lines: 6
+  branches: 0
+lib/lota/no_game.rb:
+  lines: 2
+  branches: 8
+lib/lota/notices.rb:
+  lines: 0
+  branches: 1
+lib/lota/physics.rb:
+  lines: 2
+  branches: 4
+lib/lota/physics/contact.rb:
+  lines: 1
+  branches: 0
+lib/lota/restart.rb:
+  lines: 2
+  branches: 3
+lib/lota/restart/snapshot.rb:
+  lines: 0
+  branches: 6
+lib/lota/system.rb:
+  lines: 2
+  branches: 0
+lib/lota/thread/thread.rb:
+  lines: 13
+  branches: 7
+lib/lota/window.rb:
+  lines: 1
+  branches: 1
+tasks/alibi_build.rb:
+  lines: 1
+  branches: 2
+tasks/android.rake:
+  lines: 55
+  branches: 8
+tasks/android_build.rb:
+  lines: 47
+  branches: 13
+tasks/api_diff.rb:
+  lines: 9
+  branches: 19
+tasks/auto_revert.rb:
+  lines: 4
+  branches: 9
+tasks/bench.rake:
+  lines: 24
+  branches: 2
+tasks/bench.rb:
+  lines: 360
+  branches: 118
+tasks/bench/lota/conf.rb:
+  lines: 5
+  branches: 0
+tasks/bench/lota/main.rb:
+  lines: 98
+  branches: 30
+tasks/bench/recorder.rb:
+  lines: 81
+  branches: 17
+tasks/bindings.rake:
+  lines: 22
+  branches: 4
+tasks/bindings/analysis.rb:
+  lines: 5
+  branches: 10
+tasks/bindings/binding_list.rb:
+  lines: 6
+  branches: 5
+tasks/bindings/body_choices.rb:
+  lines: 45
+  branches: 32
+tasks/bindings/calls.rb:
+  lines: 1
+  branches: 2
+tasks/bindings/catalog.rb:
+  lines: 7
+  branches: 3
+tasks/bindings/choices.rb:
+  lines: 33
+  branches: 2
+tasks/bindings/cpp_types.rb:
+  lines: 77
+  branches: 17
+tasks/bindings/generator.rb:
+  lines: 261
+  branches: 94
+tasks/bindings/love_engine.rb:
+  lines: 26
+  branches: 2
+tasks/bindings/lua_choices.rb:
+  lines: 37
+  branches: 10
+tasks/bindings/lua_functions.rb:
+  lines: 3
+  branches: 4
+tasks/bindings/port.rb:
+  lines: 656
+  branches: 482
+tasks/bindings/reach.rb:
+  lines: 42
+  branches: 9
+tasks/bindings/report.rb:
+  lines: 64
+  branches: 15
+tasks/bindings/rules.rb:
+  lines: 6
+  branches: 9
+tasks/bindings/statements.rb:
+  lines: 9
+  branches: 11
+tasks/bindings/survey.rb:
+  lines: 15
+  branches: 7
+tasks/bindings/wrap_file.rb:
+  lines: 1
+  branches: 4
+tasks/changelog.rb:
+  lines: 0
+  branches: 1
+tasks/checkout_apart.rb:
+  lines: 28
+  branches: 14
+tasks/cmake_build.rb:
+  lines: 18
+  branches: 2
+tasks/compiler_stamp.rb:
+  lines: 30
+  branches: 8
+tasks/compilers.rake:
+  lines: 10
+  branches: 2
+tasks/coverage.rake:
+  lines: 45
+  branches: 10
+tasks/cpp.rake:
+  lines: 35
+  branches: 6
+tasks/cpp_gates.rb:
+  lines: 78
+  branches: 19
+tasks/engine.rake:
+  lines: 40
+  branches: 4
+tasks/engine_sources.rb:
+  lines: 92
+  branches: 30
+tasks/fuser.rake:
+  lines: 6
+  branches: 0
+tasks/fuser_app.rb:
+  lines: 40
+  branches: 2
+tasks/gate.rake:
+  lines: 19
+  branches: 0
+tasks/gate.rb:
+  lines: 81
+  branches: 26
+tasks/gate_child.rb:
+  lines: 11
+  branches: 0
+tasks/gate_process.rb:
+  lines: 86
+  branches: 50
+tasks/gem_command.rb:
+  lines: 2
+  branches: 1
+tasks/headless.rake:
+  lines: 12
+  branches: 8
+tasks/headless.rb:
+  lines: 220
+  branches: 79
+tasks/headroom.rb:
+  lines: 5
+  branches: 6
+tasks/ios.rake:
+  lines: 18
+  branches: 2
+tasks/ios_build.rb:
+  lines: 19
+  branches: 2
+tasks/job_logs.rb:
+  lines: 0
+  branches: 2
+tasks/jobs.rake:
+  lines: 3
+  branches: 0
+tasks/jobs.rb:
+  lines: 6
+  branches: 4
+tasks/licensing.rb:
+  lines: 4
+  branches: 5
+tasks/lint.rake:
+  lines: 101
+  branches: 22
+tasks/linux_build.rb:
+  lines: 131
+  branches: 22
+tasks/lovetest_image.rb:
+  lines: 4
+  branches: 8
+tasks/native.rake:
+  lines: 29
+  branches: 0
+tasks/native_format.rb:
+  lines: 147
+  branches: 32
+tasks/native_gem.rb:
+  lines: 138
+  branches: 10
+tasks/package.rake:
+  lines: 35
+  branches: 0
+tasks/package_check.rb:
+  lines: 177
+  branches: 65
+tasks/parity.rake:
+  lines: 12
+  branches: 2
+tasks/phone.rake:
+  lines: 34
+  branches: 4
+tasks/phone_engine.rb:
+  lines: 44
+  branches: 18
+tasks/phone_gem.rb:
+  lines: 38
+  branches: 8
+tasks/phone_notices.rb:
+  lines: 1
+  branches: 1
+tasks/player.rake:
+  lines: 7
+  branches: 0
+tasks/prepush.rb:
+  lines: 101
+  branches: 34
+tasks/push_check.rake:
+  lines: 30
+  branches: 13
+tasks/push_check.rb:
+  lines: 8
+  branches: 5
+tasks/rbs_parity.rb:
+  lines: 38
+  branches: 40
+tasks/red_before_green.rake:
+  lines: 22
+  branches: 4
+tasks/red_before_green.rb:
+  lines: 182
+  branches: 93
+tasks/reference_love.rb:
+  lines: 99
+  branches: 14
+tasks/reference_lovetest.rb:
+  lines: 33
+  branches: 6
+tasks/release.rake:
+  lines: 65
+  branches: 12
+tasks/release.rb:
+  lines: 107
+  branches: 50
+tasks/reuse_lint.rb:
+  lines: 49
+  branches: 20
+tasks/ruby_header.rb:
+  lines: 0
+  branches: 1
+tasks/same_binary.rb:
+  lines: 3
+  branches: 5
+tasks/sanitized_build.rb:
+  lines: 39
+  branches: 10
+tasks/source_archive.rb:
+  lines: 25
+  branches: 12
+tasks/source_cache.rb:
+  lines: 36
+  branches: 10
+tasks/sources.rake:
+  lines: 23
+  branches: 6
+tasks/steep.rake:
+  lines: 13
+  branches: 0
+tasks/suite_coverage.rb:
+  lines: 27
+  branches: 2
+tasks/test.rake:
+  lines: 82
+  branches: 26
+tasks/test_files.rb:
+  lines: 5
+  branches: 8
+tasks/test_pool.rb:
+  lines: 69
+  branches: 34
+tasks/test_start.rb:
+  lines: 0
+  branches: 3
+tasks/windows.rake:
+  lines: 7
+  branches: 0
+tasks/windows_affected.rb:
+  lines: 45
+  branches: 14
+tasks/windows_build.rb:
+  lines: 70
+  branches: 24

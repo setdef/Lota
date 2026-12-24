@@ -12,6 +12,7 @@ desc "Build what the tests load, then run the pre-push hook's checks over the co
 task :push_check, [:range] do |_task, args|
   check = PushCheck.of(Dir.pwd, args[:range] || red_before_green_range)
   rake = [RbConfig.ruby, Gem.bin_path("rake", "rake")]
+  record_coverage
   result = check.run(out: $stdout, clock: Gate) do |step, ends|
     Gate::Child.new([*rake, step.name], environment: { PushCheck::ENDS => ends.to_s })
   end

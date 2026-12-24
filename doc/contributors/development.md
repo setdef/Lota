@@ -87,9 +87,23 @@ On Linux each process opens its windows on an X display of its own, even when yo
 bundle exec rake coverage
 ```
 
-`rake coverage` runs the unit tests and `rake test:at_once`, and records each line and branch of Lota's Ruby that they run, in every process they start. Then it lists the files with lines or branches that they miss, those that miss the most first. `tmp/coverage/report/index.html` shows every file, with what it misses marked. `rake coverage:report` lists the last recorded run again, without running the tests.
+`rake coverage` runs the unit tests and `rake test:at_once`, and records each line and branch of Lota's Ruby that they run, in every process they start. Then it fails if they miss more of a file than its floor allows, and names the lines:
 
-The count takes in every Ruby file git knows, except those in `test/`, `vendor/`, and `doc/`: `lib/`, `exe/`, `ext/`, `tasks/`, `ipad/`, `.github/`, `bin/`, and the `Rakefile`. A file that no process loads misses all it has. Three kinds of code need care, because Ruby doesn't count them:
+```
+❌ coverage: the tests miss code that they have to run:
+  lib/lota/cli.rb misses lines 54, 55 (0 allowed)
+  lib/lota/cli.rb misses branches 54 (when) (0 allowed)
+```
+
+Write a test that runs them, or delete the code if nothing needs it. `tmp/coverage/report/index.html` shows every file, with what it misses marked, and `rake coverage:report` lists the files that miss the most first. That task and `rake coverage:check` read the last recorded run, without running the tests again.
+
+The floors are in `.config/coverage/`, a file for each system, since each has code that only it runs. They list how many lines and branches of each file the tests may miss. A file that isn't listed may miss none, so every line and branch of a new file has to be tested. A system whose file doesn't exist has nothing to check. The numbers only go down:
+
+- When your tests cover more, run `rake coverage:raise` on that system and commit what it writes.
+- `rake "coverage:floors[OLD..NEW]"` fails when a commit lets a file miss more than before.
+- When you move a file that has a floor, move its entry to the new path by hand. The check follows a move that git sees as a rename.
+
+The count takes in every Ruby file git knows, except those in `test/`, `vendor/`, and `doc/`: `lib/`, `exe/`, `ext/`, `tasks/`, `ipad/`, `.github/`, `bin/`, and the `Rakefile`. A file that no process loads misses all it has. `rake lint:alibi` fails for a SimpleCov comment that takes code out of the count ([below](#switching-a-check-off)). Three kinds of code need care, because Ruby doesn't count them:
 
 - **Code that runs in a Ractor.** Ruby counts only what the main Ractor runs, so put the code in a method, and test that method on the main Ractor too.
 - **Code evaluated from a String,** as `ext/lota/bindings.rb` and `ext/lota/licenses.rb` are. They miss every line, though the tests read them.
@@ -119,7 +133,10 @@ Then it runs these checks at once:
 - `rake api:check`, when they change `sig/` or `CHANGELOG.md`, which fails a break of the public API that the changelog doesn't mark ([releasing.md](releasing.md)). In a clone that lacks the last release's tag, it fetches that tag from GitHub first;
 - `rake bindings:check` and `rake engine:sources:check`, when they change a file that `rake bindings:generate` or `rake engine:sources` writes, or what either writes from. Each says which of the two puts it right;
 - `rake red_before_green:apart` over the commits, which is `red_before_green:unit` (below) in a checkout of its own, since it puts each commit's parent's code where it runs;
+- `rake coverage:floors`, when they change `.config/coverage/`, which fails a floor that allows more misses than before ([above](#what-no-test-runs-rake-coverage));
 - `rake cpp:format`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, or the tasks that run those checks. clang-tidy takes minutes, so it's CI's to run, in the quick gate and the gate.
+
+Once these pass, `rake coverage:check` reads what the tests recorded, and fails if they missed code that they have to run ([above](#what-no-test-runs-rake-coverage)).
 
 `rake push_check` prints how long the build took, then what each check printed and how long it took as it ends. When one fails, it ends the rest. The tests, the licensing check, and Alibi run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
 
@@ -142,7 +159,7 @@ bundle exec rake quick_gate
 bundle exec rake
 ```
 
-`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, Cutter's check of the changelog, Alibi, and the package checks. `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
+`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, Cutter's check of the changelog, Alibi, and the package checks. Once every test has run, it lists what they miss ([above](#what-no-test-runs-rake-coverage)). `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
 
 The checks run at once, in lanes (`tasks/gate.rake`). Each check's output prints whole when it ends, and the gate closes with a table of how long each check took. `LOTA_GATE_JOBS=1` runs them one after another.
 

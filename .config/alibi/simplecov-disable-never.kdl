@@ -1,0 +1,12 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    A SimpleCov directive comment takes lines, branches, or methods out of the count of what the tests run: # simplecov:disable, or the older :nocov: markers. rake coverage then says that a file is covered when nothing runs part of it, so each one stays on the record here, with its reason. A simplecov:enable comment only ends a directive, and is left alone.
+
+    The glob covers the files whose coverage counts (tasks/suite_coverage.rb).
+    """#
+files "{{lib,ext,tasks,ipad,.github}/**/*.{rb,rake},*.rb,Rakefile,exe/*,bin/*}"
+pattern #"#\s*(?:simplecov\s*:\s*disable\b|:nocov:)"#
+
+seal "sha256:6b8fc696745c4b76bdc74098f800f9db4cc4ee19de3d52ee8091ecd30842899e"

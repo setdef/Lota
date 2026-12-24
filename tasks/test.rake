@@ -61,6 +61,7 @@ UNIT_TESTS = %w[
   test/tasks/auto_revert_test.rb
   test/tasks/ccache_test.rb
   test/tasks/changelog_test.rb
+  test/tasks/coverage_floors_test.rb
   test/tasks/executable_test.rb
   test/tasks/headroom_test.rb
   test/tasks/ios_build_test.rb

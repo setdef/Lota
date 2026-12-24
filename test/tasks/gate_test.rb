@@ -58,13 +58,13 @@ class GateTest < Minitest::Test
     def now = @ready.call ? 1_000_000.0 : 0.0
   end
 
-  def gate(root, lanes, jobs: lanes.size, displays: [], lane_timeout: Gate::LANE_TIMEOUT, heartbeat: Gate::HEARTBEAT,
+  def gate(root, lanes, last: [], jobs: lanes.size, displays: [], lane_timeout: Gate::LANE_TIMEOUT, heartbeat: Gate::HEARTBEAT,
     clock: Gate, tool_timeouts: PATIENT
   )
     write(root, "Rakefile", RAKEFILE)
     out = StringIO.new
-    gate = Gate.new(prepared: %w[built], lanes:, jobs:, displays:, lane_timeout:, heartbeat:, root:, out:, clock:,
-      tool_timeouts:)
+    gate = Gate.new(prepared: %w[built], lanes:, last:, jobs:, displays:, lane_timeout:, heartbeat:, root:, out:,
+      clock:, tool_timeouts:)
     [gate, out]
   end
 
@@ -294,6 +294,26 @@ class GateTest < Minitest::Test
       assert_includes out.string, "bad output"
       assert_includes out.string, "FAILED"
       refute_path_exists File.join(root, "quick.at")
+    end
+  end
+
+  def test_the_last_checks_run_once_every_lane_has_ended
+    in_tree do |root|
+      gate, out = gate(root, [[check("ok")], [check("quick")]], last: [check("bad")])
+      error = assert_raises(Gate::Failure) { gate.run { nil } }
+
+      assert_equal "gate failed: bad", error.message
+      assert_operator out.string.index("ended quick: passed"), :<, out.string.index("lane 3 started bad")
+      assert_operator out.string.index("ended ok: passed"), :<, out.string.index("lane 3 started bad")
+    end
+  end
+
+  def test_the_last_checks_dont_run_after_a_failure
+    in_tree do |root|
+      gate, out = gate(root, [[check("bad")]], last: [check("quick")])
+      assert_raises(Gate::Failure) { gate.run { nil } }
+
+      refute_includes out.string, "started quick"
     end
   end
 

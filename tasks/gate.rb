@@ -87,6 +87,8 @@ class Gate
 
   # [prepared] The rake tasks run first, in this process, one at a time.
   # [lanes] Arrays of Checks; a lane's checks run in order.
+  # [last] Checks that read what the lanes did, so run once every lane has
+  #        passed.
   # [jobs] How many lanes run at once; 1 runs the lanes one after another.
   # [displays] The X display each lane's checks open their windows on, in
   #            the order of +lanes+ (DISPLAY); a lane past the last keeps
@@ -100,13 +102,14 @@ class Gate
   #         the lane is provably stuck.
   # [tool_timeouts] Seconds each diagnostic tool may take (+:ps+,
   #                 +:sample+; Diagnosis::TIMEOUTS has the defaults).
-  def initialize(prepared:, lanes:, jobs: lanes.size, displays: [], lane_timeout: LANE_TIMEOUT,
+  def initialize(prepared:, lanes:, last: [], jobs: lanes.size, displays: [], lane_timeout: LANE_TIMEOUT,
     heartbeat: HEARTBEAT, root: Dir.pwd, out: $stdout, clock: Gate, tool_timeouts: {}
   )
     @clock = clock
     @tool_timeouts = Diagnosis.timeouts(tool_timeouts)
     @prepared = prepared
     @lanes = lanes
+    @last = last
     @jobs = jobs
     @displays = displays
     @lane_timeout = lane_timeout
@@ -141,8 +144,8 @@ class Gate
     say "each lane may run #{seconds(@lane_timeout)} s (LOTA_GATE_LANE_TIMEOUT) before the gate samples its " \
       "processes and ends it; the running checks are named every #{seconds(@heartbeat)} s (LOTA_GATE_HEARTBEAT)"
     heartbeat = Thread.new { beat }
-    outcomes = lanes.flat_map(&:value)
-    @lanes.flatten.filter_map { |check| outcomes.find { |outcome| outcome.check == check } }
+    outcomes = lanes.flat_map(&:value) + run_lane(@last, @lanes.size + 1, nil)
+    [*@lanes.flatten, *@last].filter_map { |check| outcomes.find { |outcome| outcome.check == check } }
   ensure
     heartbeat&.kill
   end

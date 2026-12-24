@@ -33,7 +33,9 @@ require_relative "locked_gems"
 # and is CI's to run (rake cpp). red_before_green, over the unit
 # tests they add or change, puts other commits' code in the checkout it
 # runs in, so it has one of its own. The tests, the licensing, and Alibi
-# always run: nobody has to say which tests a change can affect.
+# always run: nobody has to say which tests a change can affect. Once every
+# check has passed, coverage:check reads what the tests recorded, within
+# the same limit.
 #
 # When the checks run out of time, either one of them has become slow, or
 # the computer was busy with other work. The first stops the push, and the
@@ -56,6 +58,9 @@ class PushCheck
 
   # Every test but the unit tests, which names those it didn't finish.
   TESTS = Step.new(name: "test:at_once:built", grace: 10)
+
+  # The check of what the tests ran, which starts once they have ended.
+  COVERAGE = Step.new(name: "coverage:check")
 
   # What builds what the tests load.
   BUILD = Step.new(name: "push_check:build")
@@ -115,7 +120,10 @@ class PushCheck
   # release's version and notes from, or its settings.
   RELEASING = %r{\A(?:CHANGELOG\.md|\.config/cutter\.yml)\z}
 
-  # The check of such a change.
+  # A change to what the tests may leave unrun.
+  FLOORS = %r{\A\.config/coverage/}
+
+  # The check of a change to the changelog or Cutter's settings.
   CHANGELOG_STEP = Step.new(name: "lint:changelog")
 
   # The check of each place where a check is switched off, which reads every
@@ -179,6 +187,7 @@ class PushCheck
       ALIBI_STEP,
       *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
       *(CHANGELOG_STEP if @changed.any? { |path| path.match?(RELEASING) }),
+      *(Step.new(name: "coverage:floors[#{@range}]") if @changed.any? { |path| path.match?(FLOORS) }),
       *api_check,
       *generated_checks,
       *(CPP_STEP if @changed.any? { |path| path.match?(CPP) }),
@@ -195,18 +204,23 @@ class PushCheck
 
   # Builds what the tests load, then runs every check at once, each started
   # with +start+, which takes the check and the time its time is up, and
-  # answers a Gate::Child. Writes to +out+ what each printed and how long
-  # it took as it ends. When one fails, ends those running and answers
-  # :failed. Answers :passed when all passed, and when some ran out of
-  # time, :unfinished if +headroom+, a callable that answers a Headroom,
-  # finds the computer too busy for them, else :failed. +clock+ has the
-  # time in seconds as +now+, and +pause+ waits the seconds it is given.
+  # answers a Gate::Child, and COVERAGE once they have passed. Writes to
+  # +out+ what each printed and how long it took as it ends. When one fails,
+  # ends those running and answers :failed. Answers :passed when all passed,
+  # and when some ran out of time, :unfinished if +headroom+, a callable that
+  # answers a Headroom, finds the computer too busy for them, else :failed.
+  # +clock+ has the time in seconds as +now+, and +pause+ waits the seconds
+  # it is given.
   def run(out:, clock:, pause: Kernel.method(:sleep), headroom: Headroom.method(:measure), &)
     late = run_within(BUILD_LIMIT, [BUILD], out:, clock:, pause:, &)
     return :failed unless late
     return hung(out) unless late.empty?
 
+    ends = clock.now + LIMIT
     late = run_within(LIMIT, steps, out:, clock:, pause:, &)
+    return :failed unless late
+
+    late = late.empty? ? run_within(ends - clock.now, [COVERAGE], out:, clock:, pause:, &) : [*late, COVERAGE]
     return :failed unless late
 
     late.empty? ? :passed : out_of_time(late, headroom.call, out)

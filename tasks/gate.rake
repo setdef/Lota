@@ -75,20 +75,25 @@ QUICK_LANES = [
 # Linux, once a header every binding includes had changed.
 QUICK_PREPARE = [*GATE_PREPARE, "compile:sanitized"].freeze
 
-# Runs +lanes+ after +prepared+, as the gate does.
-def run_gate(lanes, prepared: GATE_PREPARE)
+# Runs +lanes+ after +prepared+, and then +last+, as the gate does.
+def run_gate(lanes, prepared: GATE_PREPARE, last: [])
   jobs = Integer(ENV.fetch("LOTA_GATE_JOBS", lanes.size))
   displays = ENV.fetch("LOTA_GATE_DISPLAYS", "").split
   lane_timeout = Float(ENV.fetch("LOTA_GATE_LANE_TIMEOUT", Gate::LANE_TIMEOUT))
   heartbeat = Float(ENV.fetch("LOTA_GATE_HEARTBEAT", Gate::HEARTBEAT))
-  Gate.new(prepared:, lanes:, jobs:, displays:, lane_timeout:, heartbeat:)
+  Gate.new(prepared:, lanes:, last:, jobs:, displays:, lane_timeout:, heartbeat:)
     .run { |name| Rake::Task[name].invoke }
 rescue Gate::Failure => e
   abort "❌ #{e.message}"
 end
 
+# The gate's lanes run every test that rake test runs, so once they have all
+# ended it lists what those miss. The quick gate leaves some of them out.
 desc "Run the gate's checks in lanes, after fixing, engine, and compile"
-task(:gate) { run_gate(GATE_LANES) }
+task(:gate) do
+  record_coverage
+  run_gate(GATE_LANES, last: [Gate::Check.of("coverage:report")])
+end
 
 desc "Run the quick gate: the gate's fast checks, and a part of its slow ones, in lanes, after fixing and building"
 task(:quick_gate) { run_gate(QUICK_LANES, prepared: QUICK_PREPARE) }
