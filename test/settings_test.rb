@@ -149,4 +149,44 @@ class SettingsTest < Minitest::Test
     assert_equal defaults.sort, settings.modules.instance_variables.map { |name| name.to_s.delete_prefix("@").to_sym }.sort
     assert_equal order, Lota::Boot::MODULES.keys
   end
+
+  # The settings boot.lua gives love.conf, and those its boot reads of them
+  # besides, so that a setting a LÖVE upgrade adds fails here until Lota has
+  # it. version is LÖVE's own (test_the_version_is_the_engines).
+  def test_every_setting_love_reads_is_one_of_lotas_with_loves_default
+    boot_lua = File.read(File.expand_path("../vendor/love/src/modules/love/boot.lua", __dir__))
+    defaults = conf_defaults(boot_lua[/^\tlocal c = \{\n(.*?)^\t\}/m, 1])
+    read = boot_lua.scan(/\bc\.(\w+(?:\.\w+)?)/).flatten.uniq
+
+    defaults.each { |path, default| assert_equal [default], [setting(path)], path unless path == "version" }
+    (defaults.map(&:first) | read).each do |path|
+      *tables, name = path.split(".")
+      table = setting(tables.join("."))
+      assert_includes table.class.public_instance_methods, :"#{name}=", path
+    end
+  end
+
+  # Each setting of the Lua table +table+ as a path, such as "window.width",
+  # and its value in Ruby.
+  private def conf_defaults(table)
+    section = nil
+    table.lines.filter_map do |line|
+      case line
+      in /^\t\t(\w+) = \{/ then (section = $1) && nil
+      in /^\t\t\},/ then section = nil
+      in /^\t+(\w+) = (.+?),/ then [[section, $1].compact.join("."), ruby_value($2)]
+      else nil
+      end
+    end
+  end
+
+  private def ruby_value(lua)
+    return lua.to_i if lua.match?(/\A\d+\z/)
+
+    { "nil" => nil, "true" => true, "false" => false, '"desktop"' => :desktop }.fetch(lua) { lua.delete('"') }
+  end
+
+  private def setting(path)
+    path.split(".").reduce(settings) { |table, name| table.public_send(name) }
+  end
 end
