@@ -35,8 +35,7 @@ The name comes from the Lota Bowl, a classic Indian magic trick: the magician em
 | iPhone, iPad, and Android | none | Experimental, built from source |
 
 - Lota needs Ruby 4.1. Until Ruby 4.1.0 is released, around Christmas 2026, that means 4.1.0-preview2, which Lota's gems are built and tested on. Another preview has another ABI, so Lota's gem need not load in it. On Windows, use Outfit's build of that preview, from the release of outfit-rb/builds that `mise.toml` pins, since RubyInstaller publishes no 4.1 preview. [Making a game on Windows](doc/guide/windows.md) says how to get it. Ruby 4.0 is not supported. Lota 1.0.0 waits for Ruby 4.1.0.
-- On Linux, a game needs an X11 or Wayland desktop with OpenGL, as a LÖVE game does. CI runs the Linux tests on X11.
-- On Windows, CI runs Lota's tests, Lövetest's among them, on Mesa's software OpenGL, as LÖVE's own CI does, installs the gem and runs a game from it, and runs apps that `lota fuse` built. GitHub's Windows runners have no GPU and no audio device, so CI plays sound through OpenAL Soft's null backend. On a PC, a game has been played with its window, input, and sound, and on an NVIDIA RTX 4090 Lövetest gives the same results in Lota as in LÖVE's own build, on Vulkan and on OpenGL.
+- On Linux, a game needs an X11 or Wayland desktop with OpenGL, as a LÖVE game does.
 - Intel Macs and Linux with musl, such as Alpine, have no gem yet. On those, RubyGems picks Lota's source gem, which stops at install and says so.
 - Phones and tablets have no gem yet. A game builds for them with [Fledge](https://github.com/setdef/Fledge) and a clone of Lota, or for iPhone and iPad from your game's CI: [Building a game for iPhone, iPad, and Android](doc/guide/phones.md) has both routes. Games have run in the iOS Simulator, on Android emulators, on real iPads and iPhones, and on one Android phone.
 
