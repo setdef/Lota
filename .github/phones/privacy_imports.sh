@@ -33,26 +33,28 @@
 #
 # NM overrides the command that lists undefined symbols (default
 # "xcrun nm"), as the test does.
-# shellcheck disable=SC2016,SC2001 # Patterns and sed programs are literal.
 set -euo pipefail
 executable=$1
 manifest=$2
-nm_command=${NM:-xcrun nm}
+read -r -a nm_command <<< "${NM:-xcrun nm}"
 
 # category;imports that need it declared;imports that are known
-table='NSPrivacyAccessedAPICategoryFileTimestamp;^_(stat|fstat|fstatat|lstat|getattrlist|fgetattrlist|getattrlistat|getattrlistbulk|NSURLContentModificationDateKey|NSURLCreationDateKey|NSFileCreationDate|NSFileModificationDate)$;
+read -r -d '' table <<'TABLE' || true
+NSPrivacyAccessedAPICategoryFileTimestamp;^_(stat|fstat|fstatat|lstat|getattrlist|fgetattrlist|getattrlistat|getattrlistbulk|NSURLContentModificationDateKey|NSURLCreationDateKey|NSFileCreationDate|NSFileModificationDate)$;
 NSPrivacyAccessedAPICategorySystemBootTime;^_mach_absolute_time$;
 NSPrivacyAccessedAPICategoryDiskSpace;^_(statfs|statvfs|fstatfs|fstatvfs|NSURLVolume(AvailableCapacity|AvailableCapacityForImportantUsage|AvailableCapacityForOpportunisticUsage|TotalCapacity)Key|NSFileSystemFreeSize|NSFileSystemSize)$;^_(getattrlist|fgetattrlist|getattrlistat)$
 NSPrivacyAccessedAPICategoryUserDefaults;^_OBJC_CLASS_\$_NSUserDefaults$;
 NSPrivacyAccessedAPICategoryActiveKeyboards;^_OBJC_CLASS_\$_UITextInputMode$;
-none: CFPreferences;;^_CFPreferences'
+none: CFPreferences;;^_CFPreferences
+TABLE
 
-# shellcheck disable=SC2086 # nm_command is a command and its arguments.
-imports=$($nm_command -u "$executable" | sed -E 's/^[[:space:]]+//; s/\$(INODE64|DARWIN_EXTSN|UNIX2003)$//' | sort -u)
+indent() { sed 's/^/  /'; }
+
+imports=$("${nm_command[@]}" -u "$executable" | sed -E -e 's/^[[:space:]]+//' -e 's/[$](INODE64|DARWIN_EXTSN|UNIX2003)$//' | sort -u)
 
 declared=$(plutil -convert json -o - "$manifest" | grep -o 'NSPrivacyAccessedAPICategory[A-Za-z]*' | sort -u || true)
 echo "declared in $manifest:"
-sed 's/^/  /' <<< "${declared:-}"
+indent <<< "${declared:-}"
 [ -n "$declared" ] || echo "  (none)"
 
 status=0
@@ -67,7 +69,7 @@ while IFS=';' read -r category needed known; do
   fi
   if [ -n "$matched" ]; then
     echo "$category: imported"
-    sed 's/^/  /' <<< "$matched"
+    indent <<< "$matched"
     if ! grep -qx -- "$category" <<< "$declared"; then
       echo "::error::$executable imports $(tr '\n' ' ' <<< "$matched")for $category, and $manifest does not declare it"
       status=1
@@ -75,7 +77,7 @@ while IFS=';' read -r category needed known; do
   fi
   if [ -n "$known_matched" ]; then
     echo "$category: known, not checked"
-    sed 's/^/  /' <<< "$known_matched"
+    indent <<< "$known_matched"
   fi
 done <<< "$table"
 

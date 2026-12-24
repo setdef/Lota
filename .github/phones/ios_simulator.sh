@@ -33,9 +33,8 @@ app=$1
 identifier=$2
 out=$3
 shift 3
-# shellcheck disable=SC2016 # Ruby, not the shell, reads the program.
 runtime=$(xcrun simctl list runtimes -j | /usr/bin/ruby -rjson -e '
-  print JSON.parse($stdin.read)["runtimes"].select { |r| r["platform"] == "iOS" && r["isAvailable"] }
+  print JSON.parse(STDIN.read)["runtimes"].select { |r| r["platform"] == "iOS" && r["isAvailable"] }
     .max_by { |r| Gem::Version.new(r["version"]) }.fetch("identifier")')
 echo "runtime $runtime"
 status=0
@@ -119,9 +118,8 @@ read_log() {
 
 for device in "$@"; do
   dir=$out/${device// /-}
-  # shellcheck disable=SC2016
   type=$(xcrun simctl list devicetypes -j | /usr/bin/ruby -rjson -e '
-    print JSON.parse($stdin.read)["devicetypes"].find { |t| t["name"] == ARGV[0] }&.fetch("identifier").to_s' "$device")
+    print JSON.parse(STDIN.read)["devicetypes"].find { |t| t["name"] == ARGV[0] }&.fetch("identifier").to_s' "$device")
   if [ -z "$type" ]; then
     echo "::warning::this Xcode has no $device; skipped"
     continue

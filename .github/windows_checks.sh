@@ -64,9 +64,8 @@ CMAKE_C_COMPILER_LAUNCHER="" CMAKE_CXX_COMPILER_LAUNCHER="" ruby -e 'require "./
   build.dependencies'
 
 step "the engine's source list"
-# shellcheck disable=SC2016 # Ruby's backticks, not the shell's
 ruby -e 'require "./tasks/engine_sources"
-  commit = `git -C vendor/love rev-parse HEAD`.strip
+  commit = IO.popen(%w[git -C vendor/love rev-parse HEAD], &:read).strip
   s = EngineSources.new(source: "vendor/love", build: "tmp/engine/sources/windows",
     cmake_args: EngineSources.cmake_args("windows"), label: EngineSources.label(commit, "windows"))
   problems = s.problems("ext/lota/engine/sources_windows.cmake")
