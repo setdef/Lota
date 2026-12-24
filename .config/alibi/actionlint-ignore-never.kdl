@@ -1,0 +1,10 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    An ignore list in actionlint's configuration, or its -ignore flag, keeps what actionlint found out of its output, and nothing in the build says so.
+    """#
+files "{.github/{actionlint.yaml,actionlint.yml,workflows/*.yml},tasks/**/*.rake}"
+pattern #"(?m)^[ \t]+ignore:|actionlint[^\n]*[ "]-ignore\b"#
+
+seal "sha256:2adbd3fdcc3b0ab16db20c3e4dc3c3a44eb0d001392ac16da844cecf96589e3c"

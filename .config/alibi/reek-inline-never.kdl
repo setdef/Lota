@@ -1,0 +1,10 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    A :reek: comment switches a smell detector of Reek, which RubyCritic runs over lib/ and sig/, off or loosens it for one class, module, or method.
+    """#
+files "{lib,sig}/**/*.{rb,rbs}"
+pattern #":reek:\w"#
+
+seal "sha256:b0382c804932a4981d0d3bdff6e27f401dd71975817a8e98d6c2e1c8853396e7"

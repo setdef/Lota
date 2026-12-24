@@ -2,11 +2,9 @@
 format 1
 
 about #"""
-    A shellcheck disable directive keeps a finding out of shellcheck's output for the command or the file below it, and nothing in the build says that the check didn't run there. Write the script so that shellcheck has nothing to report.
-
-    The glob covers the shell scripts, the hook, the programs in bin/, and the workflows and actions, whose run: scripts actionlint hands to shellcheck.
+    A shellcheck disable directive, or disable= in .shellcheckrc, keeps a finding out of shellcheck's output, and nothing in the build says that the check didn't run there. Write the script so that shellcheck has nothing to report. The glob covers the shell scripts, the hook, the programs in bin/, and the workflows and actions, whose run: scripts actionlint hands to shellcheck.
     """#
-files "{**/*.{sh,yml,yaml},.githooks/*,bin/*}"
-pattern #"#[ \t]*+shellcheck[ \t]+[^\n]*\bdisable="#
+files "{**/*.{sh,yml,yaml},**/.shellcheckrc,.githooks/*,bin/*}"
+pattern #"(?m)#[ \t]*+shellcheck[ \t]+[^\n]*\bdisable=|^disable="#
 
-seal "sha256:421ea14328ebb3ff22d95164a2917b3a0f8c713493ade14f48305aace96bf465"
+seal "sha256:44859b3debfc1364ba78d2e540c287b4b324a4b0b69eb162fb770b0b79302a8b"
