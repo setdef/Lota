@@ -1,0 +1,143 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    Lota's own code is compiled with every warning an error. A diagnostic pragma, -w, -Wno-, or SYSTEM on a target keeps a warning out of a build, and a clean build says nothing about it.
+    """#
+files "ext/**/*.{c,cc,cpp,cxx,m,mm,h,hh,hpp,hxx,txt,cmake}"
+pattern #"(?m)^[ \t]*+-w[ \t]*$|-Wno-[\w=+-]+|\bSYSTEM ON\b|#pragma[ \t]+(?:GCC|clang|warning)[ \t]*(?:diagnostic[ \t]+ignored|\([ \t]*disable)[^\n]*"#
+
+alibi "ext/lota/native/rice.hpp" {
+    id "1d33283"
+    snippet #"""
+        #pragma GCC diagnostic ignored "-Warray-bounds"
+        """#
+    tried #"""
+        Took the diagnostic pragmas in rice.hpp out and ran rake compile with GCC 15.2.0 on Linux: -Werror=array-bounds stops the build in Ruby's headers.
+        """#
+    evidence #"""
+        The errors are in ruby/internal/core/rarray.h, ruby/internal/fl_type.h, and ruby/internal/core/rstring.h, through Lota's bindings. The comment above the pragmas in rice.hpp says how GCC decides by each inlined line.
+        """#
+    unfixable #"""
+        The warnings are false ones in Ruby's and Rice's headers, which are not Lota's to change.
+        """#
+    reason #"""
+        GCC reports out-of-bounds accesses in Ruby's headers once Rice's and Ruby's code is inlined into Lota's, so the warning is off while they are first included.
+        """#
+}
+
+alibi "ext/lota/native/rice.hpp" {
+    id "00c1ab1"
+    snippet #"""
+        #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+        """#
+    tried #"""
+        Took the diagnostic pragmas in rice.hpp out and ran rake compile:sanitized with GCC 15.2.0 on Linux: -Werror=maybe-uninitialized stops the build in std_function.h, inside <regex>.
+        """#
+    evidence #"""
+        The errors are in the C++ standard library's bits/std_function.h, on a std::__detail::_State of <regex>. The pragma applies only to an optimized build under AddressSanitizer.
+        """#
+    unfixable #"""
+        The code that GCC warns about is the standard library's.
+        """#
+    reason #"""
+        In an optimized AddressSanitizer build, GCC calls members of <regex>'s own state maybe uninitialized.
+        """#
+}
+
+alibi "ext/lota/native/audio.cpp" {
+    id "e9b2c3a"
+    snippet #"""
+        #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        """#
+    tried #"""
+        Read the declaration in the iOS SDK's OpenAL framework: alcGetString is marked OPENAL_DEPRECATED.
+        """#
+    evidence #"""
+        OpenAL.framework/Headers/alc.h in the iPhoneOS SDK. LÖVE calls alcGetString for the same list (openal/Audio.cpp), and the extension is compiled with -Werror.
+        """#
+    unfixable #"""
+        On iOS, OpenAL is Apple's framework, as in LÖVE's iOS build, and it has no other call that lists the capture devices.
+        """#
+    reason #"""
+        Apple deprecates alcGetString since iOS 13, and the extension's -Werror would stop the iOS build at the call that LÖVE makes too.
+        """#
+}
+
+alibi "ext/lota/phone/host/ios/Host/main.m" {
+    id "dc49034"
+    snippet #"""
+        #pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        """#
+    tried #"""
+        Checked main.m with clang -fsyntax-only for the iOS Simulator with the pragmas out, and declarations in place of the FledgeRuby module: clang warns of a deprecation.
+        """#
+    evidence #"""
+        UIKit's UIApplication.h marks statusBarOrientation API_DEPRECATED since iOS 13.0, and the override calls [super statusBarOrientation].
+        """#
+    unfixable #"""
+        The host overrides statusBarOrientation because SDL asks UIApplication for it, so it has to call the deprecated property that it replaces.
+        """#
+    reason #"""
+        The override of statusBarOrientation calls the deprecated property of UIApplication that it stands in for.
+        """#
+}
+
+alibi "ext/lota/phone/host/ios/Host/main.m" {
+    id "f2d736a"
+    snippet #"""
+        #pragma clang diagnostic ignored "-Wdeprecated-implementations"
+        """#
+    tried #"""
+        Checked main.m with clang -fsyntax-only -Wdeprecated-implementations for the iOS Simulator with the pragmas out: clang warns that it implements a deprecated method.
+        """#
+    evidence #"""
+        clang's warning, -Wdeprecated-implementations, on LotaApplication's statusBarOrientation.
+        """#
+    unfixable #"""
+        The method has to be implemented to answer the callers that still ask UIApplication for it.
+        """#
+    reason #"""
+        LotaApplication implements statusBarOrientation on purpose, though UIKit deprecates it.
+        """#
+}
+
+alibi "ext/lota/engine/CMakeLists.txt" {
+    id "835da81"
+    snippet #"""
+        set_target_properties(lota_engine PROPERTIES SYSTEM ON)
+        """#
+    tried #"""
+        Took the line out and ran rake compile with GCC 15.2.0 on Linux: -Werror=deprecated-copy stops the build at ext/lota/native/graphics.cpp:1612, on love::Vector2's implicitly declared assignment.
+        """#
+    evidence #"""
+        vendor/love declares love::Vector2 with a copy constructor and no copy assignment, and the warning names it.
+        """#
+    unfixable #"""
+        The warning is about a type in LÖVE's headers, which is LÖVE's to fix. doc/contributors/design/engine.md allows a patch of LÖVE only when nothing in Lota can do the work.
+        """#
+    reason #"""
+        Consumers see LÖVE's headers as system headers, so Lota's -Werror never fires on a warning in LÖVE's code.
+        """#
+}
+
+alibi "ext/lota/engine/CMakeLists.txt" {
+    id "0224063"
+    snippet #"""
+        	-w
+        """#
+    tried #"""
+        Took -w out and ran rake compile with GCC 15.2.0 on Linux: the engine built, with 12 warnings from LÖVE's code.
+        """#
+    evidence #"""
+        The library lota_engine is LÖVE's sources alone, so every warning it silences is in LÖVE's code.
+        """#
+    unfixable #"""
+        LÖVE's sources are not Lota's to edit for a warning: doc/contributors/design/engine.md allows a patch of LÖVE only when nothing in Lota can do the work.
+        """#
+    reason #"""
+        LÖVE's warnings are LÖVE's to fix, upstream, so the library of its sources is compiled without them.
+        """#
+}
+
+seal "sha256:50a8e7058e1fa5603122a9310fd329eea3b04d9edb975cc5f3df8a0e3e5240ff"
