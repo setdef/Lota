@@ -13,7 +13,7 @@
 //   (crash_reports_windows.cpp).
 //
 // On Linux, LÖVE also starts its threads with every signal blocked, which
-// crash_signals_linux.cpp prevents.
+// crash_reports_linux.cpp prevents.
 
 #include "native_test/crash_reports.hpp"
 

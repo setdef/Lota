@@ -1,9 +1,9 @@
 // SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Part of liblota_dialogs, which every program the tests start loads first
-// on Linux (tasks/test_files.rb): a sigfillset whose set of every signal
-// leaves out those of a crash.
+// report_crashes' part in liblota_dialogs (crash_reports.cpp), which every
+// program the tests start loads first on Linux (tasks/test_files.rb): a
+// sigfillset whose set of every signal leaves out those of a crash.
 //
 // LÖVE starts each of its threads with every signal blocked
 // (vendor/love/src/modules/thread/threads.cpp, disableSignals), so that the

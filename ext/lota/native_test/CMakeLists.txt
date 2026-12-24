@@ -95,7 +95,7 @@ else()
 	# liblota_dialogs (answer_dialogs_linux.cpp), which answers the dialogs
 	# a program shows (dialogs_linux.cpp), and refuses the rest. It links
 	# nothing of SDL's but its headers.
-	add_library(lota_dialogs SHARED answer_dialogs_linux.cpp crash_signals_linux.cpp)
+	add_library(lota_dialogs SHARED answer_dialogs_linux.cpp crash_reports_linux.cpp)
 	lota_harness_library(lota_dialogs)
 	target_include_directories(lota_dialogs PRIVATE ${ENGINE_DEPS_DIR}/include)
 endif()
