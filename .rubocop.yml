@@ -6,22 +6,6 @@ inherit_from:
 
 AllCops:
   TargetRubyVersion: "4.0"
-  Exclude:
-    # Build staging directory
-    - "tmp/**/*"
-    # The pinned LÖVE source is C++ and Lua, and not ours to lint
-    - "vendor/love/**/*"
-    # LÖVE's prebuilt macOS dependencies, likewise not ours
-    - "vendor/love-apple-dependencies/**/*"
-    # The Makefile LÖVE's Linux CI builds its dependencies with, and what
-    # it downloads (tasks/linux_build.rb), likewise not ours
-    - "vendor/love-appimage-source/**/*"
-    - "vendor/sources/**/*"
-    # The gems bin/setup installs for this checkout
-    - "vendor/bundle/**/*"
-    # Fixture games, pinned submodules of other people's code, which the
-    # parity harness runs unchanged
-    - "test/fixtures/**/*"
 # Every file Lota commits ends its lines with LF, so RuboCop checks for LF
 # on every system; goodcop's native would want CRLF on Windows, and fail
 # there on every file.

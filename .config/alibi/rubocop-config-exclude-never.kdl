@@ -1,0 +1,12 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    An Exclude list in RuboCop's settings takes files out of every cop, or out of one, and a reader of a passing build sees a list of paths, not code that no cop checks. A match runs from the key to the end of its list, so a new path makes the alibi stale.
+
+    RuboCop's own default excludes vendor/, tmp/, node_modules/, and .git/, which no pattern over these files can see.
+    """#
+files "{**/.rubocop*.yml,vendor/goodcop/*.yml}"
+pattern #"(?:\bExclude|"Exclude"|'Exclude')[ \t]*:[^\n]*(?:\n[ \t]*-[^\n]*)*"#
+
+seal "sha256:89c18756757f38983f70ab9836856ce031c574da5d81efde4672cb44d4460ab5"

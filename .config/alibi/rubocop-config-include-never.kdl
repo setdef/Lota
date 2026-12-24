@@ -1,0 +1,32 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    An Include list under a cop takes every file it doesn't match out of that cop. A match runs from the key to the end of its list, so a change to the list makes the alibi stale. Include under AllCops adds files instead, and needs an alibi too, so that someone reads why.
+    """#
+files "{**/.rubocop*.yml,vendor/goodcop/*.yml}"
+pattern #"(?:\bInclude|"Include"|'Include')[ \t]*:[^\n]*(?:\n[ \t]*-[^\n]*)*"#
+
+alibi ".rubocop.yml" {
+    id "7629e68"
+    snippet #"""
+          Include:
+            - "lib/**/*.rb"
+            - "ext/**/*.rb"
+            - "examples/**/*.rb"
+        """#
+    tried #"""
+        Took the Include out, so that Style/EndlessMethod disallows endless methods in every file, and ran `rubocop --only Style/EndlessMethod` with RuboCop 1.93.0: it reports 168 offenses in 71 files, none of them under lib/, ext/, or examples/.
+        """#
+    evidence #"""
+        doc/contributors/documentation_style.md, section 5: RDoc fails to parse the end of an endless method, so the methods after it lose their comments and visibility. The Rakefile gives RDoc only lib/, ext/, examples/, and README.rdoc to read.
+        """#
+    unfixable #"""
+        The Include keeps the cop to the files where RDoc's fault can happen. Without it the cop asks for 168 methods to be rewritten in files that RDoc never reads, where an endless method loses no comment and no visibility.
+        """#
+    reason #"""
+        Endless methods are refused because RDoc mis-parses them, so the cop checks the files RDoc reads, and only those.
+        """#
+}
+
+seal "sha256:3c3b30f0bf5c29584db36eed3f08f623ea7d8d9126fa7188337d53afc8945120"

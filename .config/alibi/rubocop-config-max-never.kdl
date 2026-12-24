@@ -1,0 +1,10 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    A Max above a cop's default lets code pass that the cop reported, with no change to the code and no mark on it. Every Max needs its reason here.
+    """#
+files "{**/.rubocop*.yml,vendor/goodcop/*.yml}"
+pattern #"\bMax["']?[ \t]*:"#
+
+seal "sha256:be7f17d6fe2ee0645f0dca2cfac664a3e8a0f55ae67ceee5c979fe05f7dea5b4"

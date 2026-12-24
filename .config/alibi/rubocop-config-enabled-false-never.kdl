@@ -1,0 +1,10 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    Enabled: false stops a cop on every file the settings cover, and a reader of the change sees one setting, not a check that no longer holds. This finds every value but true and pending.
+    """#
+files "{**/.rubocop*.yml,vendor/goodcop/*.yml}"
+pattern #"\bEnabled["']?[ \t]*:[ \t]*+(?!(?:true|pending)\b)"#
+
+seal "sha256:72483509b9c3475c14b2325953bf82f515b4cee860f28fec6b3aa10b492364df"
