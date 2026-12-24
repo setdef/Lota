@@ -142,4 +142,16 @@ class VideoPlaybackTest < Minitest::Test
     Lota::Graphics.canvas = nil
     Lota::Graphics.readback_texture(canvas)
   end
+
+  # A video handed back by the engine, as from the event queue, is the
+  # object the game made.
+  def test_a_video_comes_back_from_the_event_queue_as_itself
+    video = Lota::Graphics::Video.new(SAMPLE, audio: false)
+    Lota::Event.clear
+    Lota::Event.push(:made, video)
+    found = nil
+    Lota::Event.poll { |name, value| found = value if name == :made }
+
+    assert_same video, found
+  end
 end
