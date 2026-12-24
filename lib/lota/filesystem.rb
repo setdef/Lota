@@ -229,11 +229,10 @@ module Lota
     # The results of the engine's read of +filename+ in +container+ (+nil+
     # for a String), with the engine's FileData wrapped. :nodoc:
     private_class_method def self.read_into(container, filename, size)
-      case Native::Filesystem.read(filename, size || -1, container)
-      in [Native::FileData => data, Integer => bytes] then [FileData.__send__(:from_native, data), bytes]
-      in [String => contents, Integer => bytes] then [contents, bytes]
-      in [nil, String => message] then [nil, message]
-      end
+      contents, rest = Native::Filesystem.read(filename, size || -1, container)
+      contents = FileData.__send__(:from_native, contents) if contents.is_a?(Native::FileData)
+      # The engine's pairs: the data and its size, or nil and why.
+      [contents, rest] #: [String | FileData, Integer] | [nil, String]
     end
 
     # SPDX-SnippetBegin
@@ -465,13 +464,17 @@ module Lota
     private_class_method def self.file_data_of(source)
       case source
       when String, Integer, Float
-        case Native::Filesystem.new_file_data_of_file(source)
-        in [Native::FileData => data] then [FileData.__send__(:from_native, data)]
-        in [nil, String => message] then [nil, message]
-        end
+        data, message = Native::Filesystem.new_file_data_of_file(source)
+        return [FileData.__send__(:from_native, data)] if data
+
+        refusal = message #: String
+        [nil, refusal]
       when File
         data, message = source.read(:data)
-        data.is_a?(FileData) ? [data] : [nil, message.to_s]
+        return [data] if data.is_a?(FileData)
+
+        refusal = message #: String
+        [nil, refusal]
       when FileData then [source]
       else raise TypeError, "wrong argument type #{source.class} (expected filename, File, or FileData)"
       end

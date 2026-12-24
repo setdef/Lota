@@ -622,4 +622,29 @@ class SaveDirectoryTest < Minitest::Test
   ensure
     file&.close
   end
+
+  def test_a_files_lines_go_to_a_block
+    saved("scores.txt", "ada 120\nbob 90\n")
+    file, = Lota::Filesystem.open_file("scores.txt", :r)
+    lines = []
+    file.lines { |line| lines << line }
+
+    assert_equal ["ada 120", "bob 90"], lines
+  ensure
+    file&.close
+  end
+
+  # A game that hands a File it opened for writing to something that reads
+  # it gets LÖVE's message in place of the data.
+  def test_the_data_of_a_file_open_for_writing_is_a_message
+    file, = Lota::Filesystem.open_file("written.txt", :w)
+
+    data, message = Lota::Filesystem.new_file_data(file)
+
+    assert_nil data
+    assert_kind_of String, message
+    refute_empty message
+  ensure
+    file&.close
+  end
 end

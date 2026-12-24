@@ -96,8 +96,8 @@ module Lota
       #
       #   file.mode # => [:r]
       def mode
-        name, message = @native.mode
-        name ? [name.to_sym] : [nil, message.to_s]
+        name, = @native.mode #: [String]
+        [name.to_sym]
       end
 
       # The file's name, as it was opened, matching File:getFilename
@@ -263,8 +263,8 @@ module Lota
       #
       #   file.buffer # => [:full, 10000]
       def buffer
-        mode, size = @native.buffer
-        (mode.is_a?(String) && size.is_a?(Integer)) ? [mode.to_sym, size] : [nil, size.to_s]
+        mode, size = @native.buffer #: [String, Integer]
+        [mode.to_sym, size]
       end
 
       # The file's lines, each a String without its line ending, as an

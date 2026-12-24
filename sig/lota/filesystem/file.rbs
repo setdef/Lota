@@ -13,7 +13,7 @@ module Lota
 
       def open?: () -> bool
 
-      def mode: () -> ([Symbol] | [nil, String])
+      def mode: () -> [Symbol]
 
       def filename: () -> String
 
@@ -37,7 +37,7 @@ module Lota
 
       def set_buffer: (Symbol | String mode, ?(number_or_text)? size) -> Array[bool | nil | String]
 
-      def buffer: () -> ([Symbol, Integer] | [nil, String])
+      def buffer: () -> [Symbol, Integer]
 
       def lines: () -> Enumerator[String, void]
                | () { (String line) -> void } -> nil
