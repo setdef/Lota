@@ -246,14 +246,17 @@ class Gate
       TIMEOUTS.merge(given)
     end
 
+    # macOS's stack sampler.
+    SAMPLER = "/usr/bin/sample"
+
     # The stack of +pid+, from the first sampler this system has, which
-    # may take +timeout+ seconds.
-    def self.stack(pid, timeout: SAMPLE_TIMEOUT)
-      if File.executable?("/usr/bin/sample")
-        sample(pid, timeout:)
-      elsif (tool = which("eu-stack"))
+    # may take +timeout+ seconds: +sampler+, or one on +path+.
+    def self.stack(pid, timeout: SAMPLE_TIMEOUT, sampler: SAMPLER, path: ENV.fetch("PATH", ""))
+      if File.executable?(sampler)
+        sample(pid, sampler, timeout:)
+      elsif (tool = which("eu-stack", path))
         report(Tool.run([tool, "-p", pid.to_s], timeout:))
-      elsif (tool = which("gdb"))
+      elsif (tool = which("gdb", path))
         report(Tool.run([tool, "-batch", "-p", pid.to_s, "-ex", "thread apply all bt"], timeout:))
       else
         "no stack sampler here (/usr/bin/sample, eu-stack, or gdb)"
@@ -263,10 +266,10 @@ class Gate
     # macOS's sample, for one second, which writes its report to a file
     # and says only where on its output. The list of loaded images that
     # ends the report, hundreds of lines for each process, is left out.
-    def self.sample(pid, timeout: SAMPLE_TIMEOUT)
+    def self.sample(pid, sampler, timeout:)
       Dir.mktmpdir("lota-gate-sample") do |dir|
         file = File.join(dir, "#{pid}.txt")
-        tool = Tool.run(["/usr/bin/sample", pid.to_s, "1", "-mayDie", "-file", file], timeout:)
+        tool = Tool.run([sampler, pid.to_s, "1", "-mayDie", "-file", file], timeout:)
         next tool.failure unless tool.ok? && File.exist?(file)
 
         text = File.read(file)
@@ -276,8 +279,8 @@ class Gate
 
     def self.report(tool) = tool.ok? ? tool.output : tool.failure
 
-    def self.which(tool)
-      ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).map { |dir| File.join(dir, tool) }
+    def self.which(tool, path)
+      path.split(File::PATH_SEPARATOR).map { |dir| File.join(dir, tool) }
         .find { |path| File.executable?(path) }
     end
   end

@@ -359,4 +359,44 @@ class GateTest < Minitest::Test
 ], [first, second, third]
     end
   end
+
+  # Writes a program named +name+, whose shell script is +script+, in
+  # +folder+, and answers its path.
+  def program(folder, name, script)
+    path = File.join(folder, name)
+    File.write(path, "#!/bin/sh\n#{script}\n")
+    File.chmod(0o755, path)
+    path
+  end
+
+  def stack(folder, sampler: File.join(folder, "sample")) = Gate::Diagnosis.stack(7, sampler:, path: folder)
+
+  # Which samplers a computer has is its own affair, so stand-ins answer
+  # here, each found only while no better one is.
+  def test_a_stack_comes_from_the_first_sampler_the_system_has
+    in_tree do |folder|
+      assert_match(/\Ano stack sampler here/, stack(folder))
+      program(folder, "gdb", 'echo "gdb $*"')
+
+      assert_equal "gdb -batch -p 7 -ex thread apply all bt\n", stack(folder)
+      program(folder, "eu-stack", 'echo "eu-stack $*"')
+
+      assert_equal "eu-stack -p 7\n", stack(folder)
+      program(folder, "sample", 'printf "frames\\nBinary Images:\\nlibrary\\n" > "$5"')
+
+      assert_equal "frames\n", stack(folder)
+    end
+  end
+
+  def test_a_sampler_that_fails_says_so
+    in_tree do |folder|
+      program(folder, "sample", "echo refused; exit 3")
+
+      assert_includes stack(folder), "refused"
+      File.delete(File.join(folder, "sample"))
+      program(folder, "eu-stack", "echo refused; exit 3")
+
+      assert_includes stack(folder), "refused"
+    end
+  end
 end

@@ -250,4 +250,30 @@ class HeadlessTest < Minitest::Test
       assert_empty first & second
     end
   end
+
+  # What a session says of a computer whose only bwrap is +script+, or that
+  # has none, and the bwrap it uses.
+  def bwrap(script = nil)
+    in_tree do |dir|
+      if script
+        File.write(File.join(dir, "bwrap"), "#!/bin/sh\n#{script}\n")
+        File.chmod(0o755, File.join(dir, "bwrap"))
+      end
+      out = StringIO.new
+      used = Headless::Session.new(env: { "PATH" => dir }, root: dir, out:).__send__(:usable_bwrap)
+      return [used && File.basename(used), out.string]
+    end
+  end
+
+  def test_a_session_uses_a_bwrap_that_runs_and_says_when_it_has_none
+    assert_equal ["bwrap", ""], bwrap("exit 0")
+    used, said = bwrap("exit 1")
+
+    assert_nil used
+    assert_includes said, "bwrap cannot run here"
+    used, said = bwrap
+
+    assert_nil used
+    assert_includes said, "bwrap is not installed"
+  end
 end
