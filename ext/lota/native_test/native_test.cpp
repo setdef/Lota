@@ -308,6 +308,25 @@ std::vector<int> observed_reference_counts() {
 
 int held_reference_count() { return held() ? held()->getReferenceCount() : 0; }
 
+// The address of an engine object C++ holds, as engine_address writes it.
+unsigned long long address_of(const love::StrongRef<love::Object> &reference) {
+  return std::bit_cast<std::uintptr_t>(reference.get());
+}
+
+// Calls +make+ and keeps what it returns in a word of this frame alone, which
+// the collector reads as it reads any word on the stack, while the block runs.
+// Rice passes the block as the last argument.
+void keep_on_stack(Rice::Object given, Rice::Object given_block) {
+  const Rice::Object make = std::move(given);
+  const Rice::Object block = std::move(given_block);
+  // volatile, so the word stays in this frame and not only in a register.
+  const volatile VALUE word = Rice::detail::protect(rb_proc_call_with_block, make.value(), 0,
+                                                    static_cast<const VALUE *>(nullptr), Qnil);
+  Rice::detail::protect(rb_proc_call_with_block, block.value(), 0,
+                        static_cast<const VALUE *>(nullptr), Qnil);
+  static_cast<void>(word);
+}
+
 // Decodes +file_data+, a Lota::Native::FileData, as w_newImageData would,
 // but with this bundle's copy of the engine, whose love.image module is
 // never opened: ImageData's own constructor then raises LÖVE's error
@@ -1350,6 +1369,16 @@ extern "C" __attribute__((visibility("default"))) void Init_lota_native_test() {
           },
           Rice::Arg("address"))
       .function("forget_observed", [] { observed().clear(); })
+      .function("observed_addresses",
+                [] {
+                  Rice::Array addresses;
+                  for (const auto &reference : observed()) {
+                    addresses.push(address_of(reference), false);
+                  }
+                  return addresses;
+                })
+      .function("held_address", [] { return address_of(held()); })
+      .function("keep_on_stack", &keep_on_stack, Rice::Arg("make"), Rice::Arg("block"))
       .function("drop", [] { held().set(nullptr); })
       .function("held_reference_count", &held_reference_count)
       // A pointer C++ keeps: Ruby retains it.

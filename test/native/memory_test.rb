@@ -6,6 +6,7 @@
 #++
 
 require_relative "native_helper"
+require_relative "dropped_wrappers"
 require_relative "../engine_helper"
 
 # The memory rule (doc/contributors/design/engine.md;
@@ -15,6 +16,7 @@ require_relative "../engine_helper"
 # and destructions.
 class MemoryTest < Minitest::Test
   include NativeHelper
+  include DroppedWrappers
 
   Counted = LotaNativeTest::Counted
 
@@ -69,7 +71,7 @@ class MemoryTest < Minitest::Test
 
   def test_wrapping_a_pointer_cpp_keeps_retains_it_until_collected
     hold_new_counted
-    assert_equal 1, LotaNativeTest.held_reference_count
+    assert_held_references(1)
 
     on_a_finished_thread do
       wrappers = Array.new(1000) { LotaNativeTest.held }
@@ -77,7 +79,7 @@ class MemoryTest < Minitest::Test
       assert_equal 1001, wrappers.last.reference_count
     end
     collect_garbage
-    assert_equal 1, LotaNativeTest.held_reference_count
+    assert_held_references(1)
   end
 
   def test_wrapping_a_reference_cpp_keeps_retains_it_until_collected
@@ -88,17 +90,17 @@ class MemoryTest < Minitest::Test
       assert_equal 11, wrappers.last.reference_count
     end
     collect_garbage
-    assert_equal 1, LotaNativeTest.held_reference_count
+    assert_held_references(1)
   end
 
   def test_cpp_can_outlive_the_wrapper_that_created_the_object
     hold_new_counted
 
-    assert_equal 1, LotaNativeTest.held_reference_count
+    assert_held_references(1)
     assert_equal 1, live
 
     LotaNativeTest.drop
-    assert_equal 0, live
+    assert_equal live_wrappers(Counted, @generation), live
   end
 
   def test_a_random_generator_is_retained_while_ruby_holds_it_and_released_after_gc
@@ -109,7 +111,7 @@ class MemoryTest < Minitest::Test
     end
 
     collect_garbage
-    assert_equal 1, LotaNativeTest.held_reference_count
+    assert_held_references(1)
   end
 
   def test_holding_a_random_generator_needs_one
@@ -137,7 +139,7 @@ class MemoryTest < Minitest::Test
     assert_equal [2] * count, LotaNativeTest.observed_reference_counts
     collect_garbage
 
-    assert_equal [1] * count, LotaNativeTest.observed_reference_counts
+    assert_observed_references([1] * count)
   end
 
   def test_a_thousand_dropped_textures_are_released
@@ -155,10 +157,10 @@ class MemoryTest < Minitest::Test
       Lota::Graphics.canvas = texture
     end
     collect_garbage
-    assert_equal [2], LotaNativeTest.observed_reference_counts
+    assert_observed_references([2])
 
     Lota::Graphics.canvas = nil
-    assert_equal [1], LotaNativeTest.observed_reference_counts
+    assert_observed_references([1])
   end
 
   def test_dropped_image_data_read_back_from_a_texture_is_released
@@ -182,6 +184,37 @@ class MemoryTest < Minitest::Test
         end
       end
     end
+  end
+
+  # LotaNativeTest.keep_on_stack keeps the wrapper in a word of its C frame
+  # alone, as a word that earlier work left on the stack would.
+  def test_a_wrapper_only_a_stale_word_keeps_is_not_a_leak
+    hold_new_counted
+
+    LotaNativeTest.keep_on_stack(-> { LotaNativeTest.held }) do
+      collect_garbage
+      assert_equal 2, LotaNativeTest.held_reference_count
+      assert_held_references(1)
+    end
+  end
+
+  def test_a_wrapper_ruby_keeps_is_a_leak_and_the_failure_says_what_keeps_it
+    hold_new_counted
+    kept = []
+    on_a_finished_fiber { kept << LotaNativeTest.held }
+    collect_garbage
+
+    failure = assert_raises(Minitest::Assertion) { assert_held_references(1) }
+    assert_match(/object 0: 2 references, expected 1; 1 x wrapper alive, held by root .*DATA LotaNativeTest::Counted/,
+      failure.message)
+    assert_raises(Minitest::Assertion) { assert_nothing_holds(live_addresses(Counted, @generation)) }
+  end
+
+  def test_a_reference_cpp_keeps_is_a_leak_and_the_failure_says_no_wrapper_is_alive
+    hold_new_counted
+
+    failure = assert_raises(Minitest::Assertion) { assert_held_references(0) }
+    assert_match(/object 0: 1 references, expected 0; no wrapper alive/, failure.message)
   end
 
   def test_observing_needs_the_named_class
