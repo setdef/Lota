@@ -35,8 +35,7 @@ module Lota
   #   Lota::Boot.new("path/to/game").init
   class Boot
     # The modules boot.lua opens, in its order (boot.lua:348-368), each
-    # paired with how Lota opens it, or +nil+ for one Lota does not have
-    # yet. :nodoc:
+    # paired with how Lota opens it. :nodoc:
     MODULES = {
       data: -> { Native::Data.open },
       thread: -> { Native::Thread.open },
@@ -404,8 +403,7 @@ module Lota
       require main_file if main_file && File.exist?(main_file)
 
       if no_game_code?
-        gamestr = @path.nil? ? "" : " at #{@path}"
-        raise "No code to run#{gamestr}\nYour game might be packaged incorrectly.\n" \
+        raise "No code to run at #{@path}\nYour game might be packaged incorrectly.\n" \
           "Make sure main.rb is at the top level of the zip or folder."
       elsif (invalid_game_path = @invalid_game_path)
         raise "Cannot load game at path '#{invalid_game_path}'.\nMake sure a folder exists at the specified path."
@@ -686,7 +684,10 @@ module Lota
     # Callbacks::HANDLERS, so nothing more happens here.
     private def open_modules
       MODULES.each do |name, open|
-        open&.call if @settings.modules.public_send(name)
+        next unless @settings.modules.public_send(name)
+
+        opener = open #: ^() -> void
+        opener.call
       end
     end
 

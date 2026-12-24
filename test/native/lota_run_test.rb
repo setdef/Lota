@@ -1127,6 +1127,19 @@ class LotaRunTest < Minitest::Test
     end
   end
 
+  # boot.lua reads t.graphics and t.audio only where they are tables (lines
+  # 266-345), and pumps events only with the event module (lines 428-433).
+  def test_a_game_with_no_graphics_or_audio_settings_and_no_event_module_runs
+    conf = "def Lota.conf(t) = (t.graphics = nil; t.audio = nil; t.modules.event = false; t.modules.window = false; " \
+      "t.modules.graphics = false)\n"
+    in_game("conf.rb" => conf, "main.rb" => "def Lota.load = (puts 'loaded'; exit 3)\n") do |directory|
+      output, status = lota_run(directory)
+
+      assert_equal 3, status.exitstatus, output
+      assert_equal "loaded\n", output
+    end
+  end
+
   # A thread of a file runs under the file's real path, so __dir__ and
   # require_relative work from its folder; in a game in one file, that is
   # the copy unpacked from the archive, as for the game's other Ruby.

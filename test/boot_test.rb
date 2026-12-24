@@ -7,6 +7,7 @@
 
 require_relative "test_helper"
 require_relative "callback_helper"
+require_relative "replaced_method"
 require "tmpdir"
 
 # Lota::Boot configures a game as love.init does
@@ -16,6 +17,7 @@ require "tmpdir"
 # test/native/lota_run_test.rb's to prove, in a process of its own.
 class BootTest < Minitest::Test
   include CallbackHelper
+  include ReplacedMethod
 
   def setup
     super
@@ -302,5 +304,45 @@ class BootTest < Minitest::Test
   private def renderers
     graphics = boot.settings.graphics
     boot.__send__(:renderers, graphics.is_a?(Lota::Settings::Graphics) ? graphics : nil)
+  end
+  def test_excluding_a_renderer_that_is_not_listed_changes_nothing
+    boot.settings.graphics.renderers = %i[metal opengl]
+    boot.settings.graphics.excluderenderers = [:vulkan]
+
+    assert_equal %i[metal opengl], renderers
+  end
+
+  # boot.lua calls love.filesystem.setIdentity with pcall (lines 148-149),
+  # and PhysFS refuses a second source, as of a process's second Boot.
+  def test_a_second_boot_opens_the_filesystem_and_names_nothing_it_cannot
+    boot.__send__(:open_filesystem)
+    replacing(Lota::Filesystem, :identity=, -> (*) { raise "no save directory" }) do
+      assert_nil boot.__send__(:open_filesystem)
+    end
+  end
+
+  # A path that is neither folder nor file, once a game is the source, has
+  # nothing to unpack.
+  def test_a_path_to_nothing_unpacks_nothing_once_a_source_is_set
+    missing = Lota::Boot.new(File.join(@directory, "gone"))
+    source = @directory
+    replacing(Lota::Filesystem, :source, -> { source }) { assert_nil missing.__send__(:unpack) }
+  end
+
+  # LÖVE's getExecutablePath can answer with nothing, and the program's
+  # name is then the one Ruby was given.
+  def test_with_no_game_and_no_program_path_the_save_folder_is_named_for_rubys_program_name
+    replacing(Lota::Native::Filesystem, :executable_path, -> { "" }) do
+      assert_equal Lota::Boot.folder_identity($PROGRAM_NAME), Lota::Boot.new(nil).__send__(:identity)
+    end
+  end
+
+  def test_a_window_the_system_refuses_is_an_error
+    replacing(Lota::Window, :title=, -> (_title) {}) do
+      replacing(Lota::Window, :set_mode, -> (*, **) { false }) do
+        error = assert_raises(RuntimeError) { boot.__send__(:open_window) }
+        assert_equal "Could not set window mode", error.message
+      end
+    end
   end
 end
