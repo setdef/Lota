@@ -1255,7 +1255,7 @@ bool mesh_legacy_vertex_bindings(const Mesh &t) {
 } // namespace
 
 void define_buffer(const Rice::Module &native) {
-  // Their other methods are generated (ext/lota/native/generated/graphics.cpp).
+  // Their other methods are generated (ext/lota/native/generated/graphics_objects.cpp).
   Methods(define_engine_class<Buffer>(native, "Buffer"))
       .method("set_array_data", &buffer_set_array_data, Rice::Arg("arguments"))
       .method("clear", &buffer_clear, Rice::Arg("range"))

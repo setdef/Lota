@@ -808,7 +808,7 @@ void draw_from_shader_indirect_primitive(const TextOrNumber &primitive,
 } // namespace
 
 void define_shader(const Rice::Module &native) {
-  // Its other methods are generated (ext/lota/native/generated/graphics.cpp).
+  // Its other methods are generated (ext/lota/native/generated/graphics_objects.cpp).
   Methods(define_engine_class<Shader>(native, "Shader"))
       .method("send_values", &shader_send, Rice::Arg("name"), Rice::Arg("values"))
       .method("send_color", &shader_send_color, Rice::Arg("name"), Rice::Arg("values"))

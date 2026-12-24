@@ -248,7 +248,8 @@ Rice::Array particle_system_quads(const ParticleSystem &t) {
 } // namespace
 
 void define_particle_system(const Rice::Module &native) {
-  // Its other methods are generated (ext/lota/native/generated/graphics.cpp).
+  // Its other methods are generated
+  // (ext/lota/native/generated/graphics_particle_system.cpp).
   Methods(define_engine_class<ParticleSystem>(native, "ParticleSystem"))
       .method("set_buffer_size", &particle_system_set_buffer_size, Rice::Arg("size"))
       .method("position", &particle_system_position)

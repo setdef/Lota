@@ -19,6 +19,9 @@ add_library(lota_native ${LOTA_EXTENSION_TYPE}
 	filesystem.cpp
 	font.cpp
 	graphics.cpp
+	graphics_drawing.cpp
+	graphics_renderer.cpp
+	graphics_text.cpp
 	image.cpp
 	joystick.cpp
 	keyboard.cpp
@@ -27,6 +30,10 @@ add_library(lota_native ${LOTA_EXTENSION_TYPE}
 	native.cpp
 	particle_system.cpp
 	physics.cpp
+	physics_bodies.cpp
+	physics_joints.cpp
+	physics_shapes.cpp
+	physics_world.cpp
 	random_generator.cpp
 	sensor.cpp
 	shader.cpp

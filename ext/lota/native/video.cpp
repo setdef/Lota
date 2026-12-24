@@ -152,7 +152,7 @@ void set_source(love::graphics::Video &video, std::optional<love::audio::Source 
 
 void define_video(const Rice::Module &native) {
   // Their other methods are generated (ext/lota/native/generated/video.cpp
-  // and graphics.cpp).
+  // and graphics_objects.cpp).
   Methods(define_engine_class<VideoStream>(native, "VideoStream"))
       .method("set_sync_to_source", &set_sync_to_source, Rice::Arg("source"))
       .method("set_sync_to_stream", &set_sync_to_stream, Rice::Arg("other"))

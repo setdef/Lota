@@ -1202,7 +1202,7 @@ void define_texture(const Rice::Module &native) {
       .method("new_image_data", &texture_new_image_data, Rice::Arg("arguments"),
               Rice::Return().takeOwnership());
 
-  // Its other methods are generated (ext/lota/native/generated/graphics.cpp).
+  // Its other methods are generated (ext/lota/native/generated/graphics_objects.cpp).
   Methods(define_engine_class<love::graphics::GraphicsReadback>(native, "GraphicsReadback"))
       .method("buffer_data", &readback_buffer_data)
       .method("image_data", &readback_image_data);
