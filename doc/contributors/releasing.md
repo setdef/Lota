@@ -72,9 +72,9 @@ Then follow Cutter's [Release 1.0.0](https://github.com/setdef/Cutter/blob/v0.10
 
 Every job of the run has to pass. Cutter checks that, and holds the release when one failed or was skipped.
 
-Each platform's gate builds a gem and records its SHA-256, and its delivery job checks that SHA-256, installs the gem into an empty `GEM_HOME`, runs Lövetest from it, checks the SHA-256 again, and uploads the gem it verified.
+Each platform's gate, or on Windows its build job, builds a gem and records its SHA-256. Its delivery job checks that SHA-256, installs the gem into an empty `GEM_HOME` on a runner that did not build it, runs Lövetest from it, checks the SHA-256 again, and uploads the gem it verified ([ci.md](ci.md), "The gem's checks").
 
-Windows works the same way with less. Its build job builds the engine with MinGW, runs the Windows checks, builds the gem, and then runs Lota's tests, Lövetest's among them, on Mesa's software OpenGL, as LÖVE's own Windows CI runs Lövetest, but it does not run the gate. Its delivery job installs the gem on a runner without MSYS2 and runs a game that opens no window and plays a sound through the gem's `OpenAL32.dll`. So CI proves that a Windows gem installs, loads only its own DLLs and Windows', runs a game, and draws as LÖVE does on a software renderer. Only a Windows PC proves that it draws on a GPU, takes real input, and plays through a real audio device.
+Windows has no gate. Its build job builds the engine with MinGW, runs the Windows checks, builds the gem, and then runs Lota's tests, Lövetest's among them, on Mesa's software OpenGL, as LÖVE's own Windows CI runs Lövetest. A runner has no GPU and no audio device, so only a Windows PC proves that a gem draws on a GPU, takes real input, and plays through a real audio device ([windows.md](windows.md)).
 
 The same run checks the phone route, the iOS kit, both as Lota's CI and as a game's CI call it, and `lota fuse` on every platform, with the gems the run built, and builds the four phone engines and the four phone extensions, each kind with its SHA256SUMS (the job **Phone engines**), the extensions inside a `fledge build` whose second build, from both kinds of bundle, must compile none of Lota. The phone route builds its engine from source, so nothing in the run builds a phone app from the engines it publishes; `phone-engine-match.yml`, run by hand, builds them again on other runners, checks they are the same bytes, and checks that a phone build from them matches one from source.
 
@@ -161,7 +161,7 @@ shasum -a 256 --check --ignore-missing SHA256SUMS
 gem install --local lota-0.4.0-arm64-darwin.gem
 ```
 
-On Windows, with RubyInstaller's Ruby, take `x64-mingw-ucrt` or `aarch64-mingw-ucrt`, whichever `ruby -e 'puts Gem::Platform.local'` prints, and compare PowerShell's `Get-FileHash` of the gem with its line in SHA256SUMS.
+On Windows, with the Outfit Ruby the release was built on ([Making a game on Windows](../guide/windows.md#get-lotas-ruby)), take `x64-mingw-ucrt` or `aarch64-mingw-ucrt`, whichever `ruby -e 'puts Gem::Platform.local'` prints, and compare PowerShell's `Get-FileHash` of the gem with its line in SHA256SUMS.
 
 A project with a Gemfile vendors the gems instead. Put the gem for each platform the project runs on in its `vendor/cache`, ask for the version, and install from there. Bundler locks every platform it finds a gem for in `vendor/cache`.
 
