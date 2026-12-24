@@ -16,6 +16,13 @@
 # and that it quits. Lota must say that the game quit with status 0, and
 # the game must then start again, as a LÖVE game that quits does on iOS.
 #
+# The audio session is read from outside the app, by audio_probe.m, which
+# the check builds and loads into it. The app, as built, has no category, so
+# LÖVE's boot gives it playback, mixing with other apps, until the game asks
+# not to mix, and again when it starts again. A copy of the app whose
+# Info.plist has ambient must have ambient at each start instead, and
+# playback only once the game asks.
+#
 #   ios_simulator.sh APP IDENTIFIER OUT DEVICE_TYPE...
 set -euo pipefail
 app=$1
@@ -28,10 +35,72 @@ runtime=$(xcrun simctl list runtimes -j | /usr/bin/ruby -rjson -e '
     .max_by { |r| Gem::Version.new(r["version"]) }.fetch("identifier")')
 echo "runtime $runtime"
 status=0
+mkdir -p "$out"
+probe=$(cd "$out" && pwd)/audio_probe.dylib
+xcrun -sdk iphonesimulator clang -dynamiclib -fobjc-arc -fmodules -arch "$(uname -m)" -mios-simulator-version-min=16.0 \
+  -o "$probe" "$(dirname "$0")/audio_probe.m"
+# The app whose developer chose a category, as one edits a host's Info.plist.
+ambient=$(mktemp -d "${TMPDIR:-/tmp}/ambient.XXXXXX")/$(basename "$app")
+cp -R "$app" "$ambient"
+plutil -replace LotaAudioSessionCategory -string ambient "$ambient/Info.plist"
+
+# Runs the app at $1 in the Simulator $udid, keeps its log and screenshot
+# in $2, and checks that its audio session began by going through $3, its
+# categories in order, each followed by a semicolon. A later run of the game
+# may have gone further by the time the app ends.
+run() {
+  local app=$1 dir=$2 expected=$3 since pattern heard
+  mkdir -p "$dir"
+  xcrun simctl install "$udid" "$app"
+  since=$(date "+%Y-%m-%d %H:%M:%S")
+  SIMCTL_CHILD_PHONE_CHECK_SECONDS=12 SIMCTL_CHILD_DYLD_INSERT_LIBRARIES=$probe \
+    xcrun simctl launch "$udid" "$identifier"
+  sleep 6
+  xcrun simctl io "$udid" screenshot "$dir/drawn.png" > /dev/null 2>&1 || true
+  for _ in $(seq 1 120); do
+    read_log "$since" "$dir"
+    # The run after the quit restarts too, as the first did. The host's
+    # line means that the Ruby program ended, so nothing more will come.
+    if [ "$(grep -c "phone check: restarts in process" "$dir/app.log")" -ge 2 ] ||
+      grep -q "exited with status" "$dir/app.log"; then break; fi
+    sleep 2
+  done
+  sleep 1
+  read_log "$since" "$dir"
+  xcrun simctl terminate "$udid" "$identifier" > /dev/null 2>&1 || true
+  for pattern in "phone check: restarted in its process: true" \
+    "phone check: loaded on iOS" "phone check: drew frame 1" "phone check: another thread: ThreadError" \
+    "phone check: audio playing true" "phone check: decoded ping.aiff at 48000 Hz, 2 channels" \
+    "phone check: decoded ping.m4a at 48000 Hz, 2 channels" "phone check: set_mix_with_system(false) true" \
+    "phone check: quits after" "Lota: the game quit with status 0,"; do
+    if ! grep -q -- "$pattern" "$dir/app.log"; then
+      echo "::error::$dir: the log has no line matching $pattern"
+      status=1
+    fi
+  done
+  if [ "$(grep -c "phone check: restarts in process" "$dir/app.log")" -lt 2 ]; then
+    echo "::error::$dir: the game did not start again after it quit"
+    status=1
+  fi
+  # iOS's default, before the game boots, is not the game's.
+  heard=$(sed -n 's/.*audio session: AVAudioSessionCategory//p' "$dir/app.log" |
+    grep -v "^SoloAmbient," | tr '\n' ';')
+  if [[ $heard != "$expected"* ]]; then
+    echo "::error::$dir: the audio session went through $heard, not $expected"
+    status=1
+  fi
+  grep -h "phone check:\|Lota: \|exited with status\|audio session: " "$dir/app.log" || true
+  find ~/Library/Logs/DiagnosticReports -name "*.ips" -newer "$dir/drawn.png" -exec cp {} "$dir/" \; 2> /dev/null || true
+}
+
+# The app's lines since $1, into $2/app.log.
+read_log() {
+  xcrun simctl spawn "$udid" log show --start "$1" --style compact --info --debug \
+    --predicate "subsystem == \"$identifier\"" > "$2/app.log" 2> /dev/null || true
+}
 
 for device in "$@"; do
   dir=$out/${device// /-}
-  mkdir -p "$dir"
   # shellcheck disable=SC2016
   type=$(xcrun simctl list devicetypes -j | /usr/bin/ruby -rjson -e '
     print JSON.parse($stdin.read)["devicetypes"].find { |t| t["name"] == ARGV[0] }&.fetch("identifier").to_s' "$device")
@@ -41,36 +110,8 @@ for device in "$@"; do
   fi
   udid=$(xcrun simctl create "phone-check" "$type" "$runtime")
   xcrun simctl bootstatus "$udid" -b > /dev/null
-  xcrun simctl install "$udid" "$app"
-  since=$(date "+%Y-%m-%d %H:%M:%S")
-  SIMCTL_CHILD_PHONE_CHECK_SECONDS=12 xcrun simctl launch "$udid" "$identifier"
-  sleep 6
-  xcrun simctl io "$udid" screenshot "$dir/drawn.png" > /dev/null 2>&1 || true
-  for _ in $(seq 1 120); do
-    xcrun simctl spawn "$udid" log show --start "$since" --style compact --info --debug \
-      --predicate "subsystem == \"$identifier\"" > "$dir/app.log" 2> /dev/null || true
-    # The run after the quit restarts too, as the first did. The host's
-    # line means that the Ruby program ended, so nothing more will come.
-    if [ "$(grep -c "phone check: restarts in process" "$dir/app.log")" -ge 2 ] ||
-      grep -q "exited with status" "$dir/app.log"; then break; fi
-    sleep 2
-  done
-  for pattern in "phone check: restarted in its process: true" \
-    "phone check: loaded on iOS" "phone check: drew frame 1" "phone check: another thread: ThreadError" \
-    "phone check: audio playing true" "phone check: decoded ping.aiff at 48000 Hz, 2 channels" \
-    "phone check: decoded ping.m4a at 48000 Hz, 2 channels" "phone check: quits after" \
-    "Lota: the game quit with status 0,"; do
-    if ! grep -q -- "$pattern" "$dir/app.log"; then
-      echo "::error::$device: the log has no line matching $pattern"
-      status=1
-    fi
-  done
-  if [ "$(grep -c "phone check: restarts in process" "$dir/app.log")" -lt 2 ]; then
-    echo "::error::$device: the game did not start again after it quit"
-    status=1
-  fi
-  grep -h "phone check:\|Lota: \|exited with status" "$dir/app.log" || true
-  find ~/Library/Logs/DiagnosticReports -name "*.ips" -newer "$dir/drawn.png" -exec cp {} "$dir/" \; 2> /dev/null || true
+  run "$app" "$dir" "Playback, mixWithOthers on;Playback, mixWithOthers off;Playback, mixWithOthers on;"
+  run "$ambient" "$dir-ambient" "Ambient, mixWithOthers off;Playback, mixWithOthers off;Ambient, mixWithOthers off;"
   xcrun simctl shutdown "$udid" || true
   xcrun simctl delete "$udid" || true
 done

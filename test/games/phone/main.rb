@@ -8,7 +8,8 @@
 # Draws a background that changes color, a rectangle, a line of text, and
 # a square where the last touch landed, so a screenshot shows that the
 # engine drew and that a touch arrived; plays a quiet tone; decodes the
-# sounds a check puts in its decoded folder; prints what it
+# sounds a check puts in its decoded folder; on iOS stops mixing with other
+# apps' sound after 2 seconds; prints what it
 # saw, the system's theme and languages and each change to them among it,
 # and each time its window is hidden or shown, each line starting "phone
 # check:", which the phone's log shows; and quits with status 0 after
@@ -38,6 +39,15 @@ module PhoneCheck
     source.play
     puts "phone check: audio playing #{source.playing?}"
     source
+  end
+
+  # Asks once, on iOS, to stop other apps' sound, as a game may while it
+  # runs, which the Simulator check reads in the audio session.
+  def self.stop_mixing
+    return if @stopped_mixing || Lota::System.os != "iOS"
+
+    @stopped_mixing = true
+    puts "phone check: set_mix_with_system(false) #{Lota::Audio.set_mix_with_system(false)}"
   end
 
   # Decodes each file in the game's +decoded+ folder, printing its sample
@@ -90,6 +100,7 @@ def Lota.update(dt)
   end
 
   @time += [dt, 0.1].min
+  PhoneCheck.stop_mixing if @time > 2
   Lota::Event.quit(0) if @time > @seconds
 end
 

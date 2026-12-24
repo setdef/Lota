@@ -13,7 +13,8 @@
 # iOS, on macos-26 with the newest Xcode there: the Xcode project is built
 # for the Simulator and, unsigned, for devices, Debug and Release, and
 # archived unsigned; the Simulator build runs in an iPhone and an iPad
-# Simulator (.github/phones/ios_simulator.sh), and the Release device
+# Simulator (.github/phones/ios_simulator.sh), which reads the running
+# app's audio session category, as built and with one named, and the Release device
 # executable's imports are checked against the app's privacy manifest
 # (.github/phones/privacy_imports.sh). Android, on ubuntu-24.04:
 # the Gradle project is built as a debug APK, a release APK, and an
