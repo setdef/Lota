@@ -56,6 +56,11 @@ module Parity
   # load, as the Lua side seeds LÖVE's, for a game that draws numbers
   # without seeding them.
   #
+  # LOTA_PARITY_WATCH, when set, is a Ruby expression the probe evaluates
+  # after each frame's draw, and the report lists the values it had, in
+  # order, each with how many frames in a row it had it, so a test can say
+  # which of a game's screens it compared.
+  #
   # The mouse moves and clicks as the Lua side moves and clicks it: the
   # pointer is held at the latest of LOTA_PARITY_MOVE's moves, from the
   # first, in frame 1, which Lota.load puts it at, then after the game's
@@ -101,8 +106,8 @@ module Parity
     # The file the loopback device's mix goes to.
     LOOPBACK_FILE = ENV.fetch("LOTA_LOOPBACK_FILE")
     # [frame, x, y], as the Lua side reads them.
-    MOVES = ENV.fetch("LOTA_PARITY_MOVE", "").scan(/(\d+):(-?[\d.]+):(-?[\d.]+)/)
-      .map { |frame, x, y| [Integer(frame), Float(x), Float(y)] }.freeze
+    MOVES = ENV.fetch("LOTA_PARITY_MOVE", "").scan(/(\d+):(-?[\d.]+%?):(-?[\d.]+%?)/)
+      .map { |frame, x, y| [Integer(frame), x, y] }.freeze
     # [button, first frame, last frame], as the Lua side reads them.
     CLICKS = ENV.fetch("LOTA_PARITY_CLICK", "").scan(/(\d+):(\d+)-(\d+)/).map { |click| click.map(&:to_i) }.freeze
 
@@ -110,6 +115,8 @@ module Parity
     @compared = 0
     @mismatch = nil
     @threads = 0
+    WATCH = ENV.fetch("LOTA_PARITY_WATCH", nil)
+    @watched = []
 
     class << self
       # The frame under way, counting from 1.
@@ -142,7 +149,28 @@ module Parity
       # put it, unless the script moves it not at all.
       def hold_pointer(frame)
         _, x, y = MOVES.select { |move, _, _| move <= frame }.last
-        Lota::Mouse.position = x, y if x && y
+        return unless x
+
+        width, height = Lota::Graphics.dimensions
+        Lota::Mouse.position = coordinate(x, width), coordinate(y, height)
+      end
+
+      # A move's coordinate, +value+, on a side of the window +size+ long:
+      # pixels, or with a % sign, that much of the side.
+      private def coordinate(value, size)
+        value.end_with?("%") ? size * Float(value.chomp("%")) / 100 : Float(value)
+      end
+
+      # Counts the frame under way towards the value WATCH has in it.
+      def watch
+        return unless WATCH
+
+        value = TOPLEVEL_BINDING.eval(WATCH).to_s
+        if @watched.last&.first == value
+          @watched.last[1] += 1
+        else
+          @watched << [value, 1]
+        end
       end
 
       # Holds the pointer, and queues the clicks, for the next frame, as
@@ -230,9 +258,10 @@ module Parity
       end
 
       # Writes the report: the frames compared, the first that differed,
-      # and how many Lota::Thread::Threads the game started.
+      # how many Lota::Thread::Threads the game started, and what WATCH had.
       def report
-        File.write(REPORT, JSON.generate("compared" => @compared, "mismatch" => @mismatch, "threads" => @threads))
+        File.write(REPORT, JSON.generate("compared" => @compared, "mismatch" => @mismatch, "threads" => @threads,
+          "watched" => @watched))
       end
 
       # How frame +number+, shown by Lota as +actual+, differs from the one
@@ -289,6 +318,7 @@ module Parity
         return if number > FRAMES
         return Timing.finish(number) if TIMES
 
+        Probe.watch
         Lota::Native::Graphics.capture_screenshot(lambda do |native|
           Probe.compare(number, native)
           File.write(PROGRESS, number.to_s)

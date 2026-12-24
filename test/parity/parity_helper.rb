@@ -273,12 +273,14 @@ module Parity
   # love.mouse.getPosition reads it from then on and mousemoved hears of
   # it; the first move is in frame 1, where the pointer starts, and the
   # pointer is held at the latest move's position every frame, as a key is
-  # held. A click is a button, numbered as LÖVE numbers it, and the first
-  # and last frames it is down in: mousepressed hears of it at the start of
-  # its first frame and mousereleased at the start of the frame after its
-  # last, at the pointer's position then. Like a key press, a click is set
-  # up a frame early, so it cannot start in frame 1, and love.mouse.isDown
-  # does not see it.
+  # held. A position's coordinate is in pixels, or a String ending in %,
+  # that much of the window's width or height, for a game whose window's
+  # size changes with the screen's. A click is a button, numbered as LÖVE
+  # numbers it, and the first and last frames it is down in: mousepressed
+  # hears of it at the start of its first frame and mousereleased at the
+  # start of the frame after its last, at the pointer's position then.
+  # Like a key press, a click is set up a frame early, so it cannot start
+  # in frame 1, and love.mouse.isDown does not see it.
   #
   # A held key is only down, in the keyboard state Lota::Keyboard.down?
   # reads. A pressed key is down too, and also goes down and comes up as a
@@ -446,9 +448,11 @@ module Parity
     # goes to a folder of the run's own in MISMATCHES, as LÖVE's and Lota's
     # PNG files. A run the GPU hung in runs again (Parity.past_hang), and
     # what this answers is the last run's. +command+ runs Lota, and the game
-    # follows it.
-    def initialize(game, script, love, directory, command: COMMAND)
+    # follows it. +watch+ is the Ruby expression the report lists the
+    # values of (test/parity/probe.rb), if given.
+    def initialize(game, script, love, directory, command: COMMAND, watch: nil)
       @love_output = love.output
+      @watch = watch ? { "LOTA_PARITY_WATCH" => watch } : {}
       runs = 0
       @output, @gpu_broken = Parity.past_hang(-> { love.hangs_again? }) do
         FileUtils.rm_rf(@mismatch_dir) if @mismatch_dir
@@ -486,7 +490,7 @@ module Parity
       environment = Parity.environment(script.environment.merge("LOTA_PARITY_FRAMES_DIR" => love.frames_dir,
         "LOTA_PARITY_REPORT" => report, "HOME" => @home, **TestHome.environment(@home),
         "LOTA_PARITY_SOUNDS_DIR" => @sounds_dir, "LOTA_PARITY_MISMATCH_DIR" => @mismatch_dir,
-        "LOTA_PARITY_PROGRESS" => progress, **Parity.loopback(@audio)))
+        "LOTA_PARITY_PROGRESS" => progress, **@watch, **Parity.loopback(@audio)))
       output = Parity.run(environment, *command, side: "Lota") { File.exist?(progress) ? File.read(progress).to_i : 0 }
       @report = File.exist?(report) ? JSON.parse(File.read(report)) : {}
       output
@@ -500,6 +504,12 @@ module Parity
     # The first frame that differed, and how, or +nil+.
     def mismatch
       @report["mismatch"]
+    end
+
+    # The values the watched expression had, in order, each with how many
+    # frames in a row it had it.
+    def watched
+      @report.fetch("watched", [])
     end
 
     # What a test that found a frame differ says: the frame, and what both

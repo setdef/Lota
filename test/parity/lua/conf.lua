@@ -55,7 +55,8 @@
 -- * The mouse moves and clicks as LOTA_PARITY_MOVE and LOTA_PARITY_CLICK
 --   say. LOTA_PARITY_MOVE lists frame:x:y, the frame a move comes at the
 --   start of and the position in the window it goes to, starting with
---   frame 1, where the pointer starts. The pointer is held at the latest
+--   frame 1, where the pointer starts, each coordinate in pixels, or with
+--   a % sign, that much of the window's width or height. The pointer is held at the latest
 --   move's position, as keys are held: love.load first puts it at the
 --   start, and love.update puts it where the next frame has it after the
 --   game's love.update, every frame, with love.mouse.setPosition, which
@@ -234,8 +235,17 @@ end
 
 -- The moves LOTA_PARITY_MOVE lists, in its order.
 local moves = {}
-for frame, x, y in (os.getenv("LOTA_PARITY_MOVE") or ""):gmatch("(%d+):(%-?[%d%.]+):(%-?[%d%.]+)") do
-  table.insert(moves, { frame = tonumber(frame), x = tonumber(x), y = tonumber(y) })
+for frame, x, y in (os.getenv("LOTA_PARITY_MOVE") or ""):gmatch("(%d+):(%-?[%d%.]+%%?):(%-?[%d%.]+%%?)") do
+  table.insert(moves, { frame = tonumber(frame), x = x, y = y })
+end
+
+-- A move's coordinate, +value+, on a side of the window +size+ long:
+-- pixels, or with a % sign, that much of the side.
+local function coordinate(value, size)
+  if value:sub(-1) == "%" then
+    return size * tonumber(value:sub(1, -2)) / 100
+  end
+  return tonumber(value)
 end
 
 -- The clicks LOTA_PARITY_CLICK lists, in the form of the keys above, with
@@ -308,7 +318,8 @@ local function hold_pointer(frame)
     end
   end
   if held then
-    love.mouse.setPosition(held.x, held.y)
+    local width, height = love.graphics.getDimensions()
+    love.mouse.setPosition(coordinate(held.x, width), coordinate(held.y, height))
   end
 end
 
