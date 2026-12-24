@@ -239,8 +239,9 @@ To build every platform's app at once, on a CI service, [the fuser's program mak
 
 | Resource | Description |
 | --- | --- |
+| [lota.setdef.com/docs](https://lota.setdef.com/docs/) | The documentation site: this README, the guides, the API reference, the changelog, and the example games, for `trunk` and for each release from 0.1.2 on |
 | `ri Lota::Graphics.rectangle` | The API reference for any class or method, installed with the gem. Most entries name the LÖVE function they translate |
-| [`lib/`](lib) | The same reference in the source, for reading on GitHub. Lota does not host its API docs online yet |
+| [`lib/`](lib) | The same reference in the source, for reading on GitHub |
 | [Translating LÖVE code](doc/guide/translating.md) | Every naming rule, and how Lota differs from Lua where Ruby has no equivalent |
 | [Sharing a game](doc/guide/sharing.md) | What `lota fuse` writes for each platform, what it needs, signing and notarizing, leaving files out, how it ships your gems, and making every platform's app in CI |
 | [Making a game on Windows](doc/guide/windows.md) | Getting the Ruby Lota needs on Windows, pointing it at MSYS2, and the gems that compile there |
