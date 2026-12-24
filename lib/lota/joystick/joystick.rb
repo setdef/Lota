@@ -44,7 +44,6 @@ module Lota
     class Joystick < Object
       # The Joystick that wraps +native+, the same one each time while it
       # lives, as LÖVE gives Lua the same userdata for the same joystick.
-      # :nodoc:
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found

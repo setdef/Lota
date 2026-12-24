@@ -419,7 +419,6 @@ module Lota
     end
 
     # The buffer and the destination readback_buffer takes, or TypeError.
-    # :nodoc:
     private_class_method def self.check_readback(buffer, dest, destoffset)
       check_buffer(buffer, "buffer")
       ArgumentCount.none_after(4, destoffset.nil?) if dest.nil?
@@ -1912,7 +1911,6 @@ module Lota
     # The placement luax_checkstandardtransform reads where it finds no
     # Transform: up to nine numbers, the position 0 when +nil+ or left
     # out. More than nine is an ArgumentError, as for any Ruby method.
-    # :nodoc:
     private_class_method def self.standard_placement(*numbers)
       raise ArgumentError, "wrong number of arguments (given #{numbers.size}, expected 0..9)" if numbers.size > 9
 

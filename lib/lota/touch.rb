@@ -146,7 +146,6 @@ module Lota
     # +id+, or TypeError unless it is an Integer, as LÖVE's
     # luax_checktouchid raises for anything but the light userdata it
     # pushes (wrap_Touch.cpp:36-42), which Lota gives Ruby as an Integer.
-    # :nodoc:
     private_class_method def self.touch_id(id)
       case id
       when Integer then id
