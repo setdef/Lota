@@ -1,0 +1,12 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    A RuboCop directive comment switches a cop off where it stands: disable, todo, push, next, and their -next forms. A reader of a passing build can't see which lines the cop skipped, so each one stays on the record here, with its reason. enable and pop only switch a cop back on, and are left alone.
+
+    The glob covers the files RuboCop reads as Ruby here, the RBS signatures, and the programs in bin/ and exe/. Markdown is left out, since no RuboCop plugin here reads it.
+    """#
+files "{**/*.{rb,rbs,rake,gemspec},**/Gemfile,Rakefile,Steepfile,exe/*,bin/*}"
+pattern #"#\s*rubocop\s*:\s*(?:disable|todo|push|next)\b"#
+
+seal "sha256:daa9ffc2c43387d04fb44c1d2a1dd16b392f15c5b97a8fb76bcaa740b5c0c763"

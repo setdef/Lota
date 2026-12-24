@@ -8,6 +8,7 @@
 require "rubocop/rake_task"
 require "rubycritic/rake_task"
 require "inch/rake"
+require_relative "alibi_build"
 require_relative "push_check"
 require_relative "reuse_lint"
 require_relative "ruby_header"
@@ -121,7 +122,7 @@ namespace :lint do
   task docs: %w[safe_rdoc_coverage rubycritic reuse:lint]
   task code: %w[rubocop rubycritic]
   task licenses: %w[reuse:lint]
-  task all: %w[docs code licenses rbs workflows changelog]
+  task all: %w[docs code licenses rbs workflows changelog alibi]
 
   # actionlint runs shellcheck over each step's script only when it finds
   # it, and passes without a word when it does not, so a missing shellcheck
@@ -144,6 +145,14 @@ namespace :lint do
       RbConfig::CONFIG["arch"].start_with?("aarch64-mingw")
 
     sh "cutter", "lint"
+  end
+
+  desc "Check that each switched-off check has its alibi in .config/alibi/"
+  task :alibi do
+    missing = AlibiBuild.missing
+    next puts("lint:alibi: #{missing}; CI checks it") if missing
+
+    sh "alibi"
   end
 
   namespace :fix do

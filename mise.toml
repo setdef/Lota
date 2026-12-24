@@ -57,3 +57,17 @@ ccache = { version = "4.14.4", os = ["linux", "macos"] }
 # publishes none for Windows on ARM64. Its program is at the root of the
 # archive, whose bin folder holds a Ruby that would hide Lota's.
 "github:setdef/Cutter" = { version = "0.10.21", strip_components = 1, bin_path = ".", os = ["linux", "macos", "windows/x64"] }
+# Alibi fails the gates at each place where a check is switched off with no
+# alibi in .config/alibi/ (rake lint:alibi). It has no build for Windows on
+# ARM64, and its Linux build needs glibc 2.38 (tasks/lint.rake).
+[tools."github:setdef/Alibi"]
+version = "0.5.3"
+strip_components = 1
+bin_path = "."
+os = ["linux", "macos", "windows/x64"]
+
+[tools."github:setdef/Alibi".platforms]
+macos-arm64 = { asset_pattern = "alibi-arm64-darwin.tar.gz" }
+linux-x64 = { asset_pattern = "alibi-x86_64-linux.tar.gz" }
+linux-arm64 = { asset_pattern = "alibi-aarch64-linux.tar.gz" }
+windows-x64 = { asset_pattern = "alibi-x64-mingw-ucrt.zip" }

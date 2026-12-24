@@ -55,3 +55,10 @@ SPDX-License-Identifier = "Zlib"
 path = "ext/lota/phone/engines.txt"
 SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
 SPDX-License-Identifier = "CC0-1.0"
+
+# The files Alibi writes, seals, and refuses when anything else changes
+# them, so none can hold a header.
+[[annotations]]
+path = ".config/alibi/*.kdl"
+SPDX-FileCopyrightText = "2026 setdef <kerrick@setdef.com>"
+SPDX-License-Identifier = "AGPL-3.0-or-later"

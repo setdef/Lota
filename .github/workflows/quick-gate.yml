@@ -159,6 +159,27 @@ jobs:
             bundle exec rake cpp:tidy
           fi
 
+  # Alibi's Linux build needs glibc 2.38, and the jobs above run on Ubuntu
+  # 22.04, which has 2.35, so rake lint:alibi skips there. This job checks
+  # each push for a check switched off with no alibi (.config/alibi/).
+  alibi:
+    name: Switched-off checks (x86_64-linux-gnu)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/mise
+        timeout-minutes: 20
+        with:
+          install_args: github:outfit-rb/builds github:setdef/Alibi
+
+      - name: Check each switched-off check for its alibi
+        timeout-minutes: 5
+        run: alibi
+
   api:
     name: Public API
     uses: ./.github/workflows/api.yml
