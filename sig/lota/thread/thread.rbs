@@ -24,9 +24,9 @@ module Lota
 
         def self.start: (Thread thread, Array[::Object?] arguments) -> void
 
-        private def self.load_decorations: () -> void
+        private def self.load_decorations: (?main: bool) -> void
 
-        private def self.quietly: [T] () { () -> T } -> T
+        private def self.quietly: [T] (?main: bool) { () -> T } -> T
 
         private def self.ractor: (Thread thread, Array[::Object?] arguments) -> Ractor
 

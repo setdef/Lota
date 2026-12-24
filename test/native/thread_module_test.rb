@@ -579,4 +579,81 @@ class ThreadModuleTest < Minitest::Test
 
     assert_equal "true\ntrue\n", output
   end
+
+  # Ruby counts what the main Ractor runs, so this runs a thread's steps
+  # there, as its own Ractor runs them.
+  def test_what_a_threads_ractor_runs_reports_how_its_code_ended
+    output = run_script(<<~RUBY)
+      body = Lota::Thread::Thread::Body
+      thread = Lota::Thread::Thread.new("Lota::Thread.channel('out').push(ARGV)\\n")
+      thread.__send__(:native).begin
+      body.run(thread, Ractor.make_shareable([1]))
+      p CHANNEL.pop, thread.running?, thread.error
+      thread = Lota::Thread::Thread.new("raise 'boom'\\n")
+      thread.__send__(:native).begin
+      body.run(thread, [].freeze)
+      puts thread.running?, thread.error.lines.first
+    RUBY
+
+    assert_equal "[1]\nfalse\nnil\nfalse\nstring:1:in 'run': boom (RuntimeError)\n", output.sub(/in '[^']*'/, "in 'run'")
+  end
+
+  # A Ractor that cannot be made leaves no thread running for ever.
+  def test_a_thread_whose_ractor_cannot_start_is_not_left_running
+    output = run_script(<<~RUBY)
+      thread = Lota::Thread::Thread.new("1\\n")
+      thread.__send__(:native).begin
+      begin
+        Lota::Thread::Thread::Body.start(thread, [Thread.current])
+      rescue TypeError, Ractor::Error => e
+        p e.class <= StandardError
+      end
+      thread.wait
+      p thread.running?
+    RUBY
+
+    assert_equal "true\nfalse\n", output
+  end
+
+  # What a thread started from a thread does, whose Ractor may neither
+  # change the warning setting nor load for the others.
+  def test_a_start_off_the_main_ractor_leaves_the_warning_setting_and_autoloads_alone
+    output = run_script(<<~RUBY)
+      body = Lota::Thread::Thread::Body
+      before = Warning[:experimental]
+      p body.__send__(:quietly, main: false) { Warning[:experimental] == before }
+      p body.__send__(:load_decorations, main: false)
+    RUBY
+
+    assert_equal "true\nnil\n", output
+  end
+
+  # LÖVE reads a number as text, the name of a file, and a file opened by
+  # its full path, outside the game, keeps that name.
+  def test_a_thread_takes_a_number_as_a_files_name_and_a_native_file
+    Dir.mktmpdir do |folder|
+      path = File.join(folder, "worker.rb")
+      File.write(path, "Lota::Thread.channel('out').push(__FILE__)\n")
+      output = run_script(<<~RUBY)
+        file, = Lota::Filesystem.open_native_file(#{path.dump}, :r)
+        run_thread(file)
+        puts CHANNEL.pop
+        begin
+          Lota::Thread::Thread.new(5)
+        rescue RuntimeError => e
+          puts e.message
+        end
+        begin
+          Lota::Thread::Thread.new(:five)
+        rescue TypeError => e
+          puts e.message
+        end
+      RUBY
+      name, missing, wrong = output.lines(chomp: true)
+
+      assert_equal path, name
+      assert_includes missing, "5"
+      assert_equal "wrong argument type Symbol (expected Lota::Data)", wrong
+    end
+  end
 end

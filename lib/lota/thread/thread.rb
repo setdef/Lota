@@ -189,8 +189,8 @@ module Lota
         # collection marks them, freed, and Ruby stops with "[BUG] try to
         # mark T_NONE object". Loaded once, they fire no autoload in any
         # Ractor, whenever $LOAD_PATH changes. :nodoc:
-        private_class_method def self.load_decorations
-          return unless Ractor.main?
+        private_class_method def self.load_decorations(main: Ractor.main?)
+          return unless main
 
           DECORATIONS.each { |name| ::Object.const_get(name) if ::Object.autoload?(name) }
         end
@@ -201,8 +201,8 @@ module Lota
         # experimental (ractor.rb, Ractor.new); a LÖVE game's
         # threads print nothing of the kind. Another Ractor makes no first
         # one, and may not change the setting. :nodoc:
-        private_class_method def self.quietly
-          return yield unless Ractor.main?
+        private_class_method def self.quietly(main: Ractor.main?)
+          return yield unless main
 
           experimental = Warning[:experimental]
           Warning[:experimental] = false
