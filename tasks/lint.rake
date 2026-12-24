@@ -8,10 +8,10 @@
 require "rubocop/rake_task"
 require "rubycritic/rake_task"
 require "inch/rake"
-require_relative "alibi_build"
 require_relative "push_check"
 require_relative "reuse_lint"
 require_relative "ruby_header"
+require_relative "tool_build"
 
 RuboCop::RakeTask.new
 
@@ -148,12 +148,7 @@ namespace :lint do
   end
 
   desc "Check that each switched-off check has its alibi in .config/alibi/"
-  task :alibi do
-    missing = AlibiBuild.missing
-    next puts("lint:alibi: #{missing}; CI checks it") if missing
-
-    sh "alibi"
-  end
+  task(:alibi) { ToolBuild::ALIBI.check("lint:alibi") { sh "alibi" } }
 
   namespace :fix do
     desc "Auto-fix RuboCop offenses (most aggressive)"

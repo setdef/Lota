@@ -53,7 +53,6 @@ UNIT_TESTS = %w[
   test/variant_test.rb
   test/version_test.rb
   test/lovetest/lovetest_skips_test.rb
-  test/tasks/alibi_build_test.rb
   test/tasks/android_build_test.rb
   test/tasks/android_player_app_test.rb
   test/tasks/api_check_test.rb
@@ -90,6 +89,7 @@ UNIT_TESTS = %w[
   test/tasks/test_files_test.rb
   test/tasks/test_pool_test.rb
   test/tasks/test_start_test.rb
+  test/tasks/tool_build_test.rb
   test/tasks/tool_stamp_test.rb
   test/tasks/windows_desktop_test.rb
   test/tasks/windows_test_run_test.rb

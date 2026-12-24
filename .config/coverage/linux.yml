@@ -139,9 +139,6 @@ lib/lota/thread/thread.rb:
 lib/lota/window.rb:
   lines: 1
   branches: 1
-tasks/alibi_build.rb:
-  lines: 1
-  branches: 2
 tasks/android.rake:
   lines: 35
   branches: 8
@@ -281,8 +278,8 @@ tasks/licensing.rb:
   lines: 0
   branches: 3
 tasks/lint.rake:
-  lines: 55
-  branches: 22
+  lines: 52
+  branches: 20
 tasks/linux_build.rb:
   lines: 0
   branches: 4
