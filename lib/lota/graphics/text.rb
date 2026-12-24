@@ -35,9 +35,8 @@ module Lota
       #
       #   Lota::Graphics::Text.new(font, [[1, 0, 0], "Game Over"])
       def self.new(font, text = nil)
-        location = caller_locations(1, 1)&.first
-        where = location ? "#{location.path}:#{location.lineno}: " : ""
-        Deprecation.mark("Lota::Graphics::Text.new", :function, :renamed, "Lota::Graphics::TextBatch.new", where:)
+        Deprecation.mark("Lota::Graphics::Text.new", :function, :renamed, "Lota::Graphics::TextBatch.new",
+          where: Deprecation.where(caller_locations(1, 1)))
         TextBatch.new(font, text)
       end
 

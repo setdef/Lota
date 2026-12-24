@@ -106,22 +106,22 @@ module Lota
         rescue RuntimeError => e
           raise e.exception(transform_glsl_error_messages(e.message))
         end
-        mark_deprecated_uses(native, caller_locations(1, 1)&.first)
+        mark_deprecated_uses(native, Deprecation.where(caller_locations(1, 1)))
         from_native(native)
       end
 
       # Compiles a compute shader for ComputeShader.new, matching
       # love.graphics.newComputeShader
       # (src/modules/graphics/wrap_Graphics.cpp, w_newComputeShader), as new
-      # does a shader; +location+ is where a notice says it was made. :nodoc:
-      private_class_method def self.compute(first, second, location, defines: nil, debugname: nil, write: nil)
+      # does a shader; +where+ is where a notice says it was made. :nodoc:
+      private_class_method def self.compute(first, second, where, defines: nil, debugname: nil, write: nil)
         stages, pairs, name = source(first, second, defines, debugname)
         native = begin
           Native::Graphics.new_compute_shader(stages, name, pairs, write ? true : false)
         rescue RuntimeError => e
           raise e.exception(transform_glsl_error_messages(e.message))
         end
-        mark_deprecated_uses(native, location)
+        mark_deprecated_uses(native, where)
         from_native(native)
       end
 
@@ -221,8 +221,7 @@ module Lota
       # The deprecated uses w_newShader marks (wrap_Graphics.cpp:
       # 1639-1647), where the game called Shader.new, as luaL_where gives
       # it for level 1.
-      private_class_method def self.mark_deprecated_uses(native, location)
-        where = location ? "#{location.path}:#{location.lineno}: " : ""
+      private_class_method def self.mark_deprecated_uses(native, where)
         if native.deprecated_texture_functions?
           Deprecation.mark("texture2D() or texture3D() or textureCube() function calls in shader code", :custom,
             :replaced, "texture() function calls", where:)

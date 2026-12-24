@@ -107,8 +107,7 @@ module Lota
           raise ArgumentError, "table or number expected"
         end
 
-        location = caller_locations(1, 1)&.first
-        where = location ? "#{location.path}:#{location.lineno}: " : ""
+        where = Deprecation.where(caller_locations(1, 1))
         attributes = buffer_attributes(first)
         native = if attributes
           ArgumentCount.none_after(2, no_third)

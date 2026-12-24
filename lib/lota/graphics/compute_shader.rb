@@ -47,7 +47,7 @@ module Lota
       #   Lota::Graphics::ComputeShader.new("compute.glsl", debugname: "simulate")
       def self.new(source, second = nil, defines: nil, debugname: nil, write: nil)
         ArgumentCount.none_after(1, source.nil? || second.nil?)
-        Shader.__send__(:compute, source, second, caller_locations(1, 1)&.first, defines:, debugname:, write:)
+        Shader.__send__(:compute, source, second, Deprecation.where(caller_locations(1, 1)), defines:, debugname:, write:)
       end
 
       # Whether +object+ is a Lota::Graphics::Shader with a compute stage.
