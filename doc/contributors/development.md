@@ -103,6 +103,8 @@ The floors are in `.config/coverage/`, a file for each system, since each has co
 - `rake "coverage:floors[OLD..NEW]"` fails when a commit lets a file miss more than before.
 - When you move a file that has a floor, move its entry to the new path by hand. The check follows a move that git sees as a rename.
 
+CI checks the same floors after you push, in the gate on Linux and macOS and in the Windows checks. Both run every test that a push from their system waits for, and more, such as the tests that take the pointer. So a line that only those extra tests run passes in CI and still counts as missed here: the floors are what your push can meet.
+
 The count takes in every Ruby file git knows, except those in `test/`, `vendor/`, and `doc/`: `lib/`, `exe/`, `ext/`, `tasks/`, `ipad/`, `.github/`, `bin/`, and the `Rakefile`. A file that no process loads misses all it has. `rake lint:alibi` fails for a SimpleCov comment that takes code out of the count ([below](#switching-a-check-off)). Three kinds of code need care, because Ruby doesn't count them:
 
 - **Code that runs in a Ractor.** Ruby counts only what the main Ractor runs, so put the code in a method, and test that method on the main Ractor too.
@@ -159,7 +161,7 @@ bundle exec rake quick_gate
 bundle exec rake
 ```
 
-`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, Cutter's check of the changelog, Alibi, and the package checks. Once every test has run, it lists what they miss ([above](#what-no-test-runs-rake-coverage)). `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
+`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, Cutter's check of the changelog, Alibi, and the package checks. Once every test has run, it checks the coverage floors ([above](#what-no-test-runs-rake-coverage)). `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
 
 The checks run at once, in lanes (`tasks/gate.rake`). Each check's output prints whole when it ends, and the gate closes with a table of how long each check took. `LOTA_GATE_JOBS=1` runs them one after another.
 

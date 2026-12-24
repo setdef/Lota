@@ -11,8 +11,8 @@
   lines: 39
   branches: 23
 ".github/windows_checks.rb":
-  lines: 269
-  branches: 110
+  lines: 262
+  branches: 98
 Rakefile:
   lines: 8
   branches: 0
@@ -77,11 +77,11 @@ lib/lota/cli/commands/fuse.rb:
   lines: 30
   branches: 19
 lib/lota/filesystem.rb:
-  lines: 3
+  lines: 0
   branches: 3
 lib/lota/filesystem/file.rb:
-  lines: 3
-  branches: 4
+  lines: 1
+  branches: 3
 lib/lota/fuse.rb:
   lines: 163
   branches: 97
@@ -98,8 +98,8 @@ lib/lota/graphics.rb:
   lines: 6
   branches: 15
 lib/lota/graphics/graphics_buffer.rb:
-  lines: 3
-  branches: 8
+  lines: 1
+  branches: 4
 lib/lota/graphics/render_targets.rb:
   lines: 0
   branches: 1
@@ -116,12 +116,6 @@ lib/lota/graphics/video.rb:
   lines: 2
   branches: 4
 lib/lota/image/image_data.rb:
-  lines: 0
-  branches: 1
-lib/lota/joystick.rb:
-  lines: 1
-  branches: 0
-lib/lota/keyboard.rb:
   lines: 0
   branches: 1
 lib/lota/lua.rb:
@@ -142,9 +136,6 @@ lib/lota/notices.rb:
 lib/lota/physics.rb:
   lines: 2
   branches: 4
-lib/lota/physics/contact.rb:
-  lines: 1
-  branches: 0
 lib/lota/restart.rb:
   lines: 2
   branches: 3

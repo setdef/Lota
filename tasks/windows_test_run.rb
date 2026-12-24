@@ -39,9 +39,10 @@ class WindowsTestRun
   end
 
   # The Rake tasks to run before the tests and once they have passed: a run
-  # that leaves out no more than a push does records what the tests cover.
+  # that leaves out no more than a push does records what the tests cover,
+  # and checks it against the push's floors.
   def before = whole? ? %w[coverage:record] : []
-  def after = whole? ? %w[coverage:report] : []
+  def after = whole? ? %w[coverage:check] : []
 
   private def whole? = !flag?("--quick") && !flag?("--desktop")
 

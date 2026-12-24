@@ -36,10 +36,10 @@ class WindowsTestRunTest < Minitest::Test
     assert_equal ["--include", WindowsDesktop.only, "--exclude", "/quick/"], options("--quick", "--desktop")
   end
 
-  def test_only_a_run_with_all_that_a_push_runs_records_what_it_covers
+  def test_only_a_run_with_all_that_a_push_runs_records_and_checks_what_it_covers
     [[], %w[--shared]].each do |flags|
       run = WindowsTestRun.new(flags)
-      assert_equal [%w[coverage:record], %w[coverage:report]], [run.before, run.after]
+      assert_equal [%w[coverage:record], %w[coverage:check]], [run.before, run.after]
     end
     [%w[--quick], %w[--desktop], %w[--quick --shared]].each do |flags|
       run = WindowsTestRun.new(flags)

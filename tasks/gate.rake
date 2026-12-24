@@ -87,12 +87,14 @@ rescue Gate::Failure => e
   abort "❌ #{e.message}"
 end
 
-# The gate's lanes run every test that rake test runs, so once they have all
-# ended it lists what those miss. The quick gate leaves some of them out.
+# The gate's lanes run every test that rake test runs, those a push waits for
+# among them, so what they miss is checked against the push's floors once
+# they have all ended. The quick gate leaves some of them out, so it can't
+# check that.
 desc "Run the gate's checks in lanes, after fixing, engine, and compile"
 task(:gate) do
   record_coverage
-  run_gate(GATE_LANES, last: [Gate::Check.of("coverage:report")])
+  run_gate(GATE_LANES, last: [Gate::Check.of("coverage:check")])
 end
 
 desc "Run the quick gate: the gate's fast checks, and a part of its slow ones, in lanes, after fixing and building"
