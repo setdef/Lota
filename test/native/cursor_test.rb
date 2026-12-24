@@ -7,6 +7,7 @@
 
 require_relative "native_helper"
 require_relative "../engine_helper"
+require_relative "../replaced_method"
 require "desktop_input_lock"
 
 # Lota::Mouse, beyond what Lövetest's tests for it check
@@ -16,6 +17,8 @@ class CursorTest < Minitest::Test
   # The pointer and its cursor are the computer's, so a test that reads or
   # sets them holds the desktop input lock (the desktop_input_lock gem),
   # silently, since it takes neither from the person at the computer.
+  include ReplacedMethod
+
   def setup
     @desktop_input = DesktopInputLock.acquire(speak: false)
     EngineHelper.open_window
@@ -124,5 +127,23 @@ class CursorTest < Minitest::Test
     assert_equal [Float, Float, Integer], [x, y, displayindex].map(&:class)
     assert_includes 1..(Lota::Window.display_count), displayindex
     assert_equal [window_x + 15.0, window_y + 20.0], [x, y] if Lota::Window.display_count == 1
+  end
+
+  # The pointer belongs to the person at the computer, and on a private
+  # desktop it cannot be read at all, so here the engine's answers are
+  # stood in for.
+  def test_the_pointers_position_is_read_and_moved_through_the_engine
+    moved = []
+    replacing(Lota::Native::Mouse, :x, -> { 3.0 }) { assert_in_delta 3.0, Lota::Mouse.x }
+    replacing(Lota::Native::Mouse, :y, -> { 4.0 }) { assert_in_delta 4.0, Lota::Mouse.y }
+    replacing(Lota::Native::Mouse, :position, -> { [3.0, 4.0] }) { assert_equal [3.0, 4.0], Lota::Mouse.position }
+    replacing(Lota::Native::Mouse, :global_position, -> { [5.0, 6.0, 1] }) do
+      assert_equal [5.0, 6.0, 1], Lota::Mouse.global_position
+    end
+    replacing(Lota::Native::Mouse, :set_x, -> (x) { moved << [:x, x] }) { Lota::Mouse.x = 7 }
+    replacing(Lota::Native::Mouse, :set_y, -> (y) { moved << [:y, y] }) { Lota::Mouse.y = 8 }
+    replacing(Lota::Native::Mouse, :set_position, -> (x, y) { moved << [x, y] }) { Lota::Mouse.position = 9, 10 }
+
+    assert_equal [[:x, 7], [:y, 8], [9, 10]], moved
   end
 end

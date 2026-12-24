@@ -8,6 +8,7 @@
 require_relative "native_helper"
 require_relative "../engine_helper"
 require_relative "../callback_helper"
+require_relative "../replaced_method"
 require "desktop_input_lock"
 
 # Lota.errorhandler, translated from love.errorhandler
@@ -19,6 +20,7 @@ require "desktop_input_lock"
 # it, and how its frame answers the player.
 class ErrorHandlerTest < Minitest::Test
   include CallbackHelper
+  include ReplacedMethod
 
   ESCAPE = 41
   LCTRL = 224
@@ -228,5 +230,122 @@ class ErrorHandlerTest < Minitest::Test
 
     assert_equal :errorhandler, errhand.original_name
     assert_equal Lota::DefaultCallbacks.instance_method(:errorhandler), errhand
+  end
+
+  # Runs the block with each of the engine's +modules+ as one the settings
+  # turned off.
+  def without(*modules, &)
+    return yield if modules.empty?
+
+    first, *rest = modules
+    replacing(Lota::Native.const_get(first), :open?, -> { false }) { without(*rest, &) }
+  end
+
+  def test_the_handler_given_only_a_message_prints_where_it_was_called
+    _, out = handled("lost")
+
+    assert out.start_with?("Error: lost\nstack traceback:\n"), out
+    assert_includes out, __FILE__
+  end
+
+  def test_without_the_window_module_the_handler_only_prints
+    without(:Window) do
+      frame, out = handled
+
+      assert_nil frame
+      assert_includes out, "boom"
+    end
+  end
+
+  # callbacks.lua:230-244: with no window yet, the handler opens one of 800
+  # by 600, and where it can't, shows the error in a dialog.
+  def test_with_no_window_yet_the_handler_opens_one_or_shows_a_dialog
+    modes = []
+    replacing(Lota::Graphics, :created?, -> { false }) do
+      replacing(Lota::Window, :set_mode, -> (*size) { modes << size }) do
+        assert_respond_to handled.first, :call
+      end
+      assert_equal [[800, 600]], modes
+
+      shown = []
+      replacing(Lota::Native::Window, :show_message_box, -> (*arguments) { shown << arguments.first(2) }) do
+        replacing(Lota::Window, :set_mode, -> (*) { raise "no window here" }) { assert_nil handled.first }
+        without(:Graphics) { assert_nil handled.first }
+      end
+      assert_equal [["Initialization error", "/game/main.rb:3:in 'Lota.update': boom (RuntimeError)"]] * 2, shown
+    end
+  end
+
+  # The handler leaves alone what the settings turned off, and a mouse
+  # with no cursors.
+  def test_the_handler_runs_without_the_modules_the_settings_turn_off
+    replacing(Lota::Mouse, :cursor_supported?, -> { false }) { assert_respond_to handled.first, :call }
+    without(:Mouse, :Joystick, :Audio, :System, :Timer) do
+      frame, = handled
+
+      assert_nil frame.call
+    end
+  end
+
+  def test_a_window_that_is_not_drawn_is_left_alone
+    frame, = handled
+    replacing(Lota::Graphics, :active?, -> { false }) do
+      replacing(Lota::Graphics, :present, -> { flunk "presented" }) { assert_nil frame.call }
+    end
+  end
+
+  # Runs the block and returns what it put on the clipboard, without
+  # touching the computer's.
+  def copying
+    copied = []
+    replacing(Lota::Native::System, :set_clipboard_text, -> (text) { copied << text }) { yield }
+    copied
+  end
+
+  def test_ctrl_c_hands_the_text_to_the_clipboard
+    frame, = handled
+    copied = copying do
+      replacing(Lota::Keyboard, :down?, -> (*) { true }) do
+        Lota::Event.push(:keypressed, "c", "c", false)
+
+        assert_nil frame.call
+      end
+    end
+
+    assert_equal 1, copied.size
+    assert copied.first.start_with?("Error\n\n/game/main.rb:3"), copied.first
+  end
+
+  # Answers the dialog a tap shows with +answer+, and returns its title and
+  # buttons, what the frame returned, and what was copied.
+  def tap(answer, title: "Game of Cards")
+    frame, = handled
+    shown = result = nil
+    copied = copying do
+      replacing(Lota::Window, :title, -> { title }) do
+        box = -> (heading, _message, buttons) do
+          shown = [heading, buttons]
+          answer
+        end
+        replacing(Lota::Native::Window, :show_message_box_with_buttons, box) do
+          Lota::Event.push(:touchpressed, nil, 0, 0, 0, 0, 1, :touch, false)
+          result = frame.call
+        end
+      end
+    end
+    [shown, result, copied.size]
+  end
+
+  # callbacks.lua:326-340: a tap asks whether to quit, naming the game,
+  # and offers to copy the error.
+  def test_a_tap_asks_whether_to_quit_and_offers_to_copy_the_error
+    buttons = ["OK", "Cancel", "Copy to clipboard"]
+
+    assert_equal [["Quit Game of Cards?", buttons], 1, 0], tap(1)
+    assert_equal [["Quit Game of Cards?", buttons], nil, 0], tap(2)
+    assert_equal [["Quit Game of Cards?", buttons], nil, 1], tap(3)
+    assert_equal "Quit Game?", tap(2, title: "Untitled").first.first
+    assert_equal "Quit Game?", tap(2, title: "").first.first
+    without(:System) { assert_equal ["OK", "Cancel"], tap(2).first.last }
   end
 end

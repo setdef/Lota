@@ -8,6 +8,7 @@
 require_relative "native_helper"
 require_relative "../engine_helper"
 require_relative "../callback_helper"
+require_relative "../replaced_method"
 
 # Lota.run, translated from love.run
 # (vendor/love/src/modules/love/callbacks.lua:168-206), run a frame at a
@@ -16,6 +17,7 @@ require_relative "../callback_helper"
 # unless the quit callback cancels it.
 class RunLoopTest < Minitest::Test
   include CallbackHelper
+  include ReplacedMethod
 
   def setup
     super
@@ -153,5 +155,18 @@ class RunLoopTest < Minitest::Test
     frame.call
 
     assert_equal %i[quit update], @calls
+  end
+
+  # With the event module turned off, a frame updates and draws and reads
+  # no event.
+  def test_a_frame_without_the_event_module_leaves_the_queue_alone
+    record(:update)
+    frame = Lota.run
+    Lota::Event.quit(3)
+
+    replacing(Lota::Native::Event, :open?, -> { false }) { assert_nil frame.call }
+    assert_equal [:update], @calls
+  ensure
+    Lota::Event.clear
   end
 end

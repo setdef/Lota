@@ -83,4 +83,13 @@ class SystemInfoTest < Minitest::Test
   def test_lota_system_is_the_module
     assert_same Lota::System, Lota.system
   end
+
+  # The clipboard is the person's, so here the engine's is stood in for.
+  def test_the_clipboards_text_is_set_and_read_through_the_engine
+    set = []
+    replacing(Lota::Native::System, :set_clipboard_text, -> (text) { set << text }) { Lota::System.clipboard_text = "hi" }
+    replacing(Lota::Native::System, :clipboard_text, -> { "there" }) { assert_equal "there", Lota::System.clipboard_text }
+
+    assert_equal ["hi"], set
+  end
 end

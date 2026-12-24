@@ -44,7 +44,7 @@ module Lota
 
       private def command: () -> Array[String]
 
-      private def ruby: () -> String
+      private def ruby: (?windows: bool, ?bindir: String?) -> String
     end
   end
 end

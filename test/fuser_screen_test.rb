@@ -89,4 +89,25 @@ class FuserScreenTest < Minitest::Test
 
     assert_match(/\AMade Second.lota/, screen.text)
   end
+
+  def test_updating_an_idle_screen_leaves_it_asking
+    idle = screen
+    asking = idle.text
+    idle.update
+
+    assert_equal asking, idle.text
+  end
+
+  # A windowed Ruby opens no console on Windows.
+  def test_on_windows_the_apps_windowed_ruby_runs_it_again_where_there_is_one
+    Dir.mktmpdir do |bindir|
+      windowed = File.join(bindir, "rubyw.exe")
+
+      assert_equal RbConfig.ruby, screen.__send__(:ruby, windows: true, bindir:)
+      File.write(windowed, "")
+
+      assert_equal windowed, screen.__send__(:ruby, windows: true, bindir:)
+      assert_equal RbConfig.ruby, screen.__send__(:ruby, windows: false, bindir:)
+    end
+  end
 end

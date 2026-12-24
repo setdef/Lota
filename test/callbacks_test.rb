@@ -295,4 +295,18 @@ class CallbacksTest < Minitest::Test
   private def assert_allocates(each, calls = 100, &)
     assert_in_delta each * calls, allocations(calls, &), 3
   end
+  # Each event LÖVE hands a callback reaches the game's method of the same
+  # name, with LÖVE's arguments in their order (callbacks.lua:11-139).
+  def test_every_event_reaches_the_callback_of_its_name
+    own = %i[quit resize lowmemory audiodisconnected]
+    (Lota::Callbacks::HANDLERS.keys - own).each do |name|
+      received = nil
+      define_callback(name) { |*arguments| received = arguments }
+      arguments = Array.new(Lota::Callbacks::HANDLERS.fetch(name).parameters.count { |kind, _| kind == :opt }) { |i| i + 1 }
+
+      Lota::Callbacks.handle(name, *arguments)
+
+      assert_equal arguments, received, name
+    end
+  end
 end

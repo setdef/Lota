@@ -132,9 +132,10 @@ module Lota
 
       # This app's Ruby, which runs the app's own program again when given
       # its entry script: on Windows its windowed Ruby, so no console opens.
-      private def ruby
-        windowed = File.join(RbConfig::CONFIG["bindir"], "rubyw.exe")
-        (Gem.win_platform? && File.file?(windowed)) ? windowed : RbConfig.ruby
+      private def ruby(windows: Gem.win_platform?, bindir: RbConfig::CONFIG["bindir"])
+        folder = bindir #: String
+        windowed = File.join(folder, "rubyw.exe")
+        (windows && File.file?(windowed)) ? windowed : RbConfig.ruby
       end
     end
   end

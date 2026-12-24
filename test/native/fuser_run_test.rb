@@ -57,7 +57,7 @@ class FuserRunTest < Minitest::Test
   # its lockfile too, since Bundler hands a child this repository's, and
   # its settings: a run that froze this repository's bundle, as CI's does,
   # would refuse to lock an empty one.
-  def fuse(entries, name: "Sample Game.lota", environment: {}, program: nil)
+  def fuse(entries, name: "Sample Game.lota", environment: {}, program: nil, first: "")
     Dir.mktmpdir("lota-fuser-run") do |folder|
       archive = File.join(folder, name)
       entries.is_a?(String) ? File.write(archive, entries) : ZipWriter.write(archive, entries)
@@ -84,7 +84,7 @@ class FuserRunTest < Minitest::Test
         entry = File.dirname(notices)
         call = "exit Lota::Fuser.main(#{entry.dump}, #{[archive, out, *program].inspect}, fledge: [RbConfig.ruby, #{fake.dump}])\n"
       end
-      script = "require \"lota\"\nrequire \"lota/fuser\"\n#{call}"
+      script = "require \"lota\"\nrequire \"lota/fuser\"\n#{first}#{call}"
       # A person's RUBYLIB and RUBYOPT, which must not reach Fledge.
       person = { "RUBYLIB" => "elsewhere", "RUBYOPT" => "#{ENV.fetch('RUBYOPT', '')} -rset".strip }
       bundle = { "BUNDLE_GEMFILE" => gemfile, "BUNDLE_LOCKFILE" => "#{gemfile}.lock", "BUNDLE_APP_CONFIG" => folder, "BUNDLE_FROZEN" => "false" }
@@ -229,6 +229,22 @@ class FuserRunTest < Minitest::Test
     fuse(GAME, environment: { "FUSER_FAIL" => "3" }) do |output, _status, _record, _folder|
       assert_includes output, "fledge build: what Fledge says"
       assert_operator output.index("fledge build: what Fledge says"), :<, output.index("Error: fledge build --from failed (exit status 3)")
+    end
+  end
+
+  def test_the_program_says_what_a_conf_raised
+    fuse(GAME.merge("conf.rb" => "raise \"not today\"\n"), program: []) do |output, status, record, _folder|
+      assert_predicate status, :success?, output
+      refute_nil record, output
+      assert_includes output, "lota fuser: the game's conf.rb raised RuntimeError: not today. "
+    end
+  end
+
+  # A program that has opened Lota's filesystem already makes the app too.
+  def test_a_filesystem_already_open_is_used_as_it_is
+    first = "Lota::Native::Filesystem.open\nLota::Native::Filesystem.init($PROGRAM_NAME)\n"
+    fuse(GAME, first:) do |output, _status, record, _folder|
+      refute_nil record, output
     end
   end
 end

@@ -289,7 +289,8 @@ module Lota
     private def build(project)
       command = [*fledge, "build", "--from", @app, "--out", @out, *Fuse::Signing.of(@options).arguments, project]
       output = IO.popen({ "RUBYOPT" => "-rbundler/setup", "RUBYLIB" => nil }, command, &:read)
-      raise Error, "fledge build --from failed (exit status #{$?&.exitstatus}). Fledge says above why." unless $?&.success?
+      status = $? #: Process::Status
+      raise Error, "fledge build --from failed (exit status #{status.exitstatus}). Fledge says above why." unless status.success?
 
       output.lines(chomp: true)
     end
