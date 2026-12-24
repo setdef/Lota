@@ -20,22 +20,14 @@
 // name is unknown (EAI_NONAME). Sockets of other families, such as the
 // Unix sockets the X display and D-Bus listen on, connect as before.
 
+#include "next_definition.hpp"
+
 #include <cerrno>
 
-#include <dlfcn.h>
 #include <netdb.h>
 #include <sys/socket.h>
 
-namespace {
-
-// The C library's definition of +name+: the next after this library's
-// (dlsym's RTLD_NEXT), which dlsym hands back as a void *.
-template <typename Function> Function *next_definition(const char *name) {
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  return reinterpret_cast<Function *>(dlsym(RTLD_NEXT, name));
-}
-
-} // namespace
+using lota::native_test::next_definition;
 
 // The replacements, which take the C library's names in the symbol table
 // (an asm label) and names of their own in C++, since a C++ definition of

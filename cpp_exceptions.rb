@@ -148,9 +148,7 @@ allow "ext/lota/native_test/loopback.cpp",
 # (ext/lota/native_test/offline_linux.cpp and offline.mm) replaces
 # getaddrinfo, whose signature the C library and POSIX fix: the name and
 # the service are both const char *, side by side, and a replacement must
-# take them in that order to stand in for it. On Linux it reaches the C
-# library's own connect and getaddrinfo through dlsym's RTLD_NEXT, which
-# returns each as a void *, as loopback.cpp reaches its own.
+# take them in that order to stand in for it.
 allow "ext/lota/native_test/offline_linux.cpp",
   at: "// NOLINTNEXTLINE(bugprone-easily-swappable-parameters)",
   covers: "__attribute__((visibility(\"default\"))) int",
@@ -166,11 +164,15 @@ allow "ext/lota/native_test/offline.mm",
   covers: "int offline_getaddrinfo(const char *node, const char *service, const addrinfo *hints,",
   reason: "getaddrinfo's signature is POSIX's, with the name and the service both const char * side by side; " \
     "the replacement must match it to be called in its place."
-allow "ext/lota/native_test/offline_linux.cpp",
+
+# The libraries the tests preload reach the C library's definition of a
+# function they replace through dlsym's RTLD_NEXT, which returns it as a
+# void *, as loopback.cpp reaches its own.
+allow "ext/lota/native_test/next_definition.hpp",
   at: "// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)",
   covers: "return reinterpret_cast<Function *>(dlsym(RTLD_NEXT, name));",
-  reason: "dlsym returns the C library's connect and getaddrinfo as a void *, which C++ makes a function " \
-    "pointer only through reinterpret_cast; bugprone-bitwise-pointer-cast forbids std::bit_cast instead."
+  reason: "dlsym returns a definition as a void *, which C++ makes a function pointer only through " \
+    "reinterpret_cast; bugprone-bitwise-pointer-cast forbids std::bit_cast instead."
 
 # The tests' refusal of dialogs on Windows
 # (ext/lota/native_test/dialogs_windows.cpp) writes a jump over the start
