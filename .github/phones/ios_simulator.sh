@@ -16,7 +16,7 @@
 # and that it quits. Lota must say that the game quit with status 0, and
 # the game must then start again, as a LÖVE game that quits does on iOS.
 #
-# The audio session is read from outside the app, by audio_probe.m, which
+# The audio session is read from outside the app, by app_probe.m, which
 # the check builds and loads into it. The app, as built, has no category, so
 # LÖVE's boot gives it playback, mixing with other apps, until the game asks
 # not to mix, and again when it starts again. A copy of the app whose
@@ -36,9 +36,9 @@ runtime=$(xcrun simctl list runtimes -j | /usr/bin/ruby -rjson -e '
 echo "runtime $runtime"
 status=0
 mkdir -p "$out"
-probe=$(cd "$out" && pwd)/audio_probe.dylib
+probe=$(cd "$out" && pwd)/app_probe.dylib
 xcrun -sdk iphonesimulator clang -dynamiclib -fobjc-arc -fmodules -arch "$(uname -m)" -mios-simulator-version-min=16.0 \
-  -o "$probe" "$(dirname "$0")/audio_probe.m"
+  -o "$probe" "$(dirname "$0")/app_probe.m"
 # The app whose developer chose a category, as one edits a host's Info.plist.
 ambient=$(mktemp -d "${TMPDIR:-/tmp}/ambient.XXXXXX")/$(basename "$app")
 cp -R "$app" "$ambient"
