@@ -72,16 +72,6 @@ Then follow Cutter's [Release 1.0.0](https://github.com/setdef/Cutter/blob/v0.10
 
 Every job of the run has to pass. Cutter checks that, and holds the release when one failed or was skipped.
 
-### A run that didn't compare every game
-
-The GPU of a macOS runner can hang under LÖVE and Lota alike, and a parity test then has nothing to compare Lota with, so it is skipped ([parity.md](parity.md), "The Metal watch"). No commit is at fault, so the run stays green, but it hasn't shown that the game draws in Lota as in LÖVE, so it releases nothing. On the run's page:
-
-- an annotation warns that the runner's GPU hung,
-- the summary of the job **Gate** lists each game that wasn't compared,
-- the job **Every game compared with LÖVE** is skipped. When the changelog lists something new, the summary of the job **Release** says that the skipped job did not pass, so nothing is released.
-
-The next run on trunk that compares every game releases what this one held. To release sooner, or for the tag `v1.0.0`, which no later run releases, run all of the run's jobs again. Rerunning **Release** alone releases nothing, since the gate's skip still stands.
-
 Each platform's gate, or on Windows its build job, builds a gem and records its SHA-256. Its delivery job checks that SHA-256, installs the gem into an empty `GEM_HOME` on a runner that did not build it, runs Lövetest from it, checks the SHA-256 again, and uploads the gem it verified ([ci.md](ci.md), "The gem's checks").
 
 Windows has no gate. Its build job builds the engine with MinGW, runs the Windows checks, builds the gem, and then runs Lota's tests, Lövetest's among them, on Mesa's software OpenGL, as LÖVE's own Windows CI runs Lövetest. A runner has no GPU and no audio device, so only a Windows PC proves that a gem draws on a GPU, takes real input, and plays through a real audio device ([windows.md](windows.md)).
@@ -130,6 +120,16 @@ SHA256SUMS
 The fuser's files follow the app's, platform by platform. Each app's archive is about as large as a fused game's, some 58 MB on Linux, so the apps add about a gigabyte to the gems and phone bundles, which came to some 200 MB in 0.7.1.
 
 No workflow stores a token of anyone's. Cutter uses the token GitHub gives the run, and where GitHub refuses that one, setdef's GitHub App: GitHub won't let a run tag a commit whose workflow files differ from trunk's newest, and a push may change one while a run goes on. The App's ID is the variable `RELEASE_APP_ID`. Its key is the secret `RELEASE_APP_PRIVATE_KEY` of the environment `release`, which only runs for trunk, a `release/` branch, or a version's tag may use.
+
+### A run that didn't compare every game
+
+The GPU of a macOS runner can hang under LÖVE and Lota alike, and a parity test then has nothing to compare Lota with, so it is skipped ([parity.md](parity.md), "The Metal watch"). No commit is at fault, so the run stays green, but it hasn't shown that the game draws in Lota as in LÖVE, so it releases nothing. On the run's page:
+
+- an annotation warns that the runner's GPU hung,
+- the summary of the job **Gate** lists each game that wasn't compared,
+- the job **Every game compared with LÖVE** is skipped. When the changelog lists something new, the summary of the job **Release** says that the skipped job did not pass, so nothing is released.
+
+The next run on trunk that compares every game releases what this one held. To release sooner, or for the tag `v1.0.0`, which no later run releases, run all of the run's jobs again. Rerunning **Release** alone releases nothing, since the gate's skip still stands.
 
 ## After a release
 
