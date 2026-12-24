@@ -109,12 +109,12 @@ module Lota
       def self.new(format, content, vertex: false, index: false, texel: false, shaderstorage: false,
         indirectarguments: false, usage: nil, debugname: nil
       )
-        create(caller_locations(1, 1)&.first, format, content, vertex:, index:, texel:, shaderstorage:,
+        create(Deprecation.where(caller_locations(1, 1)), format, content, vertex:, index:, texel:, shaderstorage:,
           indirectarguments:, usage:, debugname:)
       end
 
       # Makes the buffer for +location+, where a notice says it was made.
-      private_class_method def self.create(location, format, content, vertex: false, index: false, texel: false, shaderstorage: false,
+      private_class_method def self.create(where, format, content, vertex: false, index: false, texel: false, shaderstorage: false,
         indirectarguments: false, usage: nil, debugname: nil
       )
         uses = { vertex:, index:, texel:, shaderstorage:, indirectarguments: }
@@ -130,7 +130,7 @@ module Lota
           usage_name,
           debug_name,
 ])
-        mark_deprecated_bindings(native, location ? "#{location.path}:#{location.lineno}: " : "")
+        mark_deprecated_bindings(native, where)
         from_native(native)
       end
 
@@ -359,7 +359,7 @@ module Lota
       #
       #   Lota::Graphics::Buffer.new(:uint16, 128, index: true)
       def self.new(format, content, **settings)
-        GraphicsBuffer.__send__(:create, caller_locations(1, 1)&.first, format, content, **settings)
+        GraphicsBuffer.__send__(:create, Deprecation.where(caller_locations(1, 1)), format, content, **settings)
       end
 
       # Whether +object+ is a GraphicsBuffer, which is what newBuffer makes.

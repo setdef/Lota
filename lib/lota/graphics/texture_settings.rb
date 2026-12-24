@@ -150,7 +150,6 @@ module Lota
         width, height, layers = arguments
         settings.width = size(width)
         settings.height = size(height)
-        return unless count.cover?(3)
         return if layers.nil? && layered
 
         settings.layers = size(layers)

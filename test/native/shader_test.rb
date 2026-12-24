@@ -309,4 +309,43 @@ class ShaderTest < Minitest::Test
   ensure
     Lota::Filesystem.identity = previous
   end
+
+  # A vertex or pixel shader may only read a storage buffer, unless it is
+  # made with write:, as in LÖVE (Shader.cpp).
+  def test_a_pixel_shader_writes_to_a_buffer_only_when_made_to
+    code = "#pragma language glsl4\nbuffer Log { float seen[]; };\n" \
+      "vec4 effect(vec4 c, Image t, vec2 tc, vec2 pc) { seen[0] = 1.0; return c; }\n"
+
+    error = assert_raises(RuntimeError) { Lota::Graphics::Shader.new(code) }
+    assert_match(/must be marked as readonly/, error.message)
+    assert_instance_of Lota::Graphics::Shader, Lota::Graphics::Shader.new(code, write: true)
+  end
+
+  def test_a_compute_shader_that_does_not_compile_raises_its_lines
+    code = "#pragma language glsl4\nlayout(local_size_x = 1) in;\nvoid computemain() { nothing; }\n"
+
+    error = assert_raises(RuntimeError) { Lota::Graphics::ComputeShader.new(code, write: true) }
+    assert_match(/compute shader code:\n/, error.message)
+  end
+
+  # A folder's path names something, which cannot be read as a shader.
+  def test_a_shader_file_that_cannot_be_read_says_so
+    error = assert_raises(RuntimeError) { Lota::Graphics::Shader.new("resources") }
+
+    refute_empty error.message
+  end
+
+  def test_an_old_uniform_name_is_marked_deprecated
+    output = Lota::Deprecation.output?
+    EngineHelper.forget_deprecations
+    Lota::Deprecation.output = true
+    out, = capture_io do
+      Lota::Graphics::Shader.new("uniform Image texture;\n" \
+        "vec4 effect(vec4 c, Image t, vec2 tc, vec2 pc) { return Texel(texture, tc); }\n")
+    end
+
+    assert_includes out, "'texture' uniform variable name in shader code"
+  ensure
+    capture_io { Lota::Deprecation.output = output }
+  end
 end

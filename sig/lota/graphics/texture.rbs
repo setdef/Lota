@@ -58,7 +58,7 @@ module Lota
 
       def mipmap_filter=: (Symbol | String | Array[Symbol | String | number_or_text | nil] | nil filter) -> void
 
-      def mipmap_filter: () -> [Symbol?, Float]
+      def mipmap_filter: () -> [Symbol, Float]
 
       def wrap=: (Symbol | String | Array[Symbol | String | nil] wrap) -> void
 

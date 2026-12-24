@@ -594,4 +594,12 @@ class BufferTest < Minitest::Test
     error = assert_raises(ArgumentError) { Lota::Graphics::GraphicsBuffer.new([{ format: :floatvec2, name: "a" }], 4, vertex: true) }
     assert_equal "'location' field expected in array element #1 of format table", error.message
   end
+
+  # What a buffer says its format is makes another of the same shape.
+  def test_a_buffers_format_makes_another_buffer
+    first = Lota::Graphics::Buffer.new([{ name: "mass", format: :float, location: 0 }], 2, vertex: true)
+    second = Lota::Graphics::Buffer.new(first.format, 2, vertex: true)
+
+    assert_equal first.format, second.format
+  end
 end

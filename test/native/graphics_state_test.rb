@@ -540,4 +540,12 @@ class GraphicsStateTest < Minitest::Test
 
     assert_equal [2, RED], [data.width, data.pixel(1, 1)]
   end
+
+  # A format a compute shader writes is asked for with computewrite.
+  def test_texture_formats_answers_for_textures_a_shader_writes
+    formats = Graphics.texture_formats(canvas: false, computewrite: true)
+
+    assert_predicate formats, :rgba8
+    refute_predicate formats, :depth24
+  end
 end

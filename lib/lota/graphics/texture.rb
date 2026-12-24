@@ -460,8 +460,8 @@ module Lota
       #
       #   mode, sharpness = card.mipmap_filter # => [:linear, 0.0]
       def mipmap_filter
-        mode, sharpness = @native.mipmap_filter
-        [mode.is_a?(String) ? mode.to_sym : nil, sharpness.to_f]
+        mode, sharpness = @native.mipmap_filter #: [String, Float]
+        [mode.to_sym, sharpness]
       end
 
       # Sets how the texture repeats past its edges, matching

@@ -414,6 +414,30 @@ class RenderTargetTest < Minitest::Test
 
     assert_equal [:none, 0.0], canvas.mipmap_filter
   end
+
+  # A plain canvas after a list of one with its options is a target too.
+  def test_a_canvas_beside_a_table_of_targets_is_a_target
+    first = Graphics::Canvas.new(2, 2)
+    second = Graphics::Canvas.new(2, 2)
+    Graphics.set_canvas([[first], second])
+    Graphics.clear(0, 1, 0, 1)
+    Graphics.set_canvas
+
+    assert_equal [GREEN, GREEN], [pixel(first), pixel(second)]
+  end
+
+  def test_clear_takes_a_stencil_and_a_depth_after_its_color
+    canvas = Graphics::Canvas.new(2, 2)
+    Graphics.set_canvas(canvas, stencil: true)
+    Graphics.clear(0, 0, 1, 1, 1)
+    Graphics.stencil_test = :equal, 1
+    Graphics.color = 1, 0, 0, 1
+    Graphics.rectangle(:fill, 0, 0, 2, 2)
+    Graphics.stencil_state = nil
+    Graphics.set_canvas
+
+    assert_equal RED, pixel(canvas)
+  end
 end
 
 # test_readback_reads_a_rectangle draws in red and ends, and every drawing

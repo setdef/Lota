@@ -2012,8 +2012,8 @@ module Lota
     #
     #   mode, sharpness = Lota::Graphics.default_mipmap_filter # => [:linear, 0.0]
     def self.default_mipmap_filter
-      mode, sharpness = Native::Graphics.default_mipmap_filter
-      [mode.is_a?(String) ? mode.to_sym : nil, sharpness.to_f]
+      mode, sharpness = Native::Graphics.default_mipmap_filter #: [String, Float]
+      [mode.to_sym, sharpness]
     end
 
     # Sets the color the window is cleared to before each frame, matching
@@ -3038,12 +3038,6 @@ module Lota
       return first if values.size == 1 && first.is_a?(Array)
 
       values.map { |value| number(value) }
-    end
-
-    # +value+, a number LÖVE reads with luaL_optinteger, which LuaJIT cuts
-    # to the whole number toward 0, or TypeError.
-    private_class_method def self.integer(value)
-      Lua.check_integer(value)
     end
   end
 end
