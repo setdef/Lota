@@ -115,4 +115,14 @@ class RestartSnapshotTest < Minitest::Test
   ensure
     Object.__send__(:remove_const, :SnapshotTestElsewhere)
   end
+
+  # A global's name may hold any letter, as a French player's $été does.
+  def test_a_global_named_with_letters_beyond_ascii_goes
+    snapshot = Lota::Restart::Snapshot.new
+    load_game("$snapshot_test_été = 3\n")
+
+    snapshot.restore(@directory)
+
+    assert_nil eval("$snapshot_test_été", nil, __FILE__, __LINE__)
+  end
 end

@@ -62,6 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A restart sets a game's global variable to `nil` whatever letters its name has. One with a letter beyond ASCII, such as `$été`, kept its value into the next run.
+
 - A `nil` where LÖVE reads a table of settings or nothing does what leaving it out does, as in `Lota::Graphics::Image.new(data, nil)`, `Lota::Window.set_mode(800, 600, nil)`, `Lota::Window.update_mode(800, 600, nil)`, a Source's `set_filter(nil)`, and `Lota::Graphics::Video.new(file, nil)`. So does a `nil` after the four numbers of `quad.viewport = 0, 0, 16, 16, nil`. They raised ArgumentError. And a `nil` after the value in `sound.sample = 0, 0.5, nil` leaves 0.5 the sample, where it raised TypeError.
 
 - A `nil` where LÖVE has a default for a number gets that default, as in `Lota::Physics::World.new(nil, 9.81 * 64)`, `Lota::Physics::Body.new(world, nil, nil)`, `Lota::Graphics.scale(nil, 2)`, and `curve.render(nil)`. So do the same arguments of `Lota::Audio::QueueableSource.new`, `Lota::Data#string`, `Lota::Event.pump`, `Lota::System.vibrate`, a File's `set_buffer`, `Lota::Physics.new_rectangle_body`, the constructors of a PulleyJoint and a GearJoint, an ImageData's `paste`, a BezierCurve's `insert_control_point`, `rotate`, `scale`, and `render_segment`, and a SoundData's `copy_from` and `slice`. They raised TypeError.

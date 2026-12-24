@@ -109,9 +109,7 @@ module Lota
       end
 
       private def clear_globals
-        (global_variables - @globals).each do |name|
-          TOPLEVEL_BINDING.eval("#{name} = nil") if name.match?(/\A\$[A-Za-z_]\w*\z/)
-        end
+        (global_variables - @globals).each { |name| TOPLEVEL_BINDING.eval("#{name} = nil") }
       end
     end
   end
