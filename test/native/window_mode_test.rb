@@ -101,4 +101,10 @@ class WindowModeTest < Minitest::Test
     assert_includes out, "Lota - Warning: #{where}Using deprecated field window.highdpi " \
       "(replaced by t.highdpi in Lota.conf)\n"
   end
+
+  # readWindowSettings reads vsync as a number, true for 1 and false for 0
+  # (wrap_Window.cpp). The mode a window then has is its driver's to choose.
+  def test_vsync_true_and_false_read_as_one_and_zero
+    assert_equal [1, 0, 2], [true, false, 2].map { |value| Lota::Window.__send__(:vsync_of, value, -1) }
+  end
 end

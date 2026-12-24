@@ -350,4 +350,13 @@ class ImageDataTest < Minitest::Test
   ensure
     Lota::Filesystem.identity = previous
   end
+
+  # An empty Data has no pixels to read, and LÖVE's own message about the
+  # size says so.
+  def test_an_empty_data_is_refused_for_its_size
+    empty, = Lota::Filesystem.new_file_data("", "empty")
+
+    error = assert_raises(RuntimeError) { ImageData.new(1, 1, :rgba8, empty) }
+    assert_match(/size of the raw byte string must match/i, error.message)
+  end
 end

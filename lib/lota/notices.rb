@@ -199,7 +199,7 @@ module Lota
     # extension, then each library of its own.
     private def groups
       @components.group_by(&:file).map do |file, components|
-        where = components.first&.separate ? "A library of its own" : "Compiled into Lota's extension"
+        where = components.any?(&:separate) ? "A library of its own" : "Compiled into Lota's extension"
         "#{where}, #{path(file)}:\n\n#{components.map { |component| entry(component) }.join("\n")}"
       end
     end

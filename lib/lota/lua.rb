@@ -125,7 +125,11 @@ module Lota
       frame = caller_locations.take_while { |location| location.absolute_path&.start_with?(LIBRARY) }.last
       return nil if frame.nil? || frame.absolute_path == __FILE__
 
-      frame.label.to_s[/\bLota\b[\w:]*[.#].+\z/]&.sub(/#initialize\z/, ".new")&.sub("Lota::Info#", "Lota.")
+      # The outermost frame of Lota's is a method a game calls, which a
+      # label names in full.
+      label = frame.label #: String
+      name = label[/\bLota\b[\w:]*[.#].+\z/] #: String
+      name.sub(/#initialize\z/, ".new").sub("Lota::Info#", "Lota.")
     end
   end
 end

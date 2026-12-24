@@ -163,4 +163,12 @@ class MathFunctionsTest < Minitest::Test
     assert_equal "Invalid random state: 12", error.message
     assert_raises(TypeError) { generator.random_normal("1") }
   end
+
+  # Code with no file, as a thread's or what eval runs, gets the same
+  # message as code from a file, naming the method it called.
+  def test_a_bad_argument_from_code_with_no_file_names_the_method
+    error = assert_raises(TypeError) { eval('Lota::Math.color_from_bytes("red", 0, 0)') }
+
+    assert_equal "bad argument to 'Lota::Math.color_from_bytes' (number expected, got string)", error.message
+  end
 end

@@ -96,6 +96,7 @@ class TransformTest < Minitest::Test
     error = assert_raises(ArgumentError) { transform.matrix = :diagonal, *COLUMNS.flatten, 1 }
     assert_match(/Invalid matrix layout 'diagonal'/, error.message)
     assert_raises(TypeError) { transform.matrix = [1, 2, 3] }
+    assert_raises(TypeError) { transform.matrix = :column }
     assert_raises(ArgumentError) { transform.matrix = [*COLUMNS.flatten, 1] }
   end
 
