@@ -13,6 +13,8 @@ require_relative "../engine_helper"
 # same as nothing where LÖVE asks lua_isnoneornil (rule 46 of
 # doc/contributors/design/translation.md).
 class WrittenNilTest < Minitest::Test
+  include NativeHelper
+
   Graphics = Lota::Graphics
 
   def setup
@@ -71,16 +73,6 @@ class WrittenNilTest < Minitest::Test
     assert_raises(TypeError) { Lota::Font::TrueTypeRasterizer.new(nil) }
   end
 
-  # w_updateMode (wrap_Window.cpp:153-177) raises given nothing, and takes a
-  # nil for no settings.
-  def test_updating_the_window_with_nil_changes_nothing
-    size = Lota::Window.mode.first(2)
-
-    assert Lota::Window.update_mode(nil)
-    assert_equal size, Lota::Window.mode.first(2)
-    assert_raises(RuntimeError) { Lota::Window.update_mode }
-  end
-
   # luax_checktexturesettings' callers (wrap_Graphics.cpp:953-1250) read no
   # settings where lua_isnoneornil finds none.
   def test_a_nil_where_a_textures_settings_go_is_no_settings
@@ -92,17 +84,6 @@ class WrittenNilTest < Minitest::Test
     assert_equal 2, Graphics::Canvas.new(4, 4, 2, nil).layer_count
     assert_raises(ArgumentError) { Graphics::Image.new(image, 1) }
     assert_raises(ArgumentError) { Graphics::ArrayImage.new(4, 4, 2, 1) }
-  end
-
-  # w_setMode and w_updateMode (wrap_Window.cpp:130-177).
-  def test_a_nil_where_the_windows_settings_go_is_no_settings
-    assert Lota::Window.set_mode(320, 240, nil)
-    assert_equal [320, 240], Lota::Window.mode.first(2)
-    assert Lota::Window.update_mode(400, 300, nil)
-    assert_equal [400, 300], Lota::Window.mode.first(2)
-    assert_raises(ArgumentError) { Lota::Window.set_mode(320, 240, 1) }
-  ensure
-    Lota::Window.set_mode(800, 600)
   end
 
   # w_Source_setFilter (wrap_Source.cpp:355-362) clears the filter.
@@ -169,5 +150,52 @@ Lota::Physics::ChainShape => [false, 0, 0, 1, 0],
 
     assert_in_delta 0.5, sound.sample(1), 0.001
     assert_raises(TypeError) { sound.sample = 1, nil, 0.5 }
+  end
+
+  # w_updateMode (wrap_Window.cpp:153-177) raises given nothing, and takes a
+  # nil for no settings.
+  def test_updating_the_window_with_nil_changes_nothing
+    output = in_a_window_of_its_own(<<~RUBY)
+      size = Lota::Window.mode.first(2)
+      p Lota::Window.update_mode(nil)
+      p Lota::Window.mode.first(2) == size
+      begin
+        Lota::Window.update_mode
+      rescue RuntimeError
+        puts "RuntimeError"
+      end
+    RUBY
+
+    assert_equal ["true", "true", "RuntimeError"], output
+  end
+
+  # w_setMode and w_updateMode (wrap_Window.cpp:130-177).
+  def test_a_nil_where_the_windows_settings_go_is_no_settings
+    output = in_a_window_of_its_own(<<~RUBY)
+      p Lota::Window.set_mode(320, 240, nil)
+      p Lota::Window.mode.first(2)
+      p Lota::Window.update_mode(400, 300, nil)
+      p Lota::Window.mode.first(2)
+      begin
+        Lota::Window.set_mode(320, 240, 1)
+      rescue ArgumentError
+        puts "ArgumentError"
+      end
+    RUBY
+
+    assert_equal ["true", "[320, 240]", "true", "[400, 300]", "ArgumentError"], output
+  end
+
+  # What +script+ prints, run with the tests' window open in a Ruby of its
+  # own (NativeHelper#ruby_of_its_own), since what it does to the window
+  # would be there for the tests after it.
+  private def in_a_window_of_its_own(script)
+    native_test = File.dirname(loaded("lota_native_test"))
+    helper = File.expand_path("../engine_helper", __dir__)
+    opening = "require \"lota\"\nrequire \"lota_native_test\"\nrequire #{helper.dump}\nEngineHelper.open_window\n"
+    output, status = ruby_of_its_own("-I#{native_test}", "-e", opening + script)
+
+    assert_predicate status, :success?, output
+    output.lines(chomp: true).grep_v("love.conf")
   end
 end

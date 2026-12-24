@@ -13,12 +13,18 @@ require_relative "../engine_helper"
 # (rule 28 of doc/contributors/design/translation.md), and what updateMode keeps
 # and refuses.
 class WindowModeTest < Minitest::Test
+  # Each test makes the window it checks, whatever a test before it left.
   def setup
     EngineHelper.open_window
+    set_lovetests_mode
   end
 
-  # Puts back the window Lövetest's conf.rb opens.
   def teardown
+    set_lovetests_mode
+  end
+
+  # The window Lövetest's conf.rb opens.
+  private def set_lovetests_mode
     Lota::Window.set_mode(360, 240, resizable: true, depth: true, stencil: true, usedpiscale: false)
   end
 
