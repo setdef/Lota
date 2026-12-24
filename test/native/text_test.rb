@@ -14,6 +14,8 @@ require_relative "../lovetest/lovetest_helper"
 # (test/lovetest/tests/graphics.rb): the arguments LÖVE takes, and the
 # errors it raises.
 class TextTest < Minitest::Test
+  include NativeHelper
+
   def setup
     EngineHelper.open_window
     Lovetest.load
@@ -34,16 +36,14 @@ class TextTest < Minitest::Test
     Lota::Graphics.clear(0, 0, 0, 1)
     yield
     Lota::Graphics.canvas = nil
-    Lota::Graphics.readback_texture(canvas)
+    image = Lota::Graphics.readback_texture(canvas)
+    assert lit?(pixels(image)), "nothing was drawn"
+    image
   end
 
   # Every pixel of +image+, as a String of its bytes.
   def pixels(image)
     LotaNativeTest.image_data_bytes(image.__send__(:native))
-  end
-
-  def lit?(image)
-    pixels(image).bytes.each_slice(4).any? { |r, g, b, _| r + g + b > 0 }
   end
 
   def test_text_is_drawn_in_the_current_color
@@ -52,7 +52,6 @@ class TextTest < Minitest::Test
       Lota::Graphics.print("love", 0, 3)
     end
 
-    assert lit?(image)
     assert(pixels(image).bytes.each_slice(4).all? { |_, g, b, _| g == 0 && b == 0 })
   end
 

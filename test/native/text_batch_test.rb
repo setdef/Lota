@@ -17,6 +17,8 @@ require_relative "../lovetest/lovetest_helper"
 # src/modules/graphics/wrap_Graphics.cpp, and
 # src/modules/font/wrap_Font.cpp).
 class TextBatchTest < Minitest::Test
+  include NativeHelper
+
   Font = Lota::Graphics::Font
   TextBatch = Lota::Graphics::TextBatch
   ImageFont = Lota::Graphics::ImageFont
@@ -40,11 +42,9 @@ class TextBatchTest < Minitest::Test
     Lota::Graphics.clear(0, 0, 0, 1)
     yield
     Lota::Graphics.canvas = nil
-    LotaNativeTest.image_data_bytes(Lota::Graphics.readback_texture(canvas).__send__(:native))
-  end
-
-  def lit?(bytes)
-    bytes.bytes.each_slice(4).any? { |r, g, b, _| r + g + b > 0 }
+    pixels = LotaNativeTest.image_data_bytes(Lota::Graphics.readback_texture(canvas).__send__(:native))
+    assert lit?(pixels), "nothing was drawn"
+    pixels
   end
 
   def batch(text = nil)
@@ -151,7 +151,6 @@ class TextBatchTest < Minitest::Test
     red = drawn { Lota::Graphics.draw(batch([[1, 0, 0], "love"]), 0, 3) }
     plain = drawn { Lota::Graphics.draw(batch("love"), 0, 3) }
 
-    assert lit?(red)
     assert(red.bytes.each_slice(4).all? { |_, g, b, _| g == 0 && b == 0 })
     refute_equal plain, red
   end
@@ -171,7 +170,6 @@ class TextBatchTest < Minitest::Test
     origin = drawn { Lota::Graphics.draw(batch("love")) }
     moved = drawn { Lota::Graphics.draw(batch("love"), 8, 8) }
 
-    assert lit?(origin)
     refute_equal origin, moved
   end
 

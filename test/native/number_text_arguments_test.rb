@@ -15,6 +15,8 @@ require_relative "../engine_helper"
 # Lota's own methods. What text reads as which number, and how a number is
 # written, is in test/lua_test.rb.
 class NumberTextArgumentsTest < Minitest::Test
+  include NativeHelper
+
   def setup
     EngineHelper.open_window
   end
@@ -26,7 +28,9 @@ class NumberTextArgumentsTest < Minitest::Test
     Lota::Graphics.clear(0, 0, 0, 1)
     yield
     Lota::Graphics.canvas = nil
-    Lota::Graphics.readback_texture(canvas).string
+    pixels = Lota::Graphics.readback_texture(canvas).string
+    assert lit?(pixels), "nothing was drawn"
+    pixels
   end
 
   def test_a_number_takes_text

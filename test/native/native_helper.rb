@@ -203,6 +203,13 @@ module NativeHelper
     wrappers
   end
 
+  # Whether any pixel of +pixels+, the bytes of an RGBA8 picture, is other
+  # than black. A test that draws onto black asserts it, since two pictures
+  # of nothing are equal.
+  def lit?(pixels)
+    pixels.bytes.each_slice(4).any? { |r, g, b, _| r + g + b > 0 }
+  end
+
   # A full collection that sweeps before it returns.
   def collect_garbage
     GC.start(full_mark: true, immediate_sweep: true)
