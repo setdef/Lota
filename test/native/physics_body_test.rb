@@ -213,4 +213,8 @@ class PhysicsBodyTest < Minitest::Test
       assert_equal "Attempt to use destroyed body.", error.message
     end
   end
+
+  def test_a_body_with_no_shape_has_none
+    assert_nil Physics::Body.new(@world, 0, 0).shape
+  end
 end

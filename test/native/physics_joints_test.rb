@@ -327,4 +327,12 @@ class PhysicsJointsTest < Minitest::Test
     joints.each { |joint| assert_includes @world.joints, joint, joint.class.name }
     assert_equal joints.size, @world.joint_count
   end
+
+  # LÖVE has eleven kinds of joint, and Lota a class for each. One it had
+  # no class for would stop the game rather than pass for another kind.
+  def test_a_joint_of_no_known_kind_is_refused
+    error = assert_raises(TypeError) { Physics.__send__(:joint, @body) }
+
+    assert_equal "Lota has no class for the joint Lota::Physics::Body", error.message
+  end
 end

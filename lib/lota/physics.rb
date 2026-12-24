@@ -289,12 +289,11 @@ module Lota
       when Native::PolygonShape then PolygonShape.__send__(:from_native, native)
       when Native::EdgeShape then EdgeShape.__send__(:from_native, native)
       when Native::ChainShape then ChainShape.__send__(:from_native, native)
-      when Native::Shape then Shape.__send__(:from_native, native)
       end
     end
 
-    # The Lota::Physics::Joint that wraps +native+, of its own class, or
-    # +nil+. :nodoc:
+    # The Lota::Physics::Joint that wraps +native+, of its own
+    # class. :nodoc:
     private_class_method def self.joint(native)
       case native
       when Native::DistanceJoint then DistanceJoint.__send__(:from_native, native)
@@ -308,7 +307,7 @@ module Lota
       when Native::RopeJoint then RopeJoint.__send__(:from_native, native)
       when Native::WeldJoint then WeldJoint.__send__(:from_native, native)
       when Native::WheelJoint then WheelJoint.__send__(:from_native, native)
-      when Native::Joint then Joint.__send__(:from_native, native)
+      else raise TypeError, "Lota has no class for the joint #{native.class}"
       end
     end
   end

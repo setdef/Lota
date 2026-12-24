@@ -29,6 +29,6 @@ module Lota
 
     private def self.shape: (Native::Shape? native) -> Shape?
 
-    private def self.joint: (Native::Joint native) -> Joint?
+    private def self.joint: (Native::Joint native) -> Joint
   end
 end
