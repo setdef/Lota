@@ -513,10 +513,7 @@ void activate() {
       previous() = [front retain];
     }
     [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
     [NSApp activateIgnoringOtherApps:YES];
-#pragma clang diagnostic pop
     NSWindow *const window = [[NSApp windows] firstObject];
     [window makeKeyAndOrderFront:nil];
   }
