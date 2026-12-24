@@ -7,6 +7,7 @@
 
 require_relative "test_helper"
 require_relative "callback_helper"
+require_relative "replaced_method"
 require "json"
 require "lota/cli"
 require "open3"
@@ -28,6 +29,7 @@ require "tmpdir"
 # NativeGem writes them, and a file that tells one copy from another.
 class FuseTest < Minitest::Test
   include CallbackHelper
+  include ReplacedMethod
 
   PLATFORM = "arm64-darwin"
 
@@ -99,7 +101,6 @@ class FuseTest < Minitest::Test
 
   def setup
     super
-    skip "the fake bundle and fledge are shell scripts" if Gem.win_platform?
     @root = Dir.mktmpdir("lota-fuse-test")
     @game = File.join(@root, "sample.game")
     @bin = File.join(@root, "bin")
@@ -107,15 +108,15 @@ class FuseTest < Minitest::Test
     FileUtils.mkdir_p([@game, @bin])
     write("main.rb", "def Lota.load(_arguments) = nil\n")
     @gem = lota_gem(File.join(@root, "lota-#{Lota::VERSION}-arm64-darwin.gem"), "not really Lota")
-    fake("bundle", <<~SH)
-      echo "bundle $* with $BUNDLE_GEMFILE" >> "#{@log}"
-      if [ "$1" = exec ]; then shift; exec "$@"; fi
-    SH
-    fake("fledge", <<~SH)
-      echo "fledge $* in $(pwd) with $BUNDLE_GEMFILE" >> "#{@log}"
-      echo "$3/Sample Game-arm64-darwin.app"
-    SH
-    fake("git", "exit 0\n")
+    fake("bundle", <<~'RUBY')
+      log "bundle #{ARGV.join(' ')} with #{ENV['BUNDLE_GEMFILE']}"
+      run_fake if ARGV.first == "exec"
+    RUBY
+    fake("fledge", <<~'RUBY')
+      log "fledge #{ARGV.join(' ')} in #{Dir.pwd} with #{ENV['BUNDLE_GEMFILE']}"
+      puts "#{ARGV[2]}/Sample Game-arm64-darwin.app"
+    RUBY
+    fake_git
     @path = ENV.fetch("PATH", nil)
     ENV["PATH"] = "#{@bin}#{File::PATH_SEPARATOR}#{@path}"
     @bundler_settings = BUNDLER_SETTINGS.to_h { |name| [name, ENV.delete(name)] }
@@ -140,14 +141,34 @@ class FuseTest < Minitest::Test
     File.write(path, source)
   end
 
+  # Writes the fake program +name+, a Ruby script of +body+, so that it
+  # runs on every system. In it, log adds a line to the tests' log, and
+  # run_fake runs the fake that <tt>bundle exec</tt> names, and exits as
+  # it does.
   def fake(name, body)
-    path = File.join(@bin, name)
-    File.write(path, "#!/bin/sh\n#{body}")
-    File.chmod(0o755, path)
+    File.write(File.join(@bin, "#{name}.rb"), <<~SCRIPT)
+      require "rbconfig"
+      def log(line) = File.open(#{@log.dump}, "ab") { |file| file.write("\#{line}\\n") }
+      def run_fake
+        system(RbConfig.ruby, File.join(__dir__, "\#{ARGV[1]}.rb"), *ARGV.drop(2))
+        exit $?.exitstatus
+      end
+      #{body}
+    SCRIPT
+  end
+
+  # lota fuse only looks for Git, so an empty program stands in for it:
+  # git.CMD where Windows looks for a program by its extension.
+  def fake_git
+    ["git", "git.CMD"].each do |name|
+      path = File.join(@bin, name)
+      File.write(path, "")
+      File.chmod(0o755, path)
+    end
   end
 
   def fuse(options = Lota::Fuse.options(out: File.join(@root, "dist")), platform: PLATFORM, gem_file: @gem)
-    Lota::Fuse.new(@game, options, platform:, gem_file:, bundle: [File.join(@bin, "bundle")])
+    Lota::Fuse.new(@game, options, platform:, gem_file:, bundle: [RbConfig.ruby, File.join(@bin, "bundle.rb")])
   end
 
   def project(*names)
@@ -430,7 +451,7 @@ class FuseTest < Minitest::Test
   # needs.
   def test_a_failed_build_of_a_game_with_gems_says_what_a_compiler_needs
     write_bundle
-    fake("fledge", "exit 1\n")
+    fake("fledge", "exit 1")
 
     error = assert_raises(Lota::Fuse::Error) { capture_io { fuse.call } }
 
@@ -487,13 +508,14 @@ class FuseTest < Minitest::Test
     broken_gem(File.join(@game, "vendor/cache/broken-1.0.0.gem"), marker)
     write("Gemfile", %(gem "lota", "#{Lota::VERSION}"\n\ngroup :development do\n  gem "broken"\nend\n))
     real_bundle("lock", gemfile: File.join(@game, "Gemfile"))
-    fake("bundle", <<~SH)
-      echo "bundle $* with $BUNDLE_GEMFILE" >> "#{@log}"
-      if [ "$BUNDLE_GEMFILE" = "#{project('Gemfile')}" ]; then
-        exec "#{RbConfig.ruby}" "#{Gem.bin_path('bundler', 'bundle')}" "$@" >> "#{@log}" 2>&1
-      fi
-      if [ "$1" = exec ]; then shift; exec "$@"; fi
-    SH
+    fake("bundle", <<~RUBY)
+      log "bundle \#{ARGV.join(' ')} with \#{ENV['BUNDLE_GEMFILE']}"
+      if ENV["BUNDLE_GEMFILE"] == #{project('Gemfile').dump}
+        system(RbConfig.ruby, #{Gem.bin_path('bundler', 'bundle').dump}, *ARGV, [:out, :err] => [#{@log.dump}, "a"])
+        exit $?.exitstatus
+      end
+      run_fake if ARGV.first == "exec"
+    RUBY
 
     paths = nil
     capture_io { paths = fuse(platform: Lota::Fuse.this_platform, gem_file: gem).call }
@@ -576,11 +598,11 @@ class FuseTest < Minitest::Test
   end
 
   def fake_fledge_listing_arguments
-    fake("fledge", <<~SH)
-      for argument in "$@"; do echo "argument: $argument" >> "#{@log}"; done
-      echo "FLEDGE_SIGN_COMMAND=$FLEDGE_SIGN_COMMAND" >> "#{@log}"
-      echo "$3/Sample Game-arm64-darwin.app"
-    SH
+    fake("fledge", <<~'RUBY')
+      ARGV.each { |argument| log "argument: #{argument}" }
+      log "FLEDGE_SIGN_COMMAND=#{ENV['FLEDGE_SIGN_COMMAND']}"
+      puts "#{ARGV[2]}/Sample Game-arm64-darwin.app"
+    RUBY
   end
 
   def test_notarize_reaches_fledge_with_the_identity_it_notarizes
@@ -836,7 +858,10 @@ class FuseTest < Minitest::Test
 
   def test_a_failed_install_of_fledge_says_it_needs_the_network_and_a_compiler
     write_bundle
-    fake("bundle", %(echo "bundle $*" >> "#{@log}"; [ "$1" != install ]\n))
+    fake("bundle", <<~'RUBY')
+      log "bundle #{ARGV.join(' ')}"
+      exit ARGV.first != "install"
+    RUBY
 
     error = assert_raises(Lota::Fuse::Error) { fuse.call }
 
@@ -849,7 +874,9 @@ class FuseTest < Minitest::Test
   # Bundler command that loads it sets up the Gemfile it names before it
   # can lock or install it.
   def test_the_bundle_lota_fuse_runs_in_stays_out_of_bundlers_commands
-    fake("bundle", %(echo "bundle $1 with RUBYOPT=$RUBYOPT" >> "#{@log}"\n))
+    fake("bundle", <<~'RUBY')
+      log "bundle #{ARGV.first} with RUBYOPT=#{ENV['RUBYOPT']}"
+    RUBY
     previous = ENV.fetch("RUBYOPT", nil)
     ENV["RUBYOPT"] = "-W0 -r/gems/bundler-4.0.22/lib/bundler/setup -rbundler/setup"
 
@@ -862,7 +889,10 @@ class FuseTest < Minitest::Test
   end
 
   def test_a_failed_lock_says_bundler_needs_the_gem_servers
-    fake("bundle", %(echo "bundle $*" >> "#{@log}"; [ "$1" != lock ]\n))
+    fake("bundle", <<~'RUBY')
+      log "bundle #{ARGV.join(' ')}"
+      exit ARGV.first != "lock"
+    RUBY
 
     error = assert_raises(Lota::Fuse::Error) { fuse.call }
 
@@ -871,7 +901,7 @@ class FuseTest < Minitest::Test
   end
 
   def test_a_failed_fledge_build_is_reported
-    fake("fledge", "exit 4\n")
+    fake("fledge", "exit 4")
 
     error = assert_raises(Lota::Fuse::Error) { capture_io { fuse.call } }
 
@@ -1082,6 +1112,94 @@ class FuseTest < Minitest::Test
     assert_equal %w[conf.rb main.rb], game_files
   end
 
+  def test_exclude_counts_the_paths_it_left_out_past_the_first_ten
+    12.times { |number| write("saves/#{format('%02d', number)}.sav", "") }
+
+    stdout, = capture_io { fuse(Lota::Fuse.options(out: File.join(@root, "dist"), exclude: ["saves/*"])).call }
+
+    named = Array.new(10) { |number| "saves/#{format('%02d', number)}.sav" }.join(", ")
+    assert_includes stdout, "Left out 12 paths of the game: #{named}, and 2 more\n"
+  end
+
+  # The Gemfile can read its Ruby version from a file in a folder of its
+  # own, or from one outside the game, which the app never holds.
+  def test_exclude_of_a_folder_above_a_nested_version_file_is_refused
+    write("Gemfile", %(ruby file: "config/ruby/.ruby-version"\n))
+
+    error = assert_raises(Lota::Fuse::Error) do
+      fuse(Lota::Fuse.options(out: File.join(@root, "dist"), exclude: ["config"])).call
+    end
+
+    assert_includes error.message, "--exclude config would leave out config/ruby/.ruby-version"
+  end
+
+  def test_a_version_file_outside_the_game_is_none_of_excludes_business
+    write("Gemfile", %(ruby file: "../.ruby-version"\n))
+
+    assert_nil fuse.__send__(:version_file)
+  end
+
+  # The bundle command is run by whichever Bundler RubyGems picks, and a
+  # Ruby that cannot find one says so.
+  def test_a_ruby_with_no_bundler_is_refused
+    previous = ENV.fetch("RUBYOPT", nil)
+    ENV["RUBYOPT"] = "-rlota-has-no-such-library"
+
+    error = assert_raises(Lota::Fuse::Error) do
+      capture_io { Lota::Fuse.new(@game, Lota::Fuse.options(out: File.join(@root, "dist")), platform: PLATFORM, gem_file: @gem).call }
+    end
+
+    assert_includes error.message, "found no Bundler for #{RbConfig.ruby}"
+  ensure
+    ENV["RUBYOPT"] = previous
+  end
+
+  # Bundler's setup alone in RUBYOPT leaves the tools none at all.
+  def test_a_rubyopt_of_bundlers_setup_alone_is_taken_away
+    fake("bundle", <<~'RUBY')
+      log "RUBYOPT=#{ENV['RUBYOPT'].inspect}"
+    RUBY
+    previous = ENV.fetch("RUBYOPT", nil)
+    ENV["RUBYOPT"] = "-rbundler/setup"
+
+    capture_io { fuse.call }
+
+    assert_equal ["RUBYOPT=nil\n"] * 3, File.read(@log).lines
+  ensure
+    ENV["RUBYOPT"] = previous
+  end
+
+  # Windows finds a program by the extensions PATHEXT names.
+  def test_on_windows_a_program_is_found_by_its_extension
+    assert_equal File.join(@bin, "git.CMD"), fuse.__send__(:executable, "git", windows: true)
+  end
+
+  def test_a_game_is_named_by_a_symbol_and_titled_with_its_window_off
+    settings = Lota::Settings.new
+    settings.identity = :SampleGame
+    settings.window = false
+    settings.title = "Cards"
+
+    assert_equal "SampleGame", Lota::Fuse.identity(settings, @game)
+    assert_equal "Cards", Lota::Fuse.app_name(settings, "sample.game")
+  end
+
+  # What lota fuse prints once Lota::Fuse has built, or built nothing.
+  def test_the_command_says_what_it_built_for_this_platform
+    platform = Lota::Fuse.platform_name(Lota::Fuse.this_platform)
+    { ["app"] => "the app", [] => "nothing" }.each do |paths, built|
+      fuser = Object.new
+      fuser.define_singleton_method(:call) { paths }
+      status = nil
+      stdout, = capture_io do
+        replacing(Lota::Fuse, :new, -> (*) { fuser }) { status = Lota::CLI.call(["fuse", @game]) }
+      end
+
+      assert_equal 0, status
+      assert_equal "Built #{built} for #{platform} only. Run lota fuse on each platform you ship for.\n", stdout
+    end
+  end
+
   def test_the_command_takes_exclude_as_often_as_it_is_given
     assert_equal [".", { exclude: %w[server test/**] }],
       Lota::CLI::Commands::Fuse.parse(["--exclude", "server", "--exclude=test/**"])
@@ -1230,7 +1348,8 @@ class FuseFromAnyFolderTest < Minitest::Test
     terminal = terminal.to_h { |key, value| [key, key.match?(/\ABUNDLER?_|\ARUBYOPT\z/) ? nil : value] }
     path = [@gems, original["GEM_PATH"] || original["GEM_HOME"]].compact.join(File::PATH_SEPARATOR)
     path += File::PATH_SEPARATOR unless original["GEM_PATH"]
-    terminal.merge("GEM_HOME" => @gems, "GEM_PATH" => path, "HOME" => @home, "GIT_ALLOW_PROTOCOL" => "file")
+    terminal.merge("GEM_HOME" => @gems, "GEM_PATH" => path, "HOME" => @home, "GIT_ALLOW_PROTOCOL" => "file",
+      "RUBYOPT" => CoverageRecorder.rubyopt(nil))
   end
 
   # The folder that holds the lota/native extension this process loaded.

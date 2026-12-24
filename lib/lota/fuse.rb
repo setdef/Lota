@@ -553,8 +553,8 @@ module Lota
 
     # The path of the program +name+ on PATH, with Windows' extensions for
     # a program, or +nil+.
-    private def executable(name)
-      extensions = Gem.win_platform? ? ENV.fetch("PATHEXT", ".EXE;.BAT;.CMD").split(";") : [""]
+    private def executable(name, windows: Gem.win_platform?)
+      extensions = windows ? ENV.fetch("PATHEXT", ".EXE;.BAT;.CMD").split(";") : [""]
       ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).each do |folder|
         extensions.each do |extension|
           candidate = File.join(folder, "#{name}#{extension}")
