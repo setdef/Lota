@@ -6,7 +6,7 @@
 #++
 
 require_relative "body_choices"
-require_relative "engine_sources"
+require_relative "love_engine"
 require_relative "lua_choices"
 require_relative "reach"
 require_relative "survey"
@@ -29,7 +29,7 @@ module Bindings
     # The choices of each function of +named+, survey entries, that LÖVE
     # writes in C++, by LÖVE's name for it.
     def self.in_cpp(named, love)
-      engine = EngineSources.load(love)
+      engine = LoveEngine.load(love)
       reader = BodyChoices.new(engine.constants)
       named.select { |entry| entry.source == :cpp }.to_h do |entry|
         found = Reach.new(entry.function, engine).bodies.flat_map { |body| reader.of(body) }

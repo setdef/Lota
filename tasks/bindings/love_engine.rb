@@ -12,7 +12,7 @@ module Bindings
   # LÖVE's own C++ outside its wrap files, read for what the wrap functions
   # leave to it: the names its constants stand for, and the functions that
   # read the lua_State themselves, as some of love.physics's do.
-  class EngineSources
+  class LoveEngine
     # A function that reads the lua_State: a method, or a callback's
     # constructor.
     FUNCTION = /^[^\n;{}]*?\b(?<owner>\w+)::(?<name>\w+)\s*\(\s*lua_State\s*\*[^)]*\)[^{;]*\{/

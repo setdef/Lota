@@ -22,7 +22,7 @@ module Bindings
     end
 
     # [function] A Catalog::LoveFunction.
-    # [engine] The EngineSources it calls into.
+    # [engine] The LoveEngine it calls into.
     def initialize(function, engine)
       @function = function
       @engine = engine
