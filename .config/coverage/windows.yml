@@ -60,97 +60,37 @@ ipad/simulator.rb:
   branches: 73
 lib/lota.rb:
   lines: 0
-  branches: 12
-lib/lota/archive.rb:
-  lines: 2
-  branches: 5
+  branches: 1
 lib/lota/boot.rb:
-  lines: 8
-  branches: 24
+  lines: 1
+  branches: 15
 lib/lota/callbacks.rb:
-  lines: 32
-  branches: 27
+  lines: 0
+  branches: 3
 lib/lota/cli.rb:
   lines: 2
   branches: 1
 lib/lota/cli/commands/fuse.rb:
   lines: 30
   branches: 19
-lib/lota/filesystem.rb:
-  lines: 0
-  branches: 3
-lib/lota/filesystem/file.rb:
-  lines: 1
-  branches: 3
 lib/lota/fuse.rb:
   lines: 163
   branches: 97
 lib/lota/fuse/lockfile.rb:
   lines: 13
   branches: 2
-lib/lota/fuser.rb:
-  lines: 0
-  branches: 4
-lib/lota/fuser/screen.rb:
-  lines: 2
-  branches: 3
 lib/lota/graphics.rb:
-  lines: 6
-  branches: 15
-lib/lota/graphics/graphics_buffer.rb:
-  lines: 1
-  branches: 4
-lib/lota/graphics/render_targets.rb:
   lines: 0
-  branches: 1
+  branches: 2
 lib/lota/graphics/shader.rb:
-  lines: 3
-  branches: 5
-lib/lota/graphics/texture.rb:
-  lines: 0
+  lines: 1
   branches: 1
-lib/lota/graphics/texture_settings.rb:
-  lines: 0
-  branches: 1
-lib/lota/graphics/video.rb:
-  lines: 2
-  branches: 4
-lib/lota/image/image_data.rb:
-  lines: 0
-  branches: 1
-lib/lota/lua.rb:
-  lines: 0
-  branches: 3
-lib/lota/math/transform.rb:
-  lines: 0
-  branches: 1
-lib/lota/mouse.rb:
-  lines: 6
-  branches: 0
-lib/lota/no_game.rb:
-  lines: 2
-  branches: 8
-lib/lota/notices.rb:
-  lines: 0
-  branches: 1
-lib/lota/physics.rb:
-  lines: 2
-  branches: 4
-lib/lota/restart.rb:
-  lines: 2
-  branches: 3
 lib/lota/restart/snapshot.rb:
   lines: 0
-  branches: 6
-lib/lota/system.rb:
+  branches: 2
+lib/lota/thread/thread.rb:
   lines: 2
   branches: 0
-lib/lota/thread/thread.rb:
-  lines: 13
-  branches: 7
-lib/lota/window.rb:
-  lines: 1
-  branches: 1
 tasks/android.rake:
   lines: 55
   branches: 8
@@ -204,7 +144,7 @@ tasks/bindings/cpp_types.rb:
   branches: 17
 tasks/bindings/generator.rb:
   lines: 261
-  branches: 94
+  branches: 92
 tasks/bindings/love_engine.rb:
   lines: 26
   branches: 2
@@ -235,9 +175,6 @@ tasks/bindings/survey.rb:
 tasks/bindings/wrap_file.rb:
   lines: 1
   branches: 4
-tasks/changelog.rb:
-  lines: 0
-  branches: 1
 tasks/checkout_apart.rb:
   lines: 28
   branches: 14
@@ -388,9 +325,6 @@ tasks/release.rb:
 tasks/reuse_lint.rb:
   lines: 49
   branches: 20
-tasks/ruby_header.rb:
-  lines: 0
-  branches: 1
 tasks/same_binary.rb:
   lines: 3
   branches: 5
