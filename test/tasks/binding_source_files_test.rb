@@ -34,7 +34,7 @@ class BindingSourceFilesTest < Minitest::Test
     }
 
     named.each do |(module_name, wrap), name|
-      assert_equal name, Bindings::SourceFiles.name(module_name, "src/modules/#{module_name}/#{wrap}")
+      assert_equal name, Bindings::SourceFiles.file_of(module_name, "src/modules/#{module_name}/#{wrap}")
     end
   end
 
@@ -57,6 +57,12 @@ class BindingSourceFilesTest < Minitest::Test
     ordered = Bindings::SourceFiles.in_file_order([later, first, again, font])
 
     assert_equal [font, first, later].map(&:object_id), ordered.map(&:object_id)
+  end
+
+  # A class method called name would take Class#name's place, which error
+  # messages and Minitest ask a class for.
+  def test_the_class_still_answers_with_its_name
+    assert_equal "Bindings::SourceFiles", Bindings::SourceFiles.name
   end
 
   def test_each_file_holds_its_ports_and_is_declared_and_listed

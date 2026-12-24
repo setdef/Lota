@@ -41,7 +41,7 @@ module Bindings
 
     # The name of the file that holds what is ported from the wrap file at
     # +wrap_path+ of love.+module_name+.
-    def self.name(module_name, wrap_path)
+    def self.file_of(module_name, wrap_path)
       wrap = File.basename(wrap_path)
       [module_name, PARTS.fetch(module_name, {}).find { |pattern, _| pattern.match?(wrap) }&.last].compact.join("_")
     end
@@ -60,7 +60,7 @@ module Bindings
 
     # [ports] The Ports the generator writes.
     def initialize(ports)
-      @files = ports.group_by { |port| SourceFiles.name(port.function.module_name, port.function.wrap.path) }.sort.to_h
+      @files = ports.group_by { |port| SourceFiles.file_of(port.function.module_name, port.function.wrap.path) }.sort.to_h
     end
 
     def each(&) = @files.each(&)
