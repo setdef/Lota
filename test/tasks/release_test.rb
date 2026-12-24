@@ -144,6 +144,18 @@ class ReleaseTest < Minitest::Test
     end
   end
 
+  def test_trailers_are_the_values_of_one_since_a_tag
+    in_tree do |root|
+      repository(root)
+      commit(root, "feat: one\n\nWhy.\n\nNot-breaking: Lota.a,\n Lota.b (internal)\nRefs: 1")
+      commit(root, "feat: two\n\nNot-breaking: Lota.c (internal)")
+      release = Release.new(root:)
+
+      assert_equal ["Lota.c (internal)", "Lota.a, Lota.b (internal)"], release.trailers("Not-breaking", "v0.1.0", "HEAD")
+      assert_empty release.trailers("Not-breaking", "HEAD", "HEAD")
+    end
+  end
+
   def test_tagged_is_the_commit_a_tag_names
     in_tree do |root|
       repository(root)

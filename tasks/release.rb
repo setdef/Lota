@@ -342,6 +342,12 @@ class Release
     Changelog.added(log.unreleased, changelog(previous).unreleased)
   end
 
+  # The values of the trailer +key+ in the commits from the tag +tag+ to
+  # +sha+.
+  def trailers(key, tag, sha)
+    git("log", "--format=%(trailers:key=#{key},valueonly,unfold)", "#{tag}..#{sha}").lines(chomp: true).reject(&:empty?)
+  end
+
   # The versions of Ruby LOCKED_TOOLS names at +ref+, each once: none when
   # it is missing, and more than one when the platforms' downloads differ.
   def rubies(ref)

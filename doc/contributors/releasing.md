@@ -21,9 +21,21 @@ Publishing to RubyGems.org is the maintainer's alone, and never part of a releas
 
 Cutter works out each version from the last release's tag and from what `[Unreleased]` lists since ([How Cutter picks a version](https://github.com/setdef/Cutter/blob/v0.10.21/docs/explanation/versions.md)). Before 1.0.0, a breaking change raises MINOR (0.1.0 to 0.2.0) and anything else raises PATCH (0.1.0 to 0.1.1). An entry is breaking when it starts with `**Breaking:**`, in bold with the colon inside, or stands under `### Removed`.
 
-An entry is easy to write without the mark, so `rake api:check` looks for one, in the pre-push hook, in each push's quick gate, and in the full run. It compares the API that sig/ declares under `Lota`, the signatures of lib/ and of the extension, with the API at the last release's tag (`tasks/api_diff.rb`). When something was removed or changed and no new entry is breaking, it fails, and prints each method, attribute, constant, class, module, or type, as it was and as it is now.
+An entry is easy to forget, or to write without the mark, so `rake api:check` looks for them, in the pre-push hook, in each push's quick gate, and in the full run. It compares the API that sig/ declares under `Lota`, the signatures of lib/ and of the extension, with the API at the last release's tag (`tasks/api_diff.rb`). Each method, attribute, constant, class, module, or type that was removed or changed needs a breaking entry that has its name. The check fails when one is left, and prints each that is, as it was and as it is now.
 
-A method counts as changed when one of its old overloads has no new overload that takes every call the old one took and returns nothing it did not promise. A wider parameter, a new optional parameter, or a narrower return keeps it; so does a type alias or a subclass that covers the old type. Anything else counts as changed, so the check errs toward asking. Answer it by adding the **Breaking:** entry, or by restoring the API, or its signature, if the change was not meant to break anything. One breaking entry satisfies it for every break since the last release, so write one for each.
+A method counts as changed when one of its old overloads has no new overload that takes every call the old one took and returns nothing it did not promise. A wider parameter, a new optional parameter, or a narrower return keeps it; so does a type alias or a subclass that covers the old type. Anything else counts as changed, so the check errs toward asking.
+
+Answer it in one of three ways:
+
+- **Mark the break.** Write the name in the **Breaking:** entry, in backticks, with its class or module: `` `Lota::Audio.pause` ``. When an entry has several names, the class or module is needed once, as in `` `Lota::Audio.stop` and `pause` ``. An entry for a class or module that is gone covers what was in it.
+- **Restore the API,** or its signature, if you didn't mean to change it.
+- **Say that no game can break,** as when only Lota calls the method, or a signature now states what the method always took. Add a trailer to the commit, with the names as the check prints them and the reason:
+
+  ```
+  Not-breaking: Lota::Native::Mesh#set_vertex, Lota::Variant::token (only Lota uses them)
+  ```
+
+The check reads the trailers of every commit since the last release's tag, so a trailer in a later commit counts too, and none outlives the release. An entry or a trailer covers its names until then: when you break the same method in another way, edit its entry.
 
 A changelog that Cutter can't read, such as one with a heading that isn't Keep a Changelog's, stops every release, so the pre-push hook and both gates run `rake lint:changelog` ([development.md](development.md)).
 

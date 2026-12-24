@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Whether CHANGELOG.md has a Breaking: entry when sig/ removes or changes
-# what a game calls since the last release (rake api:check,
+# Whether CHANGELOG.md has a Breaking: entry for each thing a game calls
+# that sig/ removes or changes since the last release (rake api:check,
 # doc/contributors/releasing.md). The version a commit releases as comes
 # from the changelog, so without the entry a break would go out as a
 # version that says nothing broke. ci.yml calls this, so that no run with

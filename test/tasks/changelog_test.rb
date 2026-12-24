@@ -83,13 +83,17 @@ class ChangelogTest < Minitest::Test
 
   # Cutter reads the marker in this one form.
   def test_breaking_is_an_entry_that_starts_with_the_marker
-    assert Changelog.breaking?([entry(CHANGED, "- **Breaking:** gone.")])
+    marked = entry(CHANGED, "- **Breaking:** gone.")
+
+    assert_equal [marked], Changelog.breaking([entry(CHANGED, "- Kept."), marked])
     ["Breaking: gone.", "**Breaking**: gone.", "Gone. **Breaking:** yes.", "Fixes a Breaking: label in a message."].each do |text|
-      refute Changelog.breaking?([entry(CHANGED, "- #{text}")]), text
+      assert_empty Changelog.breaking([entry(CHANGED, "- #{text}")]), text
     end
   end
 
   def test_every_removal_is_breaking
-    assert Changelog.breaking?([entry("### Removed", "- An old function.")])
+    removed = entry("### Removed", "- An old function.")
+
+    assert_equal [removed], Changelog.breaking([removed])
   end
 end

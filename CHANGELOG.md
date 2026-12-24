@@ -57,6 +57,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 
 - **Breaking:** `lota fuse` no longer writes an AppImage on Linux, where the app comes as a `.tar.gz`. Fledge writes AppImages only for a developer who accepts the license of the LGPL component in them.
+- **Breaking:** `Lota::Fuser.fledge_yml` and `Lota::Fuser::MKSQUASHFS` are gone, since the fuser writes a `fledge.kdl`, and `Lota::Fuser.new` no longer takes `env:`.
 
 ### Fixed
 

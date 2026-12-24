@@ -50,9 +50,9 @@ class Changelog
     end
   end
 
-  # Whether any of +entries+ is a breaking change.
-  def self.breaking?(entries)
-    entries.any? { |entry| entry.heading == REMOVED || entry.text.match?(BREAKING) }
+  # Those of +entries+ that are breaking changes.
+  def self.breaking(entries)
+    entries.select { |entry| entry.heading == REMOVED || entry.text.match?(BREAKING) }
   end
 
   # [text] The changelog's Markdown.

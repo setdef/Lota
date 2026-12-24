@@ -34,14 +34,15 @@ def api_breaks(release, tag, sha)
 end
 
 namespace :api do
-  desc "Check that CHANGELOG.md marks each break of Lota's API, as sig/ declares it, since the last release (a commit, or HEAD)"
+  desc "Check that each break of Lota's API, as sig/ declares it, since the last release is marked in CHANGELOG.md (a commit, or HEAD)"
   task :check, [:sha] do |_task, args|
     release_task do |release|
       sha = release.commit(args[:sha].to_s.empty? ? "HEAD" : args[:sha])
       release.fetch_released_tag(sha)
       previous = release.previous(sha)
       breaks = previous ? api_breaks(release, previous, sha) : []
-      puts "✅ #{ApiCheck.verdict(previous: previous&.delete_prefix('v'), entries: release.added(sha), breaks:)}"
+      waivers = previous ? release.trailers(ApiCheck::TRAILER, previous, sha) : []
+      puts "✅ #{ApiCheck.verdict(previous: previous&.delete_prefix('v'), entries: release.added(sha), breaks:, waivers:)}"
     end
   end
 end
