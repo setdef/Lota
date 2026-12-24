@@ -62,7 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- A `nil` where LÖVE reads a table of settings or nothing does what leaving it out does, as in `Lota::Graphics::Image.new(data, nil)`, `Lota::Window.set_mode(800, 600, nil)`, `Lota::Window.update_mode(800, 600, nil)`, and a Source's `set_filter(nil)`. So does a `nil` after the four numbers of `quad.viewport = 0, 0, 16, 16, nil`. They raised ArgumentError.
+- A `nil` where LÖVE reads a table of settings or nothing does what leaving it out does, as in `Lota::Graphics::Image.new(data, nil)`, `Lota::Window.set_mode(800, 600, nil)`, `Lota::Window.update_mode(800, 600, nil)`, a Source's `set_filter(nil)`, and `Lota::Graphics::Video.new(file, nil)`. So does a `nil` after the four numbers of `quad.viewport = 0, 0, 16, 16, nil`. They raised ArgumentError. And a `nil` after the value in `sound.sample = 0, 0.5, nil` leaves 0.5 the sample, where it raised TypeError.
 
 - A Shape made with a `nil` for its Body raises TypeError, as LÖVE refuses it. It raised NoMethodError.
 

@@ -241,6 +241,7 @@ module ExtraArguments
       -> { Lota::Graphics::Font.new(12, nil, 2) },
     ],
     "Lota::Graphics::Font#filter=" => -> { font.filter = :linear, :linear, 1, 4 },
+    "Lota::Graphics::Video.new" => -> { Lota::Graphics::Video.new("resources/sample.ogv", 1) },
     "Lota::Graphics::Texture.new" => -> { Lota::Graphics::Texture.new(1, 1, 1, 4) },
     "Lota::Graphics::Image.new" => -> { Lota::Graphics::Image.new(image_data, 2) },
     "Lota::Graphics::ArrayTexture.new" => -> { Lota::Graphics::ArrayTexture.new([image_data], 2) },

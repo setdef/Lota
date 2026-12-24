@@ -74,7 +74,8 @@ module Lota
       #
       #   Lota::Graphics::Video.new("videos/intro.ogv")
       #   Lota::Graphics::Video.new("videos/intro.ogv", audio: false, dpiscale: 2)
-      def self.new(file, audio: nil, dpiscale: nil)
+      def self.new(file, *no_settings, audio: nil, dpiscale: nil)
+        ArgumentCount.none_after(1, no_settings.all?(&:nil?))
         Native::Graphics.check_created
         stream = file.is_a?(Lota::Video::VideoStream) ? file : Lota::Video::VideoStream.new(file)
         video = from_native(Native::Graphics.new_video(stream.__send__(:native), dpiscale.nil? ? 1.0 : dpiscale))

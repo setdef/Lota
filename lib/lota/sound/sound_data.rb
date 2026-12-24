@@ -196,11 +196,16 @@ module Lota
       #
       #   sound.sample = 0, 0.5
       #   sound.sample = 0, 2, -0.5
+      #
+      # A +nil+ after a position and a value changes nothing, as in LÖVE.
       def sample=(arguments)
         unless arguments.size.between?(2, 3)
           raise ArgumentError, "wrong number of arguments (given #{arguments.size}, expected 2..3)"
         end
 
+        # SoundData:setSample takes a nil sample to mean that the value
+        # before it is the sample (wrap_SoundData.lua:99-105).
+        arguments = arguments.first(2) if arguments.size == 3 && arguments.last.nil?
         @native.set_sample(arguments)
       end
 

@@ -120,6 +120,12 @@ module Forms
       raise unless e.message.match?(/support/i)
     end
 
+    # Makes a stencil call where there is a stencil buffer to draw it to.
+    def drawing_stencil
+      Lota::Graphics.set_canvas([canvas], stencil: true)
+      yield
+    end
+
     # Makes a call of a file dialog of no type LÖVE has, which fails for that
     # once Lota has taken the call's form.
     def refused_type

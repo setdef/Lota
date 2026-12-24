@@ -32,6 +32,22 @@ class ChoicesTest < Minitest::Test
     refute_includes self.class.choices.fetch("World:rayCast"), "lua_isnoneornil 7"
   end
 
+  def test_a_choice_loves_lua_makes_is_a_choice
+    assert_chooses "ImageData:setPixel", "type r table", "nil a", "lua_istable 4"
+    assert_chooses "SoundData:setSample", "nil sample"
+    assert_chooses "love.graphics.newVideo", "nil settings", "field audio", "field dpiscale"
+    assert_chooses "love.graphics.stencil", "nil action", "nil value", "nil keepvalues"
+    assert_chooses "love.math.gammaToLinear", "type r table", "nil c"
+  end
+
+  def test_a_function_that_hands_its_call_on_chooses_as_the_one_it_calls
+    assert_chooses "love.math.random", "nil l", "nil u"
+  end
+
+  def test_a_test_loves_lua_raises_by_is_no_choice
+    refute_includes self.class.choices.fetch("ImageData:getPixel"), "type x number"
+  end
+
   def test_a_test_of_an_argument_is_a_choice
     assert_chooses "love.graphics.draw", "luax_istype 2 Quad"
   end

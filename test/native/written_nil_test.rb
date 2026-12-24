@@ -151,4 +151,23 @@ Lota::Physics::ChainShape => [false, 0, 0, 1, 0],
 
     assert_match(/\AInvalid file dialog type/, error.message)
   end
+
+  # newVideo takes a nil for no settings (wrap_Graphics.lua, newVideo).
+  def test_a_nil_where_a_videos_settings_go_is_no_settings
+    video = Graphics::Video.new("resources/sample.ogv", nil)
+
+    assert_equal Graphics::Video.new("resources/sample.ogv").dimensions, video.dimensions
+    assert_raises(ArgumentError) { Graphics::Video.new("resources/sample.ogv", 1) }
+  end
+
+  # SoundData:setSample (wrap_SoundData.lua:99-105) takes a nil third
+  # argument to mean that the second is the sample.
+  def test_a_nil_after_a_sample_leaves_it_the_sample
+    sound = Lota::Sound::SoundData.new(4, 44_100, 16, 1)
+
+    sound.sample = 1, 0.5, nil
+
+    assert_in_delta 0.5, sound.sample(1), 0.001
+    assert_raises(TypeError) { sound.sample = 1, nil, 0.5 }
+  end
 end

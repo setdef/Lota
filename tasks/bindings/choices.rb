@@ -6,6 +6,7 @@
 #++
 
 require_relative "cpp_source"
+require_relative "lua_choices"
 require_relative "statements"
 require_relative "survey"
 
@@ -71,8 +72,19 @@ module Bindings
       sources = engine_sources(love)
       names = sources.flat_map { |text| text.scan(NAMED).map(&:reverse) }.uniq
       engine = engine_functions(sources)
-      functions = survey.entries.select { |entry| entry.source == :cpp && entry.translation.name }.map(&:function)
-      functions.to_h { |function| [function.love_name, new(function, names, engine).choices] }
+      named = survey.entries.select { |entry| entry.translation.name }
+      found = named.select { |entry| entry.source == :cpp }.to_h do |entry|
+        [entry.function.love_name, new(entry.function, names, engine).choices]
+      end
+      found.merge(in_lua(named, love)) { |_name, wrapped, written| wrapped | written }
+    end
+
+    # The choices of each function of +named+, survey entries, that LÖVE
+    # writes in Lua, by LÖVE's name for it.
+    def self.in_lua(named, love)
+      functions = named.select { |entry| entry.source == :lua }.map(&:function)
+      lua = LuaChoices.new(functions, love)
+      functions.to_h { |function| [function.love_name, lua.of(function)] }
     end
 
     # The text of each of the engine's own C++ files under +love+.
