@@ -12,10 +12,14 @@ desc "Build what the tests load, then run the pre-push hook's checks over the co
 task :push_check, [:range] do |_task, args|
   check = PushCheck.of(Dir.pwd, args[:range] || red_before_green_range)
   rake = [RbConfig.ruby, Gem.bin_path("rake", "rake")]
-  passed = check.run(out: $stdout, clock: Gate) { |step| Gate::Child.new([*rake, step.name]) }
-  next puts("push_check: every check passed") if passed
-
-  abort "❌ push_check failed; the check that failed says why"
+  result = check.run(out: $stdout, clock: Gate) do |step, ends|
+    Gate::Child.new([*rake, step.name], environment: { PushCheck::ENDS => ends.to_s })
+  end
+  case result
+  when :passed then puts "push_check: every check passed"
+  when :unfinished then exit PushCheck::UNFINISHED
+  else abort "❌ push_check failed; the check that failed says why"
+  end
 end
 
 namespace :push_check do

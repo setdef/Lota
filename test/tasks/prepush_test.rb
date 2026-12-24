@@ -133,6 +133,16 @@ class PrePushTest < Minitest::Test
     assert_empty @local.calls
   end
 
+  # push_check exits with this status when the computer was too busy for its
+  # checks and none of them found a fault.
+  def test_checks_that_a_busy_computer_gave_no_time_let_the_push_through_and_say_so
+    tip = commit("lib/a.rb", "a\n", "second")
+
+    assert_equal 0, hook(line(local: tip), local: FakeLocal.new("push_check" => 75)).run
+    assert_includes @out.string, "ran out of time in 12.5s\npre-push: the push goes through, though this computer was too busy"
+    refute_includes @out.string, "passed"
+  end
+
   def test_a_failing_push_check_fails_the_push
     tip = commit("lib/a.rb", "a\n", "second")
     local = FakeLocal.new("push_check" => 2)

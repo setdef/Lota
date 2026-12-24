@@ -104,7 +104,12 @@ Then it runs these checks at once:
 - `rake red_before_green:apart` over the commits, which is `red_before_green:unit` (below) in a checkout of its own, since it puts each commit's parent's code where it runs;
 - `rake cpp:format` and `rake cpp:no_nolint`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, `cpp_exceptions.rb`, or the tasks that run those checks. clang-tidy takes minutes, so it's CI's to run, in the quick gate and the gate.
 
-`rake push_check` prints how long the build took, then what each check printed and how long it took as it ends. When one fails, it ends the rest. Together the checks may take 60 seconds: `rake push_check` then ends those still running, prints what they had printed, names them, and fails. The last lines from `rake test:at_once` list the test files it was running. On a computer busy with other work, run it again; otherwise a check has become too slow, and needs fixing like a failing test. The tests and the licensing check run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
+`rake push_check` prints how long the build took, then what each check printed and how long it took as it ends. When one fails, it ends the rest. The tests and the licensing check run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
+
+Together the checks may take 60 seconds. When the time is up, `rake push_check` ends those still running, prints what they had printed, and lists them, and `rake test:at_once` lists the test files it didn't finish. A check or a test that had failed by then stops the push. Otherwise, `rake push_check` measures for about a second how much of the computer is left with the checks ended (`tasks/headroom.rb`), to tell two causes apart:
+
+- **The computer is busy with other work.** It gives less than three quarters of its processor time, or its free memory or `LOTA_JOBS` allows less than three quarters of the test processes that its cores can run. The push goes through. A line with `NOT CHECKED` lists the checks that didn't finish, which CI runs after the push. When you run `rake push_check` by hand, it exits with status 75.
+- **A check has become slow.** The push stops. Make the check faster, as you would fix a failing test. If other work ended just before the measurement, push again.
 
 ### CI's first verdict: `rake quick_gate`
 
@@ -170,7 +175,7 @@ Red-before-green: none (refactor)
 
 ### The pre-push hook
 
-`bin/setup` installs a hook that runs `rake push_check` (above) over exactly the commits you push, before git sends anything. It runs it here, in the clone you push from, and the same on every system, so a push is checked alike wherever it is made. It prints each check and how long it took, and refuses the push if one fails (`.githooks/pre-push` and `tasks/prepush.rb`).
+`bin/setup` installs a hook that runs `rake push_check` (above) over exactly the commits you push, before git sends anything. It runs it here, in the clone you push from, and the same on every system, so a push is checked alike wherever it is made. It prints each check and how long it took, and refuses the push if one fails (`.githooks/pre-push` and `tasks/prepush.rb`). On a computer busy with other work, a push can go through with checks that didn't finish, and the hook says which.
 
 The checks read your working tree, so the hook refuses the push unless the tree holds exactly the commit you push, before the checks run and after: that commit checked out, with no edit and no file git neither tracks nor ignores. Over HTTPS, git reads the branch again once the hook ends, so a commit you make while the checks run would otherwise go out unchecked. When the hook refuses such a push, push again, and it checks the newer commit.
 

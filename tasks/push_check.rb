@@ -6,6 +6,7 @@
 #++
 
 require "open3"
+require_relative "headroom"
 require_relative "locked_gems"
 
 # The checks the pre-push hook runs over the commits it pushes (rake
@@ -32,9 +33,28 @@ require_relative "locked_gems"
 # tests they add or change, puts other commits' code in the checkout it
 # runs in, so it has one of its own. The tests and the licensing always
 # run: nobody has to say which tests a change can affect.
+#
+# When the checks run out of time, either one of them has become slow, or
+# the computer was busy with other work. The first stops the push, and the
+# second doesn't, or nobody could push from a busy computer. Headroom tells
+# them apart.
 class PushCheck
-  # One check: the rake task by +name+.
-  Step = Data.define(:name)
+  # One check: the rake task by +name+, and how many seconds it has, once
+  # the time is up, to end by itself and say what it didn't finish.
+  Step = Data.define(:name, :grace) do
+    def initialize(name:, grace: 0) = super
+  end
+
+  # The exit status of a check, and of rake push_check, that found no
+  # fault but ran out of time: sysexits.h's EX_TEMPFAIL.
+  UNFINISHED = 75
+
+  # The variable that has the time, on the monotonic clock, when a check
+  # that has a grace has to stop.
+  ENDS = "LOTA_PUSH_CHECK_ENDS"
+
+  # Every test but the unit tests, which names those it didn't finish.
+  TESTS = Step.new(name: "test:at_once:built", grace: 10)
 
   # What builds what the tests load.
   BUILD = Step.new(name: "push_check:build")
@@ -42,8 +62,7 @@ class PushCheck
   # The seconds the build may take, which only a hang does.
   BUILD_LIMIT = 60 * 60
 
-  # The seconds the checks may take. A push waits for them, so one that
-  # waits longer has found a fault in the checks.
+  # The seconds the checks may take, since a push waits for them.
   LIMIT = 60
 
   # Seconds between two looks at the checks that are running.
@@ -150,7 +169,7 @@ class PushCheck
     [
       *(Step.new(name: "rubocop:changed[#{@range}]") unless linted.empty?),
       Step.new(name: "test:unit"),
-      Step.new(name: "test:at_once:built"),
+      TESTS,
       Step.new(name: licensing),
       *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
       *(CHANGELOG_STEP if @changed.any? { |path| path.match?(RELEASING) }),
@@ -169,44 +188,86 @@ class PushCheck
   end
 
   # Builds what the tests load, then runs every check at once, each started
-  # with +start+, which answers a Gate::Child. Writes to +out+ what each
-  # printed and how long it took as it ends. When one fails, or some still
-  # run once their time is up, ends those running and answers false; answers
-  # true when all passed. +clock+ has the time in seconds as +now+, and
-  # +pause+ waits the seconds it is given.
-  def run(out:, clock:, pause: Kernel.method(:sleep), &)
-    run_within(BUILD_LIMIT, [BUILD], out:, clock:, pause:, &) && run_within(LIMIT, steps, out:, clock:, pause:, &)
+  # with +start+, which takes the check and the time its time is up, and
+  # answers a Gate::Child. Writes to +out+ what each printed and how long
+  # it took as it ends. When one fails, ends those running and answers
+  # :failed. Answers :passed when all passed, and when some ran out of
+  # time, :unfinished if +headroom+, a callable that answers a Headroom,
+  # finds the computer too busy for them, else :failed. +clock+ has the
+  # time in seconds as +now+, and +pause+ waits the seconds it is given.
+  def run(out:, clock:, pause: Kernel.method(:sleep), headroom: Headroom.method(:measure), &)
+    late = run_within(BUILD_LIMIT, [BUILD], out:, clock:, pause:, &)
+    return :failed unless late
+    return hung(out) unless late.empty?
+
+    late = run_within(LIMIT, steps, out:, clock:, pause:, &)
+    return :failed unless late
+
+    late.empty? ? :passed : out_of_time(late, headroom.call, out)
   end
 
+  # Runs +steps+ at once for +limit+ seconds. Answers those that ran out of
+  # time, or nil when one failed.
   private def run_within(limit, steps, out:, clock:, pause:, &start)
     out.puts "push_check: running #{steps.map(&:name).join(', ')}"
     started = clock.now
-    running = steps.to_h { |step| [step, start.call(step)] }
+    running = steps.to_h { |step| [step, start.call(step, started + limit)] }
+    late = []
     until running.empty?
       ended = running.reject { |_step, child| child.status.nil? || child.open? }
       ended.each do |step, child|
         running.delete(step)
-        passed = child.status.success?
-        out.puts "\n#{child.output.chomp}", "push_check: #{step.name} #{passed ? 'passed' : 'failed'} " \
-          "in #{format('%.1f', clock.now - started)}s"
-        return false unless passed
-      end
-      return too_slow(running, limit, out) if !running.empty? && clock.now - started >= limit
+        how = outcome(child.status)
+        out.puts "\n#{child.output.chomp}", "push_check: #{step.name} #{how} in #{format('%.1f', clock.now - started)}s"
+        return nil if how == "failed"
 
+        late << step if how == "ran out of time"
+      end
+      late.concat(end_late(running, clock.now - started - limit, out))
       pause.call(POLL) if ended.empty?
     end
-    true
+    late
   ensure
     running&.each_value(&:end_group)
   end
 
-  # Says what still ran when the time was up, with what each printed, whose
-  # last lines name the tests that were running.
-  private def too_slow(running, limit, out)
-    running.each { |step, child| out.puts "\n#{child.output.chomp}", "push_check: #{step.name} was still running" }
-    out.puts "push_check: ended #{running.keys.map(&:name).join(', ')}, still running after #{limit} seconds, the most " \
-      "allowed. On a computer busy with other work, push again; otherwise make it faster."
-    false
+  private def outcome(status)
+    return "passed" if status.success?
+
+    (status.exitstatus == UNFINISHED) ? "ran out of time" : "failed"
+  end
+
+  # Ends the checks among +running+ whose time, and grace, was up +over+
+  # seconds ago, and takes them out of it. Writes what each printed, whose
+  # last lines can say what it was doing. Answers their Steps.
+  private def end_late(running, over, out)
+    running.select { |step, _child| over >= step.grace }.each do |step, child|
+      out.puts "\n#{child.output.chomp}", "push_check: #{step.name} was still running"
+      child.end_group
+      running.delete(step)
+    end.keys
+  end
+
+  private def hung(out)
+    out.puts "push_check: ended #{BUILD.name}, still running after #{BUILD_LIMIT} seconds, the most allowed."
+    :failed
+  end
+
+  # Says what +late+, the checks that ran out of time, mean for the push,
+  # by what +headroom+ the computer has with the checks ended.
+  private def out_of_time(late, headroom, out)
+    names = late.map(&:name).join(", ")
+    out.puts "\npush_check: #{LIMIT} seconds were too few for #{names}. With the checks ended, this computer's other work " \
+      "#{headroom}."
+    unless headroom.enough?
+      out.puts "push_check: so the computer was too busy, and no check that finished found a fault. " \
+        "NOT CHECKED: #{names}. CI checks it after the push."
+      return :unfinished
+    end
+
+    out.puts "push_check: so a check has become slow, and needs fixing like a failing test: make #{names} faster. " \
+      "If other work ended a moment ago, push again."
+    :failed
   end
 
   # The check that CHANGELOG.md marks each break of the API, at the commit

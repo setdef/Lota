@@ -6,6 +6,7 @@
 #++
 
 require "open3"
+require_relative "push_check"
 
 # What .githooks/pre-push runs: the checks a push needs, over what the
 # push brings. For each ref git is about to update (it names them on the
@@ -13,7 +14,8 @@ require "open3"
 # line each) it runs rake push_check over the commits the push adds
 # (tasks/push_check.rb), and fails the push, with the reason, when a
 # check fails, or when the working tree, which the checks read, holds
-# anything but the commit pushed, before they run or after.
+# anything but the commit pushed, before they run or after. Checks that ran
+# out of time because the computer is busy with other work don't fail it.
 #
 # The checks run here, in the clone that pushes, and are the same on
 # Linux, macOS, and Windows: they build what the tests load, and then have
@@ -28,6 +30,9 @@ class PrePush
 
   # Whether the checks run, by LOTA_PREPUSH's value.
   MODES = { "" => :here, "skip" => :skip }.freeze
+
+  # What rake push_check's exit status says of a push that may go through.
+  RESULTS = { 0 => "passed", PushCheck::UNFINISHED => "ran out of time" }.freeze
 
   # One line of the hook's standard input.
   Push = Data.define(:local_ref, :local_sha, :remote_ref, :remote_sha) do
@@ -210,10 +215,12 @@ class PrePush
     say "#{name} (here)"
     started = @clock.next
     status = @local.run(args)
-    say "#{name} #{status.zero? ? 'passed' : 'failed'} in #{format('%.1f', @clock.next - started)}s"
-    return refuse("#{name} failed") && false unless status.zero?
+    say "#{name} #{RESULTS.fetch(status, 'failed')} in #{format('%.1f', @clock.next - started)}s"
+    return refuse("#{name} failed") && false unless RESULTS.key?(status)
+    return false unless holds?(push, "it changed while the checks ran")
 
-    holds?(push, "it changed while the checks ran")
+    status.zero? || say("the push goes through, though this computer was too busy for every check. " \
+      "The line with NOT CHECKED lists the rest, which CI checks after the push.")
   end
 
   # Whether the working tree holds the commit +push+ pushes; refuses the

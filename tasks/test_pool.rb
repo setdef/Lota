@@ -40,6 +40,10 @@ class TestPool
   # were quick takes more of them.
   BATCHES = 4
 
+  # How the line ends that Minitest's --verbose prints for a test that
+  # failed or raised.
+  FAILED_TEST = / = \d+\.\d+ s = [FE]\r?$/
+
   # What one process runs: the tests of +files+, or, of a single file,
   # slice +number+ of +count+ of them.
   class Part < Data.define(:files, :number, :count)
@@ -105,11 +109,17 @@ class TestPool
   end
 
   # Runs every Part, prints what each that failed printed, and answers
-  # whether all passed. Each process names a test as it starts it, so the
+  # :passed or :failed. Each process names a test as it starts it, so the
   # last one named was running when a process crashed or was killed.
-  def run
+  #
+  # At +ends+, a time on the clock, or nil, it ends the processes still
+  # running, names the Parts it didn't finish, and answers :unfinished,
+  # unless a test had failed by then.
+  def run(ends: nil)
     @running = {}
     @failed = []
+    @unfinished = []
+    @stopped = false
     @seconds = {}
     @lock = Mutex.new
     started = @clock.now
@@ -118,17 +128,18 @@ class TestPool
     Dir.mktmpdir("lota-pool-") do |folder|
       workers = Array.new(@workers) { |worker| worker(worker, waiting, folder) }
       threads.concat(workers)
+      stop(waiting) unless done_by?(ends, workers)
       workers.each(&:join)
     end
-    say "#{@parts.size - @failed.size} of #{@parts.size} test processes passed, #{@workers} at a time, " \
-      "in #{seconds_since(started)}s; the slowest: #{slowest}"
-    say "failed: #{@failed.join(', ')}" unless @failed.empty?
-    @failed.empty?
+    report(started)
+    return :failed unless @failed.empty?
+
+    @unfinished.empty? ? :passed : :unfinished
   ensure
     # An interrupt leaves processes running, each in a group of its own,
     # and workers that would start more.
     threads&.each(&:kill)
-    @running.values.map { |_part, child| Thread.new { child.end_group(grace: 1) } }.each(&:join)
+    end_all(@running.values.map(&:last))
   end
 
   private def worker(worker, waiting, folder)
@@ -152,16 +163,70 @@ class TestPool
     started = @clock.now
     child = Gate::Child.new([RbConfig.ruby, "-w", "-Ilib", "-Itest", "-e", part.program, "--", "--verbose", *@options],
       environment:)
-    @lock.synchronize { @running[worker] = [part, child] }
+    return end_all([child]) unless started?(worker, part, child)
+
     child.finish_by(Float::INFINITY)
     @lock.synchronize do
-      @running.delete(worker)
-      @seconds[part] = @clock.now - started
-      next if child.status.success?
+      next unless @running.delete(worker)
 
-      @failed << part
-      say "#{part} failed in #{seconds_since(started)}s (#{child.status}):\n#{child.output.chomp}"
+      @seconds[part] = @clock.now - started
+      failed(part, "failed in #{seconds_since(started)}s (#{child.status})", child.output) unless child.status.success?
     end
+  end
+
+  # Whether the threads +workers+ all end before +ends+, waiting until then.
+  private def done_by?(ends, workers)
+    while (worker = workers.find(&:alive?))
+      return false if ends && @clock.now >= ends
+
+      worker.join(Gate::Child::POLL)
+    end
+    true
+  end
+
+  # Records that +worker+ runs +part+ as +child+, or, once the time is up,
+  # that nothing will.
+  private def started?(worker, part, child)
+    @lock.synchronize do
+      @stopped ? @unfinished << part : @running[worker] = [part, child]
+      !@stopped
+    end
+  end
+
+  private def failed(part, how, output)
+    @failed << part
+    say "#{part} #{how}:\n#{output.chomp}"
+  end
+
+  # Ends the processes that run and starts no more.
+  private def stop(waiting)
+    children = @lock.synchronize do
+      @stopped = true
+      @running.each_value { |part, child| judge(part, child.status, child.output) }
+      while (part = waiting.pop)
+        @unfinished << part
+      end
+      @running.values.map(&:last).tap { @running.clear }
+    end
+    end_all(children)
+  end
+
+  # Records how far +part+ got by the time it was up, read before its
+  # process is ended, since that makes tests fail.
+  private def judge(part, status, output)
+    if status&.success? then nil
+    elsif status || output.scrub.match?(FAILED_TEST) then failed(part, "had failed when its time was up", output)
+    else @unfinished << part
+    end
+  end
+
+  private def end_all(children) = children.map { |child| Thread.new { child.end_group(grace: 1) } }.each(&:join)
+
+  private def report(started)
+    say "#{@parts.size - @failed.size - @unfinished.size} of #{@parts.size} test processes passed, #{@workers} at a time, " \
+      "in #{seconds_since(started)}s; the slowest: #{slowest}"
+    say "failed: #{@failed.join(', ')}" unless @failed.empty?
+    say "out of time, so these didn't finish: #{@unfinished.join(', ')}" unless @unfinished.empty?
   end
 
   private def report_progress(waiting, started)
