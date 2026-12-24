@@ -16,6 +16,8 @@ require_relative "../engine_helper"
 # (wrap_Graphics.lua:30-52 and wrap_Video.lua:28-31), and a Video drawn
 # placed by a Transform.
 class VideoPlaybackTest < Minitest::Test
+  include NativeHelper
+
   SAMPLE = "resources/sample.ogv"
 
   def setup
@@ -61,6 +63,28 @@ class VideoPlaybackTest < Minitest::Test
     # LÖVE words it "Source or VideoStream or nil" (wrap_VideoStream.cpp:57).
     assert_equal "wrong argument type Integer (expected Lota::Audio::Source or Lota::Video::VideoStream or nil)",
       assert_raises(TypeError) { stream.sync = 3 }.message
+  end
+
+  # The video module's thread reads what a stream keeps time by every few
+  # milliseconds, while the main thread replaces it and lets the old one go
+  # (ext/lota/engine/theora.patch). A thread that reads one let go crashes
+  # the process, so this replaces them in a process of its own.
+  def test_a_stream_can_change_what_it_keeps_time_by_while_it_decodes
+    output, status = ruby_of_its_own("-e", <<~RUBY, environment: { "SAMPLE" => File.join(ROOT, "vendor/love/testing/resources/sample.ogv") })
+      require "lota"
+      Lota::Native::Filesystem.open
+      Lota::Native::Filesystem.init($PROGRAM_NAME)
+      %i[Timer Video].each { |name| Lota::Native.const_get(name).open }
+      streams = Array.new(40) do
+        Lota::Video::VideoStream.new(Lota::Filesystem.open_native_file(ENV.fetch("SAMPLE"), :r).first)
+      end
+      finish = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 1
+      streams.each { |stream| stream.sync = nil } while Process.clock_gettime(Process::CLOCK_MONOTONIC) < finish
+      puts "still running"
+    RUBY
+
+    assert_predicate status, :success?, "#{status}: #{output}"
+    assert_equal "still running\n", output
   end
 
   def test_a_video_plays_its_files_sound_unless_told_not_to

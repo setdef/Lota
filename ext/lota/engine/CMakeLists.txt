@@ -30,7 +30,9 @@ endif()
 # vendor/love's (doc/contributors/design/engine.md): physics.patch to
 # LÖVE's physics module, and mesh.patch, which frees a Mesh's vertex data as it was
 # allocated, to graphics/Mesh.cpp, lz4.patch, which backports LZ4's own
-# fix for its arithmetic on null pointers, to libraries/lz4/lz4.c, and
+# fix for its arithmetic on null pointers, to libraries/lz4/lz4.c,
+# theora.patch, which keeps what a video keeps time by alive while the
+# video thread reads it, to video/theora/TheoraVideoStream.cpp, and
 # to graphics/vulkan/Graphics.cpp, wherever LÖVE builds its Vulkan
 # renderer (everywhere but Apple's systems), vulkan_semaphores.patch,
 # which makes the semaphores of the images a rebuilt swap chain adds, and
@@ -47,14 +49,16 @@ set(MESH_PATCH ${CMAKE_CURRENT_SOURCE_DIR}/mesh.patch)
 set(MESH_SOURCE src/modules/graphics/Mesh.cpp)
 set(LZ4_PATCH ${CMAKE_CURRENT_SOURCE_DIR}/lz4.patch)
 set(LZ4_SOURCE src/libraries/lz4/lz4.c)
+set(THEORA_PATCH ${CMAKE_CURRENT_SOURCE_DIR}/theora.patch)
+set(THEORA_SOURCE src/modules/video/theora/TheoraVideoStream.cpp)
 set(VULKAN_SEMAPHORES_PATCH ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_semaphores.patch)
 set(VULKAN_SUBMIT_PATCH ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_submit.patch)
 set(VULKAN_PRESENT_PATCH ${CMAKE_CURRENT_SOURCE_DIR}/vulkan_present.patch)
 set(VULKAN_SOURCE src/modules/graphics/vulkan/Graphics.cpp)
 set(COREAUDIO_PATCH ${CMAKE_CURRENT_SOURCE_DIR}/coreaudio.patch)
 set(COREAUDIO_SOURCE src/modules/sound/lullaby/CoreAudioDecoder.cpp)
-set(PATCHES physics mesh lz4)
-set(PATCHED_FILES_ALONE MESH_SOURCE LZ4_SOURCE)
+set(PATCHES physics mesh lz4 theora)
+set(PATCHED_FILES_ALONE MESH_SOURCE LZ4_SOURCE THEORA_SOURCE)
 if(NOT APPLE)
 	list(APPEND PATCHES vulkan_semaphores vulkan_submit)
 	list(APPEND PATCHED_FILES_ALONE VULKAN_SOURCE)
@@ -127,6 +131,9 @@ set_source_files_properties(${PATCHED_SOURCE_DIR}/${MESH_SOURCE} PROPERTIES
 # The patched lz4.c's likewise ("lz4.h").
 set_source_files_properties(${PATCHED_SOURCE_DIR}/${LZ4_SOURCE} PROPERTIES
 	COMPILE_OPTIONS "-iquote;${ENGINE_SOURCE_DIR}/src/libraries/lz4")
+# The patched TheoraVideoStream.cpp's likewise ("TheoraVideoStream.h").
+set_source_files_properties(${PATCHED_SOURCE_DIR}/${THEORA_SOURCE} PROPERTIES
+	COMPILE_OPTIONS "-iquote;${ENGINE_SOURCE_DIR}/src/modules/video/theora")
 # The patched CoreAudioDecoder.cpp's likewise ("CoreAudioDecoder.h").
 if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
 	set_source_files_properties(${PATCHED_SOURCE_DIR}/${COREAUDIO_SOURCE} PROPERTIES

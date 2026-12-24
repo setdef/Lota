@@ -47,7 +47,7 @@ class VulkanPresentPatchTest < Minitest::Test
     guarded = cmake[/^if\(CMAKE_SYSTEM_NAME STREQUAL "Android"\)\n(.*?)^endif\(\)/m, 1]
 
     assert_equal "\tlist(APPEND PATCHES vulkan_present)\n", guarded
-    assert_includes cmake, "\nset(PATCHES physics mesh lz4)\nset(PATCHED_FILES_ALONE MESH_SOURCE LZ4_SOURCE)\n"
+    assert_includes cmake, "\nset(PATCHES physics mesh lz4 theora)\nset(PATCHED_FILES_ALONE MESH_SOURCE LZ4_SOURCE THEORA_SOURCE)\n"
   end
 
   # The one #ifdef LOVE_ANDROID block of +patched+ that LÖVE's file lacks,

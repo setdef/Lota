@@ -1,0 +1,38 @@
+SPDX-FileCopyrightText: 2006-2026 LOVE Development Team
+SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+SPDX-License-Identifier: Zlib
+
+Lota's Theora patch: two statements of LÖVE's
+src/modules/video/theora/TheoraVideoStream.cpp. A stream keeps time by a
+FrameSync, which the main thread replaces in setSync (lines 99-103) with
+bufferMutex locked. The video module's worker thread reads it in
+threadedFillBackBuffer (lines 209-210) without the lock, so setSync can
+free the FrameSync while the worker is inside it, or just before the
+worker calls it, and the worker then crashes the program
+(doc/contributors/upstream/032.md). Making a Video replaces the FrameSync
+of a stream the worker already reads, so every game that plays one can
+crash. Nothing outside the file can stop it: bufferMutex is private, and
+no public call says when the worker is done with a FrameSync. This patch
+has the worker take a reference of its own to the FrameSync, with the lock
+held, and use that. CMake applies it to a copy of the file at configure
+time (ext/lota/engine/CMakeLists.txt); vendor/love is never written to.
+
+diff -ruN a/src/modules/video/theora/TheoraVideoStream.cpp b/src/modules/video/theora/TheoraVideoStream.cpp
+--- a/src/modules/video/theora/TheoraVideoStream.cpp
++++ b/src/modules/video/theora/TheoraVideoStream.cpp
+@@ -206,8 +206,13 @@
+ void TheoraVideoStream::threadedFillBackBuffer(double dt)
+ {
+ 	// Synchronize
+-	frameSync->update(dt);
+-	double position = frameSync->getPosition();
++	love::StrongRef<FrameSync> sync;
++	{
++		love::thread::Lock l(bufferMutex);
++		sync = frameSync;
++	}
++	sync->update(dt);
++	double position = sync->getPosition();
+ 
+ 	// Seeking backwards
+ 	if (position < lastFrame)

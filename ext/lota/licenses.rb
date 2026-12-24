@@ -421,6 +421,17 @@ work "LÖVE's patched Mesh",
   license: ["Zlib"],
   title: "LÖVE #{love_version}'s graphics/Mesh.cpp, as Lota's Mesh patch changes it"
 
+# LÖVE's video/theora/TheoraVideoStream.cpp as Lota's Theora patch changes
+# it (ext/lota/engine/theora.patch), which CMake writes into the build tree
+# and the bundle compiles in place of vendor/love's. It is LÖVE's file,
+# under LÖVE's license, with a change the patch's own header puts under the
+# same license.
+work "LÖVE's patched video stream",
+  sources: ["tmp/*/build/patched/love/src/modules/video/theora/TheoraVideoStream.cpp"],
+  copyright: ["2006-2026 LOVE Development Team", "2026 setdef <kerrick@setdef.com>"],
+  license: ["Zlib"],
+  title: "LÖVE #{love_version}'s video/theora/TheoraVideoStream.cpp, as Lota's Theora patch changes it"
+
 # LÖVE's graphics/vulkan/Graphics.cpp as Lota's Vulkan patches change it
 # (ext/lota/engine/vulkan_semaphores.patch and vulkan_submit.patch, and on
 # Android vulkan_present.patch), which CMake writes into the build tree
