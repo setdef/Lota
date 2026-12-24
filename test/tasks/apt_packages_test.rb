@@ -138,10 +138,10 @@ class AptPackagesTest < Minitest::Test
     assert_equal %w[build runner display].sort, lists.sort
   end
 
-  def test_setup_checks_the_build_list_and_never_runs_sudo
+  def test_setup_leaves_missing_packages_to_linux_packages_and_never_runs_sudo
     setup = File.read(File.join(ROOT, "bin/setup"))
 
-    assert_includes setup, "bin/apt-packages missing build"
+    assert_includes setup, "mise x -- ruby tasks/linux_packages/setup.rb"
     refute_match(/^\s*sudo /, setup)
   end
 end

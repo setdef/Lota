@@ -292,7 +292,7 @@ class Headless
       missing = %w[Xvfb openbox].reject { |tool| which(tool) }
       unless missing.empty?
         raise Failure, "#{missing.join(' and ')} must be installed to open windows with no desktop " \
-          "(tasks/apt/build.txt names their packages)"
+          "(run bin/setup, which finds or unpacks them)"
       end
 
       mode = Headless.gpu(@env)

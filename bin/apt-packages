@@ -9,8 +9,8 @@
 #   bin/apt-packages missing build [runner ...]  those dpkg-query finds not installed
 #   bin/apt-packages lock SNAPSHOT build ...     writes tasks/apt/jammy.lock
 #
-# jammy.lock pins the packages for a computer where nobody can install
-# them: Ubuntu 22.04's, as they were at SNAPSHOT, a time such as
+# jammy.lock pins the packages tasks/linux_packages.rb unpacks where nobody
+# can install them: Ubuntu 22.04's, as they were at SNAPSHOT, a time such as
 # 20261220T000000Z, with all that they need. apt works that out, on any
 # Ubuntu and without root, and checks Ubuntu's signature on the SHA-256s.
 

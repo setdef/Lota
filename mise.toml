@@ -11,6 +11,13 @@ min_version = "2026.12.2"
 # for these, and an install fails when a download's SHA-256 is another.
 lockfile_platforms = ["macos-arm64", "linux-x64", "linux-arm64", "windows-x64", "windows-arm64"]
 
+# On a Linux computer without the Ubuntu packages of tasks/apt, bin/setup
+# unpacks copies and says here where they are (tasks/linux_packages/links.rb).
+# Everywhere else there is no such folder, and mise adds nothing.
+[env]
+_.file = "vendor/packages/env"
+_.path = ["vendor/packages/bin"]
+
 [tools]
 # Ruby, from outfit-rb/builds: the release Fledge's runtimes take their
 # rubies from (runtime/sources.yml in setdef/Fledge), since a gem loads
