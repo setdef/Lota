@@ -23,8 +23,11 @@ module NativeHelper
     # The listing of every process, with each one's arguments.
     LISTING = %w[ps -A -ww -o pid,ppid,pgid,etime,stat,command].freeze
 
-    # How long, in seconds, the listing or one stack sample may take.
-    TOOL_TIMEOUT = 30
+    # How long, in seconds, the listing or one stack sample may take, so that
+    # a tool that never ends doesn't hold the test run. It is far past a
+    # second's sample, since on a busy macOS runner two samples at once have
+    # taken more than 30 seconds each.
+    TOOL_TIMEOUT = 300
 
     # [pid] The process's id.
     def initialize(pid)
@@ -107,8 +110,9 @@ module NativeHelper
 
     # Runs +command+ without the sanitizer runtime this process may carry
     # (TOOL_ENV), and returns whether it succeeded and what it printed. One
-    # that runs past TOOL_TIMEOUT is killed.
-    def self.run(command)
+    # that runs past +timeout+ seconds is killed, and what it printed ends
+    # with a line that says so.
+    def self.run(command, timeout: TOOL_TIMEOUT)
       variables = ENV.to_h.merge(TOOL_ENV).compact.map { |name, value| "#{name}=#{value}" }
       reader, writer = IO.pipe
       begin
@@ -117,9 +121,12 @@ module NativeHelper
         writer.close
       end
       output = Thread.new { reader.read }
-      Process.kill(:KILL, pid) unless output.join(TOOL_TIMEOUT)
+      late = !output.join(timeout)
+      Process.kill(:KILL, pid) if late
       status = Process.wait2(pid).last
-      [status.success?, output.value]
+      return [status.success?, output.value] unless late
+
+      [false, "#{output.value}(killed: it ran past its time limit of #{timeout} s)\n"]
     rescue SystemCallError => e
       [false, e.message]
     ensure

@@ -15,10 +15,12 @@ require_relative "native_helper"
 class HungProcessTest < Minitest::Test
   include NativeHelper
 
-  # How long the test waits for the process to be reported and killed.
-  # Listing and sampling take as long as the computer makes them, so this
-  # is far past what they are given (HungProcess::TOOL_TIMEOUT).
-  DEADLINE = 300
+  # How long the test waits for the process to be reported and killed: past
+  # the listing and the samples, which run at once, each taking all the time
+  # it is given. The limit under test is then the only one a slow sampler
+  # meets, and one that never ends fails this test with a report that says
+  # so, long before the gate would end the lane.
+  DEADLINE = 3 * NativeHelper::HungProcess::TOOL_TIMEOUT
 
   # How long the grandchild sleeps. While it lives it holds the output
   # open, so a kill that missed it leaves the output open past DEADLINE. It
@@ -62,6 +64,13 @@ class HungProcessTest < Minitest::Test
     assert_equal "KILL", Signal.signame(status.termsig)
   ensure
     kill(ids) if run&.alive?
+  end
+
+  def test_a_tool_past_its_time_is_killed_and_the_report_says_so
+    ok, output = NativeHelper::HungProcess.run([RbConfig.ruby, "-e", "sleep"], timeout: 1)
+
+    refute ok
+    assert_match(/\(killed: it ran past its time limit of 1 s\)\n\z/, output)
   end
 
   # Ends what a failed test left running.
