@@ -1031,7 +1031,8 @@ module Forms
   private_constant :TYPED
 
   require_relative "forms_given"
+  require_relative "forms_elsewhere"
 
-  CALLS = TYPED.merge(GIVEN) { |_name, typed, given| typed.merge(given) }
+  CALLS = TYPED.merge(GIVEN, ELSEWHERE) { |_name, one, other| one.merge(other) }
     .transform_values { |forms| forms.transform_values { |calls| calls.is_a?(String) ? calls : Array(calls) } }.freeze
 end

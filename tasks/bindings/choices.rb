@@ -6,6 +6,7 @@
 #++
 
 require_relative "cpp_source"
+require_relative "statements"
 require_relative "survey"
 
 module Bindings
@@ -40,6 +41,20 @@ module Bindings
     PRESENCE = %w[lua_isnone lua_isnoneornil lua_isnil].freeze
     ELEMENT = /\b(?<element>lua_rawgeti|lua_next)\s*\(\s*L\b/
     CALLED = /\b([A-Za-z_]\w*)\s*\(/
+    # A function of the engine's own C++ that reads the lua_State itself,
+    # as some of love.physics's do, and a call of one: a method, a
+    # callback's constructor, or, between the engine's, a plain call.
+    ENGINE = /^[^\n;{}]*?\b(?<owner>\w+)::(?<name>\w+)\s*\(\s*lua_State\s*\*[^)]*\)[^{;]*\{/
+    METHOD_CALLED = /(?:->|\.)(\w+)\s*\(\s*L\b|\b(\w+Callback)\s+\w+\s*\(\s*L\b/
+
+    # A body of C++, and whether its first argument is the object a method
+    # was called on: an engine function is handed the arguments without it.
+    class Body < Data.define(:text, :object_first)
+    end
+
+    # A function of ENGINE: the class it belongs to, and its body.
+    class Engine < Data.define(:owner, :body)
+    end
 
     # The name each variable lua_rawget's key is pushed from holds.
     PUSHED = { "paramstr" => "type" }.freeze
@@ -53,22 +68,39 @@ module Bindings
     # LÖVE's name for it, such as "love.graphics.draw". +love+ is the LÖVE
     # checkout the survey read.
     def self.of(survey, love)
-      names = constants(love)
+      sources = engine_sources(love)
+      names = sources.flat_map { |text| text.scan(NAMED).map(&:reverse) }.uniq
+      engine = engine_functions(sources)
       functions = survey.entries.select { |entry| entry.source == :cpp && entry.translation.name }.map(&:function)
-      functions.to_h { |function| [function.love_name, new(function, names).choices] }
+      functions.to_h { |function| [function.love_name, new(function, names, engine).choices] }
     end
 
-    # The name the engine gives each of its constants, as [constant, name].
-    def self.constants(love)
-      sources = Dir.glob("src/modules/**/*.cpp", base: love).reject { |path| File.basename(path).start_with?("wrap_") }
-      sources.flat_map { |path| CppSource.read(File.join(love, path)).text.scan(NAMED).map(&:reverse) }.uniq
+    # The text of each of the engine's own C++ files under +love+.
+    def self.engine_sources(love)
+      paths = Dir.glob("src/modules/**/*.cpp", base: love).reject { |path| File.basename(path).start_with?("wrap_") }
+      paths.map { |path| CppSource.read(File.join(love, path)).text }
+    end
+
+    # The functions of +sources+ that read the lua_State, by name, as
+    # [name => Engine objects], since classes share names.
+    def self.engine_functions(sources)
+      found = sources.flat_map do |text|
+        text.to_enum(:scan, ENGINE).map do
+          match = Regexp.last_match
+          close = Statements.matching(text, match.end(0) - 1)
+          [match[:name], Engine.new(owner: match[:owner], body: text[(match.end(0))...close])]
+        end
+      end
+      found.group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
     end
 
     # [function] A Catalog::LoveFunction.
-    # [constants] The engine's names, as constants returns them.
-    def initialize(function, constants)
+    # [constants] The engine's names, each as [constant, name].
+    # [engine] The engine's functions, as engine_functions returns them.
+    def initialize(function, constants, engine)
       @function = function
       @constants = constants
+      @engine = engine
     end
 
     # What chooses the function's form, or the value of one of its
@@ -82,12 +114,12 @@ module Bindings
     # last.
     private def choices_in(body)
       read = nil
-      body.to_enum(:scan, Regexp.union(FIELD, ELEMENT, CHOOSES)).map { Regexp.last_match }.flat_map do |match|
+      body.text.to_enum(:scan, Regexp.union(FIELD, ELEMENT, CHOOSES)).map { Regexp.last_match }.flat_map do |match|
         if match[:element]
           read = "element"
           []
         elsif match[:test]
-          [described(match, read)].compact
+          [described(match, read, body)].compact
         else
           fields = names(match)
           read = fields.first
@@ -106,11 +138,12 @@ module Bindings
       end
     end
 
-    # +match+, a test, as a choice, with +read+, the field or element read
-    # last, or nil for one that chooses no form: of a method's own object.
-    private def described(match, read)
+    # +match+, a test in +body+, as a choice, with +read+, the field or
+    # element read last, or nil for one that chooses no form: of a method's
+    # own object.
+    private def described(match, read, body)
       index = match[:index]&.strip
-      return if @function.type_name && index == "1"
+      return if body.object_first && index == "1"
 
       test = match[:test].sub("totype", "istype")
       if index&.start_with?("-")
@@ -123,9 +156,15 @@ module Bindings
       [test, index, type].compact.join(" ")
     end
 
-    # The body of the function, and of each function of its file that it
-    # calls.
+    # The body of the function, of each function of its file that it calls,
+    # and of each of the engine's that reads the lua_State for them.
     private def bodies
+      wrapped = wrapped_bodies
+      wrapped.map { |text| Body.new(text:, object_first: !@function.type_name.nil?) } +
+        engine_bodies(wrapped).map { |text| Body.new(text:, object_first: false) }
+    end
+
+    private def wrapped_bodies
       by_name = @function.wrap.functions.to_h { |sibling| [sibling.name, sibling] }
       queue = [@function.definition]
       seen = {}
@@ -136,6 +175,31 @@ module Bindings
         queue.concat(found.body.scan(CALLED).flatten.filter_map { |name| by_name[name] })
       end
       seen.values
+    end
+
+    # The bodies of the engine's functions that +wrapped+ call, and that
+    # those call in turn.
+    private def engine_bodies(wrapped)
+      queue = wrapped.flat_map { |text| text.scan(METHOD_CALLED).flatten.compact }
+      seen = {}
+      while (name = queue.shift)
+        next if seen.key?(name)
+
+        body = engine_function(name)&.body or next
+        seen[name] = body
+        queue.concat(body.scan(METHOD_CALLED).flatten.compact + body.scan(/\b(\w+)\s*\(\s*L\b/).flatten)
+      end
+      seen.values
+    end
+
+    # The engine's function +name+ that the function reaches: its type's, or
+    # a class its type derives from, as CircleShape does from Shape, or the
+    # one class that has it.
+    private def engine_function(name)
+      candidates = @engine.fetch(name, [])
+      type = @function.type_name.to_s
+      candidates.find { |found| found.owner == type } || candidates.find { |found| type.end_with?(found.owner) } ||
+        (candidates.one? ? candidates.first : nil)
     end
   end
 end

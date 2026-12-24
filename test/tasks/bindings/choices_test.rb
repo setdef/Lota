@@ -20,6 +20,18 @@ class ChoicesTest < Minitest::Test
     assert_empty expected - self.class.choices.fetch(love_name)
   end
 
+  def test_a_choice_the_engines_own_cpp_makes_is_the_functions
+    assert_chooses "Shape:setCategory", "lua_istable 1", "lua_gettop"
+    assert_chooses "Shape:rayCast", "lua_isnoneornil 7"
+    assert_chooses "World:setCallbacks", "lua_gettop", "lua_isnoneornil i"
+    assert_chooses "World:setContactFilter", "lua_isnoneornil 1"
+    assert_chooses "World:queryShapesInArea", "lua_gettop"
+  end
+
+  def test_a_function_the_engine_names_as_another_classs_is_not_a_functions
+    refute_includes self.class.choices.fetch("World:rayCast"), "lua_isnoneornil 7"
+  end
+
   def test_a_test_of_an_argument_is_a_choice
     assert_chooses "love.graphics.draw", "luax_istype 2 Quad"
   end
