@@ -26,7 +26,9 @@ def Lota.load(_arguments)
   @run = (Lota.restart || 0).to_i + 1
   log("load run=#{@run} pid=#{Process.pid} helper=#{Helper.load_once} global=#{$restart_fresh.inspect} " \
     "keypressed=#{Lota.respond_to?(:keypressed)} color=#{Lota::Graphics.color.inspect} " \
-    "channel=#{Lota::Thread.channel('runs').count} window=#{Lota::Window.open?} ruby_runs=#{RestartMarker.count}")
+    "channel=#{Lota::Thread.channel('runs').count} window=#{Lota::Window.open?} fcntl=#{!defined?(Fcntl).nil?} ruby_runs=#{RestartMarker.count}")
+  # A library of Ruby's that the game loads, which stays loaded.
+  require "fcntl"
   $restart_fresh = @run
   def Lota.keypressed(_key) = nil
   Lota::Graphics.color = [1, 0, 0, 1]

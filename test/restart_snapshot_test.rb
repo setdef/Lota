@@ -125,4 +125,29 @@ class RestartSnapshotTest < Minitest::Test
 
     assert_nil eval("$snapshot_test_été", nil, __FILE__, __LINE__)
   end
+
+  # Ruby records no file for an alias of a method it defines itself, so
+  # Lota cannot tell that the game made it, and it stays.
+  def test_an_alias_of_a_method_ruby_defines_stays
+    snapshot = Lota::Restart::Snapshot.new
+    load_game("alias snapshot_test_say puts\n")
+
+    snapshot.restore(@directory)
+
+    assert Object.private_method_defined?(:snapshot_test_say)
+  ensure
+    Object.__send__(:remove_method, :snapshot_test_say)
+  end
+
+  # What Lota has still to load stays unloaded.
+  def test_a_snapshot_loads_nothing_lota_has_still_to_load
+    Lota.autoload(:SnapshotTestLazy, File.join(@directory, "lazy.rb"))
+    File.write(File.join(@directory, "lazy.rb"), "raise 'loaded'\n")
+
+    Lota::Restart::Snapshot.new
+
+    assert Lota.autoload?(:SnapshotTestLazy)
+  ensure
+    Lota.__send__(:remove_const, :SnapshotTestLazy)
+  end
 end

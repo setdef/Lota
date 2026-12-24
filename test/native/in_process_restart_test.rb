@@ -192,5 +192,7 @@ class InProcessRestartTest < Minitest::Test
     assert_equal [loads.first["color"]] * 4, loads.map { |fields| fields["color"] }
     assert_equal [{ "helper" => "1", "global" => "nil", "keypressed" => "false", "channel" => "0", "window" => "true" }] * 4,
       loads.map { |fields| fields.slice("helper", "global", "keypressed", "channel", "window") }
+    # What the game loaded from elsewhere stays, as require won't load it again.
+    assert_equal %w[false true true true], loads.map { |fields| fields["fcntl"] }
   end
 end

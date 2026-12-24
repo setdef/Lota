@@ -128,7 +128,6 @@ LÖVE's next run finds a fresh Lua state. Lota's finds what the game changed out
 - a change to a built-in class, or to any class or module the game did not define, a method added to `Lota::Graphics` among them;
 - a constant added inside a namespace other than `Object` and `Lota`;
 - a gem or a part of Ruby's standard library the game loaded, which `require` does not load again;
-- the name of a global variable, though its value is `nil`;
-- an exit proc a Lota thread registered, which runs when the process ends.
+- the name of a global variable, though its value is `nil`.
 
 A restart in the process is also the only one that works everywhere. A phone cannot restart a game by `exec`: iOS lets no app run a program, and Android stops running as the app a process that replaces itself. Under the App Sandbox on macOS 15, the new image dies with `SIGTRAP` as it asks for a sandbox the process already has. CI's phone check restarts a game in its process on the Android emulator and the iOS Simulator, and its Fuse workflow checks that a sandboxed app does so on macOS 15.

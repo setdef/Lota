@@ -62,8 +62,12 @@ module Lota
             next if mod.autoload?(name)
 
             value = mod.const_get(name, false)
-            next unless value.is_a?(Module) && value.name&.start_with?("Lota::") && !found.include?(value)
-            next if value.name&.start_with?("Lota::Native", "Lota::Restart")
+            next unless value.is_a?(Module) && !found.include?(value)
+
+            # Ruby names a module as a constant first takes it.
+            full_name = value.name #: String
+            next unless full_name.start_with?("Lota::")
+            next if full_name.start_with?("Lota::Native", "Lota::Restart")
 
             found << value
             queue << value

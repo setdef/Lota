@@ -62,13 +62,11 @@ module Lota
 
     # Catches the exit procs a game registers while it runs, so that they
     # run when that run ends, as they would when its process ended. Only
-    # the main Ractor's are caught; a Lota thread's run when the process
-    # ends. :nodoc:
+    # the main Ractor's are caught, since Ruby lets no other Ractor, a
+    # Lota thread's among them, register one. :nodoc:
     module ExitProcs
       private def at_exit(&block)
-        return super unless Ractor.current.equal?(Ractor.main)
-
-        procs = Restart.__send__(:exit_procs) #: Array[Proc]?
+        procs = Restart.__send__(:exit_procs, Ractor.current) #: Array[Proc]?
         if procs && block
           procs << block
           return block
@@ -98,10 +96,11 @@ module Lota
         @kept = [Text.parse(Text.write(value))]
       end
 
-      # The exit procs the run in progress has registered, or +nil+ when
-      # none is caught. :nodoc:
-      attr_reader :exit_procs
-      private :exit_procs
+      # Where the run in progress keeps the exit procs +ractor+ registers,
+      # or +nil+ when none is caught: only the main Ractor's are. :nodoc:
+      private def exit_procs(ractor)
+        @exit_procs if ractor.equal?(Ractor.main)
+      end
 
       # Runs the block, which runs a game once and returns its exit status,
       # and runs it again each time the game restarts, as love.cpp's main

@@ -104,4 +104,42 @@ class RestartTest < Minitest::Test
       assert_equal "not a restart value", error.message
     end
   end
+
+  # A game may restart, or a test run a game, more than once in a process.
+  # Each run's exit procs run as it ends, the last one first, and one that
+  # raises is printed and keeps none of the others from running.
+  def test_each_run_runs_its_exit_procs_even_past_one_that_raises
+    2.times do
+      ran = []
+      status = nil
+      _out, err = capture_io do
+        status = Lota::Restart.__send__(:in_process, -> {}) do
+          at_exit { ran << :first }
+          at_exit { raise "an exit proc failed" }
+          at_exit { ran << :last }
+          3
+        end
+      end
+
+      assert_equal [3, %i[last first]], [status, ran]
+      assert_includes err, "an exit proc failed"
+    end
+  end
+
+  def test_at_exit_with_no_block_raises_in_a_run_as_ruby_does
+    Lota::Restart.__send__(:in_process, -> {}) do
+      assert_raises(ArgumentError) { at_exit }
+      0
+    end
+  end
+
+  # Ruby lets no other Ractor register an exit proc, and says so as it
+  # would without Lota, which asks for the run's procs on the main one alone.
+  def test_only_the_main_ractors_exit_procs_are_the_runs
+    Lota::Restart.__send__(:in_process, -> {}) do
+      assert_kind_of Array, Lota::Restart.__send__(:exit_procs, Ractor.main)
+      assert_nil Lota::Restart.__send__(:exit_procs, Object.new)
+      0
+    end
+  end
 end

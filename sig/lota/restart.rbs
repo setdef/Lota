@@ -24,7 +24,7 @@ module Lota
 
     private def self.keep: (Variant::carried value) -> [value]
 
-    private def self.exit_procs: () -> Array[Proc]?
+    private def self.exit_procs: (Ractor ractor) -> Array[Proc]?
 
     private def self.in_process: (^() -> String? directory) { () -> Integer } -> Integer
 
