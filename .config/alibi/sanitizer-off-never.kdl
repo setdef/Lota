@@ -1,0 +1,124 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    A sanitizer option that turns a check off, or an entry in the ignorelist, lets the sanitized tests pass over a fault that they would otherwise report, and a passing run says nothing about it.
+    """#
+files "{ext/lota/CMakeLists.txt,ext/lota/cmake/sanitizer_ignorelist.txt,tasks/sanitized_build.rb}"
+pattern #"(?m)^[^#\n]*?(?:-fno-sanitize=[\w,-]+|use-after-return=\w+|detect_[a-z_]+=0)|^(?:fun|src|type|global|mainfile):[^\n]+"#
+
+alibi "tasks/sanitized_build.rb" {
+    id "ab09021"
+    snippet #"""
+            "linux" => "use_sigaltstack=0:detect_leaks=0",
+        """#
+    tried #"""
+        Took detect_leaks=0 out and ran rake test:quick:sanitized, built with GCC 15.2.0 on Linux: LeakSanitizer reports leaks and 2 of 159 tests fail.
+        """#
+    evidence #"""
+        The comment above OPTIONS in tasks/sanitized_build.rb, and LeakSanitizer's reports of up to 72,075,663 bytes in one process.
+        """#
+    unfixable #"""
+        Ruby leaves its memory for the system to reclaim at exit, which is not Lota's to free.
+        """#
+    reason #"""
+        LeakSanitizer reports the memory Ruby leaves for the system to reclaim at exit, and detect_leaks=0 checks on Linux what macOS checks.
+        """#
+}
+
+alibi "ext/lota/CMakeLists.txt" {
+    id "98d8de4"
+    snippet #"""
+        			--param=asan-use-after-return=0)
+        """#
+    tried #"""
+        Took --param=asan-use-after-return=0 out and ran rake test:quick:sanitized, built with GCC 15.2.0 on Linux: 1 of 159 tests fails.
+        """#
+    evidence #"""
+        The comment in ext/lota/CMakeLists.txt, and GCC's manual, "Options That Control Optimization", asan-use-after-return.
+        """#
+    unfixable #"""
+        Ruby's collector scans the machine stack, and GCC's use-after-return detection moves locals to a fake stack that it never scans.
+        """#
+    reason #"""
+        Ruby's garbage collector finds live objects by scanning the machine stack, so GCC must not move locals to a fake stack.
+        """#
+}
+
+alibi "ext/lota/CMakeLists.txt" {
+    id "c18ebf0"
+    snippet #"""
+        		-fno-sanitize=vptr
+        """#
+    tried #"""
+        Took both -fno-sanitize=vptr options out and ran rake test:quick:sanitized, built with GCC 15.2.0 on Linux: 1 of 159 tests fails.
+        """#
+    evidence #"""
+        The comment above the option: UBSan's vptr check runs before ASan's on a member call, and on a freed object reads a slot that ASan's allocator has written.
+        """#
+    unfixable #"""
+        The order in which the two sanitizers check is the compiler's.
+        """#
+    reason #"""
+        With vptr on, a use-after-free is reported as an invalid vptr, without the stacks that freed and allocated the object, before ASan can report it.
+        """#
+}
+
+alibi "ext/lota/CMakeLists.txt" {
+    id "191965e"
+    snippet #"""
+        	add_link_options(-fsanitize=address,undefined -fno-sanitize=vptr)
+        """#
+    tried #"""
+        Took both -fno-sanitize=vptr options out and ran rake test:quick:sanitized, built with GCC 15.2.0 on Linux: 1 of 159 tests fails. The link takes -fsanitize=undefined again, which has its own vptr check to turn off.
+        """#
+    evidence #"""
+        add_link_options in ext/lota/CMakeLists.txt links with the same sanitizers that the compile options name.
+        """#
+    unfixable #"""
+        The link has to name the same set of checks as the compile.
+        """#
+    reason #"""
+        The link turns vptr off as the compile does, so that the sanitizer runtime it links matches the checks compiled in.
+        """#
+}
+
+alibi "ext/lota/CMakeLists.txt" {
+    id "14f8f68"
+    snippet #"""
+        			-fsanitize-address-use-after-return=never
+        """#
+    tried #"""
+        Took the option out and ran the font tests under the sanitizers on macOS: all 11 passed. They don't hold a Ruby object only in a local across a collection, which is the fault that the option prevents, so this run doesn't show whether it is still needed.
+        """#
+    evidence #"""
+        The comment in ext/lota/CMakeLists.txt: Ruby's garbage collector finds live objects by scanning the machine stack, and ASan's use-after-return detection moves locals to a fake stack on the heap that it never scans.
+        """#
+    unfixable #"""
+        Where Ruby's collector looks for objects is Ruby's to decide, and Lota's C++ holds Ruby objects in locals.
+        """#
+    reason #"""
+        ASan's use-after-return detection would move locals where Ruby's collector never looks, and a Ruby object held only there would be collected while in use.
+        """#
+}
+
+alibi "ext/lota/cmake/sanitizer_ignorelist.txt" {
+    id "b3b3713"
+    snippet #"""
+        fun:_ZN4love4font8freetypeL16floatToFixed26_6Ef
+        """#
+    tried #"""
+        Took the entry out and ran the font tests under the sanitizers on macOS: UBSan ends the process at vendor/love/src/modules/font/freetype/HarfbuzzShaper.cpp:50, casting -65 to unsigned int.
+        """#
+    evidence #"""
+        The comment above the entry: every TrueType font LÖVE makes reaches the cast with the space glyph's negative vertical advance, and the result is read only for vertical text, which LÖVE never uses.
+        """#
+    unfixable #"""
+        The cast is in LÖVE's code. Lota and the reference love compile the same file the same way, so a patch would only make Lota differ from LÖVE.
+        """#
+    reason #"""
+        LÖVE's floatToFixed26_6 casts a negative float to uint32 for every TrueType font, and the value is never used.
+        """#
+}
+
+seal "sha256:11aec9bf14980719b1fc39a2614ca84e71a3df4e8257e89dc639d55038631fcc"
