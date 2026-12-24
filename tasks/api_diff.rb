@@ -35,6 +35,12 @@ class ApiDiff
   # initialize is the signature of new.
   PRIVATE = %i[initialize_copy initialize_clone initialize_dup respond_to_missing?].freeze
 
+  # What the after tree breaks of the API: a +name+, which it +how+,
+  # "removed" or "changed", with its declaration.
+  class Break < Data.define(:how, :name, :declaration)
+    def to_s = "#{how} #{name}: #{declaration}"
+  end
+
   # [before] A directory of .rbs files, as the last release had them.
   # [after] A directory of .rbs files, as the release would have them.
   def initialize(before, after)
@@ -47,13 +53,13 @@ class ApiDiff
     (@after.names - @before.names).sort
   end
 
-  # Each name removed, and each declaration changed, one line each.
+  # Each name removed, and each declaration changed, a Break each.
   def breaks
     removed + changed
   end
 
   private def removed
-    (@before.names - @after.names).sort.map { |name| "removed #{name}: #{@before.shapes(name).join(' | ')}" }
+    (@before.names - @after.names).sort.map { |name| Break.new("removed", name, @before.shapes(name).join(" | ")) }
   end
 
   private def changed
@@ -61,7 +67,7 @@ class ApiDiff
       lost = @before.shapes(name).reject { |old| @after.shapes(name).any? { |new| kept?(old, new) } }
       next if lost.empty?
 
-      "changed #{name}: #{lost.join(' | ')} is no longer accepted; now #{@after.shapes(name).join(' | ')}"
+      Break.new("changed", name, "#{lost.join(' | ')} is no longer accepted; now #{@after.shapes(name).join(' | ')}")
     end
   end
 

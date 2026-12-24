@@ -34,7 +34,7 @@ class ApiDiffTest < Minitest::Test
   def test_a_removed_method_is_a_break
     sensor = recorded("sensor")
 
-    assert_equal ["removed Lota::Sensor.get_name: (::Symbol | ::String sensor_type) -> ::String"], sensor.breaks
+    assert_equal ["removed Lota::Sensor.get_name: (::Symbol | ::String sensor_type) -> ::String"], sensor.breaks.map(&:to_s)
     assert_includes sensor.added, "Lota::Sensor.name"
   end
 
@@ -45,7 +45,7 @@ class ApiDiffTest < Minitest::Test
     audio = recorded("audio")
 
     assert_equal 1, audio.breaks.size, audio.breaks.join("\n")
-    assert_match(/\Achanged Lota::Audio\.pause: \(\) -> ::Array\[(::Lota::Audio::)?Source\] is no longer accepted/, audio.breaks.first)
+    assert_match(/\Achanged Lota::Audio\.pause: \(\) -> ::Array\[(::Lota::Audio::)?Source\] is no longer accepted/, audio.breaks.first.to_s)
   end
 
   # After 0.3.1 each Shape.new also took the deprecated forms without a
@@ -113,7 +113,7 @@ class ApiDiffTest < Minitest::Test
     result = compare("module Lota\n  def self.f: (Integer | String a) -> nil\nend\n", "module Lota\n  def self.f: (Integer a) -> nil\nend\n")
 
     assert_equal 1, result.breaks.size
-    assert_match(/\Achanged Lota\.f: \(::Integer \| ::String a\) -> nil is no longer accepted; now \(::Integer a\) -> nil\z/, result.breaks.first)
+    assert_match(/\Achanged Lota\.f: \(::Integer \| ::String a\) -> nil is no longer accepted; now \(::Integer a\) -> nil\z/, result.breaks.first.to_s)
   end
 
   def test_a_new_required_argument_is_a_change_and_a_new_optional_one_is_not
@@ -156,13 +156,13 @@ class ApiDiffTest < Minitest::Test
     AFTER
 
     assert_equal ["removed Lota::LIMIT: ::Integer", "removed Lota::Thing: class", "removed Lota::Thing#size: () -> ::Integer"],
-      result.breaks
+      result.breaks.map(&:to_s)
   end
 
   def test_a_changed_constant_type_is_a_change
     result = compare("module Lota\n  LIMIT: Integer\nend\n", "module Lota\n  LIMIT: String\nend\n")
 
-    assert_equal ["changed Lota::LIMIT: ::Integer is no longer accepted; now ::String"], result.breaks
+    assert_equal ["changed Lota::LIMIT: ::Integer is no longer accepted; now ::String"], result.breaks.map(&:to_s)
   end
 
   def test_initialize_is_the_signature_of_new
