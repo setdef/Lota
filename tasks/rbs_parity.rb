@@ -29,20 +29,16 @@ class RbsParity
   # [lib_dirs] Directories whose Ruby methods need signatures.
   # [native_namespaces] Name prefixes of modules a native extension defines;
   #   their methods have no Ruby source location.
-  # [allowed] Exception keys (<tt>"Lota::Foo#bar"</tt>, <tt>"Lota::Foo.baz"</tt>).
-  def initialize(sig_dirs:, lib_dirs:, native_namespaces: [], allowed: [])
+  def initialize(sig_dirs:, lib_dirs:, native_namespaces: [])
     @sig_dirs = sig_dirs.map { |dir| File.expand_path(dir) }
     @lib_dirs = lib_dirs.map { |dir| File.expand_path(dir) }
     @native_namespaces = native_namespaces
-    @allowed = allowed
   end
 
   # Every violation, as <tt>"key: message"</tt> lines, sorted.
   def violations
     found = declared_violations + undeclared_violations
-    # An Array of [key, message] pairs, not a Hash: Style/HashExcept
-    # autocorrects a reject over it to Array#except, which does not exist.
-    found.filter_map { |key, message| "#{key}: #{message}" unless @allowed.include?(key) }.sort
+    found.map { |key, message| "#{key}: #{message}" }.sort
   end
 
   private def declared_violations
@@ -276,18 +272,14 @@ class RbsParity
 end
 
 # Run as a script: load every file in the lib dirs, then report.
-#   ruby tasks/rbs_parity.rb --sig sig --lib lib --native Lota::Native \
-#     --allow rbs_exceptions.rb
+#   ruby tasks/rbs_parity.rb --sig sig --lib lib --native Lota::Native
 if $PROGRAM_NAME == __FILE__
   require "optparse"
-  require_relative "lint"
-
-  options = { sig: [], lib: [], native: [], allow: nil }
+  options = { sig: [], lib: [], native: [] }
   OptionParser.new do |parser|
     parser.on("--sig DIR") { |dir| options[:sig] << dir }
     parser.on("--lib DIR") { |dir| options[:lib] << dir }
     parser.on("--native PREFIX") { |prefix| options[:native] << prefix }
-    parser.on("--allow FILE") { |file| options[:allow] = file }
   end.parse!
 
   options[:lib].each { |dir| $LOAD_PATH.unshift(File.expand_path(dir)) }
@@ -295,15 +287,13 @@ if $PROGRAM_NAME == __FILE__
     Dir.glob("**/*.rb", base: dir).sort.each { |file| require File.expand_path(file, dir) }
   end
 
-  allowed = options[:allow] ? Lint.load(options[:allow]).keys(lint: :rbs_parity) : []
   found = RbsParity.new(sig_dirs: options[:sig], lib_dirs: options[:lib],
-    native_namespaces: options[:native], allowed:).violations
+    native_namespaces: options[:native]).violations
   abort <<~ERROR if found.any?
     ❌ Signatures and implementations disagree:
     #{found.map { |line| "  #{line}" }.join("\n")}
 
-    Fix the signature or the implementation. Add to #{options[:allow]} only
-    with a justification that no fix is possible.
+    Fix the signature or the implementation.
   ERROR
 
   puts "✅ Every signature has an implementation and every public method a signature"

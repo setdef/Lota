@@ -15,8 +15,9 @@ end
 namespace :rbs do
   desc "Check every signature has an implementation and every public method a signature"
   task parity: :compile do
-    ruby File.expand_path("rbs_parity.rb", __dir__),
-      *%w[--sig sig --lib lib --native Lota::Native --allow rbs_exceptions.rb]
+    # sig/fiddle.rbs declares what Lota uses of Fiddle, which lib/ requires
+    # only where a game asks for a pointer, so it is required here.
+    ruby "-rfiddle", File.expand_path("rbs_parity.rb", __dir__), *%w[--sig sig --lib lib --native Lota::Native]
   end
 end
 
