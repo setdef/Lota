@@ -483,12 +483,21 @@ class SaveDirectoryTest < Minitest::Test
     assert_equal "Invalid load mode 'x', expected one of: 'b', 't', 'bt'", error.message
   end
 
+  # +source+ compiled under +name+, in binary. Another process compiles it,
+  # since Ruby refuses to write out a sequence compiled in one that counts
+  # coverage.
+  def compiled(source, name)
+    IO.popen({ "RUBYOPT" => nil }, [RbConfig.ruby, "--disable=gems", "-e", <<~RUBY, source, name], "rb", &:read)
+      $stdout.binmode.write(RubyVM::InstructionSequence.compile(*ARGV).to_binary)
+    RUBY
+  end
+
   # Ruby's compiled instruction sequence is Lota's binary chunk, as LuaJIT's
   # bytecode is Lua's: "b" and "bt" load it, "t" refuses it with LuaJIT's
   # message for a chunk of the wrong mode (lj_load.c, cpparser), and it keeps
   # the arguments a chunk takes as ARGV.
   def test_load_loads_a_compiled_instruction_sequence_in_binary_mode
-    saved("answer.rbc", RubyVM::InstructionSequence.compile("ARGV.first * 2", "answer.rb").to_binary)
+    saved("answer.rbc", compiled("ARGV.first * 2", "answer.rb"))
 
     assert_equal 42, Lota::Filesystem.load("answer.rbc", :b).first.call(21)
     assert_equal 42, Lota::Filesystem.load("answer.rbc", "bt").first.call(21)
@@ -499,14 +508,14 @@ class SaveDirectoryTest < Minitest::Test
 
   # A binary chunk keeps the name it was compiled under, as bytecode does.
   def test_a_binary_chunk_keeps_the_name_it_was_compiled_under
-    saved("named.rbc", RubyVM::InstructionSequence.compile("__FILE__", "compiled_as.rb").to_binary)
+    saved("named.rbc", compiled("__FILE__", "compiled_as.rb"))
 
     assert_equal "compiled_as.rb", Lota::Filesystem.load("named.rbc", :b).first.call
   end
 
   # A binary file this Ruby cannot load is a syntax error with Ruby's message.
   def test_load_refuses_a_binary_chunk_another_ruby_compiled
-    binary = RubyVM::InstructionSequence.compile("1", "one.rb").to_binary
+    binary = compiled("1", "one.rb")
     # The four bytes after the magic hold the major version.
     binary[4, 4] = [99].pack("L<")
     saved("other.rbc", binary)
