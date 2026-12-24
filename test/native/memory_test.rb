@@ -38,15 +38,17 @@ class MemoryTest < Minitest::Test
   # object not destroyed still has its wrapper (NativeHelper#live_wrappers):
   # a leak would leave objects with no wrapper, and a double release would
   # destroy objects whose wrappers live. Each survivor needs a stale word of
-  # its own on some thread's stack, so there are only ever a few.
+  # its own on some thread's stack (DroppedWrappers), so there are only ever
+  # a few.
   def test_a_million_dropped_wrappers_free_a_million_objects
     on_a_finished_thread { 1_000_000.times { Counted.new } }
     collect_garbage
     survivors = live_wrappers(Counted, @generation)
 
     assert_equal 1_000_000, Counted.constructions
-    assert_equal 1_000_000 - survivors, Counted.destructions
+    assert_equal 1_000_000 - survivors, Counted.destructions, "#{survivors} wrappers alive"
     assert_operator survivors, :<, 100
+    assert_nothing_holds(live_addresses(Counted, @generation))
   end
 
   def test_a_constructed_wrapper_adopts_the_only_reference
