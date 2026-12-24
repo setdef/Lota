@@ -140,6 +140,11 @@ class HeadlessTest < Minitest::Test
     assert_operator Headless::VULKAN_PROBE, :>, 20
   end
 
+  # The probes of a GPU's display connect and leave before anything stays.
+  def test_a_gpu_display_keeps_running_as_its_clients_leave
+    assert_includes Headless.xwayland, "-noreset"
+  end
+
   def test_vulkans_drivers_are_hidden_unless_the_mode_is_vulkan
     icds = %w[/usr/share/vulkan/icd.d]
 

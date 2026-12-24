@@ -225,6 +225,15 @@ class Headless
     )
   end
 
+  # A GPU mode's X server. An X server resets when its last client leaves,
+  # and refuses a connection while it does: the probes here run before the
+  # window manager stays connected, so vulkaninfo, after glxinfo left,
+  # sometimes could not connect, and the run drew with OpenGL instead.
+  # -noreset keeps the server as it is.
+  def self.xwayland
+    ["Xwayland", "-fullscreen", "-geometry", "#{WIDTH}x#{HEIGHT}", "-nolisten", "tcp", "-noreset"]
+  end
+
   # The display numbers from +first+ to +last+, each handed out once.
   class Numbers
     # [taken] Whether a number's lock file says a server holds it.
@@ -323,8 +332,7 @@ class Headless
           return fallback("weston did not render on the GPU: #{File.readlines(log).last(2).join.strip}")
         end
 
-        server({ "WAYLAND_DISPLAY" => socket }, "Xwayland", "-fullscreen", "-geometry", "#{WIDTH}x#{HEIGHT}",
-          "-nolisten", "tcp")
+        server({ "WAYLAND_DISPLAY" => socket }, *Headless.xwayland)
       end
       renderer = Headless.renderer(capture("glxinfo", "-B"))
       return fallback("OpenGL is not the GPU's (#{renderer || 'none'})") unless Headless.gpu_renderer?(renderer)
