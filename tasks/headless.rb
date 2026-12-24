@@ -65,7 +65,16 @@ class Headless
   GPU_MODES = %w[off opengl vulkan].freeze
 
   # The tasks that open windows, besides test and its namespace.
-  TASKS = %w[default gate quick_gate red_before_green package:install package:deliver bench].freeze
+  TASKS = %w[
+    default
+    gate
+    quick_gate
+    red_before_green
+    package:install
+    package:deliver
+    bench
+    reference:lovetest
+].freeze
 
   # The tests of test's namespace that open none: the unit tests
   # (UNIT_TESTS in tasks/test.rake).

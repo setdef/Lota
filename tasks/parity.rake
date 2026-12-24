@@ -6,6 +6,7 @@
 #++
 
 require_relative "reference_love"
+require_relative "reference_lovetest"
 
 # The love executable the parity harness compares Lota with
 # (tasks/reference_love.rb), built from vendor/love as LÖVE's own macOS CI
@@ -21,6 +22,14 @@ namespace :reference do
     # dependencies it links (tasks/engine.rake, tasks/linux_build.rb).
     ENV["LOTA_REFERENCE_LOVE"] = (ENGINE_PLATFORM == "linux") ? LINUX_BUILD.love("vendor/love") : REFERENCE_LOVE.build
   rescue ReferenceLove::Failure, LinuxBuild::Failure => e
+    abort "❌ #{e.message}"
+  end
+
+  desc "Run Lövetest, LÖVE's own test suite, in the reference love, and fail if a test does"
+  task lovetest: :love do
+    ReferenceLovetest.new(love: ENV.fetch("LOTA_REFERENCE_LOVE"), testing: "vendor/love/testing",
+      root: "tmp/reference-lovetest").run
+  rescue ReferenceLovetest::Failure => e
     abort "❌ #{e.message}"
   end
 end
