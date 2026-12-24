@@ -79,6 +79,9 @@
 --   gets, rather than the time the frame took, and love.timer.getTime
 --   returns the game's time: the frame under way, counting from 1, and 0
 --   in love.load, times that dt.
+-- * love.window.getDesktopDimensions returns the size LOTA_PARITY_DESKTOP
+--   gives, as widthxheight, for every display, when it gives one, so a game
+--   that sizes its window by the screen's plays the same on every screen.
 -- * Each thread the game starts with love.thread runs to its end before
 --   Thread:start returns (wait_for_threads), so what it pushes onto a
 --   channel is there at the same frame however fast the machine ran it.
@@ -118,6 +121,8 @@ local FRAMES_DIR = assert(os.getenv("LOTA_PARITY_FRAMES_DIR"), "LOTA_PARITY_FRAM
 local FRAMES = assert(tonumber(os.getenv("LOTA_PARITY_FRAMES")), "LOTA_PARITY_FRAMES is not a number")
 local DT = 1 / assert(tonumber(os.getenv("LOTA_PARITY_FPS")), "LOTA_PARITY_FPS is not a number")
 local CLOCK = assert(tonumber(os.getenv("LOTA_PARITY_CLOCK")), "LOTA_PARITY_CLOCK is not a number")
+
+local DESKTOP_WIDTH, DESKTOP_HEIGHT = (os.getenv("LOTA_PARITY_DESKTOP") or ""):match("^(%d+)x(%d+)$")
 
 local real_time = os.time
 os.time = function(date)
@@ -671,6 +676,12 @@ _G.require = function(name, ...)
     end
     love.timer.getTime = function()
       return frame * DT
+    end
+  end
+
+  if DESKTOP_WIDTH and love.window then
+    love.window.getDesktopDimensions = function()
+      return tonumber(DESKTOP_WIDTH), tonumber(DESKTOP_HEIGHT)
     end
   end
 

@@ -56,6 +56,10 @@ module Parity
   # load, as the Lua side seeds LÖVE's, for a game that draws numbers
   # without seeding them.
   #
+  # LOTA_PARITY_DESKTOP, when it gives a size as widthxheight, is what
+  # Lota::Window.desktop_dimensions returns for every display, as the Lua
+  # side's love.window.getDesktopDimensions does (Desktop).
+  #
   # LOTA_PARITY_WATCH, when set, is a Ruby expression the probe evaluates
   # after each frame's draw, and the report lists the values it had, in
   # order, each with how many frames in a row it had it, so a test can say
@@ -110,6 +114,10 @@ module Parity
       .map { |frame, x, y| [Integer(frame), x, y] }.freeze
     # [button, first frame, last frame], as the Lua side reads them.
     CLICKS = ENV.fetch("LOTA_PARITY_CLICK", "").scan(/(\d+):(\d+)-(\d+)/).map { |click| click.map(&:to_i) }.freeze
+
+    # The desktop's width and height the game is told, or none for the
+    # computer's own.
+    DESKTOP = ENV.fetch("LOTA_PARITY_DESKTOP", "").split("x").map { |side| Integer(side) }.freeze
 
     @frame = 0
     @compared = 0
@@ -341,6 +349,13 @@ module Parity
 
       def time
         Probe.frame * DT
+      end
+    end
+
+    # Lota::Window.desktop_dimensions, fixed at DESKTOP.
+    module Desktop
+      def desktop_dimensions(*)
+        DESKTOP.dup
       end
     end
 
@@ -664,6 +679,7 @@ LotaNativeTest.press_return_on_dialogs
 Time.singleton_class.prepend(Parity::Probe::Clock)
 Lota::Timer.singleton_class.prepend(Parity::Probe::Delta)
 Lota.singleton_class.prepend(Parity::Probe::Callbacks)
+Lota::Window.singleton_class.prepend(Parity::Probe::Desktop) unless Parity::Probe::DESKTOP.empty?
 Lota::Boot.prepend(Parity::Probe::SeedBeforeMain)
 Lota::Thread::Thread.prepend(Parity::Probe::Threads)
 Parity::Probe::Timing.diagnose if Parity::Probe::TIMES

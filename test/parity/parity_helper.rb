@@ -291,11 +291,15 @@ module Parity
   # comes up after it, and then the game must quit on its own, as on
   # Escape; otherwise the harness quits after the last frame.
   #
+  # The desktop is the width and height both engines tell the game its
+  # screen has, or +nil+ for the computer's own, which a game that sizes its
+  # window by the screen's is given, so that it plays the same on every one.
+  #
   # The sounds are sound files, by absolute path, that both engines decode
   # when the game loads, each as LÖVE's SoundData and Decoder decode it,
   # for a test to compare (test/parity/lua/conf.lua, decode_sounds).
-  class Script < Data.define(:frames, :fps, :holds, :presses, :clock, :moves, :clicks, :sounds)
-    def initialize(frames:, fps:, holds:, presses: [], clock: CLOCK, moves: [], clicks: [], sounds: [])
+  class Script < Data.define(:frames, :fps, :holds, :presses, :clock, :moves, :clicks, :sounds, :desktop)
+    def initialize(frames:, fps:, holds:, presses: [], clock: CLOCK, moves: [], clicks: [], sounds: [], desktop: nil)
       if (presses + clicks).any? { |_, range| range.first < 2 || range.last > frames }
         raise ArgumentError, "a press or a click must start in frame 2 or later and end by frame #{frames}"
       end
@@ -317,6 +321,7 @@ module Parity
         "LOTA_PARITY_MOVE" => moves.map { |frame, x, y| "#{frame}:#{x}:#{y}" }.join(","),
         "LOTA_PARITY_CLICK" => Parity.keys(clicks),
         "LOTA_PARITY_SOUNDS" => sounds.join(","),
+        "LOTA_PARITY_DESKTOP" => desktop.to_a.join("x"),
       }
     end
   end

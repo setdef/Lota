@@ -35,7 +35,8 @@ class FlashBlipMenusTest < Minitest::Test
   # menu item and Escape goes back (input.lua:92-236). The blips, and the
   # frame the last one hits an obstacle, were found by playing the levels,
   # whose random numbers are seeded with their own numbers
-  # (level_data.lua), so they are the same in every run.
+  # (level_data.lua), so they are the same in every run on a screen of
+  # DESKTOP's size, and on no other can they be counted on (SCRIPT).
   PRESSES = [
     # HI SCORES, the third item.
     *tap(DOWN, 6, 9),
@@ -88,7 +89,7 @@ class FlashBlipMenusTest < Minitest::Test
     *tap(DOWN, 302),
     *tap(RETURN, 305),
     # The level's five blips, which complete it.
-    *tap(SPACE, 336, 344, 371, 401, 508),
+    *tap(SPACE, 336, 344, 371, 401, 440),
     # Back to the level selector, with level 2 unlocked, and into level 2.
     *tap(SPACE, 545),
     *tap(UP, 550),
@@ -107,7 +108,7 @@ class FlashBlipMenusTest < Minitest::Test
 
   # The pointer: out of the way at the top of the window, except where it
   # hovers over a control and clicks it. The window's size follows the
-  # screen's (main.lua:142-158), so the positions are shares of its sides.
+  # screen's, DESKTOP (SCRIPT), so the positions are shares of its sides.
   MOVES = [
     [1, "50%", "2%"],
     # HI SCORES: the arrow to the global scores, the arrow back, and the
@@ -128,7 +129,15 @@ class FlashBlipMenusTest < Minitest::Test
   ].freeze
   CLICKS = [22, 32, 40, 95, 122].map { |frame| [1, frame..frame] }.freeze
 
-  SCRIPT = Parity::Script.new(frames: 752, fps: 30, holds: [], presses: PRESSES, moves: MOVES, clicks: CLICKS)
+  # The screen the game is told it has, whatever the computer's is: its
+  # window, four times the game's 120 by 160 (main.lua:200-207), fits one
+  # 768 pixels high. The window's size changes how a level goes, since the
+  # background's stars draw from the generator the level does, and draw less
+  # often in a taller window (parallax.lua:81-92).
+  DESKTOP = [1024, 768].freeze
+
+  SCRIPT = Parity::Script.new(frames: 752, fps: 30, holds: [], presses: PRESSES, moves: MOVES, clicks: CLICKS,
+    desktop: DESKTOP)
 
   # The screen the game is on: the level, "paused", the game's state, and
   # which hi scores.
@@ -159,8 +168,8 @@ class FlashBlipMenusTest < Minitest::Test
     ["01 paused playing", 9],
     ["01 playing", 4],
     ["01 paused playing", 6],
-    ["01 playing", 206],
-    ["01 levelCompleted", 34],
+    ["01 playing", 138],
+    ["01 levelCompleted", 102],
     ["01 levels", 17],
     ["02 playing", 74],
     ["02 gameOver", 72],
