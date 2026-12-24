@@ -130,6 +130,52 @@ class GeneratorTest < Minitest::Test
       %(#include "common/math.h")
   end
 
+  # One file for all of love.graphics or love.physics took over 30
+  # seconds to compile on Windows, and a change to it has to be built and
+  # checked within 60, so their bindings are written in parts, by the wrap
+  # file each is ported from.
+  def test_a_large_modules_bindings_are_written_in_parts_by_wrap_file
+    list = Bindings::BindingList.new
+    [
+      "love.graphics.reset",
+      "ParticleSystem:getCount",
+      "Font:getHeight",
+      "love.physics.getMeter",
+      "Body:getX",
+      "RevoluteJoint:getJointAngle",
+      "Contact:getFriction",
+    ].each { |name| list.generate(name) }
+    files = BindingsHelper.generator(list:).files
+
+    {
+      "graphics" => "w_reset",
+      "graphics_particle_system" => "w_ParticleSystem_getCount",
+      "graphics_objects" => "w_Font_getHeight",
+      "physics" => "w_Contact_getFriction",
+      "physics_body" => "w_Body_getX",
+      "physics_joints" => "w_RevoluteJoint_getJointAngle",
+    }.each do |part, function|
+      code = files.fetch("ext/lota/native/generated/#{part}.cpp")
+      assert_includes code, "#{function}(", part
+      assert_includes code, "void define_generated_#{part}(const Rice::Module &native)"
+      assert_includes files.fetch("ext/lota/native/generated/bindings.hpp"), "define_generated_#{part}(native);"
+      assert_includes files.fetch("ext/lota/native/generated/sources.cmake"), "generated/#{part}.cpp"
+    end
+    assert_includes files.fetch("ext/lota/native/generated/graphics_objects.cpp"),
+      %(constexpr const char *MODULE = "Lota::Graphics";)
+  end
+
+  # w_Texture_setDepthSampleMode gives a sampler state's depthSampleMode to
+  # getConstant (wrap_Texture.cpp), which graphics/renderstate.h declares
+  # for CompareMode, a type the port never names.
+  def test_a_depth_sample_mode_has_the_header_of_its_getconstant
+    list = Bindings::BindingList.new
+    list.generate("Texture:setDepthSampleMode")
+
+    assert_includes BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics_objects.cpp"),
+      %(#include "graphics/renderstate.h")
+  end
+
   # wrap_Decoder.cpp defines LÖVE's instance() macro for love.sound's
   # class, Sound, but Decoder:getSampleRate never reaches it, so the file
   # does not include Sound.h, which clang-tidy's misc-include-cleaner would
@@ -236,7 +282,7 @@ class GeneratorTest < Minitest::Test
   def test_a_vector_declared_in_a_port_has_its_header_included
     list = Bindings::BindingList.new
     list.generate("ParticleSystem:getEmissionArea")
-    code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics.cpp")
+    code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics_particle_system.cpp")
 
     assert_includes code, "love::Vector2 p{};"
     assert_includes code, '#include "common/Vector.h"'
@@ -248,7 +294,7 @@ class GeneratorTest < Minitest::Test
   def test_a_hoisted_lua_number_is_a_double_in_its_cast
     list = Bindings::BindingList.new
     list.generate("Buffer:clear")
-    code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics.cpp")
+    code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics_objects.cpp")
 
     assert_includes code, "const double offsetp_value = static_cast<double>(required(offsetp, \"offsetp\").value);"
     refute_includes code, "lua_Number"
@@ -721,10 +767,11 @@ class GeneratorTest < Minitest::Test
     list = Bindings::BindingList.new
     list.generate("love.physics.computeLinearStiffness")
     list.generate("Body:getKinematicState")
-    code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/physics.cpp")
+    files = BindingsHelper.generator(list:).files
+    code = files.fetch("ext/lota/native/generated/physics.cpp")
 
     assert_includes code, %(#include "box2d/b2_body.h")
-    assert_includes code, %(#include "box2d/b2_math.h")
+    assert_includes files.fetch("ext/lota/native/generated/physics_body.cpp"), %(#include "box2d/b2_math.h")
     assert_includes code, "NumberOrText<double> damping_ratio, const Body *body1,"
   end
 
@@ -735,7 +782,7 @@ class GeneratorTest < Minitest::Test
     list = Bindings::BindingList.new
     list.generate("WheelJoint:setSpringStiffness")
     list.generate("WheelJoint:setStiffness")
-    code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/physics.cpp")
+    code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/physics_joints.cpp")
 
     assert_equal 1, code.scan("void w_WheelJoint_setStiffness(").size
     assert_includes code, '.method("set_spring_stiffness", &w_WheelJoint_setStiffness'
@@ -803,7 +850,7 @@ class GeneratorTest < Minitest::Test
     list.generate("Data:getSize")
     files = BindingsHelper.generator(list:).files
 
-    assert_includes files.fetch("ext/lota/native/generated/graphics.cpp"),
+    assert_includes files.fetch("ext/lota/native/generated/graphics_objects.cpp"),
       %(Rice::define_class_under<Font>(Rice::define_module_under(native, "Graphics"), "Font"))
     assert_includes files.fetch("ext/lota/native/generated/data.cpp"), %(Rice::define_class_under<Data>(native, "Data"))
     rbs = files.fetch("sig/lota/native/generated.rbs")
@@ -882,7 +929,7 @@ class GeneratorTest < Minitest::Test
     list = Bindings::BindingList.new
     list.generate("Texture:getFormat")
 
-    assert_includes BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics.cpp"),
+    assert_includes BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics_objects.cpp"),
       %(#include "common/pixelformat.h")
   end
 

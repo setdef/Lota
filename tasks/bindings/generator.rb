@@ -12,6 +12,7 @@ require_relative "binding_list"
 require_relative "cpp_types"
 require_relative "port"
 require_relative "rules"
+require_relative "source_files"
 require_relative "survey"
 
 module Bindings
@@ -21,7 +22,8 @@ module Bindings
   # forgotten, an argument read as an Integer where LÖVE reads a float, a
   # check made after the engine call instead of before. The generator
   # writes each listed function from its wrap function instead (Port), one
-  # C++ file per LÖVE module under ext/lota/native/generated, a header that
+  # C++ file per LÖVE module, or per part of a large one (SourceFiles), under
+  # ext/lota/native/generated, a header that
   # defines them all, a CMake list of the files, and their signatures in
   # sig/lota/native/generated.rbs, and the Ruby name the rules give every
   # function of LÖVE's API, for the engine's error messages
@@ -67,8 +69,11 @@ module Bindings
     def files
       @files ||= begin
         modules = ports.group_by { |port| port.function.module_name }.sort.to_h
-        cpp = modules.to_h { |name, list| ["#{CPP_DIR}/#{name}.cpp", format(module_file(name, list))] }
-        cpp.merge(HEADER => format(header(modules.keys)), SOURCES => sources(modules.keys), RBS => rbs(modules),
+        sources = SourceFiles.new(ports)
+        cpp = sources.to_h do |name, list|
+          ["#{CPP_DIR}/#{name}.cpp", format(source_file(name, list, modules.fetch(list.first.function.module_name)))]
+        end
+        cpp.merge(HEADER => format(sources.header(banner("//"))), SOURCES => sources.cmake(banner("#")), RBS => rbs(modules),
           NAMES => names, RULE_FOUR => rule_four)
       end
     end
@@ -195,8 +200,11 @@ module Bindings
       TEXT
     end
 
-    private def module_file(name, ports)
+    # The C++ of the file named +part+, which holds +ports+ of the module
+    # whose every port is in +module_ports+.
+    private def source_file(part, ports, module_ports)
       wrap = ports.first.function.wrap
+      name = ports.first.function.module_name
       main = main_thread_modules.include?(name)
       <<~CPP
         #{banner('//')}
@@ -213,7 +221,7 @@ module Bindings
         using namespace love;
         using namespace #{namespace_of(wrap)};
 
-        #{module_constant(name, ports)}#{default_constants(ports)}#{accessor(name, instance_wrap(ports), main) if instance?(ports)}
+        #{module_constant(name, ports)}#{default_constants(ports)}#{accessor(name, instance_wrap(module_ports), main) if instance?(ports)}
         // SPDX-SnippetBegin
         // SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
         // SPDX-License-Identifier: Zlib
@@ -222,29 +230,17 @@ module Bindings
         // (vendor/love/src/modules/#{name}), with each read of the Lua
         // stack made a parameter and each push the result.
 
-        #{in_file_order(ports).map(&:definition).join("\n")}
+        #{SourceFiles.in_file_order(ports).map(&:definition).join("\n")}
         // SPDX-SnippetEnd
 
         } // namespace
 
-        void define_generated_#{name}(const Rice::Module &native) {
+        void define_generated_#{part}(const Rice::Module &native) {
         #{registrations(name, ports)}
         }
 
         } // namespace lota::native
       CPP
-    end
-
-    # The ports in their wrap files' order, each C++ function once: LÖVE
-    # registers one function under two Lua names
-    # (WheelJoint:setSpringStiffness and setStiffness are both
-    # w_WheelJoint_setStiffness, wrap_WheelJoint.cpp:153-157), which Lota
-    # binds as two methods of one definition, cited by the name the list
-    # gives first. Ruby's sort is not stable, so the list's order breaks
-    # the tie, and every machine writes the same file.
-    private def in_file_order(ports)
-      ports.each_with_index.sort_by { |port, index| [port.function.wrap.path, port.function.definition.line, index] }
-        .map(&:first).uniq(&:cpp_name)
     end
 
     # The wrap file whose instance() macro the ports reach the module
@@ -269,7 +265,7 @@ module Bindings
     # The constants that hold the defaults of the ports' parameters that
     # are magic numbers, which a Rice::Arg may not spell out.
     private def default_constants(ports)
-      lines = in_file_order(ports).flat_map(&:default_constants)
+      lines = SourceFiles.in_file_order(ports).flat_map(&:default_constants)
       lines.empty? ? "" : "\n#{lines.join("\n")}\n"
     end
 
@@ -348,9 +344,7 @@ module Bindings
       love.concat(box2d_headers(code))
       love << '"common/math.h"' if code.match?(/\bF?Rect\b/)
       love << '"common/pixelformat.h"' if code.match?(/\bPixelFormat\b/) || ports.any? { |port| pixel_format_call?(port) }
-      # Joystick:hasSensor's using namespace love::sensor, for its Sensor
-      # (wrap_Joystick.cpp:384), as clang-tidy's misc-include-cleaner asks.
-      love << '"sensor/Sensor.h"' if code.match?(/\blove::sensor\b/)
+      love.concat(SourceFiles.unnamed_headers(code))
       love.concat(declaring_headers(name, code))
       # The module's class only where a port reaches it through instance().
       classes = ports.filter_map do |port|
@@ -510,32 +504,6 @@ module Bindings
       "love::#{File.dirname(wrap.path).delete_prefix('src/modules/').split('/').join('::')}"
     end
 
-    private def header(modules)
-      <<~CPP
-        #{banner('//')}
-        // Defines every generated binding (ext/lota/native/generated/*.cpp)
-        // on Lota::Native. native.cpp calls define_generated after the
-        // hand-written bindings, so the classes those define already exist.
-
-        #ifndef LOTA_NATIVE_GENERATED_BINDINGS_HPP
-        #define LOTA_NATIVE_GENERATED_BINDINGS_HPP
-
-        #include "native/binding.hpp"
-
-        namespace lota::native {
-
-        #{modules.map { |name| "void define_generated_#{name}(const Rice::Module &native);" }.join("\n")}
-
-        inline void define_generated(const Rice::Module &native) {
-        #{modules.map { |name| "define_generated_#{name}(native);" }.join("\n")}
-        }
-
-        } // namespace lota::native
-
-        #endif // LOTA_NATIVE_GENERATED_BINDINGS_HPP
-      CPP
-    end
-
     # The name table: each function of LÖVE's API that the rules name, in
     # LÖVE's notation, with its Ruby name, sorted by LÖVE's name, which
     # Lota::ErrorMessage looks up when a message LÖVE's C++ raises names
@@ -634,16 +602,6 @@ module Bindings
         #{rows.join("\n")}
         }
       RUBY
-    end
-
-    private def sources(modules)
-      <<~CMAKE
-        #{banner('#')}
-        # The generated bindings, for ext/lota/native/CMakeLists.txt.
-        set(LOTA_GENERATED_SOURCES
-        #{modules.map { |name| "\tgenerated/#{name}.cpp" }.join("\n")}
-        )
-      CMAKE
     end
 
     private def rbs(modules)

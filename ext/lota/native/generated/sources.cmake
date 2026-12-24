@@ -13,12 +13,16 @@ set(LOTA_GENERATED_SOURCES
 	generated/filesystem.cpp
 	generated/font.cpp
 	generated/graphics.cpp
+	generated/graphics_objects.cpp
+	generated/graphics_particle_system.cpp
 	generated/image.cpp
 	generated/joystick.cpp
 	generated/keyboard.cpp
 	generated/math.cpp
 	generated/mouse.cpp
 	generated/physics.cpp
+	generated/physics_body.cpp
+	generated/physics_joints.cpp
 	generated/sound.cpp
 	generated/system.cpp
 	generated/timer.cpp
