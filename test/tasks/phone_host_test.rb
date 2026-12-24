@@ -72,6 +72,11 @@ class PhoneHostTest < Minitest::Test
 
     assert_equal "gamePaused", looked_up
     assert_match(/^    public static void #{looked_up}\(boolean \w+\) \{/, File.read(ACTIVITY))
+  end
+
+  # The pause that Lota's extension reports to the activity is safe only
+  # with the activity's own surface.
+  def test_the_activity_draws_on_the_games_surface
     assert_match(/protected SDLSurface createSDLSurface\(Context context\) \{\s*return new GameSurface/, File.read(ACTIVITY))
   end
 
