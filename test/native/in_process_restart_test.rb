@@ -194,5 +194,7 @@ class InProcessRestartTest < Minitest::Test
       loads.map { |fields| fields.slice("helper", "global", "keypressed", "channel", "window") }
     # What the game loaded from elsewhere stays, as require won't load it again.
     assert_equal %w[false true true true], loads.map { |fields| fields["fcntl"] }
+    # The game's require of English leaves the names it adds, and Ruby's own.
+    assert_equal ['"\\n"'] * 4, loads.map { |fields| fields["separator"] }
   end
 end

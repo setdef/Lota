@@ -19,6 +19,36 @@ module Lota
     # game changed elsewhere stays, as a change to a built-in class, a
     # constant it added inside another namespace, or a gem it loaded.
     class Snapshot # :nodoc:
+      # The globals Ruby's English library adds. Each is another name for one
+      # Ruby keeps of its own, $/ and $> among them, so setting one to nil
+      # would change that one, and several refuse it.
+      ENGLISH = %i[
+        $ERROR_INFO
+        $ERROR_POSITION
+        $FS
+        $FIELD_SEPARATOR
+        $OFS
+        $OUTPUT_FIELD_SEPARATOR
+        $RS
+        $INPUT_RECORD_SEPARATOR
+        $ORS
+        $OUTPUT_RECORD_SEPARATOR
+        $NR
+        $INPUT_LINE_NUMBER
+        $LAST_READ_LINE
+        $DEFAULT_OUTPUT
+        $DEFAULT_INPUT
+        $PID
+        $PROCESS_ID
+        $CHILD_STATUS
+        $LAST_MATCH_INFO
+        $ARGV
+        $MATCH
+        $PREMATCH
+        $POSTMATCH
+        $LAST_PAREN_MATCH
+      ].freeze
+
       # Takes the snapshot, of everything restore puts back.
       def initialize
         @constants = { ::Object => ::Object.constants, Lota => Lota.constants }
@@ -113,7 +143,12 @@ module Lota
       end
 
       private def clear_globals
-        (global_variables - @globals).each { |name| TOPLEVEL_BINDING.eval("#{name} = nil") }
+        (global_variables - @globals - ENGLISH).each do |name|
+          TOPLEVEL_BINDING.eval("#{name} = nil")
+        rescue ArgumentError, NameError, TypeError
+          # A library's read-only global, or one that takes no nil, stays,
+          # as the library does.
+        end
       end
     end
   end

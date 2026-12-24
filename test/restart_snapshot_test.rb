@@ -150,4 +150,25 @@ class RestartSnapshotTest < Minitest::Test
   ensure
     Lota.__send__(:remove_const, :SnapshotTestLazy)
   end
+
+  # The names are Ruby's to change, so they are read from the library.
+  def test_the_english_names_are_the_ones_rubys_library_adds
+    source = File.read($LOAD_PATH.resolve_feature_path("English").last)
+    added = source.scan(/^\s*alias\s+(\$\w+)/).flatten.map(&:to_sym)
+
+    assert_equal added.sort, Lota::Restart::Snapshot::ENGLISH.sort
+  end
+
+  # A game, or a library it loads, may give a read-only global or one that
+  # takes no nil another name.
+  def test_a_global_that_cannot_be_set_to_nil_stays
+    snapshot = Lota::Restart::Snapshot.new
+    load_game("alias $snapshot_test_process $$\nalias $snapshot_test_output $>\n$snapshot_test_after = 1\n")
+
+    snapshot.restore(@directory)
+
+    assert_equal Process.pid, eval("$snapshot_test_process", nil, __FILE__, __LINE__)
+    assert_same eval("$>"), eval("$snapshot_test_output", nil, __FILE__, __LINE__)
+    assert_nil eval("$snapshot_test_after", nil, __FILE__, __LINE__)
+  end
 end

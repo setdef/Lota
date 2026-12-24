@@ -62,6 +62,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A game that requires Ruby's `English` library restarts. The restart set each global the game had added to `nil`, those of `English` among them, and stopped with a `TypeError`.
+
 - A restart sets a game's global variable to `nil` whatever letters its name has. One with a letter beyond ASCII, such as `$été`, kept its value into the next run.
 
 - A `nil` where LÖVE reads a table of settings or nothing does what leaving it out does, as in `Lota::Graphics::Image.new(data, nil)`, `Lota::Window.set_mode(800, 600, nil)`, `Lota::Window.update_mode(800, 600, nil)`, a Source's `set_filter(nil)`, and `Lota::Graphics::Video.new(file, nil)`. So does a `nil` after the four numbers of `quad.viewport = 0, 0, 16, 16, nil`. They raised ArgumentError. And a `nil` after the value in `sound.sample = 0, 0.5, nil` leaves 0.5 the sample, where it raised TypeError.
