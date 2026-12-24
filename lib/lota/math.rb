@@ -327,6 +327,7 @@ module Lota
 
     # The coordinates a function given +arguments+ reads, as LÖVE reads a
     # table in the first argument's place, or else every argument.
+    # :nodoc:
     private_class_method def self.coordinates_of(arguments)
       ListArgument.values(arguments) #: Array[number]
     end

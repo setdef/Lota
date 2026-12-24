@@ -247,6 +247,7 @@ module Lota
 
     # The names of +keys+, which are LÖVE's list of arguments, or its one
     # table of them as an Array, for +method+, which an error names.
+    # :nodoc:
     private_class_method def self.names(keys, method)
       ListArgument.read(keys, method:, expected: "string or table expected").map { |key| EnumName.of(key) }
     end

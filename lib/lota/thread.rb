@@ -68,7 +68,8 @@ module Lota
     CHANNEL_EXPECTED = "boolean, number, string, love type, or table expected"
 
     # What LÖVE's Thread:start says it passes (wrap_LuaThread.cpp:48).
-    START_EXPECTED = "boolean, number, string, love type, or flat table expected" # :nodoc:
+    # :nodoc:
+    START_EXPECTED = "boolean, number, string, love type, or flat table expected"
 
     # SPDX-SnippetEnd
 
@@ -96,7 +97,7 @@ module Lota
     # What a thread is given in place of a Fiddle::Pointer, which LÖVE's
     # light userdata is in Lota: Fiddle isn't safe outside the main Ractor, so
     # one can't be made there. :nodoc:
-    NO_POINTER = "a Fiddle::Pointer works on the main thread alone, so pass the Lota::Data that it points into" # :nodoc:
+    NO_POINTER = "a Fiddle::Pointer works on the main thread alone, so pass the Lota::Data that it points into"
 
     # An engine object a message holds: the class of Lota's that wrapped
     # it, and the engine's Carried, which keeps the object for whichever
@@ -113,7 +114,7 @@ module Lota
     # +expected+, for a value that cannot be one, such as a Proc, which
     # LÖVE refuses as it refuses a Lua function, and for a Fiddle::Pointer,
     # with NO_POINTER. :nodoc:
-    def self.share(value, position, name, expected) # :nodoc:
+    def self.share(value, position, name, expected)
       return value if Ractor.shareable?(value)
 
       raise ArgumentError, "bad argument ##{position} to '#{name}' (#{NO_POINTER})" if pointer_in?(value)
@@ -139,7 +140,7 @@ module Lota
 
     # +value+ with each engine object in it, inside Arrays and Hashes too,
     # replaced by its Carried. :nodoc:
-    def self.carry(value) # :nodoc:
+    def self.carry(value)
       case value
       when Lota::Object
         Carried.new(lota_class: value.class,
@@ -160,7 +161,7 @@ module Lota
     # Everything else comes back as itself: numbers, Symbols, nil, and
     # booleans, which Ruby never copies; and any other Ruby object, which
     # has no LÖVE counterpart, as the frozen copy Ractors share. :nodoc:
-    def self.receive(value) # :nodoc:
+    def self.receive(value)
       case value
       when Carried then value.lota_class.__send__(:from_native, value.carried.object)
       when String then value.dup

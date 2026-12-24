@@ -114,6 +114,7 @@ module Lota
       end
 
       # Makes the buffer for +location+, where a notice says it was made.
+      # :nodoc:
       private_class_method def self.create(location, format, content, vertex: false, index: false, texel: false, shaderstorage: false,
         indirectarguments: false, usage: nil, debugname: nil
       )
@@ -137,6 +138,7 @@ module Lota
       # A setting luax_optbuffersettings reads as a string: a Symbol or
       # String as its name, a number as the text Lua makes of it, and a
       # TypeError for anything else, which says it +expected+ a kind.
+      # :nodoc:
       private_class_method def self.setting_name(value, expected)
         return EnumName.of(value) if value.is_a?(Symbol) || Lua.text?(value)
 
@@ -153,6 +155,7 @@ module Lota
       # the data format's name, the array length, and the binding
       # location or +nil+. A name is required for none, as LÖVE calls them
       # for a buffer and a mesh, and a location when +location+ is true.
+      # :nodoc:
       private_class_method def self.declarations(format, location)
         Native::Graphics.check_created
         case format

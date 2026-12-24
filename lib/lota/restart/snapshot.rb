@@ -18,7 +18,8 @@ module Lota
     # variables the game added to Lota's other modules go too. What the
     # game changed elsewhere stays, as a change to a built-in class, a
     # constant it added inside another namespace, or a gem it loaded.
-    class Snapshot # :nodoc:
+    # :nodoc:
+    class Snapshot
       # Takes the snapshot, of everything restore puts back.
       def initialize
         @constants = { ::Object => ::Object.constants, Lota => Lota.constants }

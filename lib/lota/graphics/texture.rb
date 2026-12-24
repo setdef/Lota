@@ -35,6 +35,7 @@ module Lota
       # to Ruby passes through here, and the same engine texture comes back
       # as the same Texture, as LÖVE pushes the same object for it, so
       # Lota::Graphics.canvas is the Texture Lota::Graphics.canvas= set.
+      # :nodoc:
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found

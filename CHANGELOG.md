@@ -60,8 +60,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The API reference, in `ri` too, has `Lota::Thread.channel`, most of `Lota::Graphics`'s methods, such as `circle`, `draw`, and `print`, and the methods of `Lota::Graphics::Texture` and `Lota::Graphics::GraphicsBuffer`. It left them out.
-
 - A line or polygon outline with a sharp corner between short segments no longer has a spike far outside the line, and a point repeated in a line no longer breaks its bevel joins.
 - A game on Vulkan no longer waits for the GPU each time a Buffer, Mesh, or other object with a buffer is freed.
 - A game on Vulkan goes on when the system won't give it a surface to draw to, and draws again once it will, where it raised an error.
