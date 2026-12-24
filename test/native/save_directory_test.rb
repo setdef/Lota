@@ -15,6 +15,8 @@ require "tmpdir"
 # (test/test_helper.rb), so the save directory is under it, and each test
 # saves under an identity of its own, which it puts back afterward.
 class SaveDirectoryTest < Minitest::Test
+  include NativeHelper
+
   IDENTITY = "lota-filesystem-test"
 
   def setup
@@ -487,9 +489,16 @@ class SaveDirectoryTest < Minitest::Test
   # since Ruby refuses to write out a sequence compiled in one that counts
   # coverage.
   def compiled(source, name)
-    IO.popen({ "RUBYOPT" => nil }, [RbConfig.ruby, "--disable=gems", "-e", <<~RUBY, source, name], "rb", &:read)
-      $stdout.binmode.write(RubyVM::InstructionSequence.compile(*ARGV).to_binary)
-    RUBY
+    Dir.mktmpdir do |folder|
+      path = File.join(folder, "chunk")
+      output, status = capture2e(NativeHelper::TOOL_ENV.merge("RUBYOPT" => nil), RbConfig.ruby, "--disable=gems", "-e", <<~RUBY, source, name, path)
+        source, name, path = ARGV
+        File.binwrite(path, RubyVM::InstructionSequence.compile(source, name).to_binary)
+      RUBY
+
+      assert_predicate status, :success?, output
+      File.binread(path)
+    end
   end
 
   # Ruby's compiled instruction sequence is Lota's binary chunk, as LuaJIT's

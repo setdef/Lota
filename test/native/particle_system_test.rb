@@ -201,10 +201,10 @@ class ParticleSystemTest < Minitest::Test
   # A channel hands back a message's engine object, and the wrapper this
   # Ractor has of it.
   def test_a_channel_hands_back_the_same_particle_system
-    system = Lota::Graphics::ParticleSystem.new(Lota::Graphics::Canvas.new(8, 8), 4)
+    sparks = Lota::Graphics::ParticleSystem.new(Lota::Graphics::Canvas.new(8, 8), 4)
     channel = Lota::Thread::Channel.new
-    channel.push(system)
+    channel.push(sparks)
 
-    assert_same system, channel.pop
+    assert_same sparks, channel.pop
   end
 end
