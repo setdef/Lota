@@ -21,7 +21,10 @@ class GateTest < Minitest::Test
     task(:quick) { File.write("quick.at", Time.now.to_f.to_s); puts "quick ran" }
     task(:bad) { puts "bad output"; abort "bad failed" }
     task(:needs_built => :built) { puts "needs built" }
-    task(:display) { puts "display \#{ENV.fetch('DISPLAY', 'none')} parity \#{ENV.fetch('LOTA_PARITY_DISPLAY', 'none')}" }
+    task(:display) do
+      puts "display \#{ENV.fetch('DISPLAY', 'none')} parity \#{ENV.fetch('LOTA_PARITY_DISPLAY', 'none')}"
+      puts "lock \#{ENV.fetch('DESKTOP_INPUT_LOCK', 'none')}"
+    end
     task(:fine) { File.write("fine.pid", Process.pid.to_s); puts "fine ran" }
     SLEEPER = [RbConfig.ruby, "-e", "File.write('sleeper.pid', Process.pid.to_s); sleep"].freeze
     task(:hang) { puts "hang started"; system(*SLEEPER) }
@@ -316,6 +319,24 @@ class GateTest < Minitest::Test
 
       kept = "display #{ENV.fetch('DISPLAY', 'none')} parity #{ENV.fetch('LOTA_PARITY_DISPLAY', 'none')}"
       assert_equal ["display :97 parity :97", "display :96 parity :96", kept], out.string.scan(/^display .*$/)
+    end
+  end
+
+  # The pointer and the keyboard's focus belong to a display, so a lane with
+  # a display of its own locks a file of its own, and waits for no other
+  # lane's tests; a lane without one keeps the gate's.
+  def test_each_lane_with_a_display_of_its_own_has_its_own_desktop_input_lock
+    in_tree do |root|
+      gate, out = gate(root, [[check("display")], [check("ok", "display")], [check("quick", "display")]],
+        displays: %w[:97 :96])
+      gate.run { nil }
+
+      first, second, third = out.string.scan(/^lock (.*)$/).flatten
+      assert_equal [
+        File.join(Dir.tmpdir, "lota-gate-input-97.lock"),
+        File.join(Dir.tmpdir, "lota-gate-input-96.lock"),
+        ENV.fetch("DESKTOP_INPUT_LOCK", "none"),
+], [first, second, third]
     end
   end
 end

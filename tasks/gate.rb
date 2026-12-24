@@ -6,6 +6,7 @@
 #++
 
 require "rbconfig"
+require "tmpdir"
 
 # Runs the gate's checks, each in its own rake process, and reports how long
 # each took.
@@ -34,6 +35,12 @@ require "rbconfig"
 # lane's tests that opens over another's takes the moves Lövetest's mouse
 # tests make, and they read back where the pointer was before. A display
 # for each lane keeps one lane's windows from opening over another's.
+#
+# A display has a pointer and a keyboard focus of its own, so a lane with a
+# display of its own also locks a desktop input lock of its own
+# (DESKTOP_INPUT_LOCK, the desktop_input_lock gem). Sharing one would make a
+# lane's tests wait, inside their lane's time limit, for another lane's long
+# parity run that moves a pointer they never read.
 class Gate
   # Raised when a check fails, after every output and the timings have been
   # printed.
@@ -151,11 +158,19 @@ class Gate
     end
   end
 
-  # A lane with a display of its own gives it to the parity harness's games
-  # too (LOTA_PARITY_DISPLAY, Parity.display), so that each lane that runs
-  # a parity shard runs its games where no other lane's windows open.
+  # What a lane with +display+ of its own gets. It gives the display to the
+  # parity harness's games too (LOTA_PARITY_DISPLAY, Parity.display), so that
+  # each lane that runs a parity shard runs its games where no other lane's
+  # windows open, and locks that display's desktop input lock.
+  private def own(display)
+    return {} unless display
+
+    lock = File.join(Dir.tmpdir, "lota-gate-input-#{display.delete('^0-9.')}.lock")
+    { "DISPLAY" => display, "LOTA_PARITY_DISPLAY" => display, "DESKTOP_INPUT_LOCK" => lock }
+  end
+
   private def run_lane(lane, number, display)
-    environment = display ? { "DISPLAY" => display, "LOTA_PARITY_DISPLAY" => display } : {}
+    environment = own(display)
     deadline = @clock.now + @lane_timeout
     lane.each_with_object([]) do |check, outcomes|
       break outcomes if failed?
