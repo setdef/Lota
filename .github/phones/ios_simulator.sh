@@ -16,8 +16,12 @@
 # and that it quits. Lota must say that the game quit with status 0, and
 # the game must then start again, as a LÖVE game that quits does on iOS.
 #
-# The audio session is read from outside the app, by app_probe.m, which
-# the check builds and loads into it. The app, as built, has no category, so
+# The audio session, the status bar, and the controllers are read from
+# outside the app, by app_probe.m, which the check builds and loads into it.
+# The game must have as many joysticks as iOS has controllers, so none for
+# the accelerometer, as LÖVE has none. The status bar must show while the
+# game's window is not fullscreen, and go once the game asks for fullscreen.
+# The app, as built, has no category, so
 # LÖVE's boot gives it playback, mixing with other apps, until the game asks
 # not to mix, and again when it starts again. A copy of the app whose
 # Info.plist has ambient must have ambient at each start instead, and
@@ -72,6 +76,7 @@ run() {
     "phone check: loaded on iOS" "phone check: drew frame 1" "phone check: another thread: ThreadError" \
     "phone check: audio playing true" "phone check: decoded ping.aiff at 48000 Hz, 2 channels" \
     "phone check: decoded ping.m4a at 48000 Hz, 2 channels" "phone check: set_mix_with_system(false) true" \
+    "phone check: set_fullscreen(true) true" \
     "phone check: quits after" "Lota: the game quit with status 0,"; do
     if ! grep -q -- "$pattern" "$dir/app.log"; then
       echo "::error::$dir: the log has no line matching $pattern"
@@ -89,7 +94,20 @@ run() {
     echo "::error::$dir: the audio session went through $heard, not $expected"
     status=1
   fi
-  grep -h "phone check:\|Lota: \|exited with status\|audio session: " "$dir/app.log" || true
+  # The last count before the game gave its own.
+  if ! awk '/ controllers: / { seen = $NF } /phone check: joysticks / { exit $NF != seen + 0 }' "$dir/app.log"; then
+    echo "::error::$dir: the game's joysticks are not iOS's controllers"
+    status=1
+  fi
+  # The first time only: after a restart, SDL has set the bar itself.
+  if ! awk '
+    / status bar: / { bar = $NF; if (shown && bar == "hidden") went = 1 }
+    /phone check: joysticks / && !asked { asked = 1; shown = bar == "shown" }
+    END { exit !went }' "$dir/app.log"; then
+    echo "::error::$dir: the status bar did not show and then go when the game went fullscreen"
+    status=1
+  fi
+  grep -h "phone check:\|Lota: \|exited with status\|audio session: \|status bar: \|controllers: " "$dir/app.log" || true
   find ~/Library/Logs/DiagnosticReports -name "*.ips" -newer "$dir/drawn.png" -exec cp {} "$dir/" \; 2> /dev/null || true
 }
 

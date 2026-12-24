@@ -9,7 +9,8 @@
 # a square where the last touch landed, so a screenshot shows that the
 # engine drew and that a touch arrived; plays a quiet tone; decodes the
 # sounds a check puts in its decoded folder; on iOS stops mixing with other
-# apps' sound after 2 seconds; prints what it
+# apps' sound after 2 seconds, reads each joystick's axes every frame, and
+# after 4 seconds counts its joysticks and goes fullscreen; prints what it
 # saw, the system's theme and languages and each change to them among it,
 # and each time its window is hidden or shown, each line starting "phone
 # check:", which the phone's log shows; and quits with status 0 after
@@ -48,6 +49,22 @@ module PhoneCheck
 
     @stopped_mixing = true
     puts "phone check: set_mix_with_system(false) #{Lota::Audio.set_mix_with_system(false)}"
+  end
+
+  # Once, on iOS, counts the joysticks and takes the whole screen, as a
+  # game may while it runs, which hides the status bar. The Simulator check
+  # compares both with what it reads from outside the app.
+  def self.go_fullscreen
+    return if @went_fullscreen || Lota::System.os != "iOS"
+
+    @went_fullscreen = true
+    puts "phone check: joysticks #{Lota::Joystick.joystick_count}"
+    puts "phone check: set_fullscreen(true) #{Lota::Window.set_fullscreen(true)}"
+  end
+
+  # Reads each joystick as a game may, every frame.
+  def self.read_joysticks
+    Lota::Joystick.joysticks.each(&:axes) if Lota::System.os == "iOS"
   end
 
   # Decodes each file in the game's +decoded+ folder, printing its sample
@@ -100,7 +117,9 @@ def Lota.update(dt)
   end
 
   @time += [dt, 0.1].min
+  PhoneCheck.read_joysticks
   PhoneCheck.stop_mixing if @time > 2
+  PhoneCheck.go_fullscreen if @time > 4
   Lota::Event.quit(0) if @time > @seconds
 end
 

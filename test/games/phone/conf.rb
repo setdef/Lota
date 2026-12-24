@@ -16,4 +16,10 @@ def Lota.conf(t)
   t.identity = "PhoneCheck"
   t.highdpi = true
   t.externalstorage = true
+  # An iPhone turned to landscape hides the status bar whatever the app
+  # asks, so the Simulator check, which watches the bar, plays upright.
+  return unless Lota::System.os == "iOS"
+
+  t.window.width = 600
+  t.window.height = 800
 end
