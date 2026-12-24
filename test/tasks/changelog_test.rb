@@ -96,4 +96,9 @@ class ChangelogTest < Minitest::Test
 
     assert_equal [removed], Changelog.breaking([removed])
   end
+
+  def test_a_changelog_whose_last_line_has_no_newline_reads_the_same
+    assert_equal Changelog.new(TEXT).unreleased, Changelog.new(TEXT.chomp).unreleased
+    assert_equal "0.3.1", Changelog.new(TEXT.chomp).latest_release
+  end
 end

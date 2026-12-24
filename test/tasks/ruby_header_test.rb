@@ -48,4 +48,8 @@ class RubyHeaderTest < Minitest::Test
       refute RubyHeader.covers?(path), path
     end
   end
+
+  def test_a_header_with_no_magic_comment_gets_none
+    assert_equal "#--\n#{SPDX}#++\n\nA = 1\n", RubyHeader.normalize("#{SPDX}\nA = 1\n")
+  end
 end

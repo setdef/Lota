@@ -69,4 +69,13 @@ class SuiteCoverageTest < Minitest::Test
 
     assert_empty %w[exe/lota lib/lota.rb tasks/suite_coverage.rb] - known
   end
+
+  def test_a_folder_git_has_no_checkout_in_is_refused
+    Dir.mktmpdir do |folder|
+      capture_subprocess_io do
+        error = assert_raises(ArgumentError) { SuiteCoverage.known(folder) }
+        assert_equal "git ls-files failed in #{folder}", error.message
+      end
+    end
+  end
 end

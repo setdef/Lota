@@ -952,6 +952,8 @@ class GeneratorTest < Minitest::Test
     list = Bindings::BindingList.new
 
     assert_raises(Bindings::BindingList::Invalid) { list.generate("love.graphics.rectangle", arguments: 5) }
+    assert_raises(Bindings::BindingList::Invalid) { list.generate("love.graphics.rectangle", unraised: { "No canvas" => " " }) }
+    assert_raises(Bindings::BindingList::Invalid) { list.generate("love.graphics.rectangle", left_out: { "lua_istable 1" => nil }) }
     assert_raises(Bindings::BindingExceptions::Invalid) do
       Bindings::BindingExceptions.new.native_name("X:y", as: "z", reason: " ")
     end
