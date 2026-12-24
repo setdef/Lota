@@ -43,8 +43,15 @@ module CoverageRecorder
   def self.start(folder)
     require "coverage"
     Coverage.start(lines: true, branches: true)
-    process = Process.pid
-    at_exit { write(folder, Coverage.result) if Process.pid == process }
+    counting = Process.pid
+    at_exit { finish(folder, counting) }
+  end
+
+  # Writes what +result+ answers to +folder+, if +process+, this process, is
+  # +counting+, the one that started to count. A forked child inherits its
+  # parent's exit procs and its counts, which are the parent's to write.
+  def self.finish(folder, counting, process: Process.pid, result: Coverage.method(:result))
+    write(folder, result.call) if process == counting
   end
 
   # Writes the record as SimpleCov keeps a run's results. It gets its name

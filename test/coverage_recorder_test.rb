@@ -41,10 +41,17 @@ class CoverageRecorderTest < Minitest::Test
     assert_empty records("require 'json'")
   end
 
-  def test_a_forked_child_leaves_its_parents_record_alone
-    skip "this Ruby can't fork" unless Process.respond_to?(:fork)
+  # A forked child has a process ID of its own, and its parent's counts.
+  def test_only_the_process_that_started_to_count_leaves_a_record
+    counts = { LUA => { lines: [1], branches: {} } }
+    Dir.mktmpdir do |folder|
+      CoverageRecorder.finish(folder, 1, process: 2, result: -> { counts })
 
-    assert_equal 1, records("require 'lota/lua'; Process.wait(fork { })").size
+      assert_empty Dir.children(folder)
+      CoverageRecorder.finish(folder, 1, process: 1, result: -> { counts })
+
+      assert_equal 1, Dir.children(folder).size
+    end
   end
 
   def test_options_get_the_recorder_once_and_only_where_a_run_records
