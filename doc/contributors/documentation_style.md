@@ -151,7 +151,7 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
 *   **No YARD:** Do not use `@param`, `@return`, or other YARD tags. Use standard RDoc formats.
 *   **Directives:** Use `:nodoc:` for private or internal methods that should not appear in the API docs.
 *   **Headings:** Use `===` for section headers like `=== Examples`.
-*   **SPDX in Ruby:** Wrap SPDX headers in `#--` / `#++` so they stay out of the rendered docs (per AGENTS.md).
+*   **SPDX in Ruby:** Wrap SPDX headers in `#--` / `#++` so they stay out of the rendered docs.
 
 ## 6. Checklist for Agents
 

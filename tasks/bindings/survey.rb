@@ -126,7 +126,7 @@ module Bindings
         owner = entry.translation.singleton ? "Module" : "Object"
         if builtin.include?(name)
           add(entry, :several_rules, [13], "becomes #{name}, which overrides #{owner}##{name}, and Ruby the " \
-            "language comes before the rules (AGENTS.md, design precedence)")
+            "language comes before the rules")
         elsif Rules::KEYWORDS.include?(name)
           add(entry, :several_rules, [13], "becomes #{name}, a Ruby keyword")
         elsif !entry.translation.singleton && Rules::OBJECT_METHODS.include?(name)

@@ -9,8 +9,8 @@ require_relative "tree_helper"
 require_relative "../../tasks/reuse_lint"
 
 # ReuseLint runs the REUSE tool, the real one bin/setup installs, over the
-# files git knows in a small repository, as AGENTS.md says rake tasks see
-# files: tracked or staged, and nothing else.
+# files git knows in a small repository: tracked or staged, and nothing
+# else.
 class ReuseLintTest < Minitest::Test
   include TreeHelper
 

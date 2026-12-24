@@ -12,10 +12,11 @@ require_relative "../../lib/lota/error_message"
 
 # Every literal error message a function of LÖVE's wrap_*.cpp files
 # raises is in Lota, or ext/lota/bindings.rb says, with the function's
-# entry, why Lota never raises it (unraised:). LÖVE's behavior is matched
-# "with what defaults and error messages" (AGENTS.md), and a message in
-# LÖVE with none like it in Lota is a sign of a form Lota left out or of
-# an error it raises in other words.
+# entry, why Lota never raises it (unraised:). A Lota game meets LÖVE's
+# error messages, with only the names in them changed (rule 23 of
+# doc/contributors/design/translation.md), so a message in LÖVE with none
+# like it in Lota is a sign of a form Lota left out or of an error it
+# raises in other words.
 #
 # The messages are read from vendor/love at the pinned commit: in each
 # wrap function's body, with comments blanked, and in the bodies of the

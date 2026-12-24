@@ -10,9 +10,8 @@ require "json"
 require "open3"
 require "tmpdir"
 
-# The REUSE tool's check of the files git knows, tracked or staged, as
-# every rake task sees files (AGENTS.md), for rake reuse:lint and
-# reuse:fix.
+# The REUSE tool's check of the files git knows, tracked or staged, for
+# rake reuse:lint and reuse:fix.
 #
 # reuse lint run in the checkout also reads every file git does not know
 # and does not ignore, so a stray file another program left there, such
