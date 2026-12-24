@@ -1,0 +1,76 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#++
+
+module Bindings
+  # The C++ one wrap function runs that can read its arguments: its own body,
+  # that of each function of its file that it calls, and that of each of the
+  # engine's that reads the lua_State for them.
+  class Reach
+    CALLED = /\b([A-Za-z_]\w*)\s*\(/
+    # A call of one of the engine's functions from a wrap file: a method, a
+    # callback's constructor, or, between the engine's, a plain call.
+    METHOD_CALLED = /(?:->|\.)(\w+)\s*\(\s*L\b|\b(\w+Callback)\s+\w+\s*\(\s*L\b/
+    PLAIN_CALLED = /\b(\w+)\s*\(\s*L\b/
+
+    # A body of C++, and whether its first argument is the object a method
+    # was called on: an engine function is handed the arguments without it.
+    class Body < Data.define(:text, :object_first)
+    end
+
+    # [function] A Catalog::LoveFunction.
+    # [engine] The EngineSources it calls into.
+    def initialize(function, engine)
+      @function = function
+      @engine = engine
+    end
+
+    # Every Body the function reaches.
+    def bodies
+      wrapped = wrapped_texts
+      wrapped.map { |text| Body.new(text:, object_first: !@function.type_name.nil?) } +
+        engine_texts(wrapped).map { |text| Body.new(text:, object_first: false) }
+    end
+
+    private def wrapped_texts
+      siblings = @function.wrap.functions.to_h { |sibling| [sibling.name, sibling] }
+      follow([@function.definition.name]) do |name|
+        body = siblings[name]&.body
+        body && [body, body.scan(CALLED).flatten]
+      end
+    end
+
+    private def engine_texts(wrapped)
+      type = @function.type_name.to_s
+      follow(wrapped.flat_map { |text| methods_called(text) }) do |name|
+        body = @engine.function(name, type)&.body
+        body && [body, methods_called(body) + body.scan(PLAIN_CALLED).flatten]
+      end
+    end
+
+    private def methods_called(text)
+      text.scan(METHOD_CALLED).flatten.compact
+    end
+
+    # The texts found from +names+ on, each once, where the block gives a
+    # name's text and the names that text calls, or nil for a name it
+    # doesn't know.
+    private def follow(names)
+      queue = names.dup
+      found = {}
+      while (name = queue.shift)
+        next if found.key?(name)
+
+        text, called = yield(name)
+        next unless text
+
+        found[name] = text
+        queue.concat(called)
+      end
+      found.values
+    end
+  end
+end
