@@ -1,0 +1,45 @@
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// The settings of Lota's documentation site. `rdoculous build`, from a
+// release of https://github.com/setdef/RDoculous, writes it into tmp/site.
+// It builds the docs of HEAD and of every release with these settings, and
+// fails on a link that leads nowhere in any of them.
+name "Lota"
+theme "folio"
+main-page "README.md"
+
+// The site's front page is the trunk's README, and every release has its own
+// folder. The READMEs of 0.1.0 and 0.1.1 link to a file of a submodule, which
+// no release can gain, so those two have none.
+root trunk
+versions patch
+oldest-version "0.1.2"
+
+// The signatures hold no doc comments yet (#11), so RDoc's reference of lib/
+// alone is the one that `rake rdoc` and `ri` show. When the comments move to
+// sig/, drop this and the Rakefile's exclusion together.
+exclude "sig"
+// README.rdoc is the gem's description, which says less than README.md.
+exclude "README.rdoc"
+// Released docs link to AGENTS.md, so it keeps its page, out of the sidebar.
+hide "AGENTS.md"
+exclude "CLAUDE.md"
+// The page of each of these files shows the comment that leads it, where RDoc
+// reads an index such as events[i][2] as a link, which leads nowhere. No
+// release can change, so no version's site has them.
+exclude "test/games/flash_blip/{conf,level_definitions,settings}.rb"
+exclude "test/games/klele_atoms/states/game/*.rb"
+
+section "Guides" path="doc/guide/**"
+
+section "Example Games" path="test/games/{arkanoid,flash_blip,gravity_wars,klele_atoms}/**" mode="files" with-files="rb" {
+    call "flash_blip" "FLASH-BLIP"
+    call "gravity_wars" "Gravity-Wars"
+    call "klele_atoms" "KleleAtoms"
+}
+
+// The README of each release links to lib/, so the site needs a page there.
+section "Source Code" path="lib/**" mode="files" with-files="rb"
+
+section "For Contributors" path="doc/contributors/**"
