@@ -73,6 +73,21 @@ class TestMethodTest < Minitest::Test
     Lota::Graphics.origin
   end
 
+  # love.test.graphics.Font ends with an image font of "ABCD" set
+  # (vendor/love/testing/tests/graphics.lua:315-324), which draws nothing
+  # of other text.
+  def test_a_graphics_test_leaves_the_font_it_found_for_the_tests_after_it
+    EngineHelper.open_window
+
+    Lota::Graphics.push(:all) do
+      font = Lota::Graphics::Font.new(24)
+      Lota::Graphics.font = font
+
+      assert_predicate GraphicsTest.new("test_font").run, :passed?
+      assert_equal font.height, Lota::Graphics.font.height
+    end
+  end
+
   # love.test.graphics.getMeshCullMode ends by setting the mesh cull mode
   # to back (vendor/love/testing/tests/graphics.lua:2095-2102), which
   # every Mesh drawn after it is culled by (Mesh.cpp:812), and which hides

@@ -170,6 +170,7 @@ module Lovetest
       @rgba_tolerance = 0
       @pixel_tolerance = 0
       @imgs = 1
+      @found_font = Lota::Graphics.font if Lota.graphics
     end
 
     # Whether the test runs with the drawing of deprecation notices off, so
@@ -190,10 +191,15 @@ module Lovetest
     # and Ruby's collector does the same here, though, scanning the stack
     # conservatively, it may keep an object a word on the stack still
     # names, so a test that leaves a File open closes it itself
-    # (tests/filesystem.rb, test_open_file).
+    # (tests/filesystem.rb, test_open_file). Lövetest's love.draw also sets
+    # its font after every test, and Lovetest.draw restores the state around
+    # that, so the teardown puts back the font the test found. Otherwise
+    # test_font would leave an image font of the letters ABCD set, which
+    # draws nothing of other text.
     def teardown
       EngineHelper.show_deprecation_notices(@deprecation_notices)
       Lota::Graphics.origin if Lota.graphics
+      Lota::Graphics.font = @found_font if @found_font
       GC.start
     end
 
