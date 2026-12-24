@@ -32,6 +32,8 @@ module Lota
 
         REQUIRES: Array[String]
 
+        def self.enter: (Carried carried, Array[::Object?] arguments) -> nil
+
         def self.run: (Thread thread, Array[::Object?] arguments) -> nil
       end
     end

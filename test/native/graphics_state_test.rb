@@ -547,5 +547,6 @@ class GraphicsStateTest < Minitest::Test
 
     assert_predicate formats, :rgba8
     refute_predicate formats, :depth24
+    assert_predicate Graphics.texture_formats(canvas: false, shaderatomics: true), :r32ui
   end
 end

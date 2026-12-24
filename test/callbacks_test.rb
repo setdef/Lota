@@ -309,4 +309,12 @@ class CallbacksTest < Minitest::Test
       assert_equal arguments, received, name
     end
   end
+
+  # debug.traceback's frames stand in for a message's, which has none.
+  def test_a_message_that_is_no_exception_is_printed_with_where_it_was_printed
+    out, = capture_io { Lota::Callbacks.error_printer("lost") }
+
+    assert out.start_with?("Error: lost\nstack traceback:\n"), out
+    assert_includes out, __FILE__
+  end
 end

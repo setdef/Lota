@@ -587,7 +587,7 @@ class ThreadModuleTest < Minitest::Test
       body = Lota::Thread::Thread::Body
       thread = Lota::Thread::Thread.new("Lota::Thread.channel('out').push(ARGV)\\n")
       thread.__send__(:native).begin
-      body.run(thread, Ractor.make_shareable([1]))
+      body.enter(Ractor.make_shareable(Lota::Thread.carry(thread)), Ractor.make_shareable([1]))
       p CHANNEL.pop, thread.running?, thread.error
       thread = Lota::Thread::Thread.new("raise 'boom'\\n")
       thread.__send__(:native).begin

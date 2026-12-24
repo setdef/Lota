@@ -217,11 +217,15 @@ module Lota
         # the same engine object (Lota::Thread.carry). :nodoc:
         private_class_method def self.ractor(thread, arguments)
           carried = Ractor.make_shareable(Lota::Thread.carry(thread))
-          Ractor.new(carried, arguments, name: thread.__send__(:native).name) do |started, values|
-            # @type var own: Lota::Thread::Thread
-            own = Lota::Thread.receive(started)
-            Lota::Thread::Thread::Body.run(own, values)
-          end
+          # One line, since Ruby counts nothing another Ractor runs.
+          Ractor.new(carried, arguments, name: thread.__send__(:native).name) { |started, values| Lota::Thread::Thread::Body.enter(started, values) }
+        end
+
+        # What the thread's Ractor runs, given what it received. :nodoc:
+        def self.enter(carried, arguments)
+          # @type var own: Lota::Thread::Thread
+          own = Lota::Thread.receive(carried)
+          run(own, arguments)
         end
 
         # The files a thread requires before its code runs, as

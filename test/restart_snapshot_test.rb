@@ -171,4 +171,21 @@ class RestartSnapshotTest < Minitest::Test
     assert_same eval("$>"), eval("$snapshot_test_output", nil, __FILE__, __LINE__)
     assert_nil eval("$snapshot_test_after", nil, __FILE__, __LINE__)
   end
+
+  # A constant of Lota's may only point to a module of another's, whose
+  # instance variables are not Lota's to take away.
+  def test_a_module_lota_only_points_to_keeps_what_it_holds
+    outside = Module.new
+    Object.const_set(:SnapshotTestOutside, outside)
+    Lota.const_set(:SnapshotTestPointer, outside)
+    snapshot = Lota::Restart::Snapshot.new
+    outside.instance_variable_set(:@kept, true)
+
+    snapshot.restore(@directory)
+
+    assert outside.instance_variable_get(:@kept)
+  ensure
+    Lota.__send__(:remove_const, :SnapshotTestPointer)
+    Object.__send__(:remove_const, :SnapshotTestOutside)
+  end
 end

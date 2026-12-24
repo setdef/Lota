@@ -348,4 +348,19 @@ class ErrorHandlerTest < Minitest::Test
     assert_equal "Quit Game?", tap(2, title: "").first.first
     without(:System) { assert_equal ["OK", "Cancel"], tap(2).first.last }
   end
+
+  def test_ctrl_c_copies_nothing_without_the_system_module
+    frame, = handled
+    copied = copying do
+      replacing(Lota::Keyboard, :down?, -> (*) { true }) do
+        without(:System) do
+          Lota::Event.push(:keypressed, "c", "c", false)
+
+          assert_nil frame.call
+        end
+      end
+    end
+
+    assert_empty copied
+  end
 end

@@ -429,7 +429,7 @@ class RenderTargetTest < Minitest::Test
   def test_clear_takes_a_stencil_and_a_depth_after_its_color
     canvas = Graphics::Canvas.new(2, 2)
     Graphics.set_canvas(canvas, stencil: true)
-    Graphics.clear(0, 0, 1, 1, 1)
+    Graphics.clear(0, 0, 1, nil, 1)
     Graphics.stencil_test = :equal, 1
     Graphics.color = 1, 0, 0, 1
     Graphics.rectangle(:fill, 0, 0, 2, 2)
