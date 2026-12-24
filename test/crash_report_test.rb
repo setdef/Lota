@@ -26,7 +26,7 @@ class CrashReportTest < Minitest::Test
     refute_predicate status, :success?
     assert_includes output, "[BUG]"
     assert_includes output, "* Loaded script: CrashingTest#test_a_crash"
-    assert_match(/C level backtrace.*lota_native_test\./m, output)
+    assert_match(/C level backtrace information(?:(?!^-- ).)*lota_native_test\./m, output)
     # Windows can't name the functions in the stack, so there the report
     # has the thread's name. Elsewhere, thread_runner is where each of
     # LÖVE's threads starts (vendor/love/src/modules/thread/sdl/Thread.cpp).

@@ -97,6 +97,7 @@ else()
 	# nothing of SDL's but its headers.
 	add_library(lota_dialogs SHARED answer_dialogs_linux.cpp crash_reports_linux.cpp)
 	lota_harness_library(lota_dialogs)
+	target_link_libraries(lota_dialogs PRIVATE ${CMAKE_DL_LIBS})
 	target_include_directories(lota_dialogs PRIVATE ${ENGINE_DEPS_DIR}/include)
 endif()
 
