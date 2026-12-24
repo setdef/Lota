@@ -31,6 +31,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The gem's homepage, which `gem info lota` prints, is [Lota's documentation site](https://lota.setdef.com/docs/), and the gem lists the site as its documentation.
+
 - **Breaking:** On iPhone and iPad, a game that quits starts again from the beginning, as a LÖVE game does there, where it left its last frame on the screen. `Lota::Boot#call` no longer returns there, so code after it doesn't run.
 - **Breaking:** On iPhone and iPad, the app no longer hides the status bar itself, as LÖVE's doesn't: it's hidden while the game's window is fullscreen or borderless. Set `t.window.fullscreen = true` to keep it hidden. A copy of the iOS host in your project keeps hiding it until you copy the host again.
 - **Breaking:** The iOS kit's `hide_status_bar` is false unless you set it to true.

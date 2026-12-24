@@ -23,6 +23,16 @@ class GemspecTest < Minitest::Test
     assert_equal Lota::VERSION, spec.version.to_s
   end
 
+  # gem info prints the homepage and nothing else that leads to documentation.
+  def test_the_gem_leads_to_the_documentation_site_and_names_the_repository_as_its_source
+    site = "https://lota.setdef.com/docs/"
+
+    assert_equal site, spec.homepage
+    assert_equal site, spec.metadata.fetch("documentation_uri")
+    assert_equal "https://github.com/setdef/lota", spec.metadata.fetch("source_code_uri")
+    assert_equal "https://github.com/setdef/lota/blob/trunk/CHANGELOG.md", spec.metadata.fetch("changelog_uri")
+  end
+
   # The notices name the license and the source the gemspec gives.
   def test_the_notices_name_the_license_and_source_the_gemspec_gives
     assert_equal spec.license, Lota::Notices::LICENSE
