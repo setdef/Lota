@@ -34,9 +34,9 @@ class PushCheckTest < Minitest::Test
     assert_includes names(%w[lib/lota.rb]), "steep"
     assert_includes names(%w[sig/lota.rbs]), "steep"
     assert_includes names(%w[Steepfile]), "steep"
-    assert_includes names(%w[rbs_exceptions.rb]), "steep"
     assert_includes names(%w[Gemfile.lock]), "steep"
     refute_includes names(%w[tasks/gate.rake]), "steep"
+    refute_includes names(%w[rbs_exceptions.rb]), "steep"
   end
 
   def test_a_change_to_rubocops_settings_or_lotas_cops_lints_every_file_git_knows

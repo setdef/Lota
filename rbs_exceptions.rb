@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-# Approved RBS 'untyped' and signature-parity exceptions.
+# Approved signature-parity exceptions (rake rbs:parity).
 # Each entry must explain WHY the exception is unavoidable.
 # Review carefully before adding new entries.
 

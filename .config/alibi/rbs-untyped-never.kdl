@@ -1,0 +1,12 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    untyped switches Steep off for the value it names: Steep accepts anything there and checks nothing. Name the type, or write an alias for it, instead. Lota's signatures are also what a game type-checks against, so an untyped one checks nothing for the game either.
+
+    This covers the signatures in sig/ and the annotations written inline in lib/ and exe/. A comment line that only mentions the word is left alone.
+    """#
+files "{sig/**/*.rbs,lib/**/*.rb,exe/*}"
+pattern #"^[ \t]*+(?:(?!#)[^\n]*?|#[ \t]*+(?::|@type\b|@rbs\b)[^\n]*?)\buntyped\b"#
+
+seal "sha256:6138b40bedd38ca7799573fe0331c650f6ba786c8dcd158716bfe94c33a2b540"

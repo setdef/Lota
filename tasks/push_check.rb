@@ -70,7 +70,7 @@ class PushCheck
   POLL = 0.05
 
   # A change that can change what Steep finds.
-  TYPED = %r{\A(?:lib/|sig/|Steepfile\z|rbs_exceptions\.rb\z|Gemfile\.lock\z)}
+  TYPED = %r{\A(?:lib/|sig/|Steepfile\z|Gemfile\.lock\z)}
 
   # A change that can change what RuboCop finds in a file that did not
   # change: its settings and those they inherit, or Lota's own cops. Its
