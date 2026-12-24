@@ -1218,14 +1218,19 @@ class FuseFromAnyFolderTest < Minitest::Test
   end
 
   # The environment of a terminal outside the bundle these tests run in,
-  # with the gem folder of the Bundler that stands in first in GEM_PATH,
-  # the home of these tests, and Git refusing to fetch from GitHub.
+  # with the home of these tests, Git refusing to fetch from GitHub, and
+  # the gem folder of the Bundler that stands in as GEM_HOME and first in
+  # GEM_PATH. Bundler keeps its copy of a Git repository in GEM_HOME, and
+  # installs from that copy when it can't fetch, so a copy of Fledge that
+  # another build left in this Ruby's gem folder would let the install
+  # that has to fail here succeed.
   def environment
     original = defined?(Bundler) ? Bundler.original_env : ENV.to_h
     terminal = ENV.keys.to_h { |key| [key, nil] }.merge(original)
     terminal = terminal.to_h { |key, value| [key, key.match?(/\ABUNDLER?_|\ARUBYOPT\z/) ? nil : value] }
-    path = [@gems, original["GEM_PATH"]].compact.join(File::PATH_SEPARATOR)
-    terminal.merge("GEM_PATH" => original["GEM_PATH"] ? path : "#{path}#{File::PATH_SEPARATOR}", "HOME" => @home, "GIT_ALLOW_PROTOCOL" => "file")
+    path = [@gems, original["GEM_PATH"] || original["GEM_HOME"]].compact.join(File::PATH_SEPARATOR)
+    path += File::PATH_SEPARATOR unless original["GEM_PATH"]
+    terminal.merge("GEM_HOME" => @gems, "GEM_PATH" => path, "HOME" => @home, "GIT_ALLOW_PROTOCOL" => "file")
   end
 
   # The folder that holds the lota/native extension this process loaded.
