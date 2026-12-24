@@ -4,7 +4,8 @@
 # The Ubuntu packages that build Lota's Linux engine and run its tests, for
 # Ubuntu 22.04 or newer: LÖVE's own Linux CI installs them, but for its
 # Vulkan driver, and Lota adds xvfb and openbox (the tests run on a
-# display), and wmctrl.
+# display), wmctrl, and libffi-dev, which the Gemfile's fiddle compiles
+# against.
 # One package a line; bin/apt-packages reads this file for bin/setup and for
 # .github/workflows/ci.yml.
 build-essential
@@ -43,6 +44,7 @@ libxkbcommon-dev
 libdrm-dev
 libgbm-dev
 libcurl4-openssl-dev
+libffi-dev
 wmctrl
 openbox
 libpipewire-0.3-dev

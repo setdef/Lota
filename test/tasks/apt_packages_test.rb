@@ -40,6 +40,13 @@ class AptPackagesTest < Minitest::Test
     assert_includes packages.split, "libasound2-dev"
   end
 
+  # The Gemfile's fiddle compiles an extension as bundle install installs it.
+  def test_the_build_list_has_the_headers_fiddle_compiles_against
+    packages, = Open3.capture2(SCRIPT, "list", "build")
+
+    assert_includes packages.split, "libffi-dev"
+  end
+
   def test_an_unknown_list_fails
     _, error, status = Open3.capture3(SCRIPT, "list", "nope")
 
