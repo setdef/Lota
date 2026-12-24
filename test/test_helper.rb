@@ -57,3 +57,14 @@ require "lota" unless defined?(UnitGuard) && UnitGuard.installed?
 require_relative "dialog_guard" unless defined?(UnitGuard) && UnitGuard.installed?
 
 require "minitest/autorun"
+
+# Names the program after the test it runs, which Ruby writes in its report
+# of a crash as the loaded script. A crash on a thread that runs no Ruby,
+# such as one of LÖVE's, has no Ruby backtrace to name the test.
+module ProgramNamedForTest
+  def run
+    $PROGRAM_NAME = "#{self.class}##{name}"
+    super
+  end
+end
+Minitest::Test.prepend(ProgramNamedForTest)

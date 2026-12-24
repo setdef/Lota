@@ -8,6 +8,7 @@
 #include "native/global_position.hpp"
 #include "native/luajit.hpp"
 #include "native/ruby.hpp"
+#include "native_test/crash_reports.hpp"
 #include "native_test/dialogs.hpp"
 
 #include "filesystem/FileData.h"
@@ -1272,6 +1273,7 @@ constexpr bool sanitized() {
 
 extern "C" __attribute__((visibility("default"))) void Init_lota_native_test() {
   lota::native::install_error_translation();
+  lota::native_test::report_crashes();
 #if defined(__APPLE__) || defined(_WIN32)
   lota::native_test::refuse_dialogs();
 #endif
@@ -1399,6 +1401,7 @@ extern "C" __attribute__((visibility("default"))) void Init_lota_native_test() {
       .function("forget_a_block", &forget_a_block)
       .function("sanitized?", &sanitized)
       .function("gc_wall_time", &gc_wall_time)
+      .function("crash_on_a_thread", &lota::native_test::crash_on_a_thread)
       .function("hold", &hold, Rice::Arg("scancode"), Rice::Arg("down"))
       .function("scancode", &scancode, Rice::Arg("codepoint"))
       .function("press_mouse", &press_mouse, Rice::Arg("button"))

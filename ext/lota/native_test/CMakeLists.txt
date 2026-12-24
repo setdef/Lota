@@ -16,13 +16,14 @@
 # lota.gemspec does not package this directory, and extconf.rb builds it
 # only when asked (--enable-native-test), so no installed gem contains it.
 if(APPLE)
-	add_library(lota_native_test MODULE native_test.cpp dialogs.mm)
+	add_library(lota_native_test MODULE native_test.cpp crash_reports.cpp dialogs.mm)
 elseif(MINGW)
 	# dialogs_windows.cpp presses Return through Windows' own hooks, and
 	# Ruby starts the tests' processes there (NativeHelper.spawn).
-	add_library(lota_native_test MODULE native_test.cpp dialogs_windows.cpp)
+	add_library(lota_native_test MODULE native_test.cpp crash_reports.cpp crash_reports_windows.cpp
+		dialogs_windows.cpp)
 else()
-	add_library(lota_native_test MODULE native_test.cpp dialogs_linux.cpp)
+	add_library(lota_native_test MODULE native_test.cpp crash_reports.cpp dialogs_linux.cpp)
 	# dialogs_linux.cpp gives up keyboard focus through Xlib, on the
 	# display SDL opened.
 	find_package(X11 REQUIRED)
@@ -94,7 +95,7 @@ else()
 	# liblota_dialogs (answer_dialogs_linux.cpp), which answers the dialogs
 	# a program shows (dialogs_linux.cpp), and refuses the rest. It links
 	# nothing of SDL's but its headers.
-	add_library(lota_dialogs SHARED answer_dialogs_linux.cpp)
+	add_library(lota_dialogs SHARED answer_dialogs_linux.cpp crash_signals_linux.cpp)
 	lota_harness_library(lota_dialogs)
 	target_include_directories(lota_dialogs PRIVATE ${ENGINE_DEPS_DIR}/include)
 endif()

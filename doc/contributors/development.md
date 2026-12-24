@@ -71,6 +71,8 @@ bundle exec rake test:at_once
 
 `rake test:at_once` runs the tests that `rake test` runs in several processes at once, native ones too. It leaves out the unit tests, which `rake test:unit` runs. Each process takes a batch of files. As many run at once as the computer has cores and gigabytes of free memory, and at most 24; `LOTA_JOBS` sets another number. When it ends, it names the slowest processes. A file that would keep its process running after the others end is shared among several, by `AT_ONCE_SLICES` in `tasks/test.rake`, so when a file has become that slow, add it there.
 
+When a process crashes, `rake test:at_once` prints everything it printed. The last test it names was running. Ruby's report follows, whose "C level backtrace" is the stack of the thread that crashed. On macOS and Linux, a `thread_runner` in it means one of LÖVE's threads, such as the one that decodes video, and the functions above it say which. On macOS, the function that crashed can be missing, and its caller comes first. Windows can't name Lota's functions, so there the line above the report has the thread's name. The report is hundreds of lines long, so keep the whole of it when you save a run's output.
+
 It leaves these to CI:
 
 - `test/tasks/rake_tasks_test.rb`, which runs Lota's Rake tasks, the sanitized suite among them, for minutes.
