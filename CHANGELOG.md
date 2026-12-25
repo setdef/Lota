@@ -11,27 +11,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Added
-
-- Lota's app for Android plays a `.lota` opened from a file manager, a download, or a message, or shared to it. Opened by itself, it shows the no-game screen, which says to open or share a `.lota`. `rake android:player` builds it from a clone of Lota; no release carries it yet.
-
-- `Lota::Graphics.set_canvas` takes `shaderlayer: true`, which draws to every layer of an array texture, or every face of a cube, at once, with the vertex shader choosing each triangle's layer by writing `gl_Layer`, in GLSL 4, as LÖVE's `shaderlayer` does. `Lota::Graphics.supported.shaderlayer` is whether the system can, and `Lota::Graphics.canvas` ends in a Hash with `shaderlayer: true` while it's on.
-
-- Lota takes a number wherever LÖVE takes text and Lua would convert it, and text that reads as a number wherever LÖVE takes a number: `Lota::Graphics.print(42, 10, 10)` prints 42, and `Lota::Graphics.print("Score", "10", 10)` prints at 10. Both raised TypeError. A number reads as LÖVE writes it, so `10.0` is `10`.
-
-- The event queue carries Lota's objects and `Fiddle::Pointer`s, as in `Lota::Event.push(:loaded, image)`, and in an Array or a Hash too. Pushing one raised an error. `Lota::Event.restart` takes a pointer as well.
-
-- `Lota::Graphics.canvas=` and `set_canvas` take whatever `Lota::Graphics.canvas` returns, so a game can put back the canvases it found. They raised TypeError for canvases with a depth and stencil texture.
-
-- `Lota::Event.quit` takes every value LÖVE's does: `Lota::Event.quit(:restart, value)` starts the game again, as `Lota::Event.restart(value)` does, and `Lota::Event.quit(0, nil, true)` ends it without calling `Lota.quit`.
-
-- `Lota::Audio::Source#queue` takes a `Fiddle::Pointer` to samples, with an offset, a length, a sample rate, a bit depth, and a channel count, as LÖVE takes a light userdata.
-
-- The fuser's program, given `--build`, takes `--identifier`, `--app-version`, `--icon`, `--sign`, `--sign-command`, and `--notarize`, as `lota fuse` does, and `--deb` for a Debian package on Linux, so a CI pipeline makes signed apps of a `.lota` from a release's download, with no Ruby. [The sharing guide](doc/guide/sharing.md#making-apps-in-ci) has a complete GitHub Actions job.
-
 ### Changed
 
 - The gem's homepage, which `gem info lota` prints, is [Lota's documentation site](https://lota.setdef.com/docs/), and the gem lists the site as its documentation.
+
+### Fixed
+
+- A game that requires Ruby's `English` library restarts. The restart set each global the game had added to `nil`, those of `English` among them, and stopped with a `TypeError`.
+
+- A restart sets a game's global variable to `nil` whatever letters its name has. One with a letter beyond ASCII, such as `$été`, kept its value into the next run.
+
+## [0.9.0] - 2026-12-25
+
+### Added
+
+- Lota's app for Android plays a `.lota` opened from a file manager, a download, or a message, or shared to it. Opened by itself, it shows the no-game screen, which says to open or share a `.lota`. `rake android:player` builds it from a clone of Lota; no release carries it yet.
+- `Lota::Graphics.set_canvas` takes `shaderlayer: true`, which draws to every layer of an array texture, or every face of a cube, at once, with the vertex shader choosing each triangle's layer by writing `gl_Layer`, in GLSL 4, as LÖVE's `shaderlayer` does. `Lota::Graphics.supported.shaderlayer` is whether the system can, and `Lota::Graphics.canvas` ends in a Hash with `shaderlayer: true` while it's on.
+- Lota takes a number wherever LÖVE takes text and Lua would convert it, and text that reads as a number wherever LÖVE takes a number: `Lota::Graphics.print(42, 10, 10)` prints 42, and `Lota::Graphics.print("Score", "10", 10)` prints at 10. Both raised TypeError. A number reads as LÖVE writes it, so `10.0` is `10`.
+- The event queue carries Lota's objects and `Fiddle::Pointer`s, as in `Lota::Event.push(:loaded, image)`, and in an Array or a Hash too. Pushing one raised an error. `Lota::Event.restart` takes a pointer as well.
+- `Lota::Graphics.canvas=` and `set_canvas` take whatever `Lota::Graphics.canvas` returns, so a game can put back the canvases it found. They raised TypeError for canvases with a depth and stencil texture.
+- `Lota::Event.quit` takes every value LÖVE's does: `Lota::Event.quit(:restart, value)` starts the game again, as `Lota::Event.restart(value)` does, and `Lota::Event.quit(0, nil, true)` ends it without calling `Lota.quit`.
+- `Lota::Audio::Source#queue` takes a `Fiddle::Pointer` to samples, with an offset, a length, a sample rate, a bit depth, and a channel count, as LÖVE takes a light userdata.
+- The fuser's program, given `--build`, takes `--identifier`, `--app-version`, `--icon`, `--sign`, `--sign-command`, and `--notarize`, as `lota fuse` does, and `--deb` for a Debian package on Linux, so a CI pipeline makes signed apps of a `.lota` from a release's download, with no Ruby. [The sharing guide](doc/guide/sharing.md#making-apps-in-ci) has a complete GitHub Actions job.
+
+### Changed
 
 - **Breaking:** On iPhone and iPad, a game that quits starts again from the beginning, as a LÖVE game does there, where it left its last frame on the screen. `Lota::Boot#call` no longer returns there, so code after it doesn't run.
 - **Breaking:** On iPhone and iPad, the app no longer hides the status bar itself, as LÖVE's doesn't: it's hidden while the game's window is fullscreen or borderless. Set `t.window.fullscreen = true` to keep it hidden. A copy of the iOS host in your project keeps hiding it until you copy the host again.
@@ -64,18 +67,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- A game that requires Ruby's `English` library restarts. The restart set each global the game had added to `nil`, those of `English` among them, and stopped with a `TypeError`.
-
-- A restart sets a game's global variable to `nil` whatever letters its name has. One with a letter beyond ASCII, such as `$été`, kept its value into the next run.
-
 - A `nil` where LÖVE reads a table of settings or nothing does what leaving it out does, as in `Lota::Graphics::Image.new(data, nil)`, `Lota::Window.set_mode(800, 600, nil)`, `Lota::Window.update_mode(800, 600, nil)`, a Source's `set_filter(nil)`, and `Lota::Graphics::Video.new(file, nil)`. So does a `nil` after the four numbers of `quad.viewport = 0, 0, 16, 16, nil`. They raised ArgumentError. And a `nil` after the value in `sound.sample = 0, 0.5, nil` leaves 0.5 the sample, where it raised TypeError.
-
-- A `nil` where LÖVE has a default for a number gets that default, as in `Lota::Physics::World.new(nil, 9.81 * 64)`, `Lota::Physics::Body.new(world, nil, nil)`, `Lota::Graphics.scale(nil, 2)`, and `curve.render(nil)`. So do the same arguments of `Lota::Audio::QueueableSource.new`, `Lota::Data#string`, `Lota::Event.pump`, `Lota::System.vibrate`, a File's `set_buffer`, `Lota::Physics.new_rectangle_body`, the constructors of a PulleyJoint and a GearJoint, an ImageData's `paste`, a BezierCurve's `insert_control_point`, `rotate`, `scale`, and `render_segment`, and a SoundData's `copy_from` and `slice`. They raised TypeError.
-
+- A `nil` where LÖVE has a default for a number gets that default, as in `Lota::Physics::World.new(nil, 9.81 * 64)`, `Lota::Physics::Body.new(world, nil, nil)`, `Lota::Graphics.scale(2, nil)`, and `curve.render(nil)`. So do the same arguments of `Lota::Audio::QueueableSource.new`, `Lota::Data#string`, `Lota::Event.pump`, `Lota::System.vibrate`, a File's `set_buffer`, `Lota::Physics.new_rectangle_body`, the constructors of a PulleyJoint and a GearJoint, an ImageData's `paste`, a BezierCurve's `insert_control_point`, `rotate`, `scale`, and `render_segment`, and a SoundData's `copy_from` and `slice`. They raised TypeError.
 - A Shape made with a `nil` for its Body raises TypeError, as LÖVE refuses it. It raised NoMethodError.
-
 - The API reference, in `ri` too, has `Lota::Thread.channel`, most of `Lota::Graphics`'s methods, such as `circle`, `draw`, and `print`, and the methods of `Lota::Graphics::Texture` and `Lota::Graphics::GraphicsBuffer`. It left them out.
-
 - A line or polygon outline with a sharp corner between short segments no longer has a spike far outside the line, and a point repeated in a line no longer breaks its bevel joins.
 - A game on Vulkan no longer waits for the GPU each time a Buffer, Mesh, or other object with a buffer is freed.
 - A game on Vulkan goes on when the system won't give it a surface to draw to, and draws again once it will, where it raised an error.
@@ -563,7 +558,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependency on Box2D 2.4, which LÖVE bundles, now linked into `Lota::Native` with LÖVE's physics module, which Lota changes with a patch of its own (`ext/lota/engine/physics.patch`).
 - `Lota::Sound::Decoder#decode`, `channel_count`, `bit_depth`, `sample_rate`, and `duration`.
 
-[Unreleased]: https://github.com/setdef/Lota/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/setdef/Lota/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/setdef/Lota/releases/tag/v0.9.0
 [0.8.0]: https://github.com/setdef/Lota/releases/tag/v0.8.0
 [0.7.1]: https://github.com/setdef/Lota/releases/tag/v0.7.1
 [0.7.0]: https://github.com/setdef/Lota/releases/tag/v0.7.0
