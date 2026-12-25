@@ -129,11 +129,14 @@ class PushCheckTest < Minitest::Test
     [result, out.string, started]
   end
 
+  # What starts with the build: every check that loads nothing it makes.
+  BESIDE_BUILD = ["push_check:build", RUBOCOP, "test:unit", LICENSING, ALIBI, CROSSLINT, RED].freeze
+
   def test_every_check_runs_and_says_what_it_printed_and_how_long_it_took
     result, out, started = run_checks("test:unit" => FakeChild.new(looks: 1, output: "433 runs\n"))
 
     assert_equal :passed, result
-    assert_equal ["push_check:build", RUBOCOP, "test:unit", "test:at_once:built", LICENSING, ALIBI, CROSSLINT, RED, "coverage:check"], started
+    assert_equal [*BESIDE_BUILD, "test:at_once:built", "coverage:check"], started
     assert_includes out, "433 runs\npush_check: test:unit passed in 0.0s\n"
   end
 
@@ -171,12 +174,36 @@ class PushCheckTest < Minitest::Test
     assert_includes out, "NOT CHECKED: coverage:check."
   end
 
-  def test_nothing_runs_when_the_build_fails
-    result, out, started = run_checks("push_check:build" => FakeChild.new(exits: 1, output: "no compiler\n"))
+  # A check that takes long then costs the push no time beyond the build's.
+  def test_the_checks_that_load_nothing_the_build_makes_start_beside_it
+    result, out, started = run_checks("push_check:build" => FakeChild.new(looks: 3))
+
+    assert_equal :passed, result, out
+    assert_operator out.index("test:unit passed"), :<, out.index("push_check:build passed"), out
+    assert_equal "test:at_once:built", started[BESIDE_BUILD.size]
+  end
+
+  def test_the_tests_and_the_coverage_never_start_when_the_build_fails
+    unit = FakeChild.new(looks: 1000)
+    result, out, started = run_checks("push_check:build" => FakeChild.new(exits: 1, output: "no compiler\n"), "test:unit" => unit)
 
     assert_equal :failed, result
-    assert_equal %w[push_check:build], started
+    assert_equal BESIDE_BUILD, started
+    assert_predicate unit, :ended?
     assert_includes out, "no compiler\npush_check: push_check:build failed"
+  end
+
+  # A build cut short could leave half-written files for the next one.
+  def test_a_check_that_fails_beside_the_build_lets_it_finish_and_fails
+    build = FakeChild.new(looks: 3)
+    unit = FakeChild.new(looks: 1000)
+    result, out, started = run_checks("push_check:build" => build, LICENSING => FakeChild.new(exits: 1), "test:unit" => unit)
+
+    assert_equal :failed, result
+    refute_predicate build, :ended?
+    assert_predicate unit, :ended?
+    assert_includes out, "push_check: push_check:build passed"
+    assert_equal BESIDE_BUILD, started
   end
 
   # A computer that has never built Lota takes longer than the checks may.
@@ -193,7 +220,7 @@ class PushCheckTest < Minitest::Test
 
     assert_equal :failed, result
     assert_predicate build, :ended?
-    assert_equal %w[push_check:build], started
+    assert_equal BESIDE_BUILD, started
     assert_includes out, "push_check: ended push_check:build, still running after #{PushCheck::BUILD_LIMIT} seconds"
   end
 

@@ -6,6 +6,7 @@
 #++
 
 require "open3"
+require_relative "check_run"
 require_relative "headroom"
 require_relative "locked_gems"
 
@@ -17,25 +18,26 @@ require_relative "locked_gems"
 #
 # First it builds what the tests load, which takes seconds on a computer
 # that has built Lota and many minutes on one that hasn't, so it has a
-# limit of its own. The checks then run at once, each in a process of its
-# own: RuboCop over the files
-# the commits change (or over every file git knows, when they change
-# RuboCop's settings or its gems), the unit tests, every other test a push
-# waits for (rake test:at_once), the licensing of the
-# files they change (or of every file git knows, when they change the
-# licenses or their settings), Alibi's check of the places where a check is
-# switched off, CrossLint's check of how files relate, Steep when they change typed code or its
-# signatures, Cutter's check of the changelog when they change it or
-# Cutter's settings, api:check when they change sig/ or the changelog, the
-# check of a generated file when they change it or what writes it, and
-# the gate's C++ check that needs no build, when they
+# limit of its own. The checks that load nothing the build makes start with
+# it, and the tests that do (TESTS) once it has passed, so that the checks
+# take as little as they can beyond the build. They all run at once, each in
+# a process of its own: RuboCop over the files the commits change (or over
+# every file git knows, when they change RuboCop's settings or its gems),
+# the unit tests, every other test a push waits for (rake test:at_once), the
+# licensing of the files they change (or of every file git knows, when they
+# change the licenses or their settings), Alibi's check of the places where
+# a check is switched off, CrossLint's check of how files relate, Steep when
+# they change typed code or its signatures, Cutter's check of the changelog
+# when they change it or Cutter's settings, api:check when they change sig/
+# or the changelog, the check of a generated file when they change it or
+# what writes it, and the gate's C++ check that needs no build, when they
 # change Lota's C++ or what writes or checks it. clang-tidy takes minutes
-# and is CI's to run (rake cpp). red_before_green, over the unit
-# tests they add or change, puts other commits' code in the checkout it
-# runs in, so it has one of its own. The tests, the licensing, Alibi, and
-# CrossLint always run: nobody has to say which tests a change can affect.
-# Once every check has passed, coverage:check reads what the tests recorded,
-# within the same limit.
+# and is CI's to run (rake cpp). red_before_green, over the unit tests they
+# add or change, puts other commits' code in the checkout it runs in, so it
+# has one of its own. The tests, the licensing, Alibi, and CrossLint always
+# run: nobody has to say which tests a change can affect. Once every check
+# has passed, coverage:check reads what the tests recorded. The checks have
+# their limit from when the build ends.
 #
 # When the checks run out of time, either one of them has become slow, or
 # the computer was busy with other work. The first stops the push, and the
@@ -49,8 +51,8 @@ class PushCheck
   end
 
   # The exit status of a check, and of rake push_check, that found no
-  # fault but ran out of time: sysexits.h's EX_TEMPFAIL.
-  UNFINISHED = 75
+  # fault but ran out of time.
+  UNFINISHED = CheckRun::UNFINISHED
 
   # The variable that has the time, on the monotonic clock, when a check
   # that has a grace has to stop.
@@ -70,9 +72,6 @@ class PushCheck
 
   # The seconds the checks may take, since a push waits for them.
   LIMIT = 60
-
-  # Seconds between two looks at the checks that are running.
-  POLL = 0.05
 
   # A change that can change what Steep finds.
   TYPED = %r{\A(?:lib/|sig/|Steepfile\z|Gemfile\.lock\z)}
@@ -207,75 +206,27 @@ class PushCheck
     (@linter_changed || @changed.any? { |path| path.match?(LINT_SETTINGS) }) ? @known : @changed & @known
   end
 
-  # Builds what the tests load, then runs every check at once, each started
-  # with +start+, which takes the check and the time its time is up, and
-  # answers a Gate::Child, and COVERAGE once they have passed. Writes to
-  # +out+ what each printed and how long it took as it ends. When one fails,
-  # ends those running and answers :failed. Answers :passed when all passed,
-  # and when some ran out of time, :unfinished if +headroom+, a callable that
-  # answers a Headroom, finds the computer too busy for them, else :failed.
-  # +clock+ has the time in seconds as +now+, and +pause+ waits the seconds
-  # it is given.
+  # The CheckRun::Plan of these checks: TESTS loads what the build makes,
+  # so it waits for it, and COVERAGE reads what every check recorded.
+  def plan
+    CheckRun::Plan.new(build: BUILD, beside: steps - [TESTS], after: [TESTS], last: COVERAGE,
+      build_limit: BUILD_LIMIT, limit: LIMIT)
+  end
+
+  # Builds what the tests load and runs every check, as plan orders them,
+  # each started with +start+, which takes the check and the time its time
+  # is up, and answers a Gate::Child. Writes to +out+ what each printed and
+  # how long it took as it ends. When one fails, ends those running, but
+  # lets the build finish, and answers :failed. Answers :passed when all
+  # passed, and when some ran out of time, :unfinished if +headroom+, a
+  # callable that answers a Headroom, finds the computer too busy for them,
+  # else :failed. +clock+ has the time in seconds as +now+, and +pause+
+  # waits the seconds it is given.
   def run(out:, clock:, pause: Kernel.method(:sleep), headroom: Headroom.method(:measure), &)
-    late = run_within(BUILD_LIMIT, [BUILD], out:, clock:, pause:, &)
-    return :failed unless late
-    return hung(out) unless late.empty?
-
-    ends = clock.now + LIMIT
-    late = run_within(LIMIT, steps, out:, clock:, pause:, &)
-    return :failed unless late
-
-    late = late.empty? ? run_within(ends - clock.now, [COVERAGE], out:, clock:, pause:, &) : [*late, COVERAGE]
+    late = CheckRun.new(out:, clock:, pause:, &).run(plan)
     return :failed unless late
 
     late.empty? ? :passed : out_of_time(late, headroom.call, out)
-  end
-
-  # Runs +steps+ at once for +limit+ seconds. Answers those that ran out of
-  # time, or nil when one failed.
-  private def run_within(limit, steps, out:, clock:, pause:, &start)
-    out.puts "push_check: running #{steps.map(&:name).join(', ')}"
-    started = clock.now
-    running = steps.to_h { |step| [step, start.call(step, started + limit)] }
-    late = []
-    until running.empty?
-      ended = running.reject { |_step, child| child.status.nil? || child.open? }
-      ended.each do |step, child|
-        running.delete(step)
-        how = outcome(child.status)
-        out.puts "\n#{child.output.chomp}", "push_check: #{step.name} #{how} in #{format('%.1f', clock.now - started)}s"
-        return nil if how == "failed"
-
-        late << step if how == "ran out of time"
-      end
-      late.concat(end_late(running, clock.now - started - limit, out))
-      pause.call(POLL) if ended.empty?
-    end
-    late
-  ensure
-    running&.each_value(&:end_group)
-  end
-
-  private def outcome(status)
-    return "passed" if status.success?
-
-    (status.exitstatus == UNFINISHED) ? "ran out of time" : "failed"
-  end
-
-  # Ends the checks among +running+ whose time, and grace, was up +over+
-  # seconds ago, and takes them out of it. Writes what each printed, whose
-  # last lines can say what it was doing. Answers their Steps.
-  private def end_late(running, over, out)
-    running.select { |step, _child| over >= step.grace }.each do |step, child|
-      out.puts "\n#{child.output.chomp}", "push_check: #{step.name} was still running"
-      child.end_group
-      running.delete(step)
-    end.keys
-  end
-
-  private def hung(out)
-    out.puts "push_check: ended #{BUILD.name}, still running after #{BUILD_LIMIT} seconds, the most allowed."
-    :failed
   end
 
   # Says what +late+, the checks that ran out of time, mean for the push,

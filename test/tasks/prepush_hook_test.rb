@@ -123,14 +123,24 @@ class PrePushHookTest < Minitest::Test
     assert status.success?, output
     assert_includes output, "Inspecting 1 file\n"
     assert_includes output, "push_check: rubocop:changed[#{@base}..#{tip}] passed"
-    assert_equal %w[record_coverage sources:fetch compile], ran.first(3)
+    assert_equal "record_coverage", ran.first
     assert_equal "coverage:check", ran.last
-    assert_equal ["lint:alibi", "lint:crosslint", "red_before_green:apart[#{@base}..#{tip}]", "reuse:changed", "steep", "test:at_once", "test:unit"],
-      ran[3...-1].sort
+    assert_equal [
+      "compile",
+      "lint:alibi",
+      "lint:crosslint",
+      "red_before_green:apart[#{@base}..#{tip}]",
+      "reuse:changed",
+      "sources:fetch",
+      "steep",
+      "test:at_once",
+      "test:unit",
+    ], ran[1...-1].sort
+    assert_operator ran.index("compile"), :<, ran.index("test:at_once"), "the tests ran before the build"
   end
 
   # The tests would otherwise run against what an earlier commit built.
-  def test_a_build_that_fails_refuses_the_push_before_any_check_runs
+  def test_a_build_that_fails_refuses_the_push_before_the_tests_run
     write(@repo, "lib/sample_game.rb", CLEAN.sub("3", "4"))
     tip = commit("second")
 
@@ -138,7 +148,8 @@ class PrePushHookTest < Minitest::Test
 
     refute status.success?, output
     assert_includes output, "push_check: push_check:build failed"
-    assert_equal %w[record_coverage sources:fetch compile], ran
+    assert_includes ran, "compile"
+    assert_empty ran & %w[test:at_once coverage:check]
   end
 
   # Steep reports a call to what a deleted file declared, and the REUSE

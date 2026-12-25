@@ -137,7 +137,7 @@ bundle exec rake push_check
 
 First it builds what the tests load, as `rake sources:fetch` and `rake compile` do. That takes seconds when little changed, and many minutes on a computer that has never built Lota, so the build has an hour before `rake push_check` ends it as hung. On Windows, run it, or push, from a UCRT64 shell, whose `PATH` has the compiler ([windows.md](windows.md)).
 
-Then it runs these checks at once:
+It runs these checks at once. Every one but `rake test:at_once`, which loads what the build makes, starts with the build, so it costs a push little time beyond the build's:
 
 - RuboCop, `rake rubocop:changed`, over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or the gems RuboCop runs on;
 - the unit tests;
@@ -155,9 +155,9 @@ Then it runs these checks at once:
 
 Once these pass, `rake coverage:check` reads what the tests recorded, and fails if they missed code that they have to run ([above](#what-no-test-runs-rake-coverage)).
 
-`rake push_check` prints how long the build took, then what each check printed and how long it took as it ends. When one fails, it ends the rest. The tests, the licensing check, Alibi, and CrossLint run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
+`rake push_check` prints what the build and each check printed and how long each took as it ends. When one fails, it ends the rest. A build still running is left to finish first, since one cut short can leave half-written files behind. The tests, the licensing check, Alibi, and CrossLint run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
 
-Together the checks may take 60 seconds. When the time is up, `rake push_check` ends those still running, prints what they had printed, and lists them, and `rake test:at_once` lists the test files it didn't finish. A check or a test that had failed by then stops the push. Otherwise, `rake push_check` measures for about a second how much of the computer is left with the checks ended (`tasks/headroom.rb`), to tell two causes apart:
+Once the build has ended, the checks may take 60 seconds. When the time is up, `rake push_check` ends those still running, prints what they had printed, and lists them, and `rake test:at_once` lists the test files it didn't finish. A check or a test that had failed by then stops the push. Otherwise, `rake push_check` measures for about a second how much of the computer is left with the checks ended (`tasks/headroom.rb`), to tell two causes apart:
 
 - **The computer is busy with other work.** It gives less than three quarters of its processor time, or its free memory or `LOTA_JOBS` allows less than half of the test processes that its cores can run. The push goes through. A line with `NOT CHECKED` lists the checks that didn't finish, which CI runs after the push. When you run `rake push_check` by hand, it exits with status 75.
 - **A check has become slow.** The push stops. Make the check faster, as you would fix a failing test. If other work ended just before the measurement, push again.
