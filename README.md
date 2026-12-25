@@ -278,4 +278,4 @@ Lota is an independent project. It is not made, endorsed, or supported by the LÃ
 
 I use three words for how code and prose comes to exist. Code or prose I wrote, I typed by hand, with nothing generated. Code or prose I wrought, an AI agent generated while I iterated with it, and I reviewed every change before committing it, so I take responsibility for every diff. Code or prose I requested, an agent built with little or no review from me, in the style of a "dark factory."
 
-Lota's architecture decisions and its agent instructions are wrought. Everything else, the design documents, code, tests, build, this README, and the guides, is requested, and the CI gates stand in for review: sanitizers, clang-tidy, the package checks, the delivery jobs that install each gem on a clean runner, and the parity tests against LÃ–VE. Under [declare-ai.org](https://declare-ai.org/1.0.0/creative.html), this is creative assistance.
+Lota is requested, and agent reviews and deterministic tests & quality checks stand in for human review. [declare-ai.org](https://declare-ai.org/1.0.0/total.html)
