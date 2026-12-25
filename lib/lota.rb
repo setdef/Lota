@@ -37,8 +37,8 @@ module Lota
   # Windows has no rpath, and finds a DLL by its name in directories the
   # process chooses, so the extension's DLLs are loaded first, each by its
   # absolute path, from lib/lota/libraries (ext/lota/preload).
-  private_class_method def self.preload(platform, load: Kernel.method(:require).to_proc)
-    load.call("lota/preload") if platform.include?("mingw")
+  private_class_method def self.preload(platform)
+    require "lota/preload" if platform.include?("mingw")
   end
   preload(RUBY_PLATFORM)
 end

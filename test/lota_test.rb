@@ -7,6 +7,7 @@
 
 require_relative "test_helper"
 require_relative "engine_helper"
+require_relative "replaced_method"
 require "lota/cli"
 
 # lota is always there, and each module has a lowercase accessor, so a
@@ -16,6 +17,8 @@ require "lota/cli"
 # module the settings turn off is nil is test/native/lota_run_test.rb's to
 # prove, in a process of its own.
 class LotaTest < Minitest::Test
+  include ReplacedMethod
+
   def test_lota_returns_lota_from_anywhere
     assert_same Lota, lota
     assert_same Lota, Object.new.instance_eval { lota }
@@ -105,10 +108,10 @@ class LotaTest < Minitest::Test
 
   def test_windows_loads_lotas_dlls_before_its_extension_and_no_other_system_does
     loaded = []
-    load = -> (feature) { loaded << feature }
-
-    Lota.__send__(:preload, "x86_64-linux", load:)
-    Lota.__send__(:preload, "x64-mingw-ucrt", load:)
+    replacing(Lota, :require, -> (feature) { loaded << feature }) do
+      Lota.__send__(:preload, "x86_64-linux")
+      Lota.__send__(:preload, "x64-mingw-ucrt")
+    end
 
     assert_equal ["lota/preload"], loaded
   end
