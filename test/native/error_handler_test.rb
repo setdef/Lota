@@ -363,4 +363,18 @@ class ErrorHandlerTest < Minitest::Test
 
     assert_empty copied
   end
+
+  # The same as test_an_error_whose_text_is_not_utf8_is_shown_without_its_stray_bytes,
+  # without the computer's clipboard.
+  def test_stray_bytes_are_left_out_of_the_text_handed_to_the_clipboard
+    frame, = handled(error("bad \xFF byte".b))
+    copied = copying do
+      replacing(Lota::Keyboard, :down?, -> (*) { true }) do
+        Lota::Event.push(:keypressed, "c", "c", false)
+        frame.call
+      end
+    end
+
+    assert_includes copied.fetch(0), "bad  byte (RuntimeError)\nInvalid UTF-8 string in error message."
+  end
 end

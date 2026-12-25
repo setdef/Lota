@@ -1172,6 +1172,9 @@ class FuseTest < Minitest::Test
   # Windows finds a program by the extensions PATHEXT names.
   def test_on_windows_a_program_is_found_by_its_extension
     assert_equal File.join(@bin, "git.CMD"), fuse.__send__(:executable, "git", windows: true)
+    # Elsewhere a program is found by its name alone. This one is a file
+    # that Windows too takes for a program.
+    assert_equal File.join(@bin, "git.CMD"), fuse.__send__(:executable, "git.CMD", windows: false)
   end
 
   def test_a_game_is_named_by_a_symbol_and_titled_with_its_window_off
