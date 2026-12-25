@@ -69,6 +69,10 @@ UNIT_TESTS = %w[
   test/tasks/job_logs_test.rb
   test/tasks/jobs_test.rb
   test/tasks/licensing_test.rb
+  test/tasks/linux_packages/computer_test.rb
+  test/tasks/linux_packages/links_test.rb
+  test/tasks/linux_packages/setup_test.rb
+  test/tasks/linux_packages_test.rb
   test/tasks/locked_gems_test.rb
   test/tasks/lovetest_delivery_test.rb
   test/tasks/package_dependencies_test.rb

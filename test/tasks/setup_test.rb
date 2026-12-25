@@ -54,6 +54,7 @@ class SetupTest < Minitest::Test
 
   # A CI runner or a build machine runs the checks, never commits, and reads
   # no documentation, so it gets the tools, the gems, and the sources alone.
+  # Each runs under mise, since the shell may not have mise activated.
   def test_on_ci_setup_leaves_out_pre_commits_hook_and_the_rdoc
     contributor = setup_commands("CI" => nil)
     ci = setup_commands("CI" => "true")
@@ -61,7 +62,8 @@ class SetupTest < Minitest::Test
     assert_includes ci, "mise install"
     assert_includes ci, "bundle install --redownload"
     assert_includes ci, "bundle exec rake sources:fetch"
-    assert_equal ["pre-commit install", "bundle exec rake rdoc"], contributor - ci
+    assert_equal ["pre-commit install", "bundle exec rake rdoc"].flat_map { |command| ["mise x -- #{command}", command] },
+      contributor - ci
   end
 
   # Every checkout that uses a Ruby shares its gem folder, and two

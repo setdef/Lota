@@ -57,13 +57,15 @@ class BundleTest < Minitest::Test
 
   # Whether +library+, as a bundle names it, is the system's own, which
   # it loads from where the system keeps it: on macOS by absolute path,
-  # and on Linux by a name the dynamic linker's cache knows, or the
-  # dynamic linker's own. The sanitizer runtime is one; DYLD_INSERT_LIBRARIES
+  # and on Linux by a name the dynamic linker's cache knows, one that
+  # bin/setup unpacked where the system has none (tasks/linux_packages.rb),
+  # or the dynamic linker's own. The sanitizer runtime is one; DYLD_INSERT_LIBRARIES
   # or LD_PRELOAD loads it (tasks/sanitized_build.rb).
   def system_library?(library)
     return library.start_with?("/usr/lib/", "/System/", "@rpath/libclang_rt.") unless TestHome::LINUX
 
-    @system_libraries ||= [*tool("ldconfig", "-p").scan(/^\s+(\S+) \(/).flatten, dynamic_linker]
+    unpacked = Dir.glob("*", base: File.join(ROOT, "vendor/packages/lib"))
+    @system_libraries ||= [*tool("ldconfig", "-p").scan(/^\s+(\S+) \(/).flatten, *unpacked, dynamic_linker]
     @system_libraries.include?(library)
   end
 

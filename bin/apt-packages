@@ -7,6 +7,12 @@
 #
 #   bin/apt-packages list build [runner ...]     the names, one a line
 #   bin/apt-packages missing build [runner ...]  those dpkg-query finds not installed
+#   bin/apt-packages lock SNAPSHOT build ...     writes tasks/apt/jammy.lock
+#
+# jammy.lock pins the packages tasks/linux_packages.rb unpacks where nobody
+# can install them: Ubuntu 22.04's, as they were at SNAPSHOT, a time such as
+# 20261220T000000Z, with all that they need. apt works that out, on any
+# Ubuntu and without root, and checks Ubuntu's signature on the SHA-256s.
 
 set -euo pipefail
 IFS=$'\n\t'
@@ -14,7 +20,7 @@ IFS=$'\n\t'
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 usage() {
-  echo "usage: bin/apt-packages list|missing NAME..." >&2
+  echo "usage: bin/apt-packages list|missing NAME..., or lock SNAPSHOT NAME..." >&2
   exit 2
 }
 
@@ -31,7 +37,65 @@ names() {
   done | sort -u
 }
 
+# What a computer that builds C++ already has, or what Lota never runs, so
+# that apt leaves it out, and what only it needs. A C library or a compiler's
+# library from another system than the compiler's would break every build.
+provided=(
+  autoconf automake binutils build-essential ca-certificates cmake coreutils debconf dpkg dpkg-dev g++ gcc git
+  gcc-11-base gcc-12-base init-system-helpers libatomic1 libc-bin libc6 libc6-dev libgcc-s1 libgomp1 linux-libc-dev
+  libstdc++6 libtool perl perl-base python3 python3-distutils tar ucf
+)
+
+lock() {
+  local snapshot="$1" archive package suite
+  shift
+  archive="https://snapshot.ubuntu.com/ubuntu/$snapshot"
+  work="$(mktemp -d)"
+  trap 'rm -rf "$work"' EXIT
+  mkdir -p "$work"/{etc/{apt.conf.d,preferences.d,sources.list.d},state/lists/partial,cache/archives/partial}
+  for package in "${provided[@]}"; do
+    printf 'Package: %s\nStatus: install ok installed\nArchitecture: amd64\nMulti-Arch: allowed\nVersion: 9:9\n' "$package"
+    [ "$package" != libc6-dev ] || echo "Provides: libc-dev"
+    echo
+  done > "$work/status"
+  for suite in jammy jammy-updates jammy-security; do
+    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] $archive $suite main universe"
+  done > "$work/etc/sources.list"
+  cat > "$work/apt.conf" <<CONF
+Dir::State "$work/state";
+Dir::State::status "$work/status";
+Dir::Cache "$work/cache";
+Dir::Etc "$work/etc";
+APT::Architecture "amd64";
+APT::Architectures "amd64";
+APT::Install-Recommends "false";
+APT::Update::Error-Mode "any";
+Acquire::Languages "none";
+Debug::NoLocking "true";
+CONF
+  export APT_CONFIG="$work/apt.conf"
+  apt-get update >&2
+  names "$@" | xargs apt-get install --simulate > "$work/plan" || { cat "$work/plan" >&2; exit 1; }
+  # "Inst libx11-6 (2:1.7.5-1ubuntu0.4 Ubuntu:22.04/jammy-updates [amd64])"
+  sed -n 's/^Inst \([^ ]*\) (\([^ ]*\) .*/\1=\2/p' "$work/plan" | xargs apt-cache show --no-all-versions |
+    awk '/^Filename: /{file=$2} /^SHA256: /{sum=$2} /^Size: /{size=$2}
+      /^Installed-Size: /{unpacked=$2} /^$/{print sum, size, unpacked * 1024, file}' | LC_ALL=C sort -k 4 > "$work/packages"
+  if [ "$(grep -c '^Inst ' "$work/plan")" != "$(grep -c '^[0-9a-f]\{64\} [0-9]* [0-9]* pool/' "$work/packages")" ]; then
+    echo "bin/apt-packages: apt has no SHA-256 for some of the packages it would install" >&2
+    exit 1
+  fi
+  {
+    sed -n '/^# SPDX-/p' "$root/tasks/apt/$1.txt"
+    echo "#"
+    (IFS=' '; echo "# Written by bin/apt-packages lock $snapshot $*. Don't edit it.")
+    echo "# Each package's SHA-256, its size and its size unpacked in bytes, and its path in:"
+    echo "$archive/"
+    cat "$work/packages"
+  } > "$root/tasks/apt/jammy.lock"
+}
+
 case "$command" in
+  lock) lock "$@" ;;
   list) names "$@" ;;
   missing)
     names "$@" | while read -r package; do

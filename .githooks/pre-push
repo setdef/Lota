@@ -12,6 +12,8 @@
 # is installed: the tools mise.toml pins, under mise x, which installs
 # those missing and trusts the checkout's mise.toml by its own rules
 # (with CI=true without recording it; never in mise's paranoid mode);
+# on Linux, copies of the Ubuntu packages the computer lacks, which the
+# next mise x puts in the environment (tasks/linux_packages/setup.rb);
 # LÖVE's source and what the engine builds against, which are submodules;
 # and the bundle, in the checkout's own vendor/bundle, where bin/setup
 # puts it.
@@ -21,6 +23,9 @@
 root=$(git rev-parse --show-toplevel) || exit 1
 cd "$root" || exit 1
 if [ -z "${LOTA_UNDER_MISE:-}" ] && command -v mise > /dev/null 2>&1; then
+  if [ "$(uname -s)" = Linux ]; then
+    mise x -- ruby -r ./tasks/linux_packages/setup.rb -e LinuxPackages::Setup.start < /dev/null || exit 1
+  fi
   LOTA_UNDER_MISE=1 exec mise x -- sh "$0" "$@"
 fi
 case "$(uname -s)" in
