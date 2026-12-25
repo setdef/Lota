@@ -62,6 +62,21 @@ class ReuseLintTest < Minitest::Test
     end
   end
 
+  # The REUSE tool reads any line of a file that holds a tag, such as one in
+  # a string a program prints, whose closing quote then ends the license.
+  def test_a_license_that_cannot_be_read_is_found_in_the_project_and_in_the_file
+    in_tree do |dir|
+      project(dir)
+      write(dir, "game.rb", %(#{HEADER}puts "#{HEADER.lines.last.chomp}"\n))
+      lint = ReuseLint.new(dir)
+      report = lint.check
+
+      refute_predicate report, :compliant?
+      assert_equal [%(invalid_expression: CC0-1.0" in game.rb)], report.problems
+      assert_equal [%(game.rb: invalid SPDX License Expression 'CC0-1.0"')], lint.check_files(%w[game.rb])
+    end
+  end
+
   def test_a_license_no_known_file_uses_is_unused_though_a_stray_file_uses_it
     in_tree do |dir|
       project(dir)

@@ -35,10 +35,21 @@ class ReuseLint
     def files = report.dig("summary", "files_total").to_i
 
     # Each kind of problem the tool found, as "kind: what, what".
-    def problems
+    def problems = [*non_compliant, *invalid_expressions]
+
+    private def non_compliant
       report.fetch("non_compliant", {}).filter_map do |kind, found|
         names = found.is_a?(Hash) ? found.keys : Array(found)
         "#{kind}: #{names.map { |name| relative(name) }.join(', ')}" unless names.empty?
+      end
+    end
+
+    # The license expressions the tool can't read, which it lists by file and
+    # not under non_compliant.
+    private def invalid_expressions
+      report.fetch("files", []).flat_map do |file|
+        file.fetch("spdx_expressions", []).reject { |expression| expression.fetch("is_valid", true) }
+          .map { |expression| "invalid_expression: #{expression['value']} in #{relative(file['path'])}" }
       end
     end
 
@@ -92,14 +103,16 @@ class ReuseLint
   FILES = 200
 
   # What the REUSE tool finds wrong in each of +paths+ that git knows,
-  # read where it is, as "path: problem" lines. It says nothing of the
+  # read where it is, as "path: problem" lines. The tool exits with 0 when
+  # all it found is a license expression it can't read, so its output
+  # counts, not its status. It says nothing of the
   # project as a whole, such as a license no file uses.
   def check_files(paths)
     (paths & known).each_slice(FILES).flat_map do |slice|
       output, status = Open3.capture2e(*@reuse, "lint-file", *slice, chdir: @root)
-      next [] if status.success?
+      raise Failure, "reuse lint-file failed and said nothing" if output.empty? && !status.success?
 
-      output.empty? ? raise(Failure, "reuse lint-file failed and said nothing") : output.lines(chomp: true)
+      output.lines(chomp: true)
     end
   rescue Errno::ENOENT => e
     raise Failure, "reuse lint-file didn't run (#{e.message}); bin/setup installs reuse"

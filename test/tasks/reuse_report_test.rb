@@ -36,6 +36,12 @@ class ReuseReportTest < Minitest::Test
     assert_equal ["unused_licenses: MIT", "missing_licenses: GPL-2.0-only"], found.problems
   end
 
+  def test_a_license_that_cannot_be_read_is_a_problem_of_its_file
+    found = report(files: { "bin/lock" => { "MIT" => true, 'MIT"' => false } })
+
+    assert_equal ['invalid_expression: MIT" in bin/lock'], found.problems
+  end
+
   def test_a_file_without_a_copyright_or_a_license_is_missing_it_once
     problems = { "missing_copyright_info" => ["/copy/b.txt", "/copy/a.txt"], "missing_licensing_info" => ["/copy/b.txt"] }
 
