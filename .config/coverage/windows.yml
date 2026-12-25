@@ -58,39 +58,6 @@ ipad/prepare.rb:
 ipad/simulator.rb:
   lines: 201
   branches: 73
-lib/lota.rb:
-  lines: 0
-  branches: 1
-lib/lota/boot.rb:
-  lines: 1
-  branches: 15
-lib/lota/callbacks.rb:
-  lines: 0
-  branches: 3
-lib/lota/cli.rb:
-  lines: 2
-  branches: 1
-lib/lota/cli/commands/fuse.rb:
-  lines: 30
-  branches: 19
-lib/lota/fuse.rb:
-  lines: 163
-  branches: 97
-lib/lota/fuse/lockfile.rb:
-  lines: 13
-  branches: 2
-lib/lota/graphics.rb:
-  lines: 0
-  branches: 2
-lib/lota/graphics/shader.rb:
-  lines: 1
-  branches: 1
-lib/lota/restart/snapshot.rb:
-  lines: 0
-  branches: 2
-lib/lota/thread/thread.rb:
-  lines: 2
-  branches: 0
 tasks/android.rake:
   lines: 55
   branches: 8
