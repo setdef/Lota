@@ -54,16 +54,14 @@ class SourceArchive
   #         a recorder.
   # [transport] Called with a URI, answers its Net::HTTPResponse; tests
   #             pass one that fails as a network does.
-  # [record] The file its SHA-256 is recorded in, which a refusal names.
   def initialize(source, root:, out: $stdout, pause: -> (seconds) { sleep(seconds) },
-    transport: Net::HTTP.method(:get_response), record: "ext/lota/licenses.rb"
+    transport: Net::HTTP.method(:get_response)
   )
     @source = source
     @root = root
     @out = out
     @pause = pause
     @transport = transport
-    @record = record
   end
 
   # The archive's path in the repository.
@@ -78,7 +76,7 @@ class SourceArchive
     actual = Digest::SHA256.file(path).hexdigest
     return if actual == @source.sha256
 
-    raise Failure, "#{@source.path} has SHA-256 #{actual}, not the #{@source.sha256} #{@record} " \
+    raise Failure, "#{@source.path} has SHA-256 #{actual}, not the #{@source.sha256} ext/lota/licenses.rb " \
       "records; delete it and run bundle exec rake sources:fetch"
   end
 
@@ -96,7 +94,7 @@ class SourceArchive
     actual = Digest::SHA256.file(partial).hexdigest
     unless actual == @source.sha256
       File.delete(partial)
-      raise Failure, "#{@source.url} has SHA-256 #{actual}, not the #{@source.sha256} #{@record} records"
+      raise Failure, "#{@source.url} has SHA-256 #{actual}, not the #{@source.sha256} ext/lota/licenses.rb records"
     end
     File.rename(partial, path)
   end

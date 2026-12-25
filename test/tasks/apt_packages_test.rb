@@ -81,53 +81,6 @@ class AptPackagesTest < Minitest::Test
     end
   end
 
-  # Runs bin/apt-packages lock in a tree with a list, and an apt that would
-  # install zlib1g and xvfb and knows +records+ of them, and answers the lock
-  # it wrote, or nil, with what it printed.
-  def lock(records)
-    in_tree do |dir|
-      write(dir, "tasks/apt/display.txt", "xvfb\n")
-      write(dir, "bin/apt-get", <<~SH)
-        #!/bin/sh
-        [ "$1" = update ] || printf 'Inst zlib1g (1:1.2 Ubuntu:22.04/jammy [amd64])\\nInst xvfb (2:21 Ubuntu:22.04/jammy [amd64])\\nConf xvfb\\n'
-      SH
-      write(dir, "bin/apt-cache", "#!/bin/sh\n[ \"$*\" = 'show --no-all-versions zlib1g=1:1.2 xvfb=2:21' ] && cat <<'END'\n#{records}END\n")
-      write(dir, "bin/apt-packages", File.read(SCRIPT))
-      FileUtils.chmod(0o755, Dir[File.join(dir, "bin/*")])
-      output, = Open3.capture2e({ "PATH" => "#{dir}/bin:#{ENV.fetch('PATH')}" }, "#{dir}/bin/apt-packages", "lock",
-        "20261220T000000Z", "display")
-      written = File.join(dir, "tasks/apt/jammy.lock")
-      [(File.read(written) if File.exist?(written)), output]
-    end
-  end
-
-  def test_the_lock_has_the_sha256_and_path_of_every_package_apt_would_install
-    written, = lock(<<~RECORDS)
-      Package: zlib1g
-      Filename: pool/main/z/zlib1g_1.2_amd64.deb
-      SHA256: #{'b' * 64}
-
-      Package: xvfb
-      Filename: pool/universe/x/xvfb_21_amd64.deb
-      SHA256: #{'a' * 64}
-
-    RECORDS
-
-    assert_equal <<~LOCK, written.lines.drop(3).join
-      # Written by bin/apt-packages lock 20261220T000000Z display. Don't edit it.
-      https://snapshot.ubuntu.com/ubuntu/20261220T000000Z/
-      #{'b' * 64}  pool/main/z/zlib1g_1.2_amd64.deb
-      #{'a' * 64}  pool/universe/x/xvfb_21_amd64.deb
-    LOCK
-  end
-
-  def test_no_lock_is_written_when_a_packages_sha256_is_unknown
-    written, output = lock("Package: xvfb\nFilename: pool/universe/x/xvfb_21_amd64.deb\n\n")
-
-    assert_nil written
-    assert_includes output, "no SHA-256 for some of the packages"
-  end
-
   def test_ci_installs_only_from_the_lists
     installs = WORKFLOW.lines.grep(/apt-get install/)
 
@@ -138,10 +91,10 @@ class AptPackagesTest < Minitest::Test
     assert_equal %w[build runner display].sort, lists.sort
   end
 
-  def test_setup_leaves_missing_packages_to_linux_packages_and_never_runs_sudo
+  def test_setup_checks_the_build_list_and_never_runs_sudo
     setup = File.read(File.join(ROOT, "bin/setup"))
 
-    assert_includes setup, "mise x -- ruby tasks/linux_packages/setup.rb"
+    assert_includes setup, "bin/apt-packages missing build"
     refute_match(/^\s*sudo /, setup)
   end
 end

@@ -44,21 +44,6 @@ class LinuxBuildTest < Minitest::Test
     assert_equal prerequisites.sort, LinuxBuild::LIBRARIES.sort
   end
 
-  # CMake would install them in lib64 on Fedora, where nothing looks.
-  # HarfBuzz is configured with the same options, but only after FreeType,
-  # whose recipes run even in a dry run.
-  def test_cmake_is_told_to_install_each_library_it_builds_in_lib
-    in_tree do |dir|
-      linux = LinuxBuild.new(makefile: MAKEFILE, sources: File.join(dir, "sources"), root: dir)
-      libraries = %w[SDL3 openal].map { |name| "installdir/lib/lib#{name}.so" }
-      output, = Open3.capture2e(*linux.make_command(dir, "--dry-run", "MAKE=true", *libraries), chdir: dir)
-      configures = output.lines.grep(%r{/cmake -B})
-
-      assert_equal 2, configures.size, output
-      configures.each { |line| assert_match(/ -DCMAKE_INSTALL_LIBDIR=lib(?: |$)/, line) }
-    end
-  end
-
   # libvorbis's configure puts -ffast-math in its CFLAGS on Linux
   # (configure.ac:133-189), under which glibc's headers declare vector
   # versions of sin, cos, and acosf (bits/math-vector.h) and GCC on x86_64

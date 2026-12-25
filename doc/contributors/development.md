@@ -28,21 +28,7 @@ The submodules hold what Lota builds against. `vendor/love` is LÖVE's source at
 - It runs `bundle install`, which puts the gems in the checkout's own `vendor/bundle` rather than in the Ruby's gem folder, which every checkout using that Ruby shares. Then it runs `rake sources:fetch`, which downloads the source archives the precompiled gem carries, such as OpenAL Soft's, into `vendor/sources`, and keeps each only if its SHA-256 matches `ext/lota/licenses.rb`. On Linux it also downloads the release of each library LÖVE's Makefile builds. On Linux and macOS the downloads go into one cache that every checkout on the computer shares, `lota/sources` in `XDG_CACHE_HOME` (or `~/.cache`), one fetch at a time, and each checkout links them in file by file. The gate runs `sources:fetch` first, so it downloads only what no checkout here has fetched yet.
 - It installs pre-commit's hook, which checks that `Gemfile.lock` matches the `Gemfile` when you commit a change to either, and Lota's pre-push hook (below), and writes the API documentation into `tmp/rdoc`. With `CI=true`, as on a CI runner or a build machine that only runs the checks, it skips pre-commit's hooks and the documentation.
 
-### Ubuntu's packages on Linux
-
-On Linux, Lota needs the Ubuntu packages that `tasks/apt/build.txt` lists, which LÖVE's Linux CI installs too: the headers SDL and OpenAL Soft build against, and the X server and window manager the tests open windows on. When they're installed, Lota uses them. On a Linux without dpkg, such as Fedora, `bin/setup` counts them as installed when pkg-config finds SDL's main headers and the `PATH` has `Xvfb` and `openbox`. Lota builds on Fedora, but `rake push_check` fails there, since Fedora's `libasan.so` is a linker script, which the loader can't preload into the sanitized tests.
-
-When some are missing, `bin/setup` downloads copies and unpacks them in your home, so you don't need root. It never runs `sudo` itself. It prints the `sudo apt-get install` command too, in case you'd rather install them; after you do, run `bin/setup` again and the checkout uses those. The copies need an x86_64 computer with glibc 2.35 or newer, a C and C++ compiler, Git, and curl. On ARM64, `bin/setup` stops when packages are missing, and prints the `sudo` command.
-
-The copies are Ubuntu 22.04's packages, which Lota's Linux gems are built with. `tasks/apt/jammy.lock` pins each by its SHA-256, and `bin/setup` keeps none that differs. They go into `lota/packages` in `XDG_CACHE_HOME` (or `~/.cache`), which every checkout shares, and take about 320 MB there; the download is 86 MB. When the lock changes, the copies go into a folder beside the older ones, so delete the older folder once no checkout uses it.
-
-mise adds the copies to the environment of what it runs, from `vendor/packages`, so run Lota's tools through it: in a shell with [mise activated](https://mise.jdx.dev/getting-started.html), or as `mise x -- bundle exec rake test`. A compiler you start any other way doesn't find them.
-
-After you change a list in `tasks/apt`, or to take Ubuntu's later fixes, write the lock again on any Ubuntu computer, without root, naming a time that [Ubuntu's snapshot service](https://snapshot.ubuntu.com) has:
-
-```sh
-bin/apt-packages lock 20261220T000000Z build display
-```
+On Ubuntu, `bin/setup` first checks for the packages in `tasks/apt/build.txt`, which LÖVE's Linux CI installs too. If any are missing, it prints the `sudo apt-get install` command and stops. It never runs `sudo` itself.
 
 ## Moving Ruby's pin
 
@@ -186,7 +172,7 @@ CI runs the gate on trunk after you push, so don't run it before one, and don't 
 
 ### On a computer with no desktop
 
-On Linux, the tests open their windows on X displays, one for each of the gate's lanes (`LOTA_GATE_DISPLAYS`). When `rake` runs a task that opens windows, such as the gate, `quick_gate`, `red_before_green`, or `test`, and nothing gives it displays, it starts four of its own, or for `test:at_once` one for each process it runs at once, and runs again inside them: Xvfb with Openbox, the first free displays from `:300` up, so checks running at once on one computer never share one. It ends them when it ends, however it ends. So `bundle exec rake` and `rake quick_gate` need nothing set up for them on a headless machine, a CI runner, or a container, beyond the packages `bin/setup` checks for or unpacks. CI's Linux jobs start their own displays and set `LOTA_GATE_DISPLAYS`, and `rake` uses those.
+On Linux, the tests open their windows on X displays, one for each of the gate's lanes (`LOTA_GATE_DISPLAYS`). When `rake` runs a task that opens windows, such as the gate, `quick_gate`, `red_before_green`, or `test`, and nothing gives it displays, it starts four of its own, or for `test:at_once` one for each process it runs at once, and runs again inside them: Xvfb with Openbox, the first free displays from `:300` up, so checks running at once on one computer never share one. It ends them when it ends, however it ends. So `bundle exec rake` and `rake quick_gate` need nothing set up for them on a headless machine, a CI runner, or a container, beyond the packages `bin/setup` asks for. CI's Linux jobs start their own displays and set `LOTA_GATE_DISPLAYS`, and `rake` uses those.
 
 Inside its displays `rake` also sets what the checks need with no desktop, unless you set it first: `LP_PERF=no_rast_linear`, because Mesa's llvmpipe after 24.0.5 reads the wrong uniform elements in its linear rasterizer; `LOTA_PARITY_CACHE=0`, as on CI; a desktop input lock of the run's own, kept quiet; and a session bus where there is none. Unless the displays draw with Vulkan, it runs under `bwrap`, where installed, with Vulkan's drivers hidden, since Vulkan cannot present on Xvfb.
 
@@ -249,7 +235,7 @@ The hook runs nothing else, and nothing else has to pass before you push: CI run
 
 Pushing a tag or deleting a ref runs nothing. git hands the hook the refs it pushes on standard input, and a hook that runs Lota's, such as a global one in `core.hooksPath`, can read them first. So when the hook gets no refs while `HEAD` has commits the remote lacks, it refuses the push rather than check nothing. In an emergency, such as pushing a revert to a red trunk, `LOTA_PREPUSH=skip git push` skips the checks.
 
-The hook sets up what its checks need, so it also runs in a checkout `bin/setup` never touched, under a home where nothing is installed, as on a fresh CI runner, with only [mise](https://mise.jdx.dev) on the `PATH`. It runs under `mise x`, which installs the tools `mise.toml` pins that are missing, so the first push from a new home waits for those downloads. It trusts the checkout's `mise.toml` as `mise x` does by itself: on a CI runner (`CI=true`) without recording it, elsewhere as if you had run `mise trust`, and in mise's paranoid mode not at all, so you run `mise trust` there first. On Linux, it unpacks copies of the Ubuntu packages the computer lacks ([above](#ubuntus-packages-on-linux)). It fetches the submodules the engine builds from when they are missing, and installs the bundle in the checkout's own `vendor/bundle` when it is missing.
+The hook sets up what its checks need, so it also runs in a checkout `bin/setup` never touched, under a home where nothing is installed, as on a fresh CI runner, with only [mise](https://mise.jdx.dev) on the `PATH`. It runs under `mise x`, which installs the tools `mise.toml` pins that are missing, so the first push from a new home waits for those downloads. It trusts the checkout's `mise.toml` as `mise x` does by itself: on a CI runner (`CI=true`) without recording it, elsewhere as if you had run `mise trust`, and in mise's paranoid mode not at all, so you run `mise trust` there first. It fetches the submodules the engine builds from when they are missing, and installs the bundle in the checkout's own `vendor/bundle` when it is missing.
 
 The hook lives in the clone's shared hooks folder as a stub that runs `.githooks/pre-push` from whichever worktree pushes, so every worktree has it. `bin/setup` leaves alone a `pre-push` it did not write, and says so.
 

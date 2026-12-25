@@ -35,11 +35,10 @@ require_relative "source_archive"
 #   LÖVE out there (its "Checkout LÖVE" step), and runs the rule that
 #   builds love.
 #
-# Four things differ from LÖVE's CI. LÖVE is vendor/love's commit, rather
+# Three things differ from LÖVE's CI. LÖVE is vendor/love's commit, rather
 # than a fresh clone; the steps that pack love into an AppImage are left
 # out, since the harness runs love from the installdir, as the AppImage's
-# own AppRun runs it (love.sh); CMake installs every library in lib, on
-# every distribution; and libvorbis and libmodplug are
+# own AppRun runs it (love.sh); and libvorbis and libmodplug are
 # configured so that they do not need glibc's libmvec (OVERRIDES), which
 # make reads after the Makefile (#make_command), since the Makefile is
 # LÖVE's. Everything builds with the CMake the Makefile downloads, 3.30.4,
@@ -106,15 +105,11 @@ class LinuxBuild
   # CPPFLAGS, which every compile reads after the macros -ffast-math
   # defines, and the optimization stays what it was.
   #
-  # CMake installs a library in lib64 on Fedora and openSUSE, where the
-  # Makefile and Lota look for it in lib, as Ubuntu's CMake has it.
-  #
   # make passes a target's variables on to its prerequisites, so libogg's
   # configure, which the libvorbis rule's prerequisites reach, keeps the
   # Makefile's own. No line needs GNU make 3.82's private, which macOS's
   # make, 3.81, lacks.
   OVERRIDES = <<~MAKE
-    override CMAKE_OPTS += -DCMAKE_INSTALL_LIBDIR=lib
     $(LIBVORBIS_FILE)/build/Makefile: override CONFIGURE := CFLAGS=-U__FAST_MATH__ $(CONFIGURE)
     $(LIBOGG_FILE)/build/Makefile: override CONFIGURE := $(CONFIGURE)
     $(LIBMODPLUG_FILE)/build/Makefile: override CONFIGURE := CPPFLAGS=-U__FAST_MATH__ $(CONFIGURE)

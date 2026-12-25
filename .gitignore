@@ -18,7 +18,3 @@
 
 # Source archives rake sources:fetch downloads (ext/lota/licenses.rb)
 /vendor/sources/
-
-# Links to the Ubuntu packages bin/setup unpacks (tasks/linux_packages.rb)
-/vendor/packages/
-/vendor/packages.part/
