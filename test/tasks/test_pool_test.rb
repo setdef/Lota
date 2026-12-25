@@ -41,6 +41,11 @@ class TestPoolTest < Minitest::Test
     assert_equal "test/a_test.rb test/b_test.rb", batch.to_s
   end
 
+  def test_each_process_keeps_quiet_and_draws_in_software_on_one_thread
+    assert_equal({ "DESKTOP_INPUT_QUIET" => "1", "LP_NUM_THREADS" => "1" }, TestPool.environment(env: {}))
+    assert_equal "0", TestPool.environment(env: { "LP_NUM_THREADS" => "0" }).fetch("LP_NUM_THREADS")
+  end
+
   def workers(env: {}, cores: 8, memory: 64 * TestPool::MEMORY) = TestPool.workers(env:, cores:, memory:)
 
   def test_as_many_run_at_once_as_the_cores_and_the_memory_leave_room_for

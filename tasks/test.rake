@@ -277,8 +277,7 @@ namespace :test do
     task :built do
       displays = ENV.fetch("LOTA_GATE_DISPLAYS", "").split
       workers = displays.empty? ? TestPool.workers : displays.size
-      # Nothing the tests do then asks the person at the computer to step away.
-      environment = TestFiles.environment.merge("DESKTOP_INPUT_QUIET" => "1")
+      environment = TestFiles.environment.merge(TestPool.environment)
       result = TestPool.new(
         parts: TestPool.parts(at_once_files, slices: AT_ONCE_SLICES, workers:), workers:, displays:, environment:,
         options: AT_ONCE_DESKTOP ? ["--exclude", AT_ONCE_DESKTOP.leave_out] : []

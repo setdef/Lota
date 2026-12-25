@@ -67,6 +67,17 @@ class TestPool
     [cores, *(memory / MEMORY if memory), MOST].min.clamp(1, nil)
   end
 
+  # What each process gets beside the environment the tests run in:
+  #
+  # - DESKTOP_INPUT_QUIET=1, so nothing the tests do asks the person at the
+  #   computer to step away;
+  # - LP_NUM_THREADS=1, unless +env+ sets it. Where Mesa draws in software,
+  #   llvmpipe otherwise starts a thread for every core in every process,
+  #   and the processes together run far more threads than there are cores.
+  def self.environment(env: ENV)
+    { "DESKTOP_INPUT_QUIET" => "1", "LP_NUM_THREADS" => env.fetch("LP_NUM_THREADS", "1") }
+  end
+
   # The Parts that run +files+: the slices of those +slices+ gives a number
   # of slices, then the rest in batches for +workers+, whose files have
   # about as many bytes in each, by +size+.
