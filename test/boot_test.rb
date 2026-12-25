@@ -314,11 +314,22 @@ class BootTest < Minitest::Test
 
   # boot.lua calls love.filesystem.setIdentity with pcall (lines 148-149),
   # and PhysFS refuses a second source, as of a process's second Boot.
-  def test_a_second_boot_opens_the_filesystem_and_names_nothing_it_cannot
-    boot.__send__(:open_filesystem)
-    replacing(Lota::Filesystem, :identity=, -> (*) { raise "no save directory" }) do
-      assert_nil boot.__send__(:open_filesystem)
+  #
+  # A process takes one source, which the tests that run after this one in
+  # it give the engine, so the engine's filesystem stands in here, as one
+  # already open.
+  def test_a_second_boot_neither_opens_the_filesystem_again_nor_fails_on_what_it_refuses
+    output = Lota::Deprecation.output?
+    refuse = -> (*) { raise "refused" }
+    replacing(Lota::Native::Filesystem, :open?, -> { true }) do
+      replacing(Lota::Native::Filesystem, :fused?, -> { false }) do
+        replacing(Lota::Native::Filesystem, :set_source, refuse) do
+          replacing(Lota::Filesystem, :identity=, refuse) { assert_nil boot.__send__(:open_filesystem) }
+        end
+      end
     end
+  ensure
+    Lota::Deprecation.output = output
   end
 
   # A path that is neither folder nor file, once a game is the source, has
