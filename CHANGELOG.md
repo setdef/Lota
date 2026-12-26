@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-26
+
 ### Changed
 
 - The gem's homepage, which `gem info lota` prints, is [Lota's documentation site](https://lota.setdef.com/docs/), and the gem lists the site as its documentation.
@@ -18,7 +20,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A game that requires Ruby's `English` library restarts. The restart set each global the game had added to `nil`, those of `English` among them, and stopped with a `TypeError`.
-
 - A restart sets a game's global variable to `nil` whatever letters its name has. One with a letter beyond ASCII, such as `$été`, kept its value into the next run.
 
 ## [0.9.0] - 2026-12-25
@@ -558,7 +559,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependency on Box2D 2.4, which LÖVE bundles, now linked into `Lota::Native` with LÖVE's physics module, which Lota changes with a patch of its own (`ext/lota/engine/physics.patch`).
 - `Lota::Sound::Decoder#decode`, `channel_count`, `bit_depth`, `sample_rate`, and `duration`.
 
-[Unreleased]: https://github.com/setdef/Lota/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/setdef/Lota/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/setdef/Lota/releases/tag/v0.9.1
 [0.9.0]: https://github.com/setdef/Lota/releases/tag/v0.9.0
 [0.8.0]: https://github.com/setdef/Lota/releases/tag/v0.8.0
 [0.7.1]: https://github.com/setdef/Lota/releases/tag/v0.7.1
