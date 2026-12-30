@@ -229,7 +229,7 @@ jobs:
       - id: toolchain
         if: runner.os == 'Windows'
         continue-on-error: true
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with: &toolchain
           msystem: ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'UCRT64' || 'CLANGARM64' }}
           location: ${{ runner.temp }}/toolchain
@@ -244,7 +244,7 @@ jobs:
           Remove-Item -Recurse -Force "$env:RUNNER_TEMP\toolchain" -ErrorAction SilentlyContinue
       - id: toolchain_again
         if: runner.os == 'Windows' && steps.toolchain.outcome == 'failure'
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with: *toolchain
 
       # MSYS2's compiler and make go on the PATH, for RubyGems, and its
@@ -564,7 +564,7 @@ jobs:
       - id: msys2
         if: runner.os == 'Windows' && matrix.game == 'fuse'
         continue-on-error: true
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with: &msys2
           msystem: ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'UCRT64' || 'CLANGARM64' }}
           path-type: inherit
@@ -578,7 +578,7 @@ jobs:
           Start-Sleep -Seconds 240
           Remove-Item -Recurse -Force "$env:RUNNER_TEMP\mesa-msys2" -ErrorAction SilentlyContinue
       - if: runner.os == 'Windows' && matrix.game == 'fuse' && steps.msys2.outcome == 'failure'
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with: *msys2
 
       - name: Gather Mesa's OpenGL

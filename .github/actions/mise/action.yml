@@ -25,9 +25,9 @@ runs:
   steps:
     - id: first
       continue-on-error: true
-      uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
       with:
-        version: 2026.12.14
+        version: 2026.12.21
         install_args: ${{ inputs.install_args }}
         cache_restore_retry_budget: 60s
 
@@ -39,9 +39,9 @@ runs:
     - id: second
       if: steps.first.outcome == 'failure'
       continue-on-error: true
-      uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
       with:
-        version: 2026.12.14
+        version: 2026.12.21
         install_args: ${{ inputs.install_args }}
         cache_restore_retry_budget: 60s
 
@@ -51,9 +51,9 @@ runs:
       run: sleep 180
 
     - if: steps.second.outcome == 'failure'
-      uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
       with:
-        version: 2026.12.14
+        version: 2026.12.21
         install_args: ${{ inputs.install_args }}
         cache_restore_retry_budget: 60s
 

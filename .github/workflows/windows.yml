@@ -121,7 +121,7 @@ jobs:
       # installed: a missing command is a bug to fix, not an outage to retry.
       - id: msys2
         continue-on-error: true
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with: &msys2
           msystem: ${{ inputs.msystem }}
           path-type: inherit
@@ -136,7 +136,7 @@ jobs:
           Start-Sleep -Seconds 240
           Remove-Item -Recurse -Force "$env:RUNNER_TEMP\msys64" -ErrorAction SilentlyContinue
       - if: steps.msys2.outcome == 'failure'
-        uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2
+        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with: *msys2
 
       # The Ruby mise.toml pins, Outfit's, built with MinGW against the
