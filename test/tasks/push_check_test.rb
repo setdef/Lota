@@ -313,6 +313,15 @@ class PushCheckTest < Minitest::Test
     refute_includes names(%w[tasks/gate.rake test/version_test.rb]), "rubycritic"
   end
 
+  # clang-tidy reads how to compile each source from what the build writes.
+  def test_a_change_to_a_source_has_clang_tidy_check_it_once_the_build_ends
+    tidy = "cpp:tidy:changed[#{RANGE}]"
+    %w[ext/lota/native/joystick.cpp ext/lota/native/generated/audio.cpp ext/lota/native_test/offline.mm].each do |path|
+      assert_includes check([path]).plan.after.map(&:name), tidy, path
+    end
+    refute_includes names(%w[ext/lota/native/binding.hpp ext/lota/extconf.rb]), tidy
+  end
+
   CPP = %w[cpp:format].freeze
 
   # clang-format refuses what the push brings to

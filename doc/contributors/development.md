@@ -173,7 +173,7 @@ bundle exec rake push_check
 
 First it builds what the tests load, as `rake sources:fetch` and `rake compile` do. That takes seconds when little changed, and many minutes on a computer that has never built Lota, so the build has an hour before `rake push_check` ends it as hung. On Windows, run it, or push, from a UCRT64 shell, whose `PATH` has the compiler ([windows.md](windows.md)).
 
-It runs these checks at once. Every one but `rake test:at_once`, which loads what the build makes, starts with the build, so it costs a push little time beyond the build's:
+It runs these checks at once. `rake test:at_once` and clang-tidy read what the build makes, so they start once it ends. The others start with the build, so they cost a push little time beyond the build's:
 
 - RuboCop, `rake rubocop:changed`, over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or the gems RuboCop runs on;
 - the unit tests;
@@ -190,7 +190,8 @@ It runs these checks at once. Every one but `rake test:at_once`, which loads wha
 - `rake bindings:check` and `rake engine:sources:check`, when they change a file that `rake bindings:generate` or `rake engine:sources` writes, or what either writes from. Each says which of the two puts it right;
 - `rake red_before_green:apart` over the commits, which is `red_before_green:unit` (below) in a checkout of its own, since it puts each commit's parent's code where it runs;
 - `rake coverage:floors`, when they change `.config/coverage/`, which fails a floor that allows more misses than before ([above](#what-no-test-runs-rake-coverage));
-- `rake cpp:format`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, or the tasks that run those checks. clang-tidy takes minutes, so it's CI's to run, in the quick gate and the gate.
+- `rake cpp:format`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, or the tasks that run those checks;
+- `rake cpp:tidy:changed`, once the build ends, which runs clang-tidy over the C++ sources they change, some seconds for each. It can't read the build's commands on Windows, and checks nothing there. clang-tidy over every source takes minutes, so CI runs it, in the quick gate and the gate. A fault in a header can show only there.
 
 Once these pass, `rake coverage:check` reads what the tests recorded, and fails if they missed code that they have to run ([above](#what-no-test-runs-rake-coverage)).
 

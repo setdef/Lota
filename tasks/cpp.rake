@@ -64,6 +64,16 @@ namespace :cpp do
       Rake::Task["cpp:tidy"].invoke
     end
 
+    # What a push waits for (rake push_check, which has configured the build),
+    # since each source takes seconds. A header's fault can show only in a
+    # source that includes it, which CI checks after the push, as it does
+    # every source on Windows, whose commands are GCC's and not clang's.
+    task :changed, [:range] do |_task, args|
+      next puts("cpp:tidy:changed: clang-tidy can't read this build's commands on Windows; CI checks it") if Gem.win_platform?
+
+      cpp_tidy(sources: CppGates.among(CPP_FILES.sources, PushCheck.changes(Dir.pwd, args.fetch(:range)))).check.conclude("cpp:tidy:changed")
+    end
+
     # The quick gate runs this rather than cpp:tidy, which takes
     # minutes: the sources only this platform compiles are the ones a
     # gate on another platform cannot read, such as Objective-C++, which

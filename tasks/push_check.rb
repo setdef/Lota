@@ -27,10 +27,11 @@ require_relative "locked_gems"
 # change the licenses or their settings), Alibi's check of the places where
 # a check is switched off, CrossLint's check of how files relate, Cutter's
 # check of the changelog, the workflows, and the files that state the
-# version, and those of TRIGGERS whose paths they change. clang-tidy takes
-# minutes and is CI's to run (rake cpp). red_before_green, over the unit
-# tests they add or change, puts other commits' code in the checkout it
-# runs in, so it has one of its own. The tests, the licensing, Alibi,
+# version, and those of TRIGGERS whose paths they change. clang-tidy over
+# every source takes minutes and is CI's to run (rake cpp).
+# red_before_green, over the unit tests they add or change, puts other
+# commits' code in the checkout it runs in, so it has one of its own. The
+# tests, the licensing, Alibi,
 # CrossLint, and Cutter's check always run: nobody has to say which tests a
 # change can affect. Once every check has passed, coverage:check reads what
 # the tests recorded. The checks have their limit from when the build ends.
@@ -93,6 +94,9 @@ class PushCheck
   CPP = %r{\A(?:ext/.+\.(?:c|cc|cpp|cxx|m|mm|h|hh|hpp|hxx)\z|ext/\.clang-(?:format|tidy)\z|tasks/bindings/|
     tasks/(?:cpp_gates\.rb|cpp\.rake)\z)}x
 
+  # A change to a source that clang-tidy can check.
+  CPP_SOURCES = %r{\Aext/.+\.(?:c|cc|cpp|cxx|m|mm)\z}
+
   # A change that can change what rake bindings:generate writes, or a file
   # it wrote: LÖVE's source, the generator, the lists it reads, or the
   # clang-format it lays the C++ out with.
@@ -151,6 +155,7 @@ class PushCheck
     Trigger.new(paths: BINDINGS, name: "bindings:check"),
     Trigger.new(paths: ENGINE_LISTS, name: "engine:sources:check"),
     Trigger.new(paths: CPP, name: "cpp:format"),
+    Trigger.new(paths: CPP_SOURCES, name: "cpp:tidy:changed[%<range>s]", loads_build: true),
   ].freeze
 
   # The check of +range+ in the checkout at +root+.
