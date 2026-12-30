@@ -158,6 +158,23 @@ class AppBundleTest < Minitest::Test
     assert_includes err, "In #{@root}/game, the command ruby printed something else than Lota asked it for. A game's gems have to be"
   end
 
+  # Bundler's own setting moves a game's gems, and needs nothing of Lota's.
+  def test_a_game_that_sets_bundlers_path_runs_with_the_gems_there
+    write_bundle
+    write("game/.bundle/config", %(---\nBUNDLE_PATH: "vendor/bundle"\n))
+    install_gem(gems: "game/vendor/bundle/ruby/#{Gem.ruby_api_version}")
+    out, err, status = lota("game")
+
+    assert_equal ["dice 1.2.0", 3], [out.lines(chomp: true).first, status], err
+  end
+
+  def test_a_game_in_a_folder_with_no_gemfile_asks_no_ruby
+    _, err, status = lota("game", path: another_ruby("asked > #{@root}/asked"))
+
+    assert_equal 3, status, err
+    refute_path_exists File.join(@root, "asked")
+  end
+
   def test_a_gemfile_for_another_ruby_is_refused_in_bundlers_words
     write("game/Gemfile", %(source "https://rubygems.org"\nruby "3.4.0"\n))
     _, err, status = lota("game")
