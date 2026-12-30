@@ -118,10 +118,6 @@ module Lota
 
       def matrix: () -> Array[Float]
 
-      def transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
-
-      def inverse_transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
-
       def set_matrix: (text_or_number? layout, Array[number_or_text] elements) -> nil
     end
 
@@ -395,8 +391,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def set_viewport: (Array[number_or_text] viewport, ?(number_or_text)? sw, ?(number_or_text)? sh) -> nil
     end
 
     class SpriteBatch
@@ -1266,8 +1260,6 @@ module Lota
 
       def self.set_vsync: (number_or_text vsync) -> nil
 
-      def self.close: () -> nil
-
       def self.set_high_dpi_allowed: (bool enable) -> nil
 
       def self.pointer: () -> Integer
@@ -1316,10 +1308,6 @@ module Lota
 
       def self.draw_indirect_with_transform: (Mesh mesh, Buffer argsbuffer, number_or_text argsindex, Transform transform) -> nil
 
-      def self.dispatch_threadgroups: (Shader shader, number_or_text x, ?number_or_text? y, ?number_or_text? z) -> nil
-
-      def self.dispatch_indirect: (Shader shader, Buffer argsbuffer, ?number_or_text? argsindex) -> nil
-
       def self.copy_buffer: (Buffer source, Buffer dest, Array[number_or_text?] arguments) -> nil
 
       def self.copy_buffer_to_texture: (Buffer source, Texture dest, Array[number_or_text?] arguments) -> nil
@@ -1361,10 +1349,6 @@ module Lota
       def self.replace_transform: (Transform transform) -> nil
 
       def self.replace_placement: (Array[number_or_text] placement) -> nil
-
-      def self.transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
-
-      def self.inverse_transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
       def self.set_projection: (Transform transform) -> nil
 
@@ -1477,8 +1461,6 @@ module Lota
 
       def self.new_quad_of_texture: (number_or_text layer, Array[number_or_text] viewport, Texture texture) -> Quad
 
-      def self.new_sprite_batch: (Texture texture, number_or_text? size, text_or_number? usage) -> SpriteBatch
-
       def self.line: (Array[number_or_text | Array[number_or_text]] coordinates) -> nil
 
       def self.arc: (text_or_number drawstr, text_or_number? arcstr, Array[Symbol | String | number_or_text | nil] arguments) -> nil
@@ -1494,8 +1476,6 @@ module Lota
       def self.set_scissor: (number_or_text x, number_or_text y, number_or_text width, number_or_text height) -> nil
 
       def self.reset_scissor: () -> nil
-
-      def self.intersect_scissor: (number_or_text x, number_or_text y, number_or_text width, number_or_text height) -> nil
 
       type render_target_fields = [Texture, Integer?, Integer?, Integer]
 
@@ -1622,8 +1602,6 @@ module Lota
       def apply_force: (number_or_text fx, number_or_text fy, Array[number_or_text | bool | nil] rest) -> nil
 
       def apply_linear_impulse: (number_or_text jx, number_or_text jy, Array[number_or_text | bool | nil] rest) -> nil
-
-      def set_transform: (Array[number_or_text] transform) -> nil
     end
 
     class Shape

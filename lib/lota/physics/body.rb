@@ -150,7 +150,7 @@ module Lota
       #   body.transform = 5, 5, Math::PI / 2
       def transform=(transform)
         x, y, angle = ArgumentCount.several(transform, 3)
-        @native.set_transform([x, y, angle])
+        @native.set_transform(x, y, angle)
       end
 
       # The position, the angle, the linear velocity, and the angular

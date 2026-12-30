@@ -351,13 +351,6 @@ void set_scissor(NumberOrText<double> x, NumberOrText<double> y, NumberOrText<do
   graphics().setScissor(scissor_rect(x.value, y.value, width.value, height.value));
 }
 
-// w_intersectScissor (wrap_Graphics.cpp:605-618): clip to where the
-// scissor and the rectangle overlap.
-void intersect_scissor(NumberOrText<double> x, NumberOrText<double> y, NumberOrText<double> width,
-                       NumberOrText<double> height) {
-  graphics().intersectScissor(scissor_rect(x.value, y.value, width.value, height.value));
-}
-
 // w_setScissor with no rectangle (wrap_Graphics.cpp:583-589): stop
 // clipping.
 void reset_scissor() { graphics().setScissor(); }
@@ -399,29 +392,6 @@ void replace_transform(const love::math::Transform *transform) {
 void replace_placement(Rice::Array placement) {
   const Rice::Array numbers = std::move(placement);
   graphics().replaceTransform(placement_of(numbers));
-}
-
-// w_transformPoint (wrap_Graphics.cpp:4010-4019): the point through the
-// current transformation, each coordinate read as a float and pushed as a
-// lua_Number, a double.
-Rice::Array transform_point(NumberOrText<double> x, NumberOrText<double> y) {
-  const love::Vector2 p = graphics().transformPoint(
-      love::Vector2(static_cast<float>(x.value), static_cast<float>(y.value)));
-  Rice::Array results;
-  results.push(static_cast<double>(p.x), false);
-  results.push(static_cast<double>(p.y), false);
-  return results;
-}
-
-// w_inverseTransformPoint (wrap_Graphics.cpp:4021-4030), as
-// transform_point, through the inverse.
-Rice::Array inverse_transform_point(NumberOrText<double> x, NumberOrText<double> y) {
-  const love::Vector2 p = graphics().inverseTransformPoint(
-      love::Vector2(static_cast<float>(x.value), static_cast<float>(y.value)));
-  Rice::Array results;
-  results.push(static_cast<double>(p.x), false);
-  results.push(static_cast<double>(p.y), false);
-  return results;
 }
 
 // w_setProjection with a Transform (wrap_Graphics.cpp:4032-4058).
@@ -613,8 +583,6 @@ void define_graphics(const Rice::Module &native) {
       .function("apply_placement", &apply_placement, Rice::Arg("placement"))
       .function("replace_transform", &replace_transform, Rice::Arg("transform"))
       .function("replace_placement", &replace_placement, Rice::Arg("placement"))
-      .function("transform_point", &transform_point, Rice::Arg("x"), Rice::Arg("y"))
-      .function("inverse_transform_point", &inverse_transform_point, Rice::Arg("x"), Rice::Arg("y"))
       .function("set_projection", &set_projection, Rice::Arg("transform"))
       .function("set_projection_matrix", &set_projection_matrix, Rice::Arg("layout"),
                 Rice::Arg("elements"))
@@ -636,8 +604,6 @@ void define_graphics(const Rice::Module &native) {
       .function("set_scissor", &set_scissor, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("width"),
                 Rice::Arg("height"))
       .function("reset_scissor", &reset_scissor)
-      .function("intersect_scissor", &intersect_scissor, Rice::Arg("x"), Rice::Arg("y"),
-                Rice::Arg("width"), Rice::Arg("height"))
       .function("arc", &arc, Rice::Arg("drawstr"), Rice::Arg("arcstr"), Rice::Arg("arguments"));
 }
 

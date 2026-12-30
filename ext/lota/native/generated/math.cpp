@@ -193,6 +193,34 @@ void w_Transform_setTransformation(
                       static_cast<float>(value_or(kx, 0.0)), static_cast<float>(value_or(ky, 0.0)));
 }
 
+// Transform:transformPoint: w_Transform_transformPoint (wrap_Transform.cpp:272-282).
+Rice::Array w_Transform_transformPoint(const Transform &t, NumberOrText<double> x,
+                                       NumberOrText<double> y) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  love::Vector2 p{};
+  p.x = static_cast<float>(x.value);
+  p.y = static_cast<float>(y.value);
+  p = t.transformPoint(p);
+  results.push(static_cast<double>(p.x), false);
+  results.push(static_cast<double>(p.y), false);
+  return results;
+}
+
+// Transform:inverseTransformPoint: w_Transform_inverseTransformPoint (wrap_Transform.cpp:284-294).
+Rice::Array w_Transform_inverseTransformPoint(Transform &t, NumberOrText<double> x,
+                                              NumberOrText<double> y) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  love::Vector2 p{};
+  p.x = static_cast<float>(x.value);
+  p.y = static_cast<float>(y.value);
+  p = t.inverseTransformPoint(p);
+  results.push(static_cast<double>(p.x), false);
+  results.push(static_cast<double>(p.y), false);
+  return results;
+}
+
 // Transform:__mul: w_Transform__mul (wrap_Transform.cpp:296-304).
 Transform *w_Transform_mul(const Transform &t1, const Transform *t2) {
   auto *t3 = new Transform(t1.getMatrix() * t2->getMatrix());
@@ -248,7 +276,10 @@ void define_generated_math(const Rice::Module &native) {
               Rice::Arg("ox") = std::optional<NumberOrText<double>>(),
               Rice::Arg("oy") = std::optional<NumberOrText<double>>(),
               Rice::Arg("kx") = std::optional<NumberOrText<double>>(),
-              Rice::Arg("ky") = std::optional<NumberOrText<double>>());
+              Rice::Arg("ky") = std::optional<NumberOrText<double>>())
+      .method("transform_point", &w_Transform_transformPoint, Rice::Arg("x"), Rice::Arg("y"))
+      .method("inverse_transform_point", &w_Transform_inverseTransformPoint, Rice::Arg("x"),
+              Rice::Arg("y"));
 }
 
 } // namespace lota::native

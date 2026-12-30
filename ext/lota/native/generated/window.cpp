@@ -99,6 +99,9 @@ bool w_setFullscreen(BooleanArgument fullscreen, const std::optional<TextOrNumbe
 // love.window.isOpen: w_isOpen (wrap_Window.cpp:347-351).
 bool w_isOpen() { return instance()->isOpen(); }
 
+// love.window.close: w_close (wrap_Window.cpp:353-358).
+void w_close() { instance()->close(); }
+
 // love.window.getDesktopDimensions: w_getDesktopDimensions (wrap_Window.cpp:360-375).
 Rice::Array w_getDesktopDimensions(std::optional<NumberOrText<int>> argument1) {
   constexpr long most_results = 2;
@@ -318,7 +321,8 @@ void define_generated_window(const Rice::Module &native) {
       .function("minimized?", &w_isMinimized)
       .function("request_attention", &w_requestAttention,
                 Rice::Arg("continuous") = BooleanArgument())
-      .function("system_theme", &w_getSystemTheme);
+      .function("system_theme", &w_getSystemTheme)
+      .function("close", &w_close);
 }
 
 } // namespace lota::native

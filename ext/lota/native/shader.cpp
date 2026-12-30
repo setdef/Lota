@@ -709,22 +709,6 @@ Rice::Array shader_buffer_format(Shader &shader, const TextOrNumber &name) {
   return members;
 }
 
-// w_dispatchThreadgroups (wrap_Graphics.cpp:3815-3823).
-void dispatch_threadgroups(Shader *shader, NumberOrText<long long> x,
-                           std::optional<NumberOrText<long long>> y,
-                           std::optional<NumberOrText<long long>> z) {
-  graphics().dispatchThreadgroups(shader, static_cast<int>(x.value),
-                                  static_cast<int>(value_or(y, 1)),
-                                  static_cast<int>(value_or(z, 1)));
-}
-
-// w_dispatchIndirect (wrap_Graphics.cpp:3825-3832): the groups the
-// element +argsindex+, counting from 1, of +argsbuffer+ counts.
-void dispatch_indirect(Shader *shader, Buffer *argsbuffer,
-                       std::optional<NumberOrText<long long>> argsindex) {
-  graphics().dispatchIndirect(shader, argsbuffer, static_cast<int>(value_or(argsindex, 1)) - 1);
-}
-
 // The primitive type +name+ (wrap_Graphics.cpp:3380-3383).
 love::graphics::PrimitiveType primitive_type(const std::string &name) {
   love::graphics::PrimitiveType type = love::graphics::PRIMITIVE_TRIANGLES;
@@ -822,12 +806,6 @@ void define_shader(const Rice::Module &native) {
 
   Methods(Rice::define_module_under(native, "Graphics"))
       .function("check_created", &check_graphics_created)
-      .function("dispatch_threadgroups", &dispatch_threadgroups, Rice::Arg("shader"),
-                Rice::Arg("x"), Rice::Arg("y") = std::optional<NumberOrText<long long>>(),
-                Rice::Arg("z") = std::optional<NumberOrText<long long>>())
-      .function("dispatch_indirect", &dispatch_indirect, Rice::Arg("shader"),
-                Rice::Arg("argsbuffer"),
-                Rice::Arg("argsindex") = std::optional<NumberOrText<long long>>())
       .function("draw_from_shader_indexed", &draw_from_shader_indexed, Rice::Arg("indexbuffer"),
                 Rice::Arg("counts"), Rice::Arg("texture"))
       .function("draw_from_shader_primitive", &draw_from_shader_primitive, Rice::Arg("primitive"),

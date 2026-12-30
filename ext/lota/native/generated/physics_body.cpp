@@ -253,6 +253,16 @@ void w_Body_setY(Body &t, NumberOrText<double> arg1) {
   t.setY(static_cast<float>(arg1.value));
 }
 
+// Body:setTransform: w_Body_setTransform (wrap_Body.cpp:292-303).
+void w_Body_setTransform(Body &t, NumberOrText<double> x, NumberOrText<double> y,
+                         NumberOrText<double> angle) {
+  if (t.body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  t.setPosition(static_cast<float>(x.value), static_cast<float>(y.value));
+  t.setAngle(static_cast<float>(angle.value));
+}
+
 // Body:setLinearVelocity: w_Body_setLinearVelocity (wrap_Body.cpp:305-312).
 void w_Body_setLinearVelocity(Body &t, NumberOrText<double> arg1, NumberOrText<double> arg2) {
   if (t.body == nullptr) {
@@ -646,6 +656,8 @@ void define_generated_physics_body(const Rice::Module &native) {
       .method("world", &w_Body_getWorld)
       .method("shape", &w_Body_getShape)
       .method("transform", &w_Body_getTransform)
+      .method("set_transform", &w_Body_setTransform, Rice::Arg("x"), Rice::Arg("y"),
+              Rice::Arg("angle"))
       .method("kinematic_state", &w_Body_getKinematicState)
       .method("set_kinematic_state", &w_Body_setKinematicState, Rice::Arg("x"), Rice::Arg("y"),
               Rice::Arg("a"), Rice::Arg("dx"), Rice::Arg("dy"), Rice::Arg("da"))

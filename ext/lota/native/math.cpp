@@ -140,31 +140,6 @@ Rice::Array transform_matrix(const Transform &transform) {
   return matrix;
 }
 
-// w_Transform_transformPoint (wrap_Transform.cpp:272-282): the point
-// through the Transform, each coordinate read as a float and pushed as a
-// lua_Number, a double.
-Rice::Array transform_point(const Transform &transform, NumberOrText<double> x,
-                            NumberOrText<double> y) {
-  const love::Vector2 p = transform.transformPoint(
-      love::Vector2(static_cast<float>(x.value), static_cast<float>(y.value)));
-  Rice::Array results;
-  results.push(static_cast<double>(p.x), false);
-  results.push(static_cast<double>(p.y), false);
-  return results;
-}
-
-// w_Transform_inverseTransformPoint (wrap_Transform.cpp:284-294), as
-// transform_point, through the inverse.
-Rice::Array inverse_transform_point(Transform &transform, NumberOrText<double> x,
-                                    NumberOrText<double> y) {
-  const love::Vector2 p = transform.inverseTransformPoint(
-      love::Vector2(static_cast<float>(x.value), static_cast<float>(y.value)));
-  Rice::Array results;
-  results.push(static_cast<double>(p.x), false);
-  results.push(static_cast<double>(p.y), false);
-  return results;
-}
-
 // w_Transform_setMatrix (wrap_Transform.cpp:233-254), with the layout's
 // name or nil and the elements in one Array.
 void transform_set_matrix(Transform &transform, const std::optional<TextOrNumber> &layout,
@@ -352,8 +327,6 @@ void define_math(const Rice::Module &native) {
   // Its other methods are generated (ext/lota/native/generated/math.cpp).
   Methods(define_engine_class<Transform>(native, "Transform"))
       .method("matrix", &transform_matrix)
-      .method("transform_point", &transform_point, Rice::Arg("x"), Rice::Arg("y"))
-      .method("inverse_transform_point", &inverse_transform_point, Rice::Arg("x"), Rice::Arg("y"))
       .method("set_matrix", &transform_set_matrix, Rice::Arg("layout"), Rice::Arg("elements"));
 }
 

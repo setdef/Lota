@@ -13,6 +13,7 @@
 #include "common/Color.h"
 #include "common/Exception.h"
 #include "common/Module.h"
+#include "common/Vector.h"
 #include "common/int.h"
 #include "common/math.h"
 #include "data/ByteData.h"
@@ -21,6 +22,7 @@
 #include "graphics/Graphics.h"
 #include "graphics/GraphicsReadback.h"
 #include "graphics/Shader.h"
+#include "graphics/SpriteBatch.h"
 #include "graphics/Texture.h"
 #include "graphics/renderstate.h"
 #include "graphics/vertex.h"
@@ -40,6 +42,8 @@ using namespace love;
 using namespace love::graphics;
 
 constexpr const char *MODULE = "Lota::Graphics";
+
+constexpr int W_NEWSPRITEBATCH_SIZE = 1000;
 
 // The graphics module, as LÖVE's instance() macro reaches it
 // (wrap_Graphics.cpp:54), on the main thread only (ADR 007).
@@ -110,6 +114,20 @@ double w_getDPIScale() { return instance()->getScreenDPIScale(); }
 
 // love.graphics.getQuadIndexBuffer: w_getQuadIndexBuffer (wrap_Graphics.cpp:251-255).
 Buffer *w_getQuadIndexBuffer() { return instance()->getQuadIndexBuffer(); }
+
+// love.graphics.intersectScissor: w_intersectScissor (wrap_Graphics.cpp:605-618).
+void w_intersectScissor(NumberOrText<double> x, NumberOrText<double> y, NumberOrText<double> w,
+                        NumberOrText<double> h) {
+  FRect rect{};
+  rect.x = static_cast<float>(x.value);
+  rect.y = static_cast<float>(y.value);
+  rect.w = static_cast<float>(w.value);
+  rect.h = static_cast<float>(h.value);
+  if (rect.w < 0 || rect.h < 0) {
+    throw love::Exception("Can't set scissor with negative width and/or height.");
+  }
+  instance()->intersectScissor(rect);
+}
 
 // love.graphics.getScissor: w_getScissor (wrap_Graphics.cpp:620-632).
 Rice::Array w_getScissor() {
@@ -200,6 +218,24 @@ Rice::Array w_getStencilState() {
   results.push(s.readMask, false);
   results.push(s.writeMask, false);
   return results;
+}
+
+// love.graphics.newSpriteBatch: w_newSpriteBatch (wrap_Graphics.cpp:1459-1481).
+SpriteBatch *w_newSpriteBatch(Texture *texture, std::optional<NumberOrText<int>> size,
+                              const std::optional<TextOrNumber> &usage) {
+  if (!instance()->isCreated()) {
+    throw love::Exception("love.graphics cannot function without a window.");
+  }
+  BufferDataUsage usage_value = BUFFERDATAUSAGE_DYNAMIC;
+  if (usage.has_value()) {
+    const char *const usagestr_value = required(usage, "usage").c_str();
+    if (!getConstant(usagestr_value, usage_value)) {
+      raise_enum_error("usage hint", getConstants(usage_value), usagestr_value);
+    }
+  }
+  SpriteBatch *t = nullptr;
+  t = instance()->newSpriteBatch(texture, value_or(size, W_NEWSPRITEBATCH_SIZE), usage_value);
+  return t;
 }
 
 // love.graphics.readbackBuffer: w_readbackBuffer (wrap_Graphics.cpp:2388-2408).
@@ -632,6 +668,18 @@ void w_ellipse(const TextOrNumber &mode, NumberOrText<double> x, NumberOrText<do
   }
 }
 
+// love.graphics.dispatchThreadgroups: w_dispatchThreadgroups (wrap_Graphics.cpp:3815-3823).
+void w_dispatchThreadgroups(Shader *shader, NumberOrText<int> x, std::optional<NumberOrText<int>> y,
+                            std::optional<NumberOrText<int>> z) {
+  instance()->dispatchThreadgroups(shader, x.value, value_or(y, 1), value_or(z, 1));
+}
+
+// love.graphics.dispatchIndirect: w_dispatchIndirect (wrap_Graphics.cpp:3825-3832).
+void w_dispatchIndirect(Shader *shader, Buffer *argsbuffer,
+                        std::optional<NumberOrText<int>> argsindex) {
+  instance()->dispatchIndirect(shader, argsbuffer, (value_or(argsindex, 1) - 1));
+}
+
 // love.graphics.flushBatch: w_flushBatch (wrap_Graphics.cpp:3919-3923).
 void w_flushBatch() { instance()->flushBatchedDraws(); }
 
@@ -662,6 +710,32 @@ void w_shear(NumberOrText<double> kx, NumberOrText<double> ky) {
 
 // love.graphics.origin: w_origin (wrap_Graphics.cpp:3986-3990).
 void w_origin() { instance()->origin(); }
+
+// love.graphics.transformPoint: w_transformPoint (wrap_Graphics.cpp:4010-4019).
+Rice::Array w_transformPoint(NumberOrText<double> x, NumberOrText<double> y) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  Vector2 p{};
+  p.x = static_cast<float>(x.value);
+  p.y = static_cast<float>(y.value);
+  p = instance()->transformPoint(p);
+  results.push(static_cast<double>(p.x), false);
+  results.push(static_cast<double>(p.y), false);
+  return results;
+}
+
+// love.graphics.inverseTransformPoint: w_inverseTransformPoint (wrap_Graphics.cpp:4021-4030).
+Rice::Array w_inverseTransformPoint(NumberOrText<double> x, NumberOrText<double> y) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  Vector2 p{};
+  p.x = static_cast<float>(x.value);
+  p.y = static_cast<float>(y.value);
+  p = instance()->inverseTransformPoint(p);
+  results.push(static_cast<double>(p.x), false);
+  results.push(static_cast<double>(p.y), false);
+  return results;
+}
 
 // love.graphics.resetProjection: w_resetProjection (wrap_Graphics.cpp:4060-4064).
 void w_resetProjection() { instance()->resetProjection(); }
@@ -704,6 +778,9 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("set_default_filter", &w_setDefaultFilter, Rice::Arg("minstr"),
                 Rice::Arg("magstr") = std::optional<TextOrNumber>(),
                 Rice::Arg("max_anisotropy") = std::optional<NumberOrText<double>>())
+      .function("new_sprite_batch", &w_newSpriteBatch, Rice::Arg("texture"),
+                Rice::Arg("size") = std::optional<NumberOrText<int>>(),
+                Rice::Arg("usage") = std::optional<TextOrNumber>(), Rice::Return().takeOwnership())
       .function("font", &w_getFont)
       .function("default_filter", &w_getDefaultFilter)
       .function("set_blend_mode", &w_setBlendMode, Rice::Arg("mode"),
@@ -728,6 +805,8 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("set_point_size", &w_setPointSize, Rice::Arg("size"))
       .function("point_size", &w_getPointSize)
       .function("scissor", &w_getScissor)
+      .function("intersect_scissor", &w_intersectScissor, Rice::Arg("x"), Rice::Arg("y"),
+                Rice::Arg("w"), Rice::Arg("h"))
       .function("stack_depth", &w_getStackDepth)
       .function("set_stencil_state", &w_setStencilState,
                 Rice::Arg("actionstr") = std::optional<TextOrNumber>(),
@@ -741,6 +820,8 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("wireframe?", &w_isWireframe)
       .function("renderer_info", &w_getRendererInfo)
       .function("rotate", &w_rotate, Rice::Arg("angle"))
+      .function("transform_point", &w_transformPoint, Rice::Arg("x"), Rice::Arg("y"))
+      .function("inverse_transform_point", &w_inverseTransformPoint, Rice::Arg("x"), Rice::Arg("y"))
       .function("reset_projection", &w_resetProjection)
       .function("dpi_scale", &w_getDPIScale)
       .function("pixel_width", &w_getPixelWidth)
@@ -749,6 +830,12 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("flush_batch", &w_flushBatch)
       .function("set_shader", &w_setShader, Rice::Arg("shader") = std::optional<Shader *>())
       .function("shader", &w_getShader)
+      .function("dispatch_threadgroups", &w_dispatchThreadgroups, Rice::Arg("shader"),
+                Rice::Arg("x"), Rice::Arg("y") = std::optional<NumberOrText<int>>(),
+                Rice::Arg("z") = std::optional<NumberOrText<int>>())
+      .function("dispatch_indirect", &w_dispatchIndirect, Rice::Arg("shader"),
+                Rice::Arg("argsbuffer"),
+                Rice::Arg("argsindex") = std::optional<NumberOrText<int>>())
       .function("readback_buffer", &w_readbackBuffer, Rice::Arg("b"),
                 Rice::Arg("offset") = std::optional<NumberOrText<long long>>(),
                 Rice::Arg("size") = std::optional<NumberOrText<long long>>(),

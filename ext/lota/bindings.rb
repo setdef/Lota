@@ -432,9 +432,7 @@ generate "SpriteBatch:getColor"
 generate "SpriteBatch:getCount"
 generate "SpriteBatch:getBufferSize"
 generate "SpriteBatch:setDrawRange"
-bound_by_hand "Quad:setViewport",
-  reason: "LÖVE assigns each side of the viewport in a statement of its own, so the port's four numbers fail " \
-    "clang-tidy's bugprone-easily-swappable-parameters; Lota binds the viewport as an Array, as draw's placement"
+generate "Quad:setViewport"
 generate "Quad:getViewport"
 generate "Quad:getTextureDimensions"
 generate "Quad:setLayer"
@@ -442,10 +440,7 @@ generate "Quad:getLayer"
 bound_by_hand "love.graphics.newQuad",
   reason: "chooses among its forms by its arguments' kinds, reading argument 5 as a Texture, a layer, or a " \
     "width; Lota::Graphics::Quad.new chooses as it does, and binds the forms with a texture and with numbers"
-bound_by_hand "love.graphics.newSpriteBatch",
-  reason: "gives its size the default 1000, which clang-tidy's readability-magic-numbers refuses in a Rice " \
-    "default, and reads a usage hint whose header (graphics/vertex.h) the generator does not find, as " \
-    "misc-include-cleaner asks; Lota binds the same form"
+generate "love.graphics.newSpriteBatch"
 bound_by_hand "SpriteBatch:add",
   reason: "reads its placement through luax_checkstandardtransform, at a position that depends on whether a " \
     "Quad comes first; Lota binds the Quad or nil and the nine numbers as an Array or a Transform, as draw"
@@ -548,9 +543,7 @@ generate "love.graphics.getMeshCullMode"
 generate "love.graphics.setPointSize"
 generate "love.graphics.getPointSize"
 generate "love.graphics.getScissor"
-bound_by_hand "love.graphics.intersectScissor",
-  reason: "assigns each side of its rectangle in a statement of its own, so the port's four numbers fail clang-tidy's " \
-    "bugprone-easily-swappable-parameters, as love.graphics.setScissor's do; Lota binds them in one initializer"
+generate "love.graphics.intersectScissor"
 generate "love.graphics.getStackDepth"
 generate "love.graphics.setStencilState"
 generate "love.graphics.getStencilState"
@@ -584,12 +577,8 @@ bound_by_hand "love.graphics.applyTransform",
     "numbers as an Array, as draw"
 bound_by_hand "love.graphics.replaceTransform",
   reason: "reads a Transform or nine numbers through luax_checkstandardtransform, as love.graphics.applyTransform"
-bound_by_hand "love.graphics.transformPoint",
-  reason: "assigns its point's x and y in statements of their own, so its two numbers fail clang-tidy's " \
-    "bugprone-easily-swappable-parameters, as love.graphics.setColor's do; Lota makes the point from both " \
-    "at once"
-bound_by_hand "love.graphics.inverseTransformPoint",
-  reason: "assigns its point's x and y in statements of their own, as love.graphics.transformPoint"
+generate "love.graphics.transformPoint"
+generate "love.graphics.inverseTransformPoint"
 bound_by_hand "love.graphics.setProjection",
   reason: "reads a Transform, or a matrix layout and its elements at a position it computes (idx) through " \
     "luax_checkmatrix, which reads them in loops from the arguments or from tables; Lota binds a Transform, " \
@@ -673,11 +662,8 @@ bound_by_hand "love.graphics.drawInstanced",
     "matrix to a callback, as love.graphics.applyTransform"
 bound_by_hand "love.graphics.drawIndirect",
   reason: "reads a Transform or nine numbers through luax_checkstandardtransform, as love.graphics.drawInstanced"
-bound_by_hand "love.graphics.dispatchThreadgroups",
-  reason: "gives its second and third counts the default 1, which clang-tidy's readability-magic-numbers " \
-    "refuses in a Rice default; Lota binds them as optional integers"
-bound_by_hand "love.graphics.dispatchIndirect",
-  reason: "gives its argument index the default 1, as love.graphics.dispatchThreadgroups"
+generate "love.graphics.dispatchThreadgroups"
+generate "love.graphics.dispatchIndirect"
 generate "love.graphics.readbackBuffer"
 generate "love.graphics.readbackBufferAsync"
 bound_by_hand "love.graphics.copyBuffer",
@@ -1097,10 +1083,8 @@ bound_by_hand "Transform:setMatrix",
 bound_by_hand "Transform:getMatrix",
   reason: "pushes its sixteen elements in a loop, which the generator does not port; Lota returns them as an " \
     "Array in the same order"
-bound_by_hand "Transform:transformPoint",
-  reason: "assigns its point's x and y in statements of their own, as love.graphics.transformPoint"
-bound_by_hand "Transform:inverseTransformPoint",
-  reason: "assigns its point's x and y in statements of their own, as love.graphics.transformPoint"
+generate "Transform:transformPoint"
+generate "Transform:inverseTransformPoint"
 bound_by_hand "love.math.newRandomGenerator",
   reason: "reads its seed's two halves at a position it computes; Lota binds the generator's constructor"
 bound_by_hand "love.math._getRandomGenerator",
@@ -1408,9 +1392,7 @@ bound_by_hand "Contact:getNormal",
 bound_by_hand "Contact:getPositions",
   reason: "passes the lua_State to Contact::getPositions, which Lota's physics patch makes return a std::vector"
 generate "Body:getTransform"
-bound_by_hand "Body:setTransform",
-  reason: "passes its position to one engine call and its angle to another, so the port's three numbers fail " \
-    "clang-tidy's bugprone-easily-swappable-parameters; Lota binds them as an Array"
+generate "Body:setTransform"
 generate "Body:getKinematicState"
 generate "Body:setKinematicState"
 generate "Body:setAngularVelocity"
@@ -1771,9 +1753,7 @@ bound_by_hand "love.window.getFullscreenModes",
 bound_by_hand "love.window.setVSync",
   reason: "reads its argument as a boolean or an integer by its Lua type; Lota::Window.vsync= chooses, and " \
     "binds the integer"
-bound_by_hand "love.window.close",
-  reason: "marks itself deprecated with luax_markdeprecated, which the generator does not port; " \
-    "Lota::Window.close marks it through Lota::Deprecation and binds the call"
+generate "love.window.close"
 bound_by_hand "love.window.showMessageBox",
   reason: "chooses between its forms by whether its third argument is a table, which also holds the " \
     "enterbutton and escapebutton settings; Lota binds each form as a function of its own"

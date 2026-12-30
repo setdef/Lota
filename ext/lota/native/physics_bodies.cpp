@@ -20,10 +20,8 @@ namespace box2d = love::physics::box2d;
 using box2d::Body;
 using physics_module::check;
 using physics_module::floats;
-using physics_module::numbers;
 using physics_module::objects;
 using physics_module::reference_to;
-using physics_module::take;
 using physics_module::value_of;
 
 namespace {
@@ -127,16 +125,6 @@ Rice::Object body_user_data(const Body &body) {
   return value_of(body.getUserData());
 }
 
-// w_Body_setTransform (wrap_Body.cpp:292-303): the position, then the
-// angle, each set as LÖVE sets it, from an Array of the three numbers.
-void body_set_transform(Body &body, Rice::Array transform_given) {
-  const Rice::Array transform = std::move(transform_given);
-  check(body);
-  const auto [x, y, angle] = take<3>(numbers(transform), 0);
-  body.setPosition(x, y);
-  body.setAngle(angle);
-}
-
 // w_Body_applyForce and w_Body_applyLinearImpulse (wrap_Body.cpp:248-274
 // and 202-228): at the center of mass, waking the Body unless +rest+ is
 // false, or at a point, with +rest+ the point and that flag. The count of
@@ -200,7 +188,6 @@ void define_physics_bodies(const Rice::Module &native) {
       .method("local_points", &local_points, Rice::Arg("coordinates"))
       .method("set_user_data", &body_set_user_data, Rice::Arg("value"))
       .method("user_data", &body_user_data)
-      .method("set_transform", &body_set_transform, Rice::Arg("transform"))
       .method("apply_force", &apply_force, Rice::Arg("fx"), Rice::Arg("fy"), Rice::Arg("rest"))
       .method("apply_linear_impulse", &apply_linear_impulse, Rice::Arg("jx"), Rice::Arg("jy"),
               Rice::Arg("rest"));

@@ -115,7 +115,7 @@ module Lota
           raise ArgumentError, "wrong number of arguments (given #{values.size}, expected 4 or 6)"
         end
 
-        @native.set_viewport(values.first(4), values[4], values[5])
+        @native.set_viewport(values.fetch(0), values.fetch(1), values.fetch(2), values.fetch(3), values[4], values[5])
       end
 
       # The width and height of the texture the quad is in, as an Array of

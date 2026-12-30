@@ -5,7 +5,6 @@
 // quads and sprite batches it draws from.
 
 #include "native/binding.hpp"
-#include "native/errors.hpp"
 #include "native/graphics_module.hpp"
 #include "native/ruby.hpp"
 
@@ -20,7 +19,6 @@
 #include "graphics/SpriteBatch.h"
 #include "graphics/Texture.h"
 #include "graphics/Video.h"
-#include "graphics/vertex.h"
 #include "math/Transform.h"
 
 #include <cstddef>
@@ -224,37 +222,6 @@ love::graphics::Quad *new_quad_of_texture(NumberOrText<int> layer, Rice::Array v
                   {static_cast<double>(texture->getHeight())});
 }
 
-// Quad:setViewport (wrap_Quad.cpp:34-54): a viewport, as viewport_of reads
-// it, within the same texture, or within a texture of +sw+ by +sh+ when
-// they are given.
-void quad_set_viewport(love::graphics::Quad &quad, Rice::Array viewport,
-                       std::optional<NumberOrText<double>> sw,
-                       std::optional<NumberOrText<double>> sh) {
-  require_main_thread(MODULE);
-  const Rice::Array sides = std::move(viewport);
-  const love::graphics::Quad::Viewport v = viewport_of(sides);
-  if (!sw.has_value()) {
-    quad.setViewport(v);
-  } else {
-    quad.refresh(v, sw.value().value, required(sh, "sh").value);
-  }
-}
-
-// w_newSpriteBatch (wrap_Graphics.cpp:1459-1481): a batch of +size+
-// sprites, 1000 unless given, drawn from +texture+, with a usage hint,
-// dynamic unless given. Its one reference goes to the Ruby wrapper.
-love::graphics::SpriteBatch *new_sprite_batch(Texture *texture,
-                                              std::optional<NumberOrText<int>> size,
-                                              const std::optional<TextOrNumber> &usagestr) {
-  Graphics &instance = created_graphics();
-  love::graphics::BufferDataUsage usage = love::graphics::BUFFERDATAUSAGE_DYNAMIC;
-  if (usagestr.has_value() && !love::graphics::getConstant(usagestr->c_str(), usage)) {
-    raise_enum_error("usage hint", love::graphics::getConstants(usage), *usagestr);
-  }
-  constexpr int default_size = 1000;
-  return instance.newSpriteBatch(texture, value_or(size, default_size), usage);
-}
-
 // w_SpriteBatch_add (wrap_SpriteBatch.cpp:36-56 and 85-93): adds a sprite
 // of the whole texture, or of +quad+ unless it is nil, placed by a
 // Transform or the nine numbers, and returns its index, counting from 1 as
@@ -396,10 +363,7 @@ void define_graphics_drawing(const Rice::Module &native) {
   Methods(define_engine_class<Texture>(native, "Texture"))
       .method("render_to", &texture_render_to, Rice::Arg("slice"), Rice::Arg("block"));
   // Their other methods are generated too.
-  Methods(define_engine_class<love::graphics::Quad>(native, "Quad"))
-      .method("set_viewport", &quad_set_viewport, Rice::Arg("viewport"),
-              Rice::Arg("sw") = std::optional<NumberOrText<double>>(),
-              Rice::Arg("sh") = std::optional<NumberOrText<double>>());
+  Methods(define_engine_class<love::graphics::Quad>(native, "Quad"));
   Methods(define_engine_class<love::graphics::SpriteBatch>(native, "SpriteBatch"))
       .method("add", &sprite_batch_add, Rice::Arg("quad"), Rice::Arg("placement"))
       .method("set", &sprite_batch_set, Rice::Arg("index"), Rice::Arg("quad"),
@@ -446,9 +410,7 @@ void define_graphics_drawing(const Rice::Module &native) {
       .function("new_quad", &new_quad, Rice::Arg("layer"), Rice::Arg("viewport"), Rice::Arg("sw"),
                 Rice::Arg("sh"), Rice::Return().takeOwnership())
       .function("new_quad_of_texture", &new_quad_of_texture, Rice::Arg("layer"),
-                Rice::Arg("viewport"), Rice::Arg("texture"), Rice::Return().takeOwnership())
-      .function("new_sprite_batch", &new_sprite_batch, Rice::Arg("texture"), Rice::Arg("size"),
-                Rice::Arg("usage"), Rice::Return().takeOwnership());
+                Rice::Arg("viewport"), Rice::Arg("texture"), Rice::Return().takeOwnership());
 }
 
 } // namespace lota::native

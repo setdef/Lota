@@ -294,6 +294,26 @@ Rice::Array w_Mesh_getDrawRange(const Mesh &t) {
   return results;
 }
 
+// Quad:setViewport: w_Quad_setViewport (wrap_Quad.cpp:34-54).
+void w_Quad_setViewport(Quad &quad, NumberOrText<double> x, NumberOrText<double> y,
+                        NumberOrText<double> w, NumberOrText<double> h,
+                        std::optional<NumberOrText<double>> sw,
+                        std::optional<NumberOrText<double>> sh) {
+  require_main_thread(MODULE);
+  Quad::Viewport v{};
+  v.x = x.value;
+  v.y = y.value;
+  v.w = w.value;
+  v.h = h.value;
+  if (!sw.has_value()) {
+    quad.setViewport(v);
+  } else {
+    const double sw_value = required(sw, "sw").value;
+    const double sh_value = required(sh, "sh").value;
+    quad.refresh(v, sw_value, sh_value);
+  }
+}
+
 // Quad:getViewport: w_Quad_getViewport (wrap_Quad.cpp:56-65).
 Rice::Array w_Quad_getViewport(const Quad &quad) {
   require_main_thread(MODULE);
@@ -886,6 +906,9 @@ void define_generated_graphics_objects(const Rice::Module &native) {
               Rice::Arg("count") = std::optional<NumberOrText<int>>())
       .method("draw_range", &w_Mesh_getDrawRange);
   Methods(Rice::define_class_under<Quad>(native, "Quad"))
+      .method("set_viewport", &w_Quad_setViewport, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("w"),
+              Rice::Arg("h"), Rice::Arg("sw") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("sh") = std::optional<NumberOrText<double>>())
       .method("viewport", &w_Quad_getViewport)
       .method("texture_dimensions", &w_Quad_getTextureDimensions)
       .method("set_layer", &w_Quad_setLayer, Rice::Arg("layer"))

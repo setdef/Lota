@@ -324,6 +324,8 @@ module Lota
 
       def self.set_default_filter: (text_or_number minstr, ?text_or_number? magstr, ?number_or_text? max_anisotropy) -> nil
 
+      def self.new_sprite_batch: (Texture texture, ?number_or_text? size, ?text_or_number? usage) -> SpriteBatch
+
       def self.font: () -> Font
 
       def self.default_filter: () -> [String, String, Integer]
@@ -358,6 +360,8 @@ module Lota
 
       def self.scissor: () -> Array[Float]
 
+      def self.intersect_scissor: (number_or_text x, number_or_text y, number_or_text w, number_or_text h) -> nil
+
       def self.stack_depth: () -> Integer
 
       def self.set_stencil_state: (?text_or_number? actionstr, ?text_or_number? comparestr, ?number_or_text? value, ?number_or_text? read_mask, ?number_or_text? write_mask) -> nil
@@ -374,6 +378,10 @@ module Lota
 
       def self.rotate: (number_or_text angle) -> nil
 
+      def self.transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
+
+      def self.inverse_transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
+
       def self.reset_projection: () -> nil
 
       def self.dpi_scale: () -> Float
@@ -389,6 +397,10 @@ module Lota
       def self.set_shader: (?Shader? shader) -> nil
 
       def self.shader: () -> Shader?
+
+      def self.dispatch_threadgroups: (Shader shader, number_or_text x, ?number_or_text? y, ?number_or_text? z) -> nil
+
+      def self.dispatch_indirect: (Shader shader, Buffer argsbuffer, ?number_or_text? argsindex) -> nil
 
       def self.readback_buffer: (Buffer b, ?number_or_text? offset, ?number_or_text? size, ?ByteData? argument4, ?number_or_text? argument5) -> ByteData
 
@@ -582,6 +594,8 @@ module Lota
     end
 
     class Quad
+      def set_viewport: (number_or_text x, number_or_text y, number_or_text w, number_or_text h, ?number_or_text? sw, ?number_or_text? sh) -> nil
+
       def viewport: () -> [Float, Float, Float, Float]
 
       def texture_dimensions: () -> [Float, Float]
@@ -873,6 +887,10 @@ module Lota
       def reset: () -> nil
 
       def set_transformation: (?number_or_text? x, ?number_or_text? y, ?number_or_text? a, ?number_or_text? sx, ?number_or_text? sy, ?number_or_text? ox, ?number_or_text? oy, ?number_or_text? kx, ?number_or_text? ky) -> nil
+
+      def transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
+
+      def inverse_transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
     end
 
     module Mouse
@@ -1035,6 +1053,8 @@ module Lota
       def shape: () -> Shape?
 
       def transform: () -> [Float, Float, Float]
+
+      def set_transform: (number_or_text x, number_or_text y, number_or_text angle) -> nil
 
       def kinematic_state: () -> [Float, Float, Float, Float, Float, Float]
 
@@ -1549,6 +1569,8 @@ module Lota
       def self.request_attention: (?bool? continuous) -> nil
 
       def self.system_theme: () -> String
+
+      def self.close: () -> nil
     end
   end
 end
