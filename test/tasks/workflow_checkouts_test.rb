@@ -152,12 +152,12 @@ class WorkflowCheckoutsTest < Minitest::Test
   end
 
   def test_the_files_a_script_or_an_action_runs_are_missing_too
-    sparse = checkout("sparse-checkout" => ".github/actions/version")
+    sparse = checkout("sparse-checkout" => ".github/actions/linux-build")
     emulator = { "uses" => "someone/emulator@v1", "with" => { "script" => "bash .github/phones/android_emulator.sh" } }
 
     assert_equal [".github/phones/android_emulator.sh"], missing([sparse, emulator])
-    assert_equal ["tasks/release", "lib/lota/version"],
-      missing([sparse, { "uses" => "./.github/actions/version" }])
+    assert_equal ["bin/retry", "bin/apt-packages", ".github/actions/mise/action.yml"],
+      missing([sparse, { "uses" => "./.github/actions/linux-build" }])
     assert_equal [".github/actions/mise/action.yml"], missing([sparse, { "uses" => "./.github/actions/mise" }])
   end
 end

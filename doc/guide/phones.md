@@ -164,7 +164,7 @@ Then make a folder of the files Lota's gem packages, `tmp/phone/lota`, which you
 bundle exec rake phone:gem
 ```
 
-A release's tag holds no version of its own, since a release stamps its version into its gems as it builds them. So with the clone checked out at a release's tag, such as `git checkout v0.5.3`, the task stamps that release's version into the gem, and `Lota::VERSION` in your app is `0.5.3`; it leaves the clone's files as they were. At any other commit the gem is `0.0.1.dev`, as every gem built from a clone is.
+`Lota::VERSION` in your app is the version that the clone states. At a release's tag, that is the release's, and at a commit after it, still the last release's.
 
 Run these again after you pull a new version of Lota. Built from source, Lota's engine compiles each time Fledge writes the project, once for each iOS slice (device and Simulator) or Android ABI (`arm64-v8a` and `x86_64`), so a build takes several minutes.
 

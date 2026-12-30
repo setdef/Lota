@@ -18,6 +18,7 @@ class PushCheckTest < Minitest::Test
   LICENSING = "reuse:changed[#{RANGE}]"
   ALIBI = "lint:alibi"
   CROSSLINT = "lint:crosslint"
+  CUTTER = "lint:cutter"
   RUBOCOP = "rubocop:changed[#{RANGE}]"
   RED = "red_before_green:apart[#{RANGE}]"
 
@@ -26,7 +27,7 @@ class PushCheckTest < Minitest::Test
   def names(changed) = check(changed).steps.map(&:name)
 
   def test_a_change_to_a_task_is_linted_unit_tested_licensed_and_checked_red_before_green
-    assert_equal [RUBOCOP, "test:unit", "test:at_once:built", LICENSING, ALIBI, CROSSLINT, RED],
+    assert_equal [RUBOCOP, "test:unit", "test:at_once:built", LICENSING, ALIBI, CROSSLINT, CUTTER, RED],
       names(%w[tasks/gate.rake])
     assert_equal %w[tasks/gate.rake], check(%w[tasks/gate.rake]).linted
   end
@@ -66,13 +67,12 @@ class PushCheckTest < Minitest::Test
     assert_includes names(%w[tasks/ruby_header.rb]), "reuse:lint"
   end
 
-  # RuboCop given no file inspects every file under the folder, untracked
-  # ones too, so with nothing for it, it does not run; the rest still do.
-  # A mistake there stops every release, or gives one the wrong version.
-  def test_a_change_to_the_changelog_or_cutters_settings_is_checked_as_cutter_reads_them
-    assert_includes names(%w[CHANGELOG.md]), "lint:changelog"
-    assert_includes names(%w[.config/cutter.yml]), "lint:changelog"
-    refute_includes names(%w[README.md test/tasks/changelog_test.rb]), "lint:changelog"
+  def test_a_change_to_the_version_or_the_pin_of_ruby_checks_that_1_0_0_would_ship_on_a_released_one
+    ruby = "release:ruby[#{RANGE.split('..').last}]"
+
+    assert_includes names(%w[lib/lota/version.rb]), ruby
+    assert_includes names(%w[mise.lock]), ruby
+    refute_includes names(%w[README.md]), ruby
   end
 
   def test_a_change_to_the_coverage_floors_checks_that_none_allows_more
@@ -80,8 +80,10 @@ class PushCheckTest < Minitest::Test
     refute_includes names(%w[.config/cutter.yml]), "coverage:floors[#{RANGE}]"
   end
 
+  # RuboCop given no file inspects every file under the folder, untracked
+  # ones too, so with nothing for it, it does not run; the rest still do.
   def test_a_change_to_no_file_git_knows_runs_no_rubocop_but_still_the_tests_and_licensing
-    rest = ["test:unit", "test:at_once:built", LICENSING, ALIBI, CROSSLINT, "red_before_green:apart[#{RANGE}]"]
+    rest = ["test:unit", "test:at_once:built", LICENSING, ALIBI, CROSSLINT, CUTTER, "red_before_green:apart[#{RANGE}]"]
     assert_equal rest, names(%w[scratch/out.txt])
     assert_equal rest, names([])
   end
@@ -130,7 +132,7 @@ class PushCheckTest < Minitest::Test
   end
 
   # What starts with the build: every check that loads nothing it makes.
-  BESIDE_BUILD = ["push_check:build", RUBOCOP, "test:unit", LICENSING, ALIBI, CROSSLINT, RED].freeze
+  BESIDE_BUILD = ["push_check:build", RUBOCOP, "test:unit", LICENSING, ALIBI, CROSSLINT, CUTTER, RED].freeze
 
   def test_every_check_runs_and_says_what_it_printed_and_how_long_it_took
     result, out, started = run_checks("test:unit" => FakeChild.new(looks: 1, output: "433 runs\n"))

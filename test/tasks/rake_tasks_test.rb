@@ -413,6 +413,10 @@ class RakeTasksTest < Minitest::Test
     assert_includes prerequisites("lint:all"), "crosslint"
   end
 
+  def test_the_lint_gate_checks_what_cutter_releases_by
+    assert_includes prerequisites("lint:all"), "cutter"
+  end
+
   def test_what_loads_the_extension_compiles_it_first
     %w[test:ruby rbs:parity package:check package:install package:native].each do |name|
       assert_includes prerequisites(name), "compile", name

@@ -18,9 +18,10 @@ require_relative "gem_command"
 require_relative "../ext/lota/phone/extension"
 
 # The files of a release of Lota, which CI builds and Cutter publishes
-# (doc/contributors/releasing.md): the version stamped into them (#stamp),
-# the folder that gathers them (#assemble), and the pin of the phone
-# engines a release published (#pin_engines). It also reads what the
+# (doc/contributors/releasing.md): the folder that gathers them (#assemble),
+# and the pin of the phone engines a release published (#pin_engines). They
+# carry the version that VERSION_FILE has, where Cutter writes each
+# release's before CI builds it. It also reads what the
 # checks of a release ask of git, at the commits and tags they name, never
 # from the working tree's state.
 class Release
@@ -39,22 +40,15 @@ class Release
   # The changelog, in Keep a Changelog's format.
   CHANGELOG = "CHANGELOG.md"
 
-  # The lockfile, which records the version of the gem it is the bundle of.
-  LOCKFILE = "Gemfile.lock"
-
   # The lockfile of mise.toml's tools, whose downloads of Ruby name the
   # version of Ruby that CI and contributors use.
   LOCKED_TOOLS = "mise.lock"
 
-  # A version a release can have: MAJOR.MINOR.PATCH, nothing more.
-  NUMBER = /\A\d+\.\d+\.\d+\z/
-
-  # A release tag: v and a NUMBER.
+  # A release tag: v and MAJOR.MINOR.PATCH, nothing more.
   TAG = /\Av\d+\.\d+\.\d+\z/
 
-  # Lota::VERSION's assignment in VERSION_FILE, whose line may end in CRLF,
-  # as a Windows checkout with core.autocrlf on has it.
-  ASSIGNMENT = /^(\s*VERSION = ")([^"]*)(")(?=\r?$)/
+  # Lota::VERSION's assignment in VERSION_FILE.
+  ASSIGNMENT = /^\s*VERSION = "(?<version>[^"]*)"/
 
   # The version of Ruby in the name of an archive outfit-rb/builds
   # publishes, such as ruby-4.1.0-preview2.macos.tar.gz.
@@ -110,26 +104,11 @@ class Release
     @root = root
   end
 
-  # The version VERSION_FILE gives in the working tree.
-  def version
-    match = read(VERSION_FILE).match(ASSIGNMENT)
-    raise Refusal, "#{VERSION_FILE} assigns no VERSION" unless match
-
-    match[2]
-  end
-
-  # Sets +number+ as the version in VERSION_FILE and LOCKFILE of the
-  # working tree, as a release's gems are built, and commits nothing.
-  def stamp(number)
-    raise Refusal, "#{number} is not a version, which is MAJOR.MINOR.PATCH" unless number.match?(NUMBER)
-
-    current = version
-    pattern = /^(\s+lota \()#{Regexp.escape(current)}(\))(?=\r?$)/
-    lockfile = binread(LOCKFILE)
-    raise Refusal, "#{LOCKFILE} records no lota #{current}" unless lockfile.match?(pattern)
-
-    binwrite(LOCKFILE, lockfile.gsub(pattern) { "#{Regexp.last_match(1)}#{number}#{Regexp.last_match(2)}" })
-    binwrite(VERSION_FILE, binread(VERSION_FILE).sub(ASSIGNMENT) { "#{Regexp.last_match(1)}#{number}#{Regexp.last_match(3)}" })
+  # The version VERSION_FILE has in the working tree, or at the commit
+  # +ref+ names.
+  def version(ref = nil)
+    text = ref ? show(ref, VERSION_FILE).to_s : read(VERSION_FILE)
+    text[ASSIGNMENT, :version] or raise Refusal, "#{VERSION_FILE} assigns no VERSION"
   end
 
   # Pins the phone engines that the release +tag+ published in ENGINES of
@@ -225,19 +204,17 @@ class Release
     raise Refusal, e.message
   end
 
-  # Builds Lota's source gem from the working tree, which #stamp has set
-  # to the version +number+, into +dir+, a release #add_engines made, with
-  # the phone engines dir's SHA256SUMS lists pinned in it for the release
-  # v+number+ (#pin_engines), so a phone build from the gem alone fetches
-  # the engines that release publishes. The pin is written into the
-  # working tree, as the version is, and committed nowhere; the gem
-  # carries it whether git tracks it or not. Checks that the gem holds
-  # that version and pin, and that installing it on this computer stops,
+  # Builds Lota's source gem from the working tree into +dir+, a release
+  # #add_engines made, with the phone engines dir's SHA256SUMS lists pinned
+  # in it for the release of #version (#pin_engines), so a phone build from
+  # the gem alone fetches the engines that release publishes. The pin is
+  # written into the working tree and committed nowhere; the gem carries it
+  # whether git tracks it or not. Checks that the gem holds that version and
+  # pin, and that installing it on this computer stops,
   # as the source gem's install does on every desktop (ext/lota/extconf.rb),
   # then adds its line to the SHA256SUMS. Returns its name.
-  def add_source_gem(dir, number)
-    raise Refusal, "#{VERSION_FILE} is #{version}, not #{number}; stamp the version first" unless version == number
-
+  def add_source_gem(dir)
+    number = version
     name = "lota-#{number}.gem"
     gem = File.join(dir, name)
     raise Refusal, "#{dir} already holds #{name}" if File.exist?(gem)
@@ -300,11 +277,6 @@ class Release
     git("rev-parse", "--verify", "#{ref}^{commit}").chomp
   end
 
-  # The release tags on the commit +ref+ names itself, oldest first.
-  def on(ref)
-    sorted(git("tag", "--list", "v*", "--points-at", ref).split)
-  end
-
   # The newest release tag on a commit before +sha+, or nil: the release
   # whose notes +sha+'s notes follow. Tags on +sha+ itself are not before
   # it.
@@ -351,11 +323,12 @@ class Release
     show(ref, LOCKED_TOOLS).to_s.scan(RUBY).flatten.uniq.sort
   end
 
-  # Checks that +dir+ holds exactly one gem of +number+ for each of
+  # Checks that +dir+ holds exactly one gem of #version for each of
   # +platforms+, each the gem its <tt>.sha256</tt> file names by its
   # SHA-256, and replaces those files with one SHA256SUMS for them all.
   # Returns the gems' names.
-  def assemble(dir, number, platforms)
+  def assemble(dir, platforms)
+    number = version
     expected = platforms.map { |platform| "lota-#{number}-#{platform}.gem" }
     check_contents(dir, expected)
     platforms.zip(expected).each { |platform, gem| check_gem(dir, gem, number, platform) }
@@ -530,10 +503,6 @@ class Release
 
   private def read(path)
     File.read(File.join(@root, path), encoding: Encoding::UTF_8)
-  end
-
-  private def binread(path)
-    File.binread(File.join(@root, path))
   end
 
   # Writes bytes as they are, so that Windows' Ruby, which writes a text

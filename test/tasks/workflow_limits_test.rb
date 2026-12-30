@@ -35,7 +35,7 @@ class WorkflowLimitsTest < Minitest::Test
   # workflow's file and its id. A job that may fail without failing its run
   # turns none red.
   def judged_jobs
-    followed = ["ci.yml", yaml(".config/cutter.yml").dig("build-cop", "per-push-workflow")]
+    followed = ["ci.yml", yaml(".config/cutter.yml").fetch("per-push-workflow")]
     paths = followed.flat_map { |file| with_called(".github/workflows/#{file}") }.uniq
     paths.flat_map do |path|
       yaml(path).fetch("jobs").filter_map do |id, job|

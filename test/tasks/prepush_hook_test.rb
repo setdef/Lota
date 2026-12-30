@@ -50,6 +50,7 @@ class PrePushHookTest < Minitest::Test
     namespace(:lint) do
       task(:alibi) { stand_in("lint:alibi") }
       task(:crosslint) { stand_in("lint:crosslint") }
+      task(:cutter) { stand_in("lint:cutter") }
     end
     namespace(:coverage) { task(:check) { stand_in("coverage:check") } }
     def record_coverage = stand_in("record_coverage")
@@ -129,6 +130,7 @@ class PrePushHookTest < Minitest::Test
       "compile",
       "lint:alibi",
       "lint:crosslint",
+      "lint:cutter",
       "red_before_green:apart[#{@base}..#{tip}]",
       "reuse:changed",
       "sources:fetch",

@@ -9,13 +9,16 @@
 # CI names Lota's workflow by a release's tag,
 # setdef/Lota/.github/workflows/ios-kit.yml@vX.Y.Z with lota_ref vX.Y.Z;
 # Lota's own calls the workflow of the same commit. CI (ci.yml) calls this
-# in each run that builds a release's files, which the release needs, and in
-# no other, where the kit's check for test/games/winkit has just run; this
-# workflow also runs by hand.
+# in each run; this workflow also runs by hand.
 name: iOS kit, called as a game's CI calls it
 
 on:
   workflow_call:
+    inputs:
+      commit:
+        description: The commit of Lota's to check out (empty for the run's own)
+        type: string
+        default: ""
   workflow_dispatch:
 
 permissions:
@@ -26,9 +29,9 @@ jobs:
   ios-kit:
     uses: ./.github/workflows/ios-kit.yml
     with:
-      lota_ref: ${{ github.sha }}
+      lota_ref: ${{ inputs.commit || github.sha }}
       game_repository: ${{ github.repository }}
-      game_ref: ${{ github.sha }}
+      game_ref: ${{ inputs.commit || github.sha }}
       game_path: test/games/sample_game
       display_name: "Sample Game"
       program: bin/sample_game

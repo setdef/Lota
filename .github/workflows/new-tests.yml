@@ -7,9 +7,9 @@
 # failing, so it may prove nothing.
 #
 # A red run says how the commit was tested, not that it broke anything, so
-# nothing may revert the commit for it. The build cop and the automatic
-# revert follow whole workflows, so this is a workflow of its own that
-# neither follows, and not a job of the quick gate. Whoever pushed sees the
+# nothing may revert the commit for it. The build cop follows whole
+# workflows, so this is a workflow of its own that it doesn't follow, and
+# not a job of the quick gate. Whoever pushed sees the
 # red check on the commit.
 
 name: New tests failed first

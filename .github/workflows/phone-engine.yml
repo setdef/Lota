@@ -11,8 +11,8 @@
 # four bundles and their SHA256SUMS, which is what a release publishes
 # beside its gems (ci.yml's release-files job, rake release:engines), and
 # whose checksums ci.yml's pin job pins on trunk after the release
-# (Release#pin_published_engines). ci.yml calls it with the
-# version its run releases as, which each bundle's manifest records.
+# (Release#pin_published_engines). Each bundle's manifest records the
+# version that the commit states.
 #
 # With extensions, each job then builds Lota's extension for its targets
 # against those engines, inside a real fledge build of test/games/phone,
@@ -28,8 +28,8 @@ name: Phone engines
 on:
   workflow_call:
     inputs:
-      version:
-        description: The version the calling run releases as, which each bundle's manifest records (empty for 0.0.1.dev)
+      commit:
+        description: The commit of Lota's to check out (empty for the run's own)
         type: string
         default: ""
       extensions:
@@ -61,6 +61,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
 
       - name: Fetch the submodules
@@ -78,14 +79,6 @@ jobs:
           xcode=$(find /Applications -maxdepth 1 -name "Xcode_*.app" | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
           xcodebuild -version
-
-      # The version the calling run releases as, which each bundle's
-      # manifest records, as the run's gems carry it.
-      - &stamp
-        uses: ./.github/actions/version
-        timeout-minutes: 5
-        with:
-          version: ${{ inputs.version }}
 
       - name: Build SDL3 and the engine for each slice
         timeout-minutes: 45
@@ -155,6 +148,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
 
       - name: Fetch the submodules
@@ -174,8 +168,6 @@ jobs:
             > "$RUNNER_TEMP/sdkmanager.log" || { tail -20 "$RUNNER_TEMP/sdkmanager.log"; exit 1; }
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_REVISION" >> "$GITHUB_ENV"
           grep Pkg.Revision "$ANDROID_HOME/ndk/$NDK_REVISION/source.properties"
-
-      - *stamp
 
       - name: Build LÖVE's dependencies and the engine for each ABI
         timeout-minutes: 45

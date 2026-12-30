@@ -53,12 +53,10 @@ namespace :phone do
     end
   end
 
-  desc "Lay out tmp/phone/lota, the files Lota's gem packages, for a phone project to name as its lota gem; " \
-    "at a release's tag, with that release's version"
+  desc "Lay out tmp/phone/lota, the files Lota's gem packages, for a phone project to name as its lota gem"
   task :gem do
-    gem = PhoneGem.new(root: Dir.pwd, out: "tmp/phone")
-    puts "✅ Laid out lota #{gem.version || Lota::VERSION} in #{gem.build}"
-  rescue PhoneGem::Failure, Release::Refusal => e
+    puts "✅ Laid out lota #{Lota::VERSION} in #{PhoneGem.new(root: Dir.pwd, out: 'tmp/phone').build}"
+  rescue PhoneGem::Failure => e
     abort "❌ #{e.message}"
   end
 end

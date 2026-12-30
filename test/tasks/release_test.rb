@@ -13,8 +13,7 @@ require "rubygems/package"
 require "stringio"
 
 # Release reads what a release's checks need from the commits and tags of a
-# real git repository, stamps a version into a working tree, and assembles
-# real gems built by RubyGems.
+# real git repository, and assembles real gems built by RubyGems.
 class ReleaseTest < Minitest::Test
   include TreeHelper
 
@@ -31,7 +30,7 @@ class ReleaseTest < Minitest::Test
   VERSION_RB = <<~RUBY
     module Lota
       # The gem's version, following Semantic Versioning.
-      VERSION = "0.0.1.dev"
+      VERSION = "0.1.0"
     end
   RUBY
 
@@ -49,20 +48,6 @@ class ReleaseTest < Minitest::Test
     - A precompiled gem.
   MARKDOWN
 
-  LOCKFILE = <<~LOCK
-    PATH
-      remote: .
-      specs:
-        lota (0.0.1.dev)
-
-    DEPENDENCIES
-      lota!
-
-    CHECKSUMS
-      lota (0.0.1.dev)
-      lotab (0.0.1.dev)
-  LOCK
-
   GIT = %w[git -c user.name=Test -c user.email=test@example.com].freeze
 
   # A repository on trunk with the files committed and the old release
@@ -72,7 +57,6 @@ class ReleaseTest < Minitest::Test
   def repository(root)
     write(root, "lib/lota/version.rb", VERSION_RB)
     write(root, "CHANGELOG.md", CHANGELOG)
-    write(root, "Gemfile.lock", LOCKFILE)
     run!(root, "git", "init", "--quiet", "--initial-branch=trunk")
     run!(root, "git", "config", "maintenance.auto", "false")
     run!(root, "git", "config", "gc.auto", "0")
@@ -107,40 +91,24 @@ class ReleaseTest < Minitest::Test
     end
   end
 
-  def test_stamp_sets_the_version_in_the_version_file_and_the_lockfile_and_commits_nothing
+  def test_version_is_what_the_files_state_in_the_working_tree_or_at_a_commit
     in_tree do |root|
       repository(root)
-      Release.new(root:).stamp("0.2.0")
+      write(root, "lib/lota/version.rb", VERSION_RB.sub("0.1.0", "0.2.0"))
+      release = Release.new(root:)
 
-      assert_equal VERSION_RB.sub("0.0.1.dev", "0.2.0"), File.read(File.join(root, "lib/lota/version.rb"))
-      assert_equal LOCKFILE.gsub("lota (0.0.1.dev)", "lota (0.2.0)"), File.read(File.join(root, "Gemfile.lock"))
-      assert_equal "0.2.0", Release.new(root:).version
-      assert_equal ["M Gemfile.lock", "M lib/lota/version.rb"], run!(root, "git", "status", "--porcelain").lines.map(&:strip).sort
+      assert_equal "0.2.0", release.version
+      assert_equal "0.1.0", release.version("HEAD")
     end
   end
 
-  # A Windows checkout with core.autocrlf on, as CI's fuse jobs have, has
-  # CRLF line endings, which the stamp keeps.
-  def test_stamp_reads_and_keeps_crlf_line_endings
+  def test_a_commit_whose_files_state_no_version_is_refused
     in_tree do |root|
       repository(root)
-      write(root, "lib/lota/version.rb", VERSION_RB.gsub("\n", "\r\n"))
-      write(root, "Gemfile.lock", LOCKFILE.gsub("\n", "\r\n"))
-      Release.new(root:).stamp("0.2.0")
+      write(root, "lib/lota/version.rb", "module Lota\nend\n")
+      bare = commit(root, "feat!: drop the version")
 
-      assert_equal VERSION_RB.sub("0.0.1.dev", "0.2.0").gsub("\n", "\r\n"), File.binread(File.join(root, "lib/lota/version.rb"))
-      assert_equal LOCKFILE.gsub("lota (0.0.1.dev)", "lota (0.2.0)").gsub("\n", "\r\n"), File.binread(File.join(root, "Gemfile.lock"))
-    end
-  end
-
-  def test_stamp_refuses_what_is_not_a_version_and_changes_nothing
-    in_tree do |root|
-      repository(root)
-
-      %w[0.2 0.2.0.pre.1 v0.2.0].each do |number|
-        assert_raises(Release::Refusal, number) { Release.new(root:).stamp(number) }
-      end
-      assert_empty run!(root, "git", "status", "--porcelain")
+      assert_raises(Release::Refusal) { Release.new(root:).version(bare) }
     end
   end
 
@@ -165,23 +133,6 @@ class ReleaseTest < Minitest::Test
 
       assert_equal run!(root, "git", "rev-parse", "HEAD").chomp, release.tagged("v0.2.0")
       assert_nil release.tagged("v9.9.9")
-    end
-  end
-
-  def test_on_is_the_release_tags_on_the_commit_itself_by_version
-    in_tree do |root|
-      repository(root)
-      commit(root, "feat: picked")
-      run!(root, "git", "tag", "v0.2.0-rc1")
-      run!(root, "git", "tag", "other")
-      release = Release.new(root:)
-
-      assert_empty release.on("HEAD")
-      tag(root, "v0.10.0")
-      run!(root, "git", "tag", "v0.2.0")
-
-      assert_equal %w[v0.2.0 v0.10.0], release.on("HEAD")
-      assert_equal ["v0.1.0"], release.on("HEAD~1")
     end
   end
 
@@ -324,13 +275,22 @@ class ReleaseTest < Minitest::Test
 
   PLATFORMS = %w[arm64-darwin x86_64-linux-gnu].freeze
 
-  def test_assemble_replaces_each_gems_checksum_with_one_sha256sums_for_them_all
+  # Yields the root of a tree whose files state 0.2.0, and a folder in it to
+  # assemble a release in.
+  def in_release
     in_tree do |root|
+      write(root, "lib/lota/version.rb", VERSION_RB.sub("0.1.0", "0.2.0"))
       dir = File.join(root, "release")
       Dir.mkdir(dir)
+      yield root, dir
+    end
+  end
+
+  def test_assemble_replaces_each_gems_checksum_with_one_sha256sums_for_them_all
+    in_release do |root, dir|
       gems = PLATFORMS.map { |platform| gem(dir, platform) }
 
-      assert_equal gems, Release.new(root:).assemble(dir, "0.2.0", PLATFORMS)
+      assert_equal gems, Release.new(root:).assemble(dir, PLATFORMS)
       assert_equal (gems + ["SHA256SUMS"]).sort, Dir.children(dir).sort
       assert_equal gems.sort.map { |g| "#{Digest::SHA256.file(File.join(dir, g)).hexdigest}  #{g}\n" }.join,
         File.read(File.join(dir, "SHA256SUMS"))
@@ -338,39 +298,32 @@ class ReleaseTest < Minitest::Test
   end
 
   def test_assemble_refuses_a_missing_platform_and_an_unexpected_file
-    in_tree do |root|
-      dir = File.join(root, "release")
-      Dir.mkdir(dir)
+    in_release do |root, dir|
       gem(dir, "arm64-darwin")
       write(dir, "stray.gem")
 
-      error = assert_raises(Release::Refusal) { Release.new(root:).assemble(dir, "0.2.0", PLATFORMS) }
+      error = assert_raises(Release::Refusal) { Release.new(root:).assemble(dir, PLATFORMS) }
       assert_match(/missing lota-0\.2\.0-x86_64-linux-gnu\.gem, lota-0\.2\.0-x86_64-linux-gnu\.gem\.sha256; unexpected stray\.gem\z/, error.message)
     end
   end
 
   def test_assemble_refuses_a_gem_whose_bytes_are_not_the_ones_delivery_verified
-    in_tree do |root|
-      dir = File.join(root, "release")
-      Dir.mkdir(dir)
+    in_release do |root, dir|
       gem(dir, "arm64-darwin", sha256: "0" * 64)
 
-      error = assert_raises(Release::Refusal) { Release.new(root:).assemble(dir, "0.2.0", ["arm64-darwin"]) }
+      error = assert_raises(Release::Refusal) { Release.new(root:).assemble(dir, ["arm64-darwin"]) }
       assert_match(/has SHA-256 \h{64}, not the 0{64} its delivery verified/, error.message)
       refute_path_exists File.join(dir, "SHA256SUMS")
     end
   end
 
-  # A gem built before the version was stamped carries the clone's
-  # version, not the release's.
+  # A gem built before Cutter's commit carries the version before.
   def test_assemble_refuses_a_gem_whose_specification_is_not_the_one_its_name_says
-    in_tree do |root|
-      dir = File.join(root, "release")
-      Dir.mkdir(dir)
-      gem(dir, "arm64-darwin", version: "0.0.1.dev")
+    in_release do |root, dir|
+      gem(dir, "arm64-darwin", version: "0.1.0")
 
-      error = assert_raises(Release::Refusal) { Release.new(root:).assemble(dir, "0.2.0", ["arm64-darwin"]) }
-      assert_equal "lota-0.2.0-arm64-darwin.gem holds lota 0.0.1.dev arm64-darwin, not lota 0.2.0 arm64-darwin", error.message
+      error = assert_raises(Release::Refusal) { Release.new(root:).assemble(dir, ["arm64-darwin"]) }
+      assert_equal "lota-0.2.0-arm64-darwin.gem holds lota 0.1.0 arm64-darwin, not lota 0.2.0 arm64-darwin", error.message
     end
   end
 end

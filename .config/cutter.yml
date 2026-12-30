@@ -1,18 +1,20 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/7800a95b8165a196a0bde4c21ae0d5e76c99b605/schema/cutter.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/setdef/Cutter/d5b7f890245c1b165b79b84a6d6204e9e3f0dd74/schema/cutter.schema.json
 #
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 # Cutter's settings, which its workflows read at the commit each run is for
 # (doc/contributors/releasing.md).
-title: Lota
-# No file states a release's version: CI stamps it into the gems as it
-# builds them, and commits nothing. Without this, Cutter would look for
-# files that state the last release's.
-version-files: []
-# The build cop guards trunk alone, since Lota has no release branch before
-# 1.0.0, and judges each push by its quick gate before it judges a full run
-# (doc/contributors/ci.md).
-build-cop:
-  branches: [trunk]
-  per-push-workflow: quick-gate.yml
+
+# The build cop judges each push by its quick gate before it judges a full
+# run (doc/contributors/ci.md).
+per-push-workflow: quick-gate.yml
+# The files that state Lota's version. Cutter would find them by the last
+# release's number, and so not while they have another, such as that of a
+# release a person is writing; cutter lint --places lists these at any time.
+version-files:
+  - path: lib/lota/version.rb
+    kind: version.rb
+  - path: Gemfile.lock
+    kind: Gemfile.lock
+    name: lota

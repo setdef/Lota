@@ -122,7 +122,7 @@ namespace :lint do
   task docs: %w[safe_rdoc_coverage rubycritic reuse:lint]
   task code: %w[rubocop rubycritic]
   task licenses: %w[reuse:lint]
-  task all: %w[docs code licenses rbs workflows changelog alibi crosslint]
+  task all: %w[docs code licenses rbs workflows cutter alibi crosslint]
 
   # actionlint runs shellcheck over each step's script only when it finds
   # it, and passes without a word when it does not, so a missing shellcheck
@@ -136,16 +136,11 @@ namespace :lint do
     sh "actionlint", "-shellcheck=#{shellcheck}"
   end
 
-  # A heading Cutter doesn't read, or an entry above the first heading,
-  # stops every release until someone notices, so the pre-push hook runs
-  # this too (tasks/push_check.rb).
-  desc "Check CHANGELOG.md and .config/cutter.yml by the rules Cutter releases by"
-  task :changelog do
-    next puts("lint:changelog: Cutter has no command line for Windows on ARM64; CI checks it") if
-      RbConfig::CONFIG["arch"].start_with?("aarch64-mingw")
-
-    sh "cutter", "lint"
-  end
+  # A heading Cutter doesn't read, or a job that doesn't check out Cutter's
+  # commit, stops every release until someone notices, so the pre-push hook
+  # runs this too (tasks/push_check.rb).
+  desc "Check CHANGELOG.md, .config/cutter.yml, and the workflows by the rules Cutter releases by"
+  task(:cutter) { ToolBuild::CUTTER.check("lint:cutter") { sh "cutter", "lint" } }
 
   desc "Check that each switched-off check has its alibi in .config/alibi/"
   task(:alibi) { ToolBuild::ALIBI.check("lint:alibi") { sh "alibi" } }

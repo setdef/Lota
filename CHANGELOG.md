@@ -14,10 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Lota is built on LÖVE's commit `b7fab9f65`, from 2026-12-29, where it was built on `ffdd3f481`, from 2026-12-22.
+- `Lota::VERSION` in a clone of the repository, and in a gem built from one, is the last release's version, where it was `0.0.1.dev`.
 
 ### Fixed
 
 - On Vulkan, a texture wrapped with `:clampzero` reads as transparent past its edges, as on OpenGL and Metal. It could read as opaque black.
+- The changelog in a release's gems, and at its tag, has the release's changes under its version and date. They were under `[Unreleased]` there.
 
 ## [0.9.1] - 2026-12-26
 

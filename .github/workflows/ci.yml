@@ -14,9 +14,8 @@
 # route (phones.yml), the iOS kit as Lota's own CI calls it (ios-kit.yml),
 # and, once each platform's gem is built, lota fuse on all five with those
 # gems (fuse.yml). The iOS kit also runs as a game's CI calls it
-# (ios-kit-caller.yml), but only in a run that builds a release's files,
-# since a second copy on every push took two thirds of a run's macOS
-# minutes. So every platform
+# (ios-kit-caller.yml), and the phones' engines are built as a release
+# publishes them (phone-engine.yml). So every platform
 # Lota supports that GitHub's free runners can run is checked on
 # trunk, and a red job there stops the line. Each push's own verdict
 # comes first from the quick gate (quick-gate.yml), on Linux and Windows,
@@ -43,14 +42,15 @@
 # on ubuntu-24.04-arm, whose glibc, 2.39, would leave out every system
 # older than Ubuntu 24.04 for the arm64 gem alone.
 #
-# Release: Cutter's workflows (setdef/Cutter, .config/cutter.yml) say what
-# version the run's commit would release as, before anything is built, and
-# release it once every other job has passed: the files this run built and
-# tested, wherever trunk has moved since. A release is a promise about each
-# platform it lists, and one missing a platform would leave the games that
-# depend on it there with nothing to install, so no job may be left out
-# (doc/contributors/releasing.md). A run started by hand on a branch that
-# isn't trunk builds every file of a release too, and releases none.
+# Release: Cutter (setdef/Cutter, .config/cutter.yml) releases every setdef
+# project in one way. Its prepare job commits the next version's number and
+# its dated heading to trunk when CHANGELOG.md lists something new, every
+# other job checks out, tests, and builds that commit, and its release job
+# tags the commit and publishes the files this run built. A release is a
+# promise about each platform it lists, and one missing a platform would
+# leave the games that depend on it there with nothing to install, so no job
+# may be left out (doc/contributors/releasing.md). Each run builds every
+# file of a release, so a change that breaks one shows in its own run.
 
 name: CI
 
@@ -60,6 +60,8 @@ on:
       - "**"
       # The build cop makes these to try a commit, and starts CI on each.
       - "!bisect/**"
+      # Cutter moves it to each release, whose run has passed, from 1.0.0 on.
+      - "!stable"
     # The one release a person tags. Cutter tags every other in trunk's run,
     # some with the token of setdef's GitHub App, whose pushes start
     # workflows, and each such tag would run all of this again.
@@ -70,24 +72,18 @@ on:
 permissions:
   contents: read
 
-# One run at a time tests trunk's pushes, and no push cancels it, so a run
-# finishes and can release however often people push. A push waits for the
-# run in progress, and GitHub cancels a waiting run when a newer push joins
-# its group, so the next run tests every commit pushed meanwhile, from the
-# newest. A run for every push would queue for hours: a full run asks for
-# about eight macOS jobs, some 175 runner-minutes, and GitHub's free plan
-# runs five at once.
+# One run at a time tests a branch's pushes, and on trunk and the release
+# branches no push cancels it, so a run finishes and can release however
+# often people push. A push waits for the run in progress, and GitHub cancels
+# a waiting run when a newer push joins its group, so the next run tests every
+# commit pushed meanwhile, from the newest. A run for every push would queue
+# for hours, since GitHub's free plan runs five macOS jobs at once.
 #
-# On trunk, a rerun of a run's failed jobs, and a run someone starts, each
-# get a group named for the run and its attempt. In the pushes' group, the
-# next push would cancel either while it waited, and whoever asked for it
-# would get no result.
-#
-# A run a workflow starts on trunk waits with the pushes, since it stands
-# for one: Cutter starts it on the commit that records a release, and the
-# automatic revert on its revert, because a push with a run's token starts
-# nothing. With a group of its own, it would be a second full run beside
-# theirs, of the same commits.
+# A rerun of a run's failed jobs, and a run that Cutter or a person starts,
+# each get a group named for the run and its attempt. In the pushes' group,
+# the next push would cancel either while it waited, and whoever asked for it
+# would get no result. This is the group that Cutter gives for testing several
+# pushes in one run.
 #
 # On any other branch, a newer push cancels the run before it. A tag's run
 # is never canceled, since it may be publishing.
@@ -97,10 +93,11 @@ permissions:
 concurrency:
   group: >-
     ${{ github.workflow }}-${{ github.ref }}${{
-    (github.ref == 'refs/heads/trunk' && (github.run_attempt != '1'
-    || (github.event_name == 'workflow_dispatch' && github.actor != 'github-actions[bot]')))
+    (github.event_name != 'push' || github.run_attempt != '1')
     && format('-{0}-{1}', github.run_id, github.run_attempt) || '' }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' && github.ref_type != 'tag' }}
+  cancel-in-progress: >-
+    ${{ github.ref_type == 'branch' && github.ref != 'refs/heads/trunk'
+    && !startsWith(github.ref, 'refs/heads/release/') }}
 
 defaults:
   run:
@@ -120,86 +117,34 @@ env:
   LOTA_PARITY_CACHE: "0"
 
 jobs:
-  # Whether this commit is the one in which Cutter records a release, on top
-  # of a commit whose run passed. It changes only the changelog, so there is
-  # nothing to test again, and every job that needs this one is skipped.
-  # GitHub skips a job whose needs were skipped too, and no release follows,
-  # since the commit lists nothing new. When someone pushed while the
-  # releasing run went on, the record's parent has no run that passed, and
-  # this run tests those pushes.
-  proven:
-    name: Proven already
-    uses: setdef/Cutter/.github/workflows/proven.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+  # The commit that every other job checks out: the one Cutter makes for the
+  # release, or the run's when there is nothing to release. In a fork it
+  # doesn't run for trunk, a release branch, or a version's tag, and nor do
+  # the jobs that need it, so that Cutter commits nothing there.
+  prepare:
+    name: Prepare
+    if: >-
+      ${{ github.repository == 'setdef/Lota' || (github.ref_type == 'branch' && github.ref != 'refs/heads/trunk'
+      && !startsWith(github.ref, 'refs/heads/release/')) }}
+    uses: setdef/Cutter/.github/workflows/prepare.yml@d5b7f890245c1b165b79b84a6d6204e9e3f0dd74 # v3.2.0
     permissions:
-      contents: read
+      contents: write
       actions: read
+      issues: write
 
-  # What Cutter would release this commit as, or nothing: from the last
-  # release's tag, and what CHANGELOG.md's [Unreleased] lists since. Cutter
-  # releases nothing from a run without this job's record.
-  next-version:
-    name: Next version
-    uses: setdef/Cutter/.github/workflows/version.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
-    permissions:
-      contents: read
-
-  # The version every job stamps into what it builds, so that a release
-  # publishes the files this run tested. It is the one Cutter named, and a
-  # commit named 1.0.0 or later is refused unless it pins a released Ruby
-  # (ReleaseVersion). A run started on a branch Cutter releases nothing from
-  # is a rehearsal, with a version no release has: someone asking for a
-  # release's files, or a search for the commit that broke one of them.
-  version:
-    name: Decide the version
-    needs: next-version
-    runs-on: ubuntu-22.04
-    timeout-minutes: 50
-    outputs:
-      version: ${{ steps.decide.outputs.version }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/mise
-        timeout-minutes: 20
-        with:
-          install_args: github:outfit-rb/builds
-
-      # Plain Ruby, which needs no bundle.
-      - name: Decide the version
-        timeout-minutes: 5
-        id: decide
-        env:
-          NAMED: ${{ needs.next-version.outputs.version }}
-          REHEARSAL: >-
-            ${{ github.event_name == 'workflow_dispatch' && github.ref_type == 'branch'
-            && github.ref != 'refs/heads/trunk' && !startsWith(github.ref, 'refs/heads/release/') }}
-        run: |
-          if ! version=$(ruby -r ./tasks/release_version -e 'begin
-            print ReleaseVersion.built(ENV.fetch("NAMED"), rehearsal: ENV.fetch("REHEARSAL") == "true",
-              rubies: Release.new(root: Dir.pwd).rubies("HEAD"))
-          rescue Release::Refusal => e
-            abort e.message
-          end' 2> "$RUNNER_TEMP/reason"); then
-            echo "::error::$GITHUB_SHA can't release as $NAMED: $(cat "$RUNNER_TEMP/reason")"
-            exit 1
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Everything this run builds is ${version:-0.0.1.dev}"
-
-  # Whether CHANGELOG.md marks what the commit breaks (api.yml). A run with
-  # an unmarked break fails, since its commit could be released by no run.
+  # Whether CHANGELOG.md marks what the commit breaks, and whether 1.0.0 or
+  # later pins a released Ruby (api.yml). A run in which either is wrong
+  # fails, since no run could release its commit.
   api:
     name: Public API
-    needs: proven
-    if: needs.proven.outputs.proven != 'true'
+    needs: prepare
     uses: ./.github/workflows/api.yml
+    with:
+      commit: ${{ needs.prepare.outputs.commit }}
 
   gate:
     name: Gate
-    needs: [version, proven]
-    if: needs.proven.outputs.proven != 'true'
+    needs: prepare
     runs-on: macos-26
     timeout-minutes: 100
     # "true" when a parity test skipped its comparison, the runner's GPU
@@ -212,6 +157,7 @@ jobs:
       # vendor/love-apple-dependencies.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
 
       - name: Fetch the submodules
@@ -311,9 +257,12 @@ jobs:
       - name: Warn that the run did not compare every game with LÖVE
         timeout-minutes: 5
         if: always() && steps.gate.outputs.uncompared == 'true'
-        run: >-
-          echo "::warning::The runner's GPU hung, so Lota was not compared with LÖVE in every game, and this run
-          releases nothing. The next run that compares every game releases."
+        run: |
+          echo "::warning::The runner's GPU hung, so Lota was not compared with LÖVE in every game, and this run releases nothing. This job's summary names the games and says what to do."
+          {
+            echo
+            echo "The runner's GPU hung, so this run releases nothing, and no commit is at fault. The next push to trunk releases what waits. For the tag \`v1.0.0\`, run all of this run's jobs again."
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # The gate starts with lint:fix, which corrects RuboCop offenses and
       # adds missing license headers, so an offense would pass as a fix
@@ -361,23 +310,12 @@ jobs:
           path: ~/.cache/lota/ccache
           key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ steps.paths.outputs.submodules }}-${{ github.run_id }}
 
-      # The version this run releases as, if any, after the check above,
-      # which the stamp's edits would fail.
-      - uses: ./.github/actions/version
-        timeout-minutes: 5
-        with:
-          version: ${{ needs.version.outputs.version }}
-
       # The gem's SHA-256 travels with it, so the delivery job installs
       # the gem this job built, and a release publishes the gem the
-      # delivery job installed, byte for byte. Where the gate runs
-      # package:install, it leaves a gem of 0.0.1.dev in pkg/, built before
-      # the version was stamped, so pkg/ is emptied of this platform's gems
-      # first, and the artifact holds the stamped gem alone.
+      # delivery job installed, byte for byte.
       - name: Build the precompiled gem
         timeout-minutes: 15
         run: |
-          rm -f pkg/lota-*-arm64-darwin.gem pkg/lota-*-arm64-darwin.gem.sha256
           bundle exec rake package:native
           cd pkg
           for gem in lota-*-arm64-darwin.gem; do shasum -a 256 "$gem" > "$gem.sha256"; done
@@ -390,8 +328,9 @@ jobs:
           retention-days: 14
 
   # Skipped when the gate skipped a comparison with LÖVE, which leaves the
-  # run green. The job release needs this one, and Cutter releases nothing
-  # from a run with a skipped job, and names it.
+  # run green, so nobody's commit is reverted for it. Cutter releases nothing
+  # from a run with a skipped job, takes back the commit it made for the
+  # release, and files an issue that names the job.
   compared:
     name: Every game compared with LÖVE
     needs: gate
@@ -423,12 +362,13 @@ jobs:
   # out, so SDL3 can only load from the gem.
   delivery:
     name: Delivery
-    needs: gate
+    needs: [prepare, gate]
     runs-on: macos-26
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
 
       - name: Fetch LÖVE's expected images
@@ -499,8 +439,7 @@ jobs:
   # them only when either changes.
   linux-gate:
     name: Gate (${{ matrix.platform }})
-    needs: [version, proven]
-    if: needs.proven.outputs.proven != 'true'
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -530,6 +469,7 @@ jobs:
       # vendor/love-appimage-source's Makefile.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
 
       - name: Fetch the submodules
@@ -680,18 +620,11 @@ jobs:
           path: ~/.cache/lota/ccache
           key: ccache-${{ runner.os }}-${{ runner.arch }}-${{ steps.paths.outputs.submodules }}-${{ github.run_id }}
 
-      - uses: ./.github/actions/version
-        timeout-minutes: 5
-        with:
-          version: ${{ needs.version.outputs.version }}
-
-      # As on macOS: the stamped gem alone, not the gate's own of 0.0.1.dev.
       - name: Build the precompiled gem
         timeout-minutes: 15
         env:
           PLATFORM: ${{ matrix.platform }}
         run: |
-          rm -f pkg/lota-*-"$PLATFORM".gem pkg/lota-*-"$PLATFORM".gem.sha256
           bundle exec rake package:native
           cd pkg
           for gem in lota-*-"$PLATFORM".gem; do sha256sum "$gem" > "$gem.sha256"; done
@@ -711,7 +644,7 @@ jobs:
   # the C++ runtime, X11, and OpenGL, which SDL loads when it starts.
   linux-delivery:
     name: Delivery (${{ matrix.platform }})
-    needs: linux-gate
+    needs: [prepare, linux-gate]
     strategy:
       fail-fast: false
       matrix:
@@ -727,6 +660,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
 
       - name: Fetch LÖVE's expected images
@@ -798,8 +732,7 @@ jobs:
   # for each platform.
   windows-build:
     name: Windows build (${{ matrix.platform }})
-    needs: [version, proven]
-    if: needs.proven.outputs.proven != 'true'
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -837,7 +770,7 @@ jobs:
       cc: ${{ matrix.cc }}
       cxx: ${{ matrix.cxx }}
       ccache: ${{ matrix.ccache }}
-      version: ${{ needs.version.outputs.version }}
+      commit: ${{ needs.prepare.outputs.commit }}
 
   # The Windows gem the build job built, on a runner that never built it,
   # as the macOS and Linux delivery jobs do: the Ruby mise.toml pins,
@@ -852,7 +785,7 @@ jobs:
   # macOS and Linux run, Lövetest among them (tasks/package_check.rb).
   windows-delivery:
     name: Delivery (${{ matrix.platform }})
-    needs: windows-build
+    needs: [prepare, windows-build]
     strategy:
       fail-fast: false
       matrix:
@@ -877,6 +810,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
 
       - name: Fetch LÖVE's tests and expected images
@@ -943,25 +877,25 @@ jobs:
   # Android built and run on emulators. Its jobs are this run's own.
   phones:
     name: Phones
-    needs: proven
-    if: needs.proven.outputs.proven != 'true'
+    needs: prepare
     uses: ./.github/workflows/phones.yml
+    with:
+      commit: ${{ needs.prepare.outputs.commit }}
 
   # The iOS kit (ios-kit.yml), built from this commit for test/games/winkit,
   # which prints what Lota sees and quits with 0 after its WINKIT_SECONDS,
   # and whose touch launch runs its DPI probe (test/games/winkit/main.rb).
   ios-kit:
     name: iOS kit
-    needs: proven
-    if: needs.proven.outputs.proven != 'true'
+    needs: prepare
     uses: ./.github/workflows/ios-kit.yml
     permissions:
       contents: read
       actions: read
     with:
-      lota_ref: ${{ github.sha }}
+      lota_ref: ${{ needs.prepare.outputs.commit }}
       game_repository: ${{ github.repository }}
-      game_ref: ${{ github.sha }}
+      game_ref: ${{ needs.prepare.outputs.commit }}
       game_path: test/games/winkit
       display_name: Winkit
       smoke_env: WINKIT_HIGHDPI=1
@@ -971,33 +905,29 @@ jobs:
       artifact_name: ios-kit-winkit
 
   # The iOS kit again, called as a game's own CI calls it
-  # (ios-kit-caller.yml), for test/games/sample_game, so that it runs before
-  # every release and in every rehearsal of one. In any other run the kit
-  # has just run for test/games/winkit.
+  # (ios-kit-caller.yml), for test/games/sample_game.
   ios-kit-call:
     name: iOS kit, called as a game's CI calls it
-    needs: version
-    if: needs.version.outputs.version != ''
+    needs: prepare
     uses: ./.github/workflows/ios-kit-caller.yml
     permissions:
       contents: read
       actions: read
+    with:
+      commit: ${{ needs.prepare.outputs.commit }}
 
   # LÖVE's engine prebuilt for each iOS slice and Android ABI
-  # (phone-engine.yml), built from this commit with the version it
-  # releases as: the four bundles and their SHA256SUMS, as the artifact
-  # phone-engines, and Lota's extension built against them, as the artifact
-  # phone-extensions, both of which a release publishes. Only a run that
-  # builds a release's files needs them. Every phone build in this run
-  # builds its engine from source; phone-engine-match.yml, run by hand,
-  # checks the bundles against a build from source.
+  # (phone-engine.yml): the four bundles and their SHA256SUMS, as the
+  # artifact phone-engines, and Lota's extension built against them, as the
+  # artifact phone-extensions, both of which a release publishes. Every phone
+  # build in this run builds its engine from source; phone-engine-match.yml,
+  # run by hand, checks the bundles against a build from source.
   phone-engines:
     name: Phone engines
-    needs: version
-    if: needs.version.outputs.version != ''
+    needs: prepare
     uses: ./.github/workflows/phone-engine.yml
     with:
-      version: ${{ needs.version.outputs.version }}
+      commit: ${{ needs.prepare.outputs.commit }}
       extensions: true
 
   # lota fuse on each of the five platforms (fuse.yml), with the gems this
@@ -1005,24 +935,24 @@ jobs:
   # never a release's.
   fuse:
     name: Fuse
-    needs: [version, gate, linux-gate, windows-build]
+    needs: [prepare, gate, linux-gate, windows-build]
     uses: ./.github/workflows/fuse.yml
     permissions:
       contents: read
       actions: read
     with:
       this_run: true
-      version: ${{ needs.version.outputs.version }}
+      commit: ${{ needs.prepare.outputs.commit }}
 
   # Every file a release of this commit publishes, checked and gathered in
   # the artifact release (doc/contributors/releasing.md): the gems the
-  # delivery jobs installed and ran, never rebuilt, which carry the version
-  # the version job decided; the phone engines and extensions, each checked
+  # delivery jobs installed and ran, never rebuilt; the phone engines and extensions, each checked
   # against the SHA256SUMS the engine workflow wrote; the source gem, the
   # one gem built here, since it pins those engines' checksums, which exist
   # only once they are built; and Lota's app and the fuser for each desktop,
-  # which fuse.yml built from this run's gems. It runs when the run has a
-  # version, and needs every platform's gate and delivery, and the phone,
+  # which fuse.yml built from this run's gems. In a run that releases nothing,
+  # they carry the last release's version, which the files state until Cutter
+  # writes the next. It needs every platform's gate and delivery, and the phone,
   # iOS kit, and fuse checks, so a commit where any of them failed has
   # nothing to release. A new
   # platform joins with a job that builds its gem and a delivery job that
@@ -1032,18 +962,17 @@ jobs:
   # SHA256SUMS, and a call of Release#add_bundles.
   release-files:
     name: Release files
-    needs: [version, api, gate, delivery, linux-gate, linux-delivery, windows-build, windows-delivery, phones, ios-kit, ios-kit-call,
+    needs: [prepare, api, gate, delivery, linux-gate, linux-delivery, windows-build, windows-delivery, phones, ios-kit, ios-kit-call,
       phone-engines, fuse]
-    if: needs.version.outputs.version != ''
     runs-on: ubuntu-22.04
     timeout-minutes: 50
     env:
       # One gem for each, every one of which the release must carry.
       PLATFORMS: arm64-darwin x86_64-linux-gnu aarch64-linux-gnu x64-mingw-ucrt aarch64-mingw-ucrt
-      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
 
       - uses: ./.github/actions/mise
@@ -1095,14 +1024,7 @@ jobs:
           pattern: fuser-*
           path: ${{ runner.temp }}/apps
 
-      # The source gem below carries the release's version, as its
-      # precompiled gems do.
-      - uses: ./.github/actions/version
-        timeout-minutes: 5
-        with:
-          version: ${{ needs.version.outputs.version }}
-
-      # Exactly one gem of the version for each platform, each the one its
+      # Exactly one gem of the commit's version for each platform, each the one its
       # delivery job verified, then the four phone engines and the four
       # phone extensions, each the bytes the engine workflow's SHA256SUMS
       # names, then the source gem, built here once they exist, with their
@@ -1118,10 +1040,10 @@ jobs:
         timeout-minutes: 20
         run: |
           read -r -a platforms <<< "$PLATFORMS"
-          bundle exec rake "release:assemble[$RUNNER_TEMP/release,$VERSION$(printf ',%s' "${platforms[@]}")]"
+          bundle exec rake "release:assemble[$RUNNER_TEMP/release$(printf ',%s' "${platforms[@]}")]"
           bundle exec rake "release:engines[$RUNNER_TEMP/release,$RUNNER_TEMP/engines]"
           bundle exec rake "release:extensions[$RUNNER_TEMP/release,$RUNNER_TEMP/extensions]"
-          bundle exec rake "release:source[$RUNNER_TEMP/release,$VERSION]"
+          bundle exec rake "release:source[$RUNNER_TEMP/release]"
           bundle exec rake "release:apps[$RUNNER_TEMP/release,$RUNNER_TEMP/apps$(printf ',%s' "${platforms[@]}")]"
           cat "$RUNNER_TEMP/release/SHA256SUMS"
           rm "$RUNNER_TEMP/release/SHA256SUMS"
@@ -1136,26 +1058,24 @@ jobs:
           compression-level: 0
           retention-days: 14
 
-  # Cutter's release workflow, which needs every other job. It checks that
-  # each passed, and when CHANGELOG.md lists something new, tags the commit,
-  # publishes the artifact's files with a SHA256SUMS of them, dates the
-  # changelog on trunk, and starts this workflow there. !cancelled() starts
-  # it after a job failed too, so that Cutter says why it releases nothing,
-  # where GitHub would skip it without a word.
+  # Cutter's release workflow, which needs every other job. When each passed,
+  # it tags the commit that prepare made and publishes the artifact's files
+  # with a SHA256SUMS of them. !cancelled() starts it after a job failed too,
+  # so that Cutter says why it releases nothing, where GitHub would skip it
+  # without a word. On a branch that releases nothing, it passes and says so.
   #
   # GitHub refuses the run's token a tag at a commit whose workflow files
   # differ from trunk's newest, and a push may change one while this run goes
   # on. Cutter then tags with the token of setdef's GitHub App, whose key is
-  # a secret of the environment release: only this job reads it, and only a
-  # run for trunk, a release/ branch, or a version's tag may.
+  # a secret of the environment release: only a run for trunk, a release/
+  # branch, or a version's tag may use that environment, so a run for another
+  # ref names none.
   release:
     name: Release
-    needs: [proven, next-version, version, api, gate, compared, delivery, linux-gate, linux-delivery, windows-build, windows-delivery,
+    needs: [prepare, api, gate, compared, delivery, linux-gate, linux-delivery, windows-build, windows-delivery,
       phones, ios-kit, ios-kit-call, phone-engines, fuse, release-files]
-    if: >-
-      ${{ !cancelled() && github.repository == 'setdef/Lota' && (github.ref == 'refs/heads/trunk'
-      || startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/tags/v1.0.0') }}
-    uses: setdef/Cutter/.github/workflows/release.yml@7800a95b8165a196a0bde4c21ae0d5e76c99b605 # v0.10.21
+    if: ${{ !cancelled() && github.repository == 'setdef/Lota' }}
+    uses: setdef/Cutter/.github/workflows/release.yml@d5b7f890245c1b165b79b84a6d6204e9e3f0dd74 # v3.2.0
     permissions:
       contents: write
       actions: write
@@ -1163,7 +1083,9 @@ jobs:
     with:
       artifact: release
       app-id: ${{ vars.RELEASE_APP_ID }}
-      app-environment: release
+      app-environment: >-
+        ${{ (github.ref == 'refs/heads/trunk' || startsWith(github.ref, 'refs/heads/release/')
+        || github.ref == 'refs/tags/v1.0.0') && 'release' || '' }}
     secrets:
       app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 

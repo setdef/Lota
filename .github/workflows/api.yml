@@ -1,18 +1,25 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Whether CHANGELOG.md has a Breaking: entry for each thing a game calls
+# Whether a commit may be released, by the rules that are Lota's own. The
+# first is whether CHANGELOG.md has a Breaking: entry for each thing a game calls
 # that sig/ removes or changes since the last release (rake api:check,
 # doc/contributors/releasing.md). The version a commit releases as comes
 # from the changelog, so without the entry a break would go out as a
 # version that says nothing broke. ci.yml calls this, so that no run with
 # an unmarked break releases, and so does quick-gate.yml, whose run for
-# each push shows which push broke it.
+# each push shows which push broke it. The second is whether a version from
+# 1.0.0 on pins a released Ruby (rake release:ruby).
 
 name: Public API
 
 on:
   workflow_call:
+    inputs:
+      commit:
+        description: The commit of Lota's to check out (empty for the run's own)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -34,6 +41,7 @@ jobs:
       # Every commit and tag, which the comparison reads.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
           fetch-depth: 0
 
@@ -61,3 +69,9 @@ jobs:
       - name: Compare the public API with the last release's
         timeout-minutes: 5
         run: bundle exec rake api:check
+
+      # 1.0.0 freezes Lota's API, so it ships only on the Ruby it will live
+      # on (doc/contributors/releasing.md).
+      - name: Check that 1.0.0 or later pins a released Ruby
+        timeout-minutes: 5
+        run: bundle exec rake release:ruby

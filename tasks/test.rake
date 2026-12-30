@@ -88,7 +88,7 @@ UNIT_TESTS = %w[
   test/tasks/rbs_parity_test.rb
   test/tasks/release_apps_test.rb
   test/tasks/release_engines_test.rb
-  test/tasks/release_version_test.rb
+  test/tasks/release_ruby_test.rb
   test/tasks/reuse_report_test.rb
   test/tasks/ruby_header_test.rb
   test/tasks/same_binary_test.rb

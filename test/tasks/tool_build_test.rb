@@ -21,6 +21,8 @@ class ToolBuildTest < Minitest::Test
 
   def crosslint(arch, glibc: nil, release: "25.0.0") = ToolBuild::CROSSLINT.missing(arch:, glibc:, release:)
 
+  def cutter(arch, glibc: nil, release: "25.0.0") = ToolBuild::CUTTER.missing(arch:, glibc:, release:)
+
   def test_alibi_runs_on_macos_and_on_linux_with_a_new_enough_glibc
     assert_nil alibi("arm64-darwin25")
     assert_nil alibi("x86_64-linux", glibc: "2.38")
@@ -61,6 +63,20 @@ class ToolBuildTest < Minitest::Test
     assert_equal "CrossLint has no build for Windows on ARM64", crosslint("aarch64-mingw-ucrt")
     assert_equal "CrossLint has no build for Linux on ARM64", crosslint("aarch64-linux", glibc: "2.43")
     assert_equal "CrossLint has no build for macOS on Intel", crosslint("x86_64-darwin25")
+  end
+
+  # Ubuntu 22.04, where CI's Linux gates run, has glibc 2.35.
+  def test_cutters_build_for_linux_on_arm64_needs_a_newer_glibc_than_its_other
+    assert_nil cutter("x86_64-linux", glibc: "2.35")
+    assert_nil cutter("aarch64-linux", glibc: "2.39")
+    assert_equal "Cutter's Linux build needs glibc 2.39, and this computer has 2.35", cutter("aarch64-linux", glibc: "2.35")
+  end
+
+  def test_the_computers_cutter_has_no_build_for_are_named
+    assert_equal "Cutter has no build for Windows on ARM64", cutter("aarch64-mingw-ucrt")
+    assert_equal "Cutter has no build for macOS on Intel", cutter("x86_64-darwin25")
+    assert_equal "Cutter's macOS build needs macOS 26", cutter("arm64-darwin23", release: "24.6.0")
+    assert_nil cutter("x64-mingw-ucrt")
   end
 
   def test_glibcs_version_is_read_where_there_is_a_glibc

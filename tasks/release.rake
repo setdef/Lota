@@ -8,7 +8,7 @@
 require "tmpdir"
 require_relative "api_check"
 require_relative "release"
-require_relative "release_version"
+require_relative "release_ruby"
 
 # Releasing (doc/contributors/releasing.md): CI runs these to build and
 # check what Cutter publishes. Bundler's own release task, which pushes to
@@ -48,27 +48,20 @@ namespace :api do
 end
 
 namespace :release do
-  desc "Check that a commit (HEAD) pins a released Ruby, as a release of VERSION needs from 1.0.0 on"
-  task :ruby, [:version, :sha] do |_task, args|
+  desc "Check that a commit (HEAD) pins a released Ruby if its version is 1.0.0 or later"
+  task :ruby, [:sha] do |_task, args|
     release_task do |release|
       sha = release.commit(args[:sha].to_s.empty? ? "HEAD" : args[:sha])
-      ReleaseVersion.check_ruby(args.fetch(:version), release.rubies(sha))
-      puts "✅ #{sha} may release as #{args.fetch(:version)}"
+      version = release.version(sha)
+      ReleaseRuby.check(version, release.rubies(sha))
+      puts "✅ The Ruby that #{sha} pins may ship in Lota #{version}"
     end
   end
 
-  desc "Set a version in lib/lota/version.rb and Gemfile.lock, as a release's gems are built (commits nothing)"
-  task :stamp, [:version] do |_task, args|
+  desc "Check a directory holds one verified gem of Lota::VERSION for each platform given, and write its SHA256SUMS"
+  task :assemble, [:dir] do |_task, args|
     release_task do |release|
-      release.stamp(args.fetch(:version))
-      puts "✅ Stamped #{args.fetch(:version)}"
-    end
-  end
-
-  desc "Check a directory holds one verified gem of a version for each platform given, and write its SHA256SUMS"
-  task :assemble, [:dir, :version] do |_task, args|
-    release_task do |release|
-      gems = release.assemble(args.fetch(:dir), args.fetch(:version), args.extras)
+      gems = release.assemble(args.fetch(:dir), args.extras)
       puts "✅ Assembled #{gems.join(', ')}, and #{Release::CHECKSUMS}"
     end
   end
@@ -100,12 +93,12 @@ namespace :release do
     end
   end
 
-  desc "Build the source gem of a VERSION stamped in, pinning the phone engines and extensions DIR's SHA256SUMS lists for its " \
-    "release, into the release assembled in DIR, check it, and list it in DIR's SHA256SUMS"
-  task :source, [:dir, :version] do |_task, args|
+  desc "Build the source gem, pinning the phone engines and extensions DIR's SHA256SUMS lists for the release of " \
+    "Lota::VERSION, into the release assembled in DIR, check it, and list it in DIR's SHA256SUMS"
+  task :source, [:dir] do |_task, args|
     release_task do |release|
-      gem = release.add_source_gem(args.fetch(:dir), args.fetch(:version))
-      puts "✅ Built #{gem}, pinning the phone bundles of v#{args.fetch(:version)}, into #{args.fetch(:dir)}"
+      gem = release.add_source_gem(args.fetch(:dir))
+      puts "✅ Built #{gem}, pinning the phone bundles of v#{release.version}, into #{args.fetch(:dir)}"
     end
   end
 end

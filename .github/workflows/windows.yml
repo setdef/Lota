@@ -68,8 +68,8 @@ on:
         description: Keep the gem as the artifact lota-PLATFORM
         type: boolean
         default: true
-      version:
-        description: The version the gem carries, as ci.yml's version job decides it (empty for the repository's 0.0.1.dev)
+      commit:
+        description: The commit of Lota's to check out (empty for the run's own)
         type: string
         default: ""
 
@@ -101,6 +101,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
 
       - name: Fetch LÖVE's sources
@@ -324,17 +325,11 @@ jobs:
       # package check builds it from what this job built, with the gem's
       # REUSE record checked, and its binaries read for the DLLs they
       # import (NativeFormat::PE), without Bundler (windows_checks.rb).
-      - uses: ./.github/actions/version
-        timeout-minutes: 5
-        with:
-          version: ${{ inputs.version }}
-
       - name: Build the precompiled gem
         timeout-minutes: 15
         env:
           PLATFORM: ${{ inputs.platform }}
         run: |
-          rm -f pkg/lota-*-"$PLATFORM".gem pkg/lota-*-"$PLATFORM".gem.sha256
           ruby .github/windows_checks.rb package
           cd pkg
           for gem in lota-*-"$PLATFORM".gem; do sha256sum "$gem" > "$gem.sha256"; cat "$gem.sha256"; ls -l "$gem"; done

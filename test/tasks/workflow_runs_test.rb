@@ -11,14 +11,15 @@ require "yaml"
 # Which of CI's runs wait, which GitHub cancels, which ask for a macOS
 # runner, of which GitHub's free plan gives five at once
 # (doc/contributors/ci.md, "What runs on a push"), which may release
-# (doc/contributors/releasing.md), and which the build cop follows.
+# (doc/contributors/releasing.md), which commit they check out, and which the
+# build cop follows.
 class WorkflowRunsTest < Minitest::Test
   include TreeHelper
 
   # A run as the +github+ context of a workflow's expressions gives it. The
   # operators the concurrency expressions use mean the same in Ruby, but for
   # an empty string, which is false to GitHub.
-  GitHub = Data.define(:workflow, :ref, :ref_type, :event_name, :run_id, :run_attempt, :sha, :repository, :actor) do
+  GitHub = Data.define(:workflow, :ref, :ref_type, :event_name, :run_id, :run_attempt, :repository) do
     def value(expression) = instance_eval(expression.gsub("github.", ""), __FILE__, __LINE__)
 
     def text(template) = template.gsub(/\$\{\{(.*?)\}\}/m) { value(Regexp.last_match(1)).to_s }
@@ -33,9 +34,9 @@ class WorkflowRunsTest < Minitest::Test
   def workflow(name) = YAML.safe_load_file(File.join(ROOT, ".github/workflows", name), aliases: true)
 
   def run_of(ref: "refs/heads/trunk", ref_type: "branch", event_name: "push", run_id: 1, run_attempt: "1",
-    repository: "setdef/Lota", actor: "someone"
+    repository: "setdef/Lota"
   )
-    GitHub.new(workflow: "CI", ref:, ref_type:, event_name:, run_id:, run_attempt:, sha: "abc#{run_id}", repository:, actor:)
+    GitHub.new(workflow: "CI", ref:, ref_type:, event_name:, run_id:, run_attempt:, repository:)
   end
 
   def group(name, run) = run.text(workflow(name).dig("concurrency", "group"))
@@ -52,12 +53,18 @@ class WorkflowRunsTest < Minitest::Test
     end
   end
 
-  def test_pushes_to_trunk_share_one_full_run_that_none_of_them_cancels
-    assert_equal group("ci.yml", run_of(run_id: 1)), group("ci.yml", run_of(run_id: 2))
-    refute cancels?("ci.yml", run_of)
+  LASTING = ["refs/heads/trunk", "refs/heads/release/1.0"].freeze
+
+  def test_pushes_to_trunk_or_a_release_branch_share_one_full_run_that_none_of_them_cancels
+    LASTING.each do |ref|
+      assert_equal group("ci.yml", run_of(ref:, run_id: 1)), group("ci.yml", run_of(ref:, run_id: 2))
+      refute cancels?("ci.yml", run_of(ref:)), ref
+    end
   end
 
-  def test_no_push_to_trunk_replaces_a_rerun_or_a_run_someone_started
+  # Cutter starts a run for what waits to be released, and the build cop to
+  # try a commit, as a person may start one.
+  def test_no_push_replaces_a_rerun_or_a_run_that_someone_or_cutter_started
     pushes = group("ci.yml", run_of)
     waiting = [
       run_of(run_attempt: "2"),
@@ -70,56 +77,22 @@ class WorkflowRunsTest < Minitest::Test
     assert_equal waiting.uniq, waiting
   end
 
-  # It stands for a push that a workflow's token made, such as the commit
-  # that records a release, so the next full run tests it with the others.
-  def test_a_run_a_workflow_starts_on_trunk_waits_with_the_pushes
-    started = run_of(event_name: "workflow_dispatch", actor: "github-actions[bot]", run_id: 3)
-
-    assert_equal group("ci.yml", run_of), group("ci.yml", started)
-    refute_equal group("ci.yml", run_of), group("ci.yml", started.with(run_attempt: "2"))
-  end
-
-  # What is false in the run of a commit that only records a release, which
-  # changes the changelog alone and lists nothing to release.
-  FALSE_ON_A_RECORD = [
-    "needs.proven.outputs.proven != 'true'",
-    "needs.version.outputs.version != ''",
-    "needs.release.outputs.published == 'true'",
-  ].freeze
-
-  # The jobs that run then: GitHub skips a job whose if: is false, and one
-  # that needs a skipped job, unless its if: asks for the job all the same.
-  def jobs_on_a_record
-    all = workflow("ci.yml").fetch("jobs")
-    skipped = all.each_with_object([]) do |(name, job), gone|
-      condition = job["if"].to_s
-      next if condition.include?("cancelled()")
-
-      gone << name if Array(job["needs"]).intersect?(gone) || FALSE_ON_A_RECORD.any? { |part| condition.include?(part) }
-    end
-    all.keys - skipped
-  end
-
-  def test_the_commit_that_records_a_release_tests_nothing_again
-    assert_equal %w[proven next-version version release], jobs_on_a_record
-  end
-
   def test_a_newer_push_to_another_branch_cancels_the_run_before_it
     branch = "refs/heads/spike"
 
-    assert_equal group("ci.yml", run_of(ref: branch, run_attempt: "2")), group("ci.yml", run_of(ref: branch, run_id: 2))
+    assert_equal group("ci.yml", run_of(ref: branch)), group("ci.yml", run_of(ref: branch, run_id: 2))
     assert cancels?("ci.yml", run_of(ref: branch))
     refute_equal group("ci.yml", run_of), group("ci.yml", run_of(ref: branch))
   end
 
   def test_nothing_cancels_a_tags_run
-    refute cancels?("ci.yml", run_of(ref: "refs/tags/v1.0.0", ref_type: "tag", event_name: "workflow_dispatch"))
+    refute cancels?("ci.yml", run_of(ref: "refs/tags/v1.0.0", ref_type: "tag"))
   end
 
   # Each push has a run of the quick gate, so a macOS job there would hold
   # a runner the full run waits for, once for every push.
   def test_the_run_every_push_gets_asks_for_no_mac
-    refute_equal group("quick-gate.yml", run_of(run_id: 1)), group("quick-gate.yml", run_of(run_id: 2))
+    refute_includes workflow("quick-gate.yml").keys, "concurrency"
 
     refute_empty runners("quick-gate.yml")
     assert_empty runners("quick-gate.yml").grep(/macos/)
@@ -134,20 +107,31 @@ class WorkflowRunsTest < Minitest::Test
     assert(runs.any? { |run| run.include?("cpp:tidy:pushed") })
   end
 
-  def releases?(run) = run.text(workflow("ci.yml").dig("jobs", "release", "if")) == "true"
+  def condition(job, run) = run.text(workflow("ci.yml").dig("jobs", job, "if")) == "true"
 
-  def test_only_a_run_for_trunk_or_a_version_releases
+  # Cutter commits a release's number and tags it in the repository whose
+  # run it is, and a fork's releases aren't Lota's.
+  def test_nothing_is_committed_or_released_in_a_fork
     [
-      run_of,
-      run_of(event_name: "workflow_dispatch"),
-      run_of(ref: "refs/heads/release/1.0"),
-      run_of(ref: "refs/tags/v1.0.0", ref_type: "tag"),
-    ].each { |run| assert releases?(run), run.ref }
-    [
-      run_of(ref: "refs/heads/spike", event_name: "workflow_dispatch"),
-      run_of(ref: "refs/pull/1/merge", event_name: "pull_request"),
       run_of(repository: "someone/Lota"),
-    ].each { |run| refute releases?(run), run.ref }
+      run_of(repository: "someone/Lota", ref: "refs/heads/release/1.0"),
+      run_of(repository: "someone/Lota", ref: "refs/tags/v1.0.0", ref_type: "tag"),
+    ].each do |run|
+      refute condition("prepare", run), run.ref
+      refute condition("release", run), run.ref
+      assert condition("prepare", run.with(repository: "setdef/Lota")), run.ref
+      assert condition("release", run.with(repository: "setdef/Lota")), run.ref
+    end
+    assert condition("prepare", run_of(repository: "someone/Lota", ref: "refs/heads/spike"))
+  end
+
+  # GitHub fails a job that names an environment its ref may not use, and
+  # the build cop needs each job to run on its branches too.
+  def test_only_a_run_that_can_release_names_the_environment_of_the_apps_key
+    environment = -> (run) { run.text(workflow("ci.yml").dig("jobs", "release", "with", "app-environment")) }
+
+    [*LASTING, "refs/tags/v1.0.0"].each { |ref| assert_equal "release", environment.call(run_of(ref:)), ref }
+    %w[refs/heads/spike refs/heads/bisect/abc].each { |ref| assert_empty environment.call(run_of(ref:)), ref }
   end
 
   # Whether the job Every game compared with LÖVE runs after a gate whose
@@ -158,8 +142,8 @@ class WorkflowRunsTest < Minitest::Test
   end
 
   # A parity test sets the output (test/parity/gpu_hang_test.rb). Cutter
-  # releases nothing from a run with a skipped job, so the skip holds the
-  # release, and a later run that compares every game releases.
+  # releases nothing from a run with a skipped job, and blames no commit for
+  # one, so a later run that compares every game releases.
   def test_a_run_that_did_not_compare_every_game_skips_a_job_the_release_needs
     jobs = workflow("ci.yml").fetch("jobs")
     step = jobs.dig("gate", "steps").find { |one| one["run"] == "bundle exec rake" }
@@ -170,19 +154,38 @@ class WorkflowRunsTest < Minitest::Test
     assert compared?("")
   end
 
-  # A run started on a branch builds every file of a release and releases
-  # none, so it needs a version though Cutter names none for it.
-  def test_only_a_run_started_on_another_branch_is_a_rehearsal
-    decide = workflow("ci.yml").dig("jobs", "version", "steps").find { |step| step["id"] == "decide" }
-    rehearsal = -> (run) { run.text(decide.dig("env", "REHEARSAL")) }
+  # A skipped job holds every release back, and a job that ran only for a
+  # release would show a break days after the commit that brought it. So a
+  # run on any branch builds every file of a release too.
+  def test_no_job_that_a_release_waits_for_is_ever_left_out_but_for_a_comparison_that_was
+    waited = workflow("ci.yml").fetch("jobs").select { |name, _| workflow("ci.yml").dig("jobs", "release", "needs").include?(name) }
 
-    assert_equal "true", rehearsal.call(run_of(ref: "refs/heads/spike", event_name: "workflow_dispatch"))
-    [
-      run_of(ref: "refs/heads/spike"),
-      run_of(event_name: "workflow_dispatch"),
-      run_of(ref: "refs/heads/release/1.0", event_name: "workflow_dispatch"),
-      run_of(ref: "refs/tags/v1.0.0", ref_type: "tag"),
-    ].each { |run| assert_equal "false", rehearsal.call(run), run.ref }
+    assert_equal %w[prepare compared], waited.select { |_, job| job.key?("if") }.keys
+  end
+
+  # The commits that +name+'s jobs check out where they name none of their
+  # own: each checkout of Lota's, and each call of another workflow here.
+  def commits(name)
+    workflow(name).fetch("jobs").flat_map do |id, job|
+      next [["#{name}, #{id}", job.fetch("with", {}).values_at("commit", "lota_ref").compact.first]] if job["uses"].to_s.start_with?("./")
+
+      job.fetch("steps", []).filter_map do |step|
+        with = step.fetch("with", {})
+        ["#{name}, #{id}", with["ref"]] if step["uses"].to_s.start_with?("actions/checkout@") && !with.key?("repository")
+      end
+    end
+  end
+
+  # cutter lint reads ci.yml's own checkouts. A job of a workflow that it
+  # calls would test and build the files before Cutter's commit just as
+  # quietly, with the number of the last release in them.
+  def test_every_workflow_a_full_run_calls_checks_out_the_commit_that_cutter_made
+    calls = workflow("ci.yml").fetch("jobs").values.filter_map { |job| job["uses"].to_s[%r{\A\./\.github/workflows/(.+)\z}, 1] }.uniq
+    given = commits("ci.yml").to_h.except("ci.yml, pin")
+    passed = calls.flat_map { |name| commits(name) }
+
+    assert_empty(given.reject { |_, commit| commit == "${{ needs.prepare.outputs.commit }}" })
+    assert_empty(passed.reject { |_, commit| ["${{ inputs.commit }}", "${{ inputs.commit || github.sha }}"].include?(commit) })
   end
 
   # The jobs of every workflow here, as pairs of the workflow's file and the
@@ -193,14 +196,12 @@ class WorkflowRunsTest < Minitest::Test
     end
   end
 
-  # Cutter releases nothing from a run whose version and release jobs pin
-  # two commits of it, and whoever moves a tag of Cutter's could change what
-  # a tag's name runs here.
-  def test_every_job_pins_cutter_at_one_commit
-    pins = jobs.filter_map { |_, job| job["uses"].to_s[%r{\Asetdef/Cutter/.+@(.+)\z}, 1] }.uniq
+  # Whoever moves a tag could change what its name runs here.
+  def test_every_job_pins_cutter_at_a_commit
+    pins = jobs.filter_map { |_, job| job["uses"].to_s[%r{\Asetdef/Cutter/.+@(.+)\z}, 1] }
 
-    assert_equal 1, pins.size, pins
-    assert_match(/\A\h{40}\z/, pins.first)
+    refute_empty pins
+    assert_empty pins.grep_v(/\A\h{40}\z/)
   end
 
   # The key of setdef's GitHub App stands in where GitHub refuses a run's
@@ -216,7 +217,7 @@ class WorkflowRunsTest < Minitest::Test
   # and Cutter reads their runs by their files.
   def test_the_build_cop_starts_after_each_workflow_it_follows
     settings = YAML.safe_load_file(File.join(ROOT, ".config/cutter.yml"))
-    followed = ["ci.yml", settings.dig("build-cop", "per-push-workflow")].map { |file| workflow(file).fetch("name") }
+    followed = ["ci.yml", settings.fetch("per-push-workflow")].map { |file| workflow(file).fetch("name") }
 
     # YAML 1.1 reads the key "on" as true.
     assert_equal followed, workflow("build-cop.yml").dig(true, "workflow_run", "workflows")
@@ -231,19 +232,9 @@ class WorkflowRunsTest < Minitest::Test
     end
   end
 
-  def test_the_automatic_revert_follows_the_workflows_the_build_cop_does
-    followed = %w[build-cop.yml revert.yml].map { |name| workflow(name).dig(true, "workflow_run", "workflows") }
-
-    assert_equal(*followed)
-  end
-
   # Its red run says how a commit was tested, not that it broke anything.
   def test_nothing_that_reverts_follows_the_check_that_new_tests_failed_first
-    name = workflow("new-tests.yml").fetch("name")
-
-    %w[build-cop.yml revert.yml].each do |reverter|
-      refute_includes workflow(reverter).dig(true, "workflow_run", "workflows"), name
-    end
+    refute_includes workflow("build-cop.yml").dig(true, "workflow_run", "workflows"), workflow("new-tests.yml").fetch("name")
     refute_includes YAML.dump(workflow("quick-gate.yml")), "red_before_green"
   end
 end

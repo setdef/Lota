@@ -12,12 +12,13 @@ require "rbconfig"
 # can't, its task says why and leaves the check to CI, which runs it where it
 # can: the verdict is on the files, the same on every system.
 class ToolBuild
-  # +glibc+ is the oldest one its Linux build loads, +darwin+ the oldest
-  # Darwin its macOS build runs on, and +unbuilt+ names the computers it has
-  # no build for, by how their arch starts.
+  # +glibc+ has the oldest one that each of its Linux builds loads, by the
+  # arch, +darwin+ is the oldest Darwin its macOS build runs on, and
+  # +unbuilt+ names the computers it has no build for, by how their arch
+  # starts.
   def initialize(name:, glibc:, unbuilt:, darwin: 0)
     @name = name
-    @glibc = Gem::Version.new(glibc)
+    @glibc = glibc
     @darwin = darwin
     @unbuilt = unbuilt
   end
@@ -26,7 +27,7 @@ class ToolBuild
   # +release+ is the running kernel's, which the arch of a Ruby built on an
   # older macOS doesn't say.
   def missing(arch: RbConfig::CONFIG["arch"], glibc: ToolBuild.glibc, release: Etc.uname[:release])
-    unbuilt(arch) || old_macos(arch, release) || old_glibc(glibc)
+    unbuilt(arch) || old_macos(arch, release) || old_glibc(arch, glibc)
   end
 
   # Runs the block where the tool runs, and elsewhere says that +task+ leaves
@@ -54,14 +55,20 @@ class ToolBuild
     "#{@name}'s macOS build needs macOS #{@darwin + 1}"
   end
 
-  private def old_glibc(glibc)
-    return unless glibc && Gem::Version.new(glibc) < @glibc
+  private def old_glibc(arch, glibc)
+    needed = @glibc[arch] if glibc
+    return unless needed && Gem::Version.new(glibc) < Gem::Version.new(needed)
 
-    "#{@name}'s Linux build needs glibc #{@glibc}, and this computer has #{glibc}"
+    "#{@name}'s Linux build needs glibc #{needed}, and this computer has #{glibc}"
   end
 
-  ALIBI = new(name: "Alibi", glibc: "2.38", unbuilt: { "aarch64-mingw" => "Windows on ARM64" })
-  CROSSLINT = new(name: "CrossLint", glibc: "2.39", darwin: 25, unbuilt: {
+  ALIBI = new(name: "Alibi", glibc: { "x86_64-linux" => "2.38", "aarch64-linux" => "2.38" },
+    unbuilt: { "aarch64-mingw" => "Windows on ARM64" })
+  CUTTER = new(name: "Cutter", glibc: { "x86_64-linux" => "2.28", "aarch64-linux" => "2.39" }, darwin: 25, unbuilt: {
+    "aarch64-mingw" => "Windows on ARM64",
+    "x86_64-darwin" => "macOS on Intel",
+  })
+  CROSSLINT = new(name: "CrossLint", glibc: { "x86_64-linux" => "2.39" }, darwin: 25, unbuilt: {
     "aarch64-mingw" => "Windows on ARM64",
     "aarch64-linux" => "Linux on ARM64",
     "x86_64-darwin" => "macOS on Intel",

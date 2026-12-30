@@ -70,8 +70,8 @@ The unit tests run in a few seconds with nothing built: no engine, no extension,
 To run one file, or a few, name them in `TEST`, separated by commas, and pick tests by name with `N`, a name or a `/regular expression/`:
 
 ```sh
-bundle exec rake test:unit TEST=test/tasks/job_logs_test.rb
-bundle exec rake test:unit TEST=test/tasks/job_logs_test.rb N=/outage/
+bundle exec rake test:unit TEST=test/tasks/changelog_test.rb
+bundle exec rake test:unit TEST=test/tasks/changelog_test.rb N=/breaking/
 bundle exec rake test TEST=test/native/font_test.rb N=test_a_size_is_cut_to_a_whole_number
 ```
 
@@ -145,9 +145,10 @@ It runs these checks at once. Every one but `rake test:at_once`, which loads wha
 - the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml`, `LICENSES/`, or `tasks/ruby_header.rb`. It also fails a Ruby file whose header `rake reuse:normalize_ruby` would rewrite;
 - `rake lint:alibi`, over every file git knows, which fails a check switched off with no alibi ([below](#switching-a-check-off));
 - `rake lint:crosslint`, which fails files that no longer relate as `.config/crosslint/` says ([below](#how-files-relate));
+- `rake lint:cutter`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over `CHANGELOG.md`, `.config/cutter.yml`, the files that state Lota's version, and the workflows, by the rules that Cutter releases by ([releasing.md](releasing.md));
 - Steep, when they change `lib/`, `sig/`, `Steepfile`, or `Gemfile.lock`;
-- `rake lint:changelog`, when they change `CHANGELOG.md` or `.config/cutter.yml`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over both, by the rules each release's version and notes are made by ([releasing.md](releasing.md));
 - `rake api:check`, when they change `sig/` or `CHANGELOG.md`, which fails a break of the public API that the changelog doesn't mark ([releasing.md](releasing.md)). In a clone that lacks the tags of the last two releases, it fetches the releases' tags from GitHub first;
+- `rake release:ruby`, when they change `lib/lota/version.rb` or `mise.lock`, which keeps 1.0.0 off a preview of Ruby ([releasing.md](releasing.md#100));
 - `rake bindings:check` and `rake engine:sources:check`, when they change a file that `rake bindings:generate` or `rake engine:sources` writes, or what either writes from. Each says which of the two puts it right;
 - `rake red_before_green:apart` over the commits, which is `red_before_green:unit` (below) in a checkout of its own, since it puts each commit's parent's code where it runs;
 - `rake coverage:floors`, when they change `.config/coverage/`, which fails a floor that allows more misses than before ([above](#what-no-test-runs-rake-coverage));
@@ -155,7 +156,7 @@ It runs these checks at once. Every one but `rake test:at_once`, which loads wha
 
 Once these pass, `rake coverage:check` reads what the tests recorded, and fails if they missed code that they have to run ([above](#what-no-test-runs-rake-coverage)).
 
-`rake push_check` prints what the build and each check printed and how long each took as it ends. When one fails, it ends the rest. A build still running is left to finish first, since one cut short can leave half-written files behind. The tests, the licensing check, Alibi, and CrossLint run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
+`rake push_check` prints what the build and each check printed and how long each took as it ends. When one fails, it ends the rest. A build still running is left to finish first, since one cut short can leave half-written files behind. The tests, the licensing check, Alibi, CrossLint, and Cutter's check run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
 
 Once the build has ended, the checks may take 60 seconds. When the time is up, `rake push_check` ends those still running, prints what they had printed, and lists them, and `rake test:at_once` lists the test files it didn't finish. A check or a test that had failed by then stops the push. Otherwise, `rake push_check` measures for about a second how much of the computer is left with the checks ended (`tasks/headroom.rb`), to tell two causes apart:
 
@@ -176,7 +177,7 @@ bundle exec rake quick_gate
 bundle exec rake
 ```
 
-`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, Cutter's check of the changelog, Alibi, CrossLint, and the package checks. Once every test has run, it checks the coverage floors ([above](#what-no-test-runs-rake-coverage)). `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
+`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, Cutter's check, Alibi, CrossLint, and the package checks. Once every test has run, it checks the coverage floors ([above](#what-no-test-runs-rake-coverage)). `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
 
 The checks run at once, in lanes (`tasks/gate.rake`). Each check's output prints whole when it ends, and the gate closes with a table of how long each check took. `LOTA_GATE_JOBS=1` runs them one after another.
 
@@ -271,13 +272,13 @@ Some rules hold between files, such as that each workflow calls the release of [
 
 ```console
 $ mise x -- crosslint check
-.github/workflows/ci.yml:1: ci: other-version at .github/workflows/ci.yml:1131 (lota/cutter-of-one-release)
+.github/workflows/build-cop.yml:1: build-cop: no pin in mise.toml (lota/cutter-of-one-release)
 crosslint: checked 2 workflow-calling-cutter and 1 pause-report artifacts: 1 error
 ```
 
 Each rule's comment in `.config/crosslint/lota/plugin.kdl` says why it holds. A warning fails the check too, since CrossLint only warns when a rule finds no file to check. Rules that need Lota loaded stay in Ruby: `rake rbs:parity` compares `sig/` with what Ruby itself says `lib/` and the extension define, and tests under `test/` hold the rest.
 
-CrossLint has no build for Windows or Linux on ARM64 or for macOS on Intel, its Linux build needs glibc 2.39, and its macOS build needs macOS 26. There `rake lint:crosslint` says so and checks nothing, and CI checks your push.
+CrossLint has no build for Windows or Linux on ARM64 or for macOS on Intel, its Linux build needs glibc 2.39, and its macOS build needs macOS 26. There `rake lint:crosslint` says so and checks nothing, and CI checks your push. So does `rake lint:cutter` on Windows on ARM64, on Linux on ARM64 with a glibc before 2.39, on macOS on Intel, and on macOS before 26.
 
 ### Other tasks
 
@@ -317,7 +318,7 @@ Run `bundle install` in the game's folder, then `bundle exec lota .` there. Bund
 - The [ADRs](adr/) record the decisions that shape Lota, starting with [ADR 004](adr/004.md).
 - The [design documents](design/) say how Lota works: [translation.md](design/translation.md) for the naming rules, [engine.md](design/engine.md) for the engine, its patches, bindings, and threads, [game.md](design/game.md) for how a game runs, and [packaging.md](design/packaging.md) for gems and `lota fuse`. Each patch in `ext/lota/engine/` says in its header what it changes and why.
 - [parity.md](parity.md) covers Lövetest, the parity harness, and how tests share your desktop.
-- [ci.md](ci.md) covers continuous integration and the automatic revert.
+- [ci.md](ci.md) covers continuous integration, and what to do when a commit of yours was reverted.
 - [windows.md](windows.md) covers how Lota builds and tests on Windows.
 - [releasing.md](releasing.md) says how a release is cut.
 - [upstream/](upstream/) holds the reports Lota would file with LÖVE.

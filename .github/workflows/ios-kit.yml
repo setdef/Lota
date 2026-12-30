@@ -307,9 +307,7 @@ jobs:
       # folder of the files Lota's gem packages (lota.gemspec), made as
       # doc/guide/phones.md makes it, rather than this checkout, with its
       # submodules and builds. The extension still builds from the
-      # checkout's vendor/love (--with-lota-source). Checked out at a
-      # release's tag, which the checkout fetches, the gem carries that
-      # release's version (tasks/phone_gem.rb).
+      # checkout's vendor/love (--with-lota-source).
       - name: Lay out the project
         timeout-minutes: 10
         run: |

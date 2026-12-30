@@ -27,15 +27,16 @@ require_relative "locked_gems"
 # licensing of the files they change (or of every file git knows, when they
 # change the licenses or their settings), Alibi's check of the places where
 # a check is switched off, CrossLint's check of how files relate, Steep when
-# they change typed code or its signatures, Cutter's check of the changelog
-# when they change it or Cutter's settings, api:check when they change sig/
-# or the changelog, the check of a generated file when they change it or
+# they change typed code or its signatures, Cutter's check of the changelog,
+# the workflows, and the files that state the version, api:check when they
+# change sig/ or the changelog, release:ruby when they change the version or
+# the Ruby that a release ships on, the check of a generated file when they change it or
 # what writes it, and the gate's C++ check that needs no build, when they
 # change Lota's C++ or what writes or checks it. clang-tidy takes minutes
 # and is CI's to run (rake cpp). red_before_green, over the unit tests they
 # add or change, puts other commits' code in the checkout it runs in, so it
-# has one of its own. The tests, the licensing, Alibi, and CrossLint always
-# run: nobody has to say which tests a change can affect. Once every check
+# has one of its own. The tests, the licensing, Alibi, CrossLint, and
+# Cutter's check always run: nobody has to say which tests a change can affect. Once every check
 # has passed, coverage:check reads what the tests recorded. The checks have
 # their limit from when the build ends.
 #
@@ -115,15 +116,15 @@ class PushCheck
   # the entry that marks a break.
   API = %r{\A(?:sig/|CHANGELOG\.md\z)}
 
-  # A change that can stop or spoil a release: what Cutter takes each
-  # release's version and notes from, or its settings.
-  RELEASING = %r{\A(?:CHANGELOG\.md|\.config/cutter\.yml)\z}
+  # A change that can put 1.0.0 or later on a Ruby that isn't released.
+  RUBY = %r{\A(?:lib/lota/version\.rb|mise\.lock)\z}
 
   # A change to what the tests may leave unrun.
   FLOORS = %r{\A\.config/coverage/}
 
-  # The check of a change to the changelog or Cutter's settings.
-  CHANGELOG_STEP = Step.new(name: "lint:changelog")
+  # The check of what Cutter releases by, the changelog and the workflows
+  # among it, which reads those files in about a second.
+  CUTTER_STEP = Step.new(name: "lint:cutter")
 
   # The check of each place where a check is switched off, which reads every
   # file in about a second.
@@ -189,10 +190,11 @@ class PushCheck
       Step.new(name: licensing),
       ALIBI_STEP,
       CROSSLINT_STEP,
+      CUTTER_STEP,
       *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
-      *(CHANGELOG_STEP if @changed.any? { |path| path.match?(RELEASING) }),
       *(Step.new(name: "coverage:floors[#{@range}]") if @changed.any? { |path| path.match?(FLOORS) }),
       *api_check,
+      *(Step.new(name: "release:ruby[#{tip}]") if @changed.any? { |path| path.match?(RUBY) }),
       *generated_checks,
       *(CPP_STEP if @changed.any? { |path| path.match?(CPP) }),
       Step.new(name: "red_before_green:apart[#{@range}]"),
@@ -251,8 +253,11 @@ class PushCheck
   private def api_check
     return [] unless @changed.any? { |path| path.match?(API) }
 
-    [Step.new(name: "api:check[#{@range.split('..').last}]")]
+    [Step.new(name: "api:check[#{tip}]")]
   end
+
+  # The commit the range ends at.
+  private def tip = @range.split("..").last
 
   private def generated_checks
     GENERATED_STEPS.filter_map { |paths, step| step if @changed.any? { |path| path.match?(paths) } }

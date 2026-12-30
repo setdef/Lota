@@ -39,6 +39,11 @@ name: Phones
 
 on:
   workflow_call:
+    inputs:
+      commit:
+        description: The commit of Lota's to check out (empty for the run's own)
+        type: string
+        default: ""
   workflow_dispatch:
 
 permissions:
@@ -61,6 +66,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
 
       - name: Fetch the submodules
@@ -223,6 +229,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
 
       - name: Fetch the submodules
@@ -395,6 +402,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.commit }}
           persist-credentials: false
           sparse-checkout: |
             .github/phones

@@ -18,12 +18,12 @@
 # on macOS all that this one did.
 #
 # It is a workflow of its own, not jobs of ci.yml, because a run is done,
-# and the automatic revert judges it, only once its last job is: ci.yml's
+# and Cutter's build cop judges it, only once its last job is: ci.yml's
 # phone and iOS kit jobs take an hour and more, and wait for GitHub's
-# few macOS runners, so a red quick gate there was not seen for hours. Each
-# push to trunk has a run of its own, never canceled, so the revert can
-# judge each commit against its parent's run here and name the one that
-# broke the quick gate.
+# few macOS runners, so a red quick gate there was not seen for hours. It
+# has no concurrency group, so each push has a run of its own, never
+# canceled, and the build cop can judge each commit by the run of the commit
+# before and name the one that broke the quick gate.
 
 name: Quick gate
 
@@ -31,14 +31,11 @@ on:
   push:
     branches:
       - trunk
+      - "release/**"
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.sha }}
-  cancel-in-progress: false
 
 defaults:
   run:
@@ -146,7 +143,7 @@ jobs:
       - uses: ./.github/actions/linux-build
         timeout-minutes: 45
 
-      # A run someone started, as the automatic revert does, brings no push,
+      # A run someone started, as the build cop does, brings no push,
       # so it checks everything.
       - name: Check Lota's C++ with clang-tidy
         timeout-minutes: 50

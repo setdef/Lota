@@ -64,12 +64,12 @@ namespace :android do
     gem = PhoneGem.new(root: Dir.pwd, out: "tmp/phone")
     gem.build
     app = AndroidPlayerApp.new(root: Dir.pwd, gem_folder: gem.folder, out: args[:out] || "dist/android-player",
-      version: gem.version || Lota::VERSION, rice: Gem::Specification.find_by_name("rice").gem_dir)
+      version: Lota::VERSION, rice: Gem::Specification.find_by_name("rice").gem_dir)
     app.write
     Rake::Task["android:notices"].invoke(app.project)
     apks = app.build { |folder, command| Bundler.with_unbundled_env { system(*command, chdir: folder) } }
     puts "✅ Built #{apks.join(' and ')}"
-  rescue AndroidPlayerApp::Failure, PhoneGem::Failure, Release::Refusal => e
+  rescue AndroidPlayerApp::Failure, PhoneGem::Failure => e
     abort "❌ #{e.message}"
   end
 
