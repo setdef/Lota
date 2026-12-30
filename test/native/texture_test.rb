@@ -131,6 +131,7 @@ class TextureTest < Minitest::Test
   # A font file named alone reads at LÖVE's default size for its data,
   # through Font::newRasterizer, as the FileData form does.
   def test_a_font_from_a_file_draws_as_from_its_data
+    font = Lota::Graphics.font
     by_name = drawn(16) do
       Lota::Graphics.font = Lota::Graphics::Font.new("resources/font.ttf", 8)
       Lota::Graphics.print("love", 0, 3)
@@ -143,7 +144,7 @@ class TextureTest < Minitest::Test
     assert_equal (0...16).map { |x| by_data.pixel(x, 6) }, (0...16).map { |x| by_name.pixel(x, 6) }
     refute_equal [BLACK] * 16, (0...16).map { |x| by_name.pixel(x, 6) }
   ensure
-    Lota::Graphics.font = Lovetest.font if Lovetest.font
+    Lota::Graphics.font = font
   end
 
   # newTexture's canvas setting (wrap_Graphics.cpp:791-792) makes a texture

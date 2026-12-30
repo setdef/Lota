@@ -25,13 +25,14 @@ class TextBatchTest < Minitest::Test
 
   def setup
     EngineHelper.open_window
-    Lovetest.load
+    @settings_found = Lovetest.load
     Lota::Graphics.font = Lovetest.font
     Lota::Graphics.color = 1, 1, 1, 1
   end
 
   def teardown
     Lota::Graphics.color = 1, 1, 1, 1
+    @settings_found.set
   end
 
   # Draws the block into a new 32 by 32 canvas cleared to opaque black,

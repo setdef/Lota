@@ -52,10 +52,20 @@ module Lovetest
   # with named fields.
   Logo = Data.define(:texture, :img)
 
+  # The graphics settings that Lövetest's love.load changes, and the font,
+  # which its tests change.
+  Settings = Data.define(:default_filter, :line_style, :line_width, :font) do
+    def self.now = new(**members.to_h { |name| [name, Lota::Graphics.public_send(name)] })
+
+    def set = to_h.each { |name, value| Lota::Graphics.public_send(:"#{name}=", value) }
+  end
+
   # Translated to Ruby from the graphics settings Lövetest's love.load
-  # makes before any test runs (vendor/love/testing/main.lua:46-57), once
-  # per process, as love.load runs once. Its tests set them back when they
-  # change them. setDefaultFilter becomes a writer of several values
+  # makes before any test runs (vendor/love/testing/main.lua:46-57). There
+  # love.load runs once. Here Lövetest's tests share a process with Lota's,
+  # which start with LÖVE's settings, so each test makes them, and once it
+  # ends sets the Settings from before, which this returns.
+  # setDefaultFilter becomes a writer of several values
   # (rule 6), and newFont Font.new (rule 2), with the hinting a symbol
   # (rule 9). Lövetest reads resources/ from its own folder, which LÖVE's
   # filesystem searches; each of Lota's runners, test/lovetest and
@@ -65,17 +75,20 @@ module Lovetest
   # test/lovetest/conf.rb already opens. newImage and newQuad, for the
   # logo, become Image.new and Quad.new (rule 2).
   def self.load
-    return if @loaded
+    return unless Lota.window && Lota.graphics
 
-    if Lota.window && Lota.graphics
-      Lota::Graphics.default_filter = :nearest, :nearest
-      Lota::Graphics.line_style = :rough
-      Lota::Graphics.line_width = 1
-      texture = Lota::Graphics::Image.new("resources/love.png")
-      @logo = Logo.new(texture, Lota::Graphics::Quad.new(0, 0, 64, 64, texture))
-      @font = Lota::Graphics::Font.new("resources/font.ttf", 8, :normal)
-    end
-    @loaded = true
+    found = Settings.now
+    Lota::Graphics.default_filter = :nearest, :nearest
+    Lota::Graphics.line_style = :rough
+    Lota::Graphics.line_width = 1
+    @logo ||= new_logo
+    @font ||= Lota::Graphics::Font.new("resources/font.ttf", 8, :normal)
+    found
+  end
+
+  private_class_method def self.new_logo
+    texture = Lota::Graphics::Image.new("resources/love.png")
+    Logo.new(texture, Lota::Graphics::Quad.new(0, 0, 64, 64, texture))
   end
 
   # Translated to Ruby from Lövetest's love.draw (vendor/love/testing/main.lua:
@@ -159,12 +172,11 @@ module Lovetest
     def setup
       EngineHelper.open_window
       @deprecation_notices = EngineHelper.hide_deprecation_notices if hide_deprecation_notices?
-      Lovetest.load
+      @settings_found = Lovetest.load
       Lovetest.text_run = "love.#{self.class.name.to_s.delete_suffix('Test').downcase}.#{lovetest_method}"
       @rgba_tolerance = 0
       @pixel_tolerance = 0
       @imgs = 1
-      @found_font = Lota::Graphics.font if Lota.graphics
     end
 
     # Whether the test runs with the drawing of deprecation notices off, so
@@ -187,13 +199,14 @@ module Lovetest
     # names, so a test that leaves a File open closes it itself
     # (tests/filesystem.rb, test_open_file). Lövetest's love.draw also sets
     # its font after every test, and Lovetest.draw restores the state around
-    # that, so the teardown puts back the font the test found. Otherwise
+    # that, so the teardown puts back the font the test found, with
+    # what else Lovetest.load and the test set. Otherwise
     # test_font would leave an image font of the letters ABCD set, which
     # draws nothing of other text.
     def teardown
       EngineHelper.show_deprecation_notices(@deprecation_notices)
       Lota::Graphics.origin if Lota.graphics
-      Lota::Graphics.font = @found_font if @found_font
+      @settings_found&.set
       GC.start
     end
 
