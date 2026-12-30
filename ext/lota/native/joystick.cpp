@@ -14,7 +14,6 @@
 #include "joystick/JoystickModule.h"
 #include "joystick/sdl/JoystickModule.h"
 
-#include <cstddef>
 #include <optional>
 #include <string>
 #include <tuple>
