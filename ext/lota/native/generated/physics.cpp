@@ -9,11 +9,13 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/ruby.hpp"
 
 #include "box2d/b2_body.h"
 #include "box2d/b2_math.h"
 #include "common/Exception.h"
 #include "common/Module.h"
+#include "common/Vector.h"
 #include "physics/box2d/Body.h"
 #include "physics/box2d/ChainShape.h"
 #include "physics/box2d/CircleShape.h"
@@ -34,6 +36,8 @@
 #include <array>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace lota::native {
 
@@ -377,6 +381,40 @@ Rice::Array w_newRectangleBody(World *world, const TextOrNumber &btype, NumberOr
   return results;
 }
 
+// love.physics.newPolygonBody: w_newPolygonBody (wrap_Physics.cpp:135-187).
+Rice::Array w_newPolygonBody(World *world, const TextOrNumber &btype, Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!world->isValid()) {
+    throw love::Exception("Attempt to use destroyed world.");
+  }
+  Body::Type btype_value = Body::BODY_STATIC;
+  if (!Body::getConstant(btype.c_str(), btype_value)) {
+    raise_enum_error("Body type", Body::getConstants(btype_value), btype);
+  }
+  const int argc = static_cast<int>(ruby::length(values));
+  if (argc % 2 != 0) {
+    throw love::Exception("Number of vertex components must be a multiple of two.");
+  }
+  const int vcount = argc / 2;
+  std::vector<Vector2> coords;
+  for (int i = 0; i < vcount; i++) {
+    const float x =
+        static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, 1 + (i * 2))));
+    const float y =
+        static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, 2 + (i * 2))));
+    coords.emplace_back(x, y);
+  }
+  Body *body = nullptr;
+  PolygonShape *shape = nullptr;
+  body = instance()->newPolygonBody(world, btype_value, coords.data(),
+                                    static_cast<int>(coords.size()), shape);
+  results.push(Rice::Object(Rice::detail::wrap_engine_object(body, true)), false);
+  results.push(Rice::Object(Rice::detail::wrap_engine_object(shape, true)), false);
+  return results;
+}
+
 // love.physics.newEdgeBody: w_newEdgeBody (wrap_Physics.cpp:189-224).
 Rice::Array w_newEdgeBody(World *world, const TextOrNumber &btype, NumberOrText<double> x1,
                           NumberOrText<double> y1, NumberOrText<double> x2, NumberOrText<double> y2,
@@ -412,6 +450,92 @@ Rice::Array w_newEdgeBody(World *world, const TextOrNumber &btype, NumberOrText<
   results.push(Rice::Object(Rice::detail::wrap_engine_object(body, true)), false);
   results.push(Rice::Object(Rice::detail::wrap_engine_object(shape, true)), false);
   return results;
+}
+
+// love.physics.newChainBody: w_newChainBody (wrap_Physics.cpp:226-280).
+Rice::Array w_newChainBody(World *world, const TextOrNumber &btype, BooleanArgument loop,
+                           Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!world->isValid()) {
+    throw love::Exception("Attempt to use destroyed world.");
+  }
+  Body::Type btype_value = Body::BODY_STATIC;
+  if (!Body::getConstant(btype.c_str(), btype_value)) {
+    raise_enum_error("Body type", Body::getConstants(btype_value), btype);
+  }
+  const bool loop_value = check_boolean(loop);
+  const int argc = static_cast<int>(ruby::length(values));
+  if (argc == 0 || argc % 2 != 0) {
+    throw love::Exception("Number of vertex components must be a multiple of two.");
+  }
+  const int vcount = argc / 2;
+  std::vector<Vector2> coords;
+  for (int i = 0; i < vcount; i++) {
+    const float x =
+        static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, 1 + (i * 2))));
+    const float y =
+        static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, 2 + (i * 2))));
+    coords.emplace_back(x, y);
+  }
+  Body *body = nullptr;
+  ChainShape *shape = nullptr;
+  body = instance()->newChainBody(world, btype_value, loop_value, coords.data(),
+                                  static_cast<int>(coords.size()), shape);
+  results.push(Rice::Object(Rice::detail::wrap_engine_object(body, true)), false);
+  results.push(Rice::Object(Rice::detail::wrap_engine_object(shape, true)), false);
+  return results;
+}
+
+// love.physics.newPolygonShape: w_newPolygonShape (wrap_Physics.cpp:399-444).
+PolygonShape *w_newPolygonShape(Body *body, Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  if (body != nullptr && body->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  const int argc = static_cast<int>(ruby::length(values));
+  if (argc % 2 != 0) {
+    throw love::Exception("Number of vertex components must be a multiple of two.");
+  }
+  const int vcount = argc / 2;
+  std::vector<Vector2> coords;
+  for (int i = 0; i < vcount; i++) {
+    const float x =
+        static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, 1 + (i * 2))));
+    const float y =
+        static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, 2 + (i * 2))));
+    coords.emplace_back(x, y);
+  }
+  PolygonShape *shape = nullptr;
+  shape = instance()->newPolygonShape(body, coords.data(), static_cast<int>(coords.size()));
+  return shape;
+}
+
+// love.physics.newChainShape: w_newChainShape (wrap_Physics.cpp:446-492).
+ChainShape *w_newChainShape(Body *body, BooleanArgument loop, Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  if (body != nullptr && body->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  const int argc = static_cast<int>(ruby::length(values));
+  if (argc == 0 || argc % 2 != 0) {
+    throw love::Exception("Number of vertex components must be a multiple of two.");
+  }
+  const int vcount = argc / 2;
+  const bool loop_value = check_boolean(loop);
+  std::vector<Vector2> coords;
+  for (int i = 0; i < vcount; i++) {
+    const float x =
+        static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, 1 + (i * 2))));
+    const float y =
+        static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, 2 + (i * 2))));
+    coords.emplace_back(x, y);
+  }
+  ChainShape *shape = nullptr;
+  shape =
+      instance()->newChainShape(body, loop_value, coords.data(), static_cast<int>(coords.size()));
+  return shape;
 }
 
 // love.physics.newDistanceJoint: w_newDistanceJoint (wrap_Physics.cpp:494-510).
@@ -871,6 +995,8 @@ void define_generated_physics(const Rice::Module &native) {
                 Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("w"), Rice::Arg("h"),
                 Rice::Arg("angle") = std::optional<NumberOrText<double>>(),
                 Rice::Return().takeOwnership())
+      .function("new_polygon_body", &w_newPolygonBody, Rice::Arg("world"), Rice::Arg("btype"),
+                Rice::Arg("values"), Rice::Return().takeOwnership())
       .function("new_edge_body", &w_newEdgeBody, Rice::Arg("world"), Rice::Arg("btype"),
                 Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
                 Rice::Arg("prevx") = std::optional<NumberOrText<double>>(),
@@ -878,6 +1004,12 @@ void define_generated_physics(const Rice::Module &native) {
                 Rice::Arg("nextx") = std::optional<NumberOrText<double>>(),
                 Rice::Arg("nexty") = std::optional<NumberOrText<double>>(),
                 Rice::Return().takeOwnership())
+      .function("new_chain_body", &w_newChainBody, Rice::Arg("world"), Rice::Arg("btype"),
+                Rice::Arg("loop"), Rice::Arg("values"), Rice::Return().takeOwnership())
+      .function("new_polygon_shape", &w_newPolygonShape, Rice::Arg("body"), Rice::Arg("values"),
+                Rice::Return().takeOwnership())
+      .function("new_chain_shape", &w_newChainShape, Rice::Arg("body"), Rice::Arg("loop"),
+                Rice::Arg("values"), Rice::Return().takeOwnership())
       .function("new_distance_joint", &w_newDistanceJoint, Rice::Arg("body1"), Rice::Arg("body2"),
                 Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
                 Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())

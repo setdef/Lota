@@ -27,7 +27,7 @@ module Bindings
     # What Ruby passes for an element of each kind a loop reads.
     ELEMENTS = { number: "number_or_text", integer: "number_or_text", string: "text_or_number" }.freeze
     # A variable that holds an element's text.
-    TEXT = /\Aconst\s+char\s*\*\s*(?<name>\w+)\s*=\s*luaL_checkstring\s*\(/
+    TEXT = /\Aconst\s+char\s*\*\s*(?<name>\w+)\s*=\s*luaL_checkstring\s*\(\s*L\s*,\s*-/
     READ = /(?:\(\s*(?<cast>\w+)\s*\)\s*)?\b(?<reader>\w+)\s*(?:<\s*[\w:]+\s*>\s*)?\(\s*L\s*,\s*-(?<depth>\d+)\s*\)/
     # An element of a std::vector that a loop sets by its index.
     SET = /\A(?<vector>\w+)\s*\[\s*(?<index>\w+)\s*\](?=\s*=(?!=))/
@@ -58,7 +58,17 @@ module Bindings
     # read from the Array.
     def statements(nodes)
       pushed = []
-      nodes.flat_map { |node| (node.kind == :block) ? node.body : [node] }.filter_map { |node| statement(node, pushed) }
+      nodes = nodes.flat_map { |node| (node.kind == :block) ? node.body : [node] }
+      counted(nodes).filter_map { |node| statement(node, pushed) }
+    end
+
+    # +nodes+, with the variable that LÖVE declares as the count of the
+    # arguments and then sets to the table's length, as w_newPolygonBody's
+    # argc is (wrap_Physics.cpp:144-148), declared as that length.
+    private def counted(nodes)
+      name = nodes.filter_map { |node| node.text[/\Aint\s+(\w+)\s*=\s*lua_gettop\b/, 1] }.first or return nodes
+      nodes.reject { |node| node.text.match?(/\Aint\s+#{name}\b/) }
+        .map { |node| node.text.match?(/\A#{name}\s*=(?!=)/) ? node.with(text: "int #{node.text}") : node }
     end
 
     private def statement(node, pushed)
@@ -66,7 +76,9 @@ module Bindings
 
       text = length(node.text)
       if (element = text[/\Alua_rawgeti\s*\(\s*L\s*,\s*#{@index}\s*,\s*(.+)\)\z/m, 1])
-        pushed << element
+        # clang-tidy's readability-math-missing-parentheses asks for the
+        # brackets.
+        pushed << element.sub(/\w+ \* \w+\z/) { |product| "(#{product})" }
         return
       end
       return if text.match?(/\Alua_pop\s*\(/)

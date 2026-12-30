@@ -1780,14 +1780,6 @@ module Lota
 
       def self.new_edge_shape: (Body? body, Array[number_or_text | nil] coordinates) -> EdgeShape
 
-      def self.new_polygon_shape: (Body? body, Array[number_or_text] coordinates) -> PolygonShape
-
-      def self.new_chain_shape: (Body? body, bool loop, Array[number_or_text] coordinates) -> ChainShape
-
-      def self.new_polygon_body: (World world, text_or_number type, Array[number_or_text] coordinates) -> [Body, PolygonShape]
-
-      def self.new_chain_body: (World world, text_or_number type, bool loop, Array[number_or_text] coordinates) -> [Body, ChainShape]
-
       def self.new_fixture: (Body body, Shape shape, number_or_text density) -> Shape
 
       def self.new_revolute_joint: (Body body1, Body body2, Array[number_or_text] anchors, bool collide_connected, ?(number_or_text)? reference_angle) -> RevoluteJoint

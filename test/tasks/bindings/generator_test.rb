@@ -19,7 +19,7 @@ class GeneratorTest < Minitest::Test
     entry = entry(love_name)
     Bindings::Port.new(entry, binding, native_name: "native", types: BindingsHelper.types,
       module_class: entry.function.wrap.instance_class, helpers: survey.catalog.helpers, main_thread:,
-      guards: survey.catalog.guards)
+      guards: survey.catalog.guards, checks: survey.catalog.checks, optional_helpers: survey.catalog.optional_helpers)
   end
 
   # w_setLineStyle checks the name before it reaches the module, as the
@@ -1136,6 +1136,39 @@ class GeneratorTest < Minitest::Test
     list.generate("Joystick:isDown", list: 2)
 
     assert_equal({ "lua_istable(L, 2)" => true }, list.generated.first.assume)
+  end
+
+  # w_newPolygonShape's vertices start after a Body that may come first
+  # (wrap_Physics.cpp:399-444). Ruby always passes one, or nil for the form
+  # without it, so they start at 2.
+  def test_a_position_worked_out_from_an_object_that_may_come_first_is_a_number
+    port = port("love.physics.newPolygonShape", assume: { "body" => true, "lua_istable(L, 2)" => true })
+
+    assert_equal "def self.native: (Body? body, Array[number_or_text] values) -> PolygonShape", port.rbs
+    assert_includes port.definition, "PolygonShape * w_newPolygonShape(Body *body, Rice::Array values_given)"
+    assert_includes port.definition, "ruby::element(values, 1 + (i * 2))"
+    assert_includes port.definition, "const int argc = static_cast<int>(ruby::length(values));"
+    refute_includes port.definition, "bodyidx"
+  end
+
+  # w_newChainShape passes its count of vertices, a size_t, for an int
+  # (wrap_Physics.cpp:488), which clang-tidy refuses.
+  def test_a_count_passed_for_an_int_is_cast_to_one
+    port = port("love.physics.newChainShape", assume: { "body" => true, "lua_istable(L, 3)" => true })
+
+    assert_includes port.definition, "newChainShape(body, loop_value, coords.data(), static_cast<int>(coords.size()))"
+  end
+
+  # luax_optbodyforshape checks a Body it is given as luax_checkbody does, and
+  # returns a null pointer for none (wrap_Physics.cpp:298-305).
+  def test_an_object_that_may_be_missing_is_checked_only_when_it_is_given
+    port = port("love.physics.newPolygonShape", assume: { "body" => true, "lua_istable(L, 2)" => true })
+
+    assert_includes port.definition, <<~CPP
+      if (body != nullptr && body->body == nullptr) {
+      throw love::Exception("Attempt to use destroyed body.");
+      }
+    CPP
   end
 
   # w_isConvex pushes a point's two coordinates, then reads the first from

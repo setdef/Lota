@@ -47,7 +47,13 @@ module Bindings
     #   optional parameter LÖVE reads with a check is required there too
     #   (read_value), since no test of its presence need guard that read
     #   (w_setStencilState tests its first two arguments together).
-    class Parameter < Data.define(:index, :name, :kind, :cpp, :object, :optional, :default, :checked)
+    # [nullable] Whether it is an object that Ruby passes nil for, as a null
+    #   pointer, where LÖVE's helper returns one (optional_helpers).
+    class Parameter < Data.define(:index, :name, :kind, :cpp, :object, :optional, :default, :checked, :nullable)
+      def initialize(nullable: false, **members)
+        super
+      end
+
       # Its C++ declaration. An optional class, such as a String, is taken
       # by reference, as the class itself is: Rice converts it once.
       def declaration
@@ -92,6 +98,7 @@ list: object,
 }.fetch(kind) { raise Unsupported, "no Ruby type for a #{kind} argument" }
         type = "(#{type})" if type.include?("|") && (optional || default)
         # luax_optboolean takes nil, as it takes anything, for its default.
+        return "#{type}? #{name}" if nullable
         return "?#{type}? #{name}" if optional || (kind == :boolean && default)
 
         "#{type} #{name}"
@@ -183,10 +190,12 @@ list: object,
     #   main thread (Lota::Graphics), or nil when any thread may call it.
     # [checks] The helpers that check the object they read, to their
     #   Catalog::Check (Catalog#checks).
+    # [optional_helpers] The helpers that read an object or return a null
+    #   pointer, to the helper each reads it with (Catalog#optional_helpers).
     # [guards] The helpers that check a condition of the module's, to
     #   their Catalog::Check (Catalog#guards).
     def initialize(entry, binding, native_name:, types:, module_class:, helpers: {}, main_thread: nil, checks: {},
-      guards: {}
+      guards: {}, optional_helpers: {}
     )
       @function = entry.function
       @analysis = entry.analysis
@@ -199,8 +208,9 @@ list: object,
       @form = binding.native
       @nil_when = binding.nil_when
       @types = types
-      @helpers = helpers
-      @checks = checks
+      @helpers = helpers.merge(optional_helpers.transform_values { |checked| helpers.fetch(checked) })
+      @checks = checks.merge(optional_helpers.transform_values { |checked| checks[checked] }.compact)
+      @optional_helpers = optional_helpers
       @guards = guards
       @module_class = module_class
       @main_thread = main_thread
@@ -446,6 +456,7 @@ list: object,
         else
           parameter = parameters.find { |candidate| candidate.index == read[:index] } or next
           given = "#{parameter.name}.has_value()" if parameter.optional
+          given = "#{parameter.name} != nullptr" if parameter.nullable
           parameter.optional ? "#{parameter.name}.value()->" : "#{parameter.name}->"
         end
         variable = Regexp.escape(check.variable)
@@ -468,7 +479,22 @@ list: object,
       return prune(@analysis.statements) unless @table_index
 
       @table = TableArgument.new(@table_index, @helpers)
-      @table.statements(prune(TableArgument.without_flags(@analysis.statements)))
+      @table.statements(prune(TableArgument.without_flags(positioned(@analysis.statements))))
+    end
+
+    # +nodes+, with the variable that the bound form gives a number written as
+    # that number, and each position worked out from it, as
+    # w_newPolygonShape's bodyidx is 1 after a Body, so that its vertices
+    # start at 2 (wrap_Physics.cpp:399-406).
+    private def positioned(nodes)
+      nodes = nodes.map { |node| node.map_text { |text| chosen(text) } }
+      numbers = nodes.filter_map { |node| node.text.match(/\Aint\s+(\w+)\s*=\s*(\d+)\z/)&.captures }
+      nodes = nodes.reject { |node| numbers.any? { |name, number| node.text.match?(/\Aint\s+#{name}\s*=\s*#{number}\z/) } }
+      nodes.map do |node|
+        node.map_text do |text|
+          Statements.rename(text, numbers.to_h).gsub(/(?<=\(L,)\s*(\d+)\s*\+\s*(\d+)\b/) { " #{Regexp.last_match(1).to_i + Regexp.last_match(2).to_i}" }
+        end
+      end
     end
 
     private def prune(nodes)
@@ -651,14 +677,15 @@ line: node.line,
       optional = @optional.include?(index)
       # luax_optboolean's default is taken where LÖVE takes it
       # (boolean_value), so Rice passes a boolean left out as nil.
-      defaulted = !optional && call.base_name.match?(/opt/)
+      nullable = @optional_helpers.key?(call.base_name)
+      defaulted = !optional && !nullable && call.base_name.match?(/opt/)
       default = if !defaulted then nil
       elsif kind == :boolean then "BooleanArgument()"
       else literal_default(call.arguments.last, cpp)
       end
       optional ||= defaulted && kind != :boolean
       Parameter.new(index:, name:, kind:, cpp:, object: (kind == :object) ? helper_type(call) : nil, optional:, default:,
-        checked: false)
+        checked: false, nullable:)
     end
 
     # The Array Ruby passes for the table, which the port takes by value, as
@@ -1184,16 +1211,21 @@ line: node.line,
         start = text.index("(", call.offset)
         finish = Statements.matching(text, start)
         arguments = call.arguments.each_with_index.map do |argument, position|
-          stripped = argument.strip
-          if stripped.end_with?(".c_str()") && method.parameters[position].type.include?("std::string")
-            stripped.delete_suffix(".c_str()")
-          else
-            stripped
-          end
+          argument_as(method.parameters[position].type, argument.strip)
         end
         text = "#{text[0..start]}#{arguments.join(', ')}#{text[finish..]}"
       end
       text
+    end
+
+    # +argument+ as an engine method's parameter of +type+ takes it. A count
+    # LÖVE passes for an int is cast to one, as w_newChainShape's
+    # coords.size() is (wrap_Physics.cpp:488), since clang-tidy's
+    # bugprone-narrowing-conversions refuses the conversion.
+    private def argument_as(type, argument)
+      return argument.delete_suffix(".c_str()") if type.include?("std::string")
+
+      (type == "int" && argument.match?(/\A\w+\.size\(\)\z/)) ? cast_to(argument, type) : argument
     end
 
     # A std::string a read made of a const char * that LÖVE copies into a

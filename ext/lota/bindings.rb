@@ -1175,12 +1175,9 @@ generate "love.physics.newWorld"
 generate "love.physics.newBody"
 generate "love.physics.newCircleBody"
 generate "love.physics.newRectangleBody"
-bound_by_hand "love.physics.newPolygonBody",
-  reason: "reads its vertices in a loop over every argument, or from a table, as newPolygonShape; " \
-    "Lota::Physics.new_polygon_body passes them as one Array"
+generate "love.physics.newPolygonBody", list: 3
 generate "love.physics.newEdgeBody"
-bound_by_hand "love.physics.newChainBody",
-  reason: "reads its vertices in a loop over every argument, or from a table, as newPolygonShape"
+generate "love.physics.newChainBody", list: 4
 bound_by_hand "love.physics.newFixture",
   reason: "copies the b2Shape of the Shape it is given (Physics::newAttachedShape), which a destroyed Shape no " \
     "longer has, so LÖVE reads through a null pointer (doc/contributors/upstream/020.md); Lota refuses a " \
@@ -1195,11 +1192,10 @@ bound_by_hand "love.physics.newRectangleShape",
 bound_by_hand "love.physics.newEdgeShape",
   reason: "reads its numbers at positions that depend on whether a Body comes first, as newCircleShape; Lota " \
     "binds them as an Array"
-bound_by_hand "love.physics.newPolygonShape",
-  reason: "reads its vertices in a loop over every argument, or from a table; Lota::Physics::PolygonShape.new " \
-    "passes them as one Array"
-bound_by_hand "love.physics.newChainShape",
-  reason: "reads its vertices in a loop over every argument, or from a table, as newPolygonShape"
+generate "love.physics.newPolygonShape", list: 2, assume: { "body" => true },
+  reason: "Ruby passes nil for the Body of the form that LÖVE deprecated, which has none"
+generate "love.physics.newChainShape", list: 3, assume: { "body" => true },
+  reason: "Ruby passes nil for the Body of the form that LÖVE deprecated, which has none"
 generate "love.physics.newDistanceJoint"
 bound_by_hand "love.physics.newFrictionJoint",
   reason: "reads argument 5 as a number in one form and as a boolean in the other, choosing the form by " \

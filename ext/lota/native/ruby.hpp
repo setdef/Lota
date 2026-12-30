@@ -41,7 +41,7 @@ inline Rice::Object entry(const Rice::Array &array, long index) {
 
 // The element of +array+ at +position+, counting from 1, as lua_rawgeti
 // counts a table's.
-inline Rice::Object element(const Rice::Array &array, long position) {
+inline Rice::Object element(const Rice::Array &array, int position) {
   return entry(array, position - 1);
 }
 

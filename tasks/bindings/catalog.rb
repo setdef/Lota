@@ -104,6 +104,16 @@ module Bindings
       end.to_h
     end
 
+    # The helpers that read an object with one of #helpers, or return a null
+    # pointer for a deprecated form that has none, by name, to the helper
+    # each reads it with (luax_optbodyforshape, wrap_Physics.cpp:298-305).
+    def optional_helpers
+      @optional_helpers ||= files.flat_map(&:functions).filter_map do |function|
+        checked = function.body[/\breturn\s+(luax_check\w+)\s*\(\s*L\s*,\s*idx\s*\)\s*;.*\breturn\s+nullptr\s*;\s*\z/m, 1]
+        [function.name, checked] if helpers.key?(checked)
+      end.to_h
+    end
+
     # The helpers that check the object they read before returning it, by
     # name, to their Check.
     def checks

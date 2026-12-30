@@ -180,7 +180,8 @@ module Bindings
       wrap = entry.function.wrap
       main = main_thread_modules.include?(entry.function.module_name) ? Rules.module_constant(entry.function.module_name) : nil
       Port.new(entry, binding, native_name: binding.native || native_name(entry), types:, module_class: wrap.instance_class,
-        helpers: survey.catalog.helpers, main_thread: main, checks: survey.catalog.checks, guards: survey.catalog.guards)
+        helpers: survey.catalog.helpers, main_thread: main, checks: survey.catalog.checks, guards: survey.catalog.guards,
+        optional_helpers: survey.catalog.optional_helpers)
     rescue Port::Unsupported => e
       raise Failure, "#{binding.love_name}: #{e.message}"
     end

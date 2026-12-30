@@ -3,15 +3,12 @@
 
 #include "native/physics.hpp"
 #include "native/binding.hpp"
-#include "native/errors.hpp"
 #include "native/physics_module.hpp"
 #include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Module.h"
-#include "common/Vector.h"
 #include "physics/box2d/Body.h"
-#include "physics/box2d/ChainShape.h"
 #include "physics/box2d/CircleShape.h"
 #include "physics/box2d/EdgeShape.h"
 #include "physics/box2d/FrictionJoint.h"
@@ -37,7 +34,6 @@ namespace box2d = love::physics::box2d;
 using box2d::Body;
 using box2d::Physics;
 using box2d::Shape;
-using box2d::World;
 using physics_module::argument;
 using physics_module::check;
 using physics_module::floats;
@@ -149,114 +145,6 @@ box2d::EdgeShape *new_edge_shape(Body *body, Rice::Array coordinates_given) {
   const float nextx = number_at(c, 6);
   const float nexty = number_at(c, 7);
   return physics()->newEdgeShape(body, x1, y1, x2, y2, prevx, prevy, nextx, nexty);
-}
-
-// The vertices of w_newPolygonShape and w_newChainShape, from their
-// coordinates as numbers (wrap_Physics.cpp:405-436 and 452-485).
-std::vector<love::Vector2> vertices(const std::vector<double> &c) {
-  if (c.size() % 2 != 0) {
-    throw love::Exception("Number of vertex components must be a multiple of two.");
-  }
-  std::vector<love::Vector2> coords;
-  coords.reserve(c.size() / 2);
-  for (std::size_t i = 0; i < c.size() / 2; i++) {
-    coords.emplace_back(static_cast<float>(c.at(2 * i)), static_cast<float>(c.at((2 * i) + 1)));
-  }
-  return coords;
-}
-
-// w_newPolygonShape (wrap_Physics.cpp:399-444).
-box2d::PolygonShape *new_polygon_shape(Body *body, Rice::Array coordinates_given) {
-  const Rice::Array coordinates = std::move(coordinates_given);
-  check_optional(body);
-  const std::vector<love::Vector2> coords = vertices(numbers(coordinates));
-  return physics()->newPolygonShape(body, coords.data(), static_cast<int>(coords.size()));
-}
-
-// luax_checkboolean (src/common/runtime.cpp:259-263), which refuses
-// anything but true or false, with the TypeError Lota raises for it
-// elsewhere.
-bool checked_boolean(const Rice::Object &value) {
-  if (!ruby::is_boolean(value)) {
-    ruby::raise_type_error(std::string("wrong argument type ") + rb_obj_classname(value.value()) +
-                           " (expected true or false)");
-  }
-  return ruby::is_true(value);
-}
-
-// The coordinates of w_newChainShape and w_newChainBody, counted before
-// they are read (wrap_Physics.cpp:243-244 and 457-458): at least one
-// vertex.
-void check_chain_count(const Rice::Array &coordinates) {
-  if (coordinates.size() == 0 || coordinates.size() % 2 != 0) {
-    throw love::Exception("Number of vertex components must be a multiple of two.");
-  }
-}
-
-// w_newChainShape (wrap_Physics.cpp:446-490), which counts the
-// coordinates before it reads loop.
-box2d::ChainShape *new_chain_shape(Body *body, Rice::Object loop_given,
-                                   Rice::Object coordinates_given) {
-  const Rice::Object loop_value = std::move(loop_given);
-  const Rice::Array coordinates(std::move(coordinates_given));
-  check_optional(body);
-  check_chain_count(coordinates);
-  const bool loop = checked_boolean(loop_value);
-  const std::vector<love::Vector2> coords = vertices(numbers(coordinates));
-  return physics()->newChainShape(body, loop, coords.data(), static_cast<int>(coords.size()));
-}
-
-// The Body type a body factory reads (wrap_Physics.cpp:139-142), which
-// it requires, and raises luax_enumerror's error for a name of none.
-Body::Type body_type(const std::string &name) {
-  Body::Type type = Body::BODY_STATIC;
-  if (!Body::getConstant(name.c_str(), type)) {
-    raise_enum_error("Body type", Body::getConstants(type), name);
-  }
-  return type;
-}
-
-// The Body and the Shape a body factory makes, as an Array, as LÖVE
-// pushes the two (wrap_Physics.cpp:182-185): each wrapper adopts the
-// reference the factory passes on, as LÖVE releases its own once it has
-// pushed them.
-template <typename S> Rice::Array body_and_shape(Body *body, S *shape) {
-  Rice::Array results;
-  results.push(Rice::Object(Rice::detail::wrap_engine_object(body, true)), false);
-  results.push(Rice::Object(Rice::detail::wrap_engine_object(shape, true)), false);
-  return results;
-}
-
-// w_newPolygonBody (wrap_Physics.cpp:135-187): a Body at the centroid of
-// the vertices, with a PolygonShape of them.
-Rice::Array new_polygon_body(World *world, const TextOrNumber &type,
-                             Rice::Array coordinates_given) {
-  const Rice::Array coordinates = std::move(coordinates_given);
-  check(world);
-  const Body::Type btype = body_type(type);
-  const std::vector<love::Vector2> coords = vertices(numbers(coordinates));
-  box2d::PolygonShape *shape = nullptr;
-  Body *body = physics()->newPolygonBody(world, btype, coords.data(),
-                                         static_cast<int>(coords.size()), shape);
-  return body_and_shape(body, shape);
-}
-
-// w_newChainBody (wrap_Physics.cpp:226-280): a Body at the centroid of
-// the vertices, with a ChainShape of them, which reads loop before it
-// counts the coordinates.
-Rice::Array new_chain_body(World *world, const TextOrNumber &type, Rice::Object loop_given,
-                           Rice::Object coordinates_given) {
-  const Rice::Object loop_value = std::move(loop_given);
-  const Rice::Array coordinates(std::move(coordinates_given));
-  check(world);
-  const Body::Type btype = body_type(type);
-  const bool loop = checked_boolean(loop_value);
-  check_chain_count(coordinates);
-  const std::vector<love::Vector2> coords = vertices(numbers(coordinates));
-  box2d::ChainShape *shape = nullptr;
-  Body *body = physics()->newChainBody(world, btype, loop, coords.data(),
-                                       static_cast<int>(coords.size()), shape);
-  return body_and_shape(body, shape);
 }
 
 // w_newFixture (wrap_Physics.cpp:282-296), deprecated, whose notice
@@ -391,14 +279,6 @@ void define_physics(const Rice::Module &native) {
                 Rice::Arg("arguments"), owned)
       .function("new_edge_shape", &new_edge_shape, Rice::Arg("body"), Rice::Arg("coordinates"),
                 owned)
-      .function("new_polygon_shape", &new_polygon_shape, Rice::Arg("body"),
-                Rice::Arg("coordinates"), owned)
-      .function("new_chain_shape", &new_chain_shape, Rice::Arg("body"), Rice::Arg("loop"),
-                Rice::Arg("coordinates"), owned)
-      .function("new_polygon_body", &new_polygon_body, Rice::Arg("world"), Rice::Arg("type"),
-                Rice::Arg("coordinates"))
-      .function("new_chain_body", &new_chain_body, Rice::Arg("world"), Rice::Arg("type"),
-                Rice::Arg("loop"), Rice::Arg("coordinates"))
       .function("new_fixture", &new_fixture, Rice::Arg("body"), Rice::Arg("shape"),
                 Rice::Arg("density"), owned)
       .function("new_revolute_joint", &new_revolute_joint, Rice::Arg("body1"), Rice::Arg("body2"),
