@@ -34,7 +34,7 @@ module Lota
                                   each file's path in place of %1
           --notarize PROFILE      Have Apple notarize the macOS app --sign
                                   signed, with notarytool's PROFILE
-          --deb                   Write a .deb on Linux too, with dpkg-deb
+          --deb                   Write a .deb on Linux too
       USAGE
 
       # The options that take a value, as OptionParser reads them.

@@ -32,9 +32,9 @@ The name comes from the Lota Bowl, a classic Indian magic trick: the magician em
 | The same Linux on arm64 | `aarch64-linux-gnu` | Released |
 | Windows on x64, with [Outfit](https://github.com/outfit-rb/builds)'s Ruby | `x64-mingw-ucrt` | Released |
 | Windows on ARM64, with Outfit's Ruby | `aarch64-mingw-ucrt` | Released |
-| iPhone, iPad, and Android | none | Experimental, built from source |
+| iPhone and iPad with iOS or iPadOS 15 or newer, and Android 14 or newer | none | Experimental, built from source |
 
-- Lota needs Ruby 4.1. Until Ruby 4.1.0 is released, around Christmas 2026, that means 4.1.0-preview2, which Lota's gems are built and tested on. Another preview has another ABI, so Lota's gem need not load in it. On Windows, use Outfit's build of that preview, from the release of outfit-rb/builds that `mise.toml` pins, since RubyInstaller publishes no 4.1 preview. [Making a game on Windows](doc/guide/windows.md) says how to get it. Ruby 4.0 is not supported. Lota 1.0.0 waits for Ruby 4.1.0.
+- Lota needs Ruby 4.1.0 or a later 4.1. Its gems are built on [Outfit](https://github.com/outfit-rb/builds)'s build of 4.1.0, the Ruby that the apps you make with Lota run on. On Windows, [Making a game on Windows](doc/guide/windows.md) says how to get it. Ruby 4.0 and the previews of 4.1 are not supported.
 - On Linux, a game needs an X11 or Wayland desktop with OpenGL, as a LÖVE game does.
 - Intel Macs and Linux with musl, such as Alpine, have no gem yet. On those, RubyGems picks Lota's source gem, which stops at install and says so.
 - Phones and tablets have no gem yet. A game builds for them with [Fledge](https://github.com/setdef/Fledge) and a clone of Lota, or for iPhone and iPad from your game's CI: [Building a game for iPhone, iPad, and Android](doc/guide/phones.md) has both routes. Games have run in the iOS Simulator, on Android emulators, on real iPads and iPhones, and on one Android phone.

@@ -19,7 +19,7 @@ module Lota
     # What the fuser's window shows and does: it asks for a game in one
     # file, and makes each one dropped on it, or given to its program, into
     # an app in a process of its own (Fuser.main), so the window keeps
-    # drawing while Fledge copies the fuser. Games dropped while one is
+    # drawing while Fledge builds. Games dropped while one is
     # made wait their turn, one app at a time. It then shows where each app
     # went, or what stood in the way, as that process printed it.
     #

@@ -5,13 +5,11 @@
 
 # Making a Game on Windows
 
-Lota needs Ruby 4.1, and until Ruby 4.1.0 is released, that Ruby is a preview. [RubyInstaller](https://rubyinstaller.org/), where most people on Windows get Ruby, publishes no Ruby 4.1 preview. [Outfit](https://github.com/outfit-rb/builds) does, so Lota's Windows gems are built and tested on Outfit's Ruby, and a game on Windows runs on it too.
+Lota needs Ruby 4.1. Its Windows gems are built on [Outfit](https://github.com/outfit-rb/builds)'s build of Ruby 4.1.0, which the apps you make with Lota run on too, so a game runs on one Ruby from your first `lota` to your player's computer.
 
 This page goes from a fresh Windows computer to a game that runs, and then to an app you can share.
 
 ## Get Lota's Ruby
-
-Use the very Ruby Lota's gem was built on. A gem with compiled code loads only in a Ruby of the same ABI, its binary interface, and each preview of Ruby 4.1 can have another. `RbConfig::CONFIG["ruby_version"]` tells them apart, such as `4.1.0+8`.
 
 Lota's repository names that Ruby in two files. `mise.toml` has the release of outfit-rb/builds it comes from, as the `version` of `github:outfit-rb/builds`, and `mise.lock` has the URL and SHA-256 of the archive for each system, under `platforms.windows-x64` for x64 Windows and `platforms.windows-arm64` for ARM64. Read them at the tag of the Lota release you install, as `https://github.com/setdef/Lota/blob/vVERSION/mise.lock`, with `VERSION` the release's number. Read them again when you move to a newer Lota.
 
@@ -27,28 +25,28 @@ matching_regex = 'windows\.tar\.gz$'
 os = ["windows"]
 ```
 
-In place of `RELEASE`, put the release's number from Lota's `mise.toml`, such as `0.3.2`. If your game's `mise.toml` also has a `ruby` line, for macOS and Linux, limit it to those with `os = ["linux", "macos"]`. Then run:
+In place of `RELEASE`, put the release's number from Lota's `mise.toml`, such as `1.3.0`. If your game's `mise.toml` also has a `ruby` line, for macOS and Linux, limit it to those with `os = ["linux", "macos"]`. Then run:
 
 ```powershell
 mise install
 mise exec -- ruby -v
 ```
 
-The last command prints the Ruby's version, such as `ruby 4.1.0preview2`. The commands on the rest of this page use this Ruby, so run them with mise activated in your shell, or each after `mise exec --`.
+The last command prints the Ruby's version, such as `ruby 4.1.0`. The commands on the rest of this page use this Ruby, so run them with mise activated in your shell, or each after `mise exec --`.
 
 ### By hand
 
 Download the archive from its URL in `mise.lock`, and check that its SHA-256 is the `checksum` listed with it:
 
 ```powershell
-Get-FileHash ruby-4.1.0-preview2.x86_64_windows.tar.gz -Algorithm SHA256   # arm64_windows on ARM64
+Get-FileHash ruby-4.1.0.x86_64_windows.tar.gz -Algorithm SHA256   # arm64_windows on ARM64
 ```
 
 Unpack it into a folder of your own, such as `C:\Ruby41`:
 
 ```powershell
 mkdir C:\Ruby41
-tar -xzf ruby-4.1.0-preview2.x86_64_windows.tar.gz -C C:\Ruby41 --strip-components=1
+tar -xzf ruby-4.1.0.x86_64_windows.tar.gz -C C:\Ruby41 --strip-components=1
 ```
 
 Then put `C:\Ruby41\bin` first on your `PATH`, in Windows' settings for your account's environment variables, and open a new terminal.
@@ -100,6 +98,6 @@ If your game keeps its gems in `vendor/cache` and installs with `bundle install 
 
 ## Share the game
 
-`lota fuse` builds a Windows app on Windows, into a `.zip` and a `-setup.exe` that a player runs without Ruby. It needs [Git for Windows](https://git-scm.com/download/win) and the compiler from [Gems that compile](#gems-that-compile), since one of Fledge's gems compiles. [Sharing a game](sharing.md) has the rest: what it needs, its options, signing a Windows app, and how it ships your gems.
+`lota fuse` builds a Windows app on Windows, into a `.zip` and a `-setup.exe` that a player runs without Ruby. For a game with a gem that has to compile, it needs the compiler from [Gems that compile](#gems-that-compile). [Sharing a game](sharing.md) has the rest: what it needs, its options, signing a Windows app, and how it ships your gems.
 
-The app opens no console. Ruby has no YJIT on Windows, so a Windows app runs without it ([Sharing a game](sharing.md#restarting-and-what-is-missing)).
+The app opens no console, and turns YJIT on.

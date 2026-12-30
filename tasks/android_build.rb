@@ -44,7 +44,7 @@ require_relative "windows_build"
 # `bundle config build.lota --with-lota-sdl3=DIR` names #root, where
 # each ABI's tree holds libSDL3.so beside the other libraries.
 #
-# Each library is built for API level 26, Fledge's minimum, with the NDK's
+# Each library is built for API level 34, Fledge's minimum, with the NDK's
 # own CMake toolchain file, or for the two built with Autotools, with the
 # NDK's compilers named for the ABI's triple and API level. The C++ among
 # them link the NDK's static C++ runtime, the toolchain file's default.
@@ -97,7 +97,7 @@ class AndroidBuild
 
   # The oldest Android Fledge's runtime runs on (its doc/contributors/design/phone-runtimes.md,
   # "Targets").
-  API_LEVEL = 26
+  API_LEVEL = 34
 
   # The libraries that build with Autotools alone, as on Linux and Windows.
   AUTOTOOLS = %w[libtheora libmodplug].freeze

@@ -9,6 +9,7 @@ require "fileutils"
 require "rbconfig"
 require "rubygems/package"
 require "tmpdir"
+require_relative "fuse/fledge"
 require_relative "fuse/lockfile"
 require_relative "fuse/node"
 require_relative "fuse/signing"
@@ -36,19 +37,18 @@ module Lota
   # <tt>fledge build</tt>. Fledge builds for the computer it runs on, so
   # each platform's app is built on that platform.
   #
-  # Fledge runs from a Gemfile of its own, beside the project, which pins
-  # it to FLEDGE_REF. Fledge reads the project's Gemfile and lockfile
+  # Fledge is a gem that holds a whole app, its Ruby included, so it needs
+  # no other gem and compiles nothing to install. It runs from a Gemfile of
+  # its own, beside the project, which pins it to FLEDGE_REF
+  # (Fuse::Fledge). Fledge reads the project's Gemfile and lockfile
   # itself, fetches each gem the app ships, checked against the
   # lockfile's checksum, and compiles those it ships with an extension
-  # for the app's Ruby. The app ships the groups the project's Bundler
-  # settings set up, which Fuse writes from the game's: they leave out
-  # LEFT_OUT_GROUPS, the +development+ and +test+ groups, unless
-  # Bundler's +with+ setting for the game's folder names one, and any
-  # other group the game's +without+ names.
-  # So Bundler only locks the project and installs none of the game's
-  # gems: a development gem with a C extension never compiles, and
-  # Fledge, in no Gemfile of the project's, is none of the gems the app
-  # ships.
+  # for the app's Ruby. The app ships the default group of the game's
+  # Gemfile, and the groups that Bundler's +with+ setting for the game's
+  # folder names. So Bundler only locks the project and installs none of
+  # the game's gems: a development gem with a C extension never compiles,
+  # and Fledge, in no Gemfile of the project's, is none of the gems the
+  # app ships.
   #
   # The notices (Lota::Notices) are a file, NOTICES.txt, at the top of the
   # project, which Fledge puts in the app's +app+ folder: Lota's own
@@ -159,19 +159,20 @@ module Lota
       Options.new(**DEFAULT_OPTIONS, **given)
     end
 
-    # Where Bundler fetches Fledge from, which is not on RubyGems.org.
-    FLEDGE_GIT = "https://github.com/setdef/Fledge"
-
-    # The Git tag of Fledge the project builds with. Its runtimes contain
-    # the Ruby Lota's gems are built on, 4.1.0-preview2 from
+    # The tag of the release of Fledge the project builds with. Its
+    # runtimes contain the Ruby Lota's gems are built on, from
     # outfit-rb/builds (doc/contributors/design/packaging.md, "The
-    # runtime"), and a gem loads in no Ruby of another ABI, so move this
-    # and the release of outfit-rb/builds in <tt>mise.toml</tt> together.
-    FLEDGE_REF = "v0.31.0"
+    # runtime"), so this moves with the release of outfit-rb/builds in
+    # <tt>mise.toml</tt> and with Fledge::LOCKFILE
+    # (doc/contributors/development.md, "Moving Ruby's pin").
+    FLEDGE_REF = "v0.37.1"
 
     # The environment variable that names another FLEDGE_REF, such as a
-    # newer tag.
+    # newer release.
     FLEDGE_REF_VARIABLE = "LOTA_FLEDGE_REF"
+
+    # What FLEDGE_REF_VARIABLE may name: a release's tag, or its number.
+    FLEDGE_RELEASE = /\Av?\d+\.\d+\.\d+\z/
 
     # The first parts of the placeholder identifier given to a game built
     # without <tt>--identifier</tt>: example.com is reserved for examples
@@ -203,12 +204,6 @@ module Lota
 
     # Names Windows reserves for devices, which no folder may take.
     RESERVED = /\A(con|prn|aux|nul|com\d|lpt\d)(\..*)?\z/i
-
-    # The groups of a game's Gemfile that its app leaves out unless
-    # Bundler's +with+ setting asks for them: <tt>bundle exec</tt> sets
-    # them up for the game's developer, and a player, who plays the game
-    # and never develops or tests it, needs neither.
-    LEFT_OUT_GROUPS = %w[development test].freeze
 
     # The folders of a game that its app leaves out, as Fledge leaves them
     # out of a project it builds (its README, Usage): its Git repository
@@ -262,16 +257,17 @@ module Lota
       locked = read_lockfile(platform)
       gem = @gem_file || Fuse.installed_gem(@platform)
       bundle = @bundle || bundler
-      check_git
+      fledge = Fledge.new(tools, ref: Fuse.fledge_ref)
       write_project(read_settings, gem, locked)
       report_left_out
-      write_tools
+      fledge.write
       lock_commands(locked, platform).each do |command|
         run(bundle, *command, folder: project, step: "Locking the project's gems", why: LOCKING)
       end
-      run(bundle, "install", folder: tools, step: "Installing Fledge", why: installing)
+      warn "lota fuse: #{fledge.announcement}"
+      run(bundle, "install", folder: tools, step: "Installing Fledge", why: fledge.advice, settings: fledge.settings)
       write_notices(File.join(project, "vendor", "cache", File.basename(gem)))
-      build(bundle, why: locked ? COMPILER : nil)
+      buildable { |folder| build(bundle, folder, fledge.settings, why: locked ? COMPILER : nil) }
     end
 
     # What Fuse says when Bundler cannot lock the project: Bundler says
@@ -362,11 +358,26 @@ module Lota
       end
     end
 
-    # The Fledge ref the project's Gemfile names: FLEDGE_REF, or the one
-    # FLEDGE_REF_VARIABLE names.
+    # The tag of the release of Fledge to build with: FLEDGE_REF, or that of
+    # the release FLEDGE_REF_VARIABLE names, by its tag or its number.
+    # Raises Error when what it names is no release's.
     def self.fledge_ref(env = ENV.to_h)
       ref = env[FLEDGE_REF_VARIABLE].to_s.strip
-      ref.empty? ? FLEDGE_REF : ref
+      return FLEDGE_REF if ref.empty?
+      return "v#{ref.delete_prefix('v')}" if ref.match?(FLEDGE_RELEASE)
+
+      raise Error, "#{FLEDGE_REF_VARIABLE} is #{ref}, which is no release of Fledge. Give the number of one that " \
+        "#{Fledge::SERVER}/gems/fledge lists, such as #{FLEDGE_REF.delete_prefix('v')}."
+    end
+
+    # The number of the release of Fledge to build with, as RubyGems.org has
+    # it: that of fledge_ref.
+    #
+    # === Example
+    #
+    #   Lota::Fuse.fledge_version({ "LOTA_FLEDGE_REF" => "v0.37.0" }) # => "0.37.0"
+    def self.fledge_version(env = ENV.to_h)
+      fledge_ref(env).delete_prefix("v")
     end
 
     private def check_game
@@ -492,11 +503,38 @@ module Lota
         "in #{@directory}."
     end
 
-    private def check_git
-      return if executable("git")
+    # Yields the folder to build the project in, and returns what the block
+    # returns. That is the project's, but on a computer with no Git, a copy
+    # of it in a temporary folder. Fledge asks Git what the project
+    # ignores where a <tt>.gitignore</tt> is in it, or a repository around
+    # it, and stops when it can't. The app ships what the game ignores
+    # (Fuse.fledge_nodes), so a copy in no repository, without those files,
+    # makes the same app and leaves nothing to ask.
+    private def buildable
+      return yield(project) if git?
 
-      raise Error, "Fledge is not on RubyGems.org, so Bundler fetches it from #{FLEDGE_GIT} with Git, " \
-        "and found no git on PATH. Install Git and try again."
+      Dir.mktmpdir("lota-fuse-") do |work|
+        copy = File.join(work, PROJECT_FOLDER)
+        FileUtils.cp_r(project, copy, preserve: true)
+        Fuse.drop_gitignores(copy)
+        yield copy
+      end
+    end
+
+    # Whether Git runs here. A Mac without Apple's command line tools has a
+    # <tt>/usr/bin/git</tt> that only offers to install them, and
+    # xcode-select tells whether they are there without the offer.
+    private def git?
+      git = executable("git")
+      return false unless git
+      return true unless git == "/usr/bin/git" && @platform.include?("darwin")
+
+      system("/usr/bin/xcode-select", "--print-path", out: File::NULL, err: File::NULL) ? true : false
+    end
+
+    # Deletes each <tt>.gitignore</tt> in +folder+ and the folders in it.
+    def self.drop_gitignores(folder)
+      Dir.glob("**/.gitignore", File::FNM_DOTMATCH, base: folder).each { |name| File.delete(File.join(folder, name)) }
     end
 
     # Writes the app's notices into the project (Lota::Notices), from the
@@ -584,19 +622,18 @@ module Lota
 
     # Writes the project's Bundler settings, in its
     # <tt>.bundle/config</tt>, the level Bundler reads before any other
-    # (Bundler::Settings#[] and #configs, at Bundler 4.0.22), from which
-    # Fledge takes the groups the app ships and writes them into the
-    # app's own <tt>.bundle/config</tt> (Fledge::Bundle#read_groups and
-    # #group_settings, at FLEDGE_REF). Its +without+ is the game's, with
-    # LEFT_OUT_GROUPS, and its +with+ the game's, each as Bundler reads
-    # it for the game's folder (#game_bundler_settings). A group in
-    # +with+ leaves +without+, since Bundler sets up a group both name
+    # (Bundler::Settings#[] and #configs, at Bundler 4.1.4), from which
+    # Fledge takes the groups the app ships beyond the Gemfile's default
+    # one (Fledge::Bundle::Groups, at FLEDGE_REF). They are the game's
+    # +with+ and +without+, as Bundler reads them for the game's folder
+    # (#game_bundler_settings), but a group in +with+ leaves +without+,
+    # since Bundler sets up a group both name
     # (Bundler::Definition#requested_groups) and refuses a file that
     # names one in both (Bundler::Settings::Validator).
     private def write_bundle_config
       settings = game_bundler_settings
       with = settings[:with].map(&:to_s)
-      without = (LEFT_OUT_GROUPS + settings[:without].map(&:to_s)).uniq - with
+      without = settings[:without].map(&:to_s) - with
       FileUtils.mkdir_p(File.join(project, ".bundle"))
       File.write(File.join(project, ".bundle", "config"),
         %(---\nBUNDLE_WITHOUT: "#{without.join(':')}"\nBUNDLE_WITH: "#{with.join(':')}"\n))
@@ -726,25 +763,6 @@ module Lota
       "#{lines.join("\n")}\n"
     end
 
-    # Writes the Gemfile Fledge runs from, which holds Fledge alone, with
-    # the source of the gems it depends on, in a folder of its own. Bundler writes its lockfile there as it installs
-    # Fledge, on every build, so the build takes FLEDGE_REF as it is named
-    # now.
-    private def write_tools
-      FileUtils.rm_rf(tools)
-      FileUtils.mkdir_p(tools)
-      File.write(File.join(tools, "Gemfile"), <<~RUBY)
-        # frozen_string_literal: true
-
-        # Written by lota fuse, which writes it again on every build. Fledge
-        # runs from this bundle, apart from the project's, so that Bundler
-        # installs none of the game's gems and Fledge is none of the app's.
-        source "https://rubygems.org"
-
-        gem "fledge", git: "#{FLEDGE_GIT}", ref: "#{Fuse.fledge_ref}"
-      RUBY
-    end
-
     private def fledge_kdl(name, identity, folder)
       Node.document("Written by lota fuse, which writes it again on every build.", fledge_nodes(name, identity, folder))
     end
@@ -813,34 +831,26 @@ module Lota
     end
 
     # Runs +arguments+ after the Bundler command in +folder+, with an
-    # environment that names the Gemfile there and none of the bundle this
-    # program may run in. Raises Error, naming +step+ and saying +why+ it
-    # may have failed, if it fails.
-    private def run(bundle, *arguments, folder:, step:, why:)
-      return if system(environment(folder), *bundle, *arguments, chdir: folder)
+    # environment that names the Gemfile there, has +settings+, and has none
+    # of the bundle this program may run in. Raises Error, naming +step+
+    # and saying +why+ it may have failed, if it fails.
+    private def run(bundle, *arguments, folder:, step:, why:, settings: {})
+      return if system(environment(folder).merge(settings), *bundle, *arguments, chdir: folder)
 
       raise Error, "#{step} failed (bundle #{arguments.join(' ')} in #{folder}). #{why}"
     end
 
-    # Why the step that installs Fledge may fail: it is fetched from Git,
-    # and bigdecimal, which the gem that reads <tt>fledge.kdl</tt> depends
-    # on, compiles.
-    private def installing
-      "lota fuse needs the network, to fetch Fledge from #{FLEDGE_GIT} at #{Fuse.fledge_ref}, and a C compiler, since one " \
-        "of Fledge's gems compiles: #{COMPILERS}"
-    end
-
-    # Runs <tt>fledge build</tt> in the project, from Fledge's own
-    # Gemfile, with the signing options of Options that are given, as
-    # Fledge's own options of the same names, printing each path it
-    # reports, and returns them. Fledge reads FLEDGE_SIGN_COMMAND from
-    # the environment, which it runs in as this program does. Raises
-    # Error, saying +why+ it may have failed, if one is given, when it
-    # fails.
-    private def build(bundle, why: nil)
+    # Runs <tt>fledge build</tt> in +folder+, the project's or a copy of
+    # it, from Fledge's own Gemfile, with that Gemfile's Bundler +settings+
+    # and the signing options of Options that are given, as Fledge's own
+    # options of the same names, printing each path it reports, and returns
+    # them. Fledge reads FLEDGE_SIGN_COMMAND from the environment, which it
+    # runs in as this program does. Raises Error, saying +why+ it may have
+    # failed, if one is given, when it fails.
+    private def build(bundle, folder, settings, why: nil)
       command = [*bundle, "exec", "fledge", "build", "--out", out, *Signing.of(@options).arguments]
       reader, writer = IO.pipe
-      pid = spawn(environment(tools), *command, chdir: project, out: writer)
+      pid = spawn(environment(tools).merge(settings), *command, chdir: folder, out: writer)
       writer.close
       paths = reader.each_line.map do |line|
         $stdout.puts line

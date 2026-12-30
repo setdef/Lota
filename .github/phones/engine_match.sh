@@ -10,9 +10,10 @@
 # HTTP from a server on this machine and checked against their
 # SHA256SUMS, pinned in the gem as a release pins them. Then it
 # compares the two generated projects file by file. They carry what Lota's
-# extension links: on iOS the archives, the engine's among them, which
-# Fledge packs as the app's frameworks, and on Android libfledgeext.lota.native.so,
-# already linked, with libSDL3.so and libopenal.so. An archive that Apple's ar
+# extension links, already linked: on iOS the libraries that the Xcode
+# project makes the app's frameworks of, compared as extension_build.sh
+# compares them, and on Android libfledgeext.lota.native.so, with libSDL3.so
+# and libopenal.so. An archive that Apple's ar
 # wrote without ZERO_AR_DATE carries its members' dates, so two archives
 # that differ are compared member by member (same_members.rb), forgiving
 # only the random name of Fledge's temporary folder, which the debug
@@ -63,7 +64,7 @@ cat > "$project/Gemfile" <<RUBY
 source "https://rubygems.org"
 
 gem "lota", path: "$repo/tmp/phone/lota"
-gem "fledge", git: "https://github.com/setdef/Fledge", ref: "$fledge_ref", group: :development
+gem "fledge", "${fledge_ref#v}", group: :development
 RUBY
 cat > "$project/fledge.kdl" <<KDL
 name "$app"
@@ -147,6 +148,13 @@ while IFS= read -r line; do
         *.a)
           if same=$(ruby "$repo/.github/phones/same_members.rb" "$work/dist-source/$path" "$work/dist-fetched/$path"); then
             echo "$path: $same; only the dates in the archives' headers differ"
+          else
+            echo "$path: $same"; status=1
+          fi
+          ;;
+        "$app-ios/Libraries/"*/fledge*)
+          if same=$(ruby "$repo/tasks/same_binary.rb" "$work/dist-source/$path" "$work/dist-fetched/$path"); then
+            echo "$path: $same, apart from the debug map, UUID, and signature"
           else
             echo "$path: $same"; status=1
           fi

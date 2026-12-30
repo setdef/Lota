@@ -8,6 +8,7 @@
 require "digest"
 require "fileutils"
 require "rbconfig"
+require "tmpdir"
 require "lota"
 require "lota/fuse"
 require "lota/fuser"
@@ -15,17 +16,17 @@ require "lota/fuser"
 # Builds the fuser app, which makes a game in one file dropped on it into an
 # app of its own (Lota::Fuser; doc/contributors/design/packaging.md, "A
 # game in one file"), as lota fuse builds a game: the fuser is a Lota game,
-# its window Lota::Fuser::Screen, whose Gemfile ships Lota and the Fledge
-# Lota::Fuse builds with, since fledge build --from builds only from an app
-# the same Fledge release built (Fledge's lib/fledge/built_app.rb,
-# BuiltApp#check, at Lota::Fuse::FLEDGE_REF).
+# its window Lota::Fuser::Screen, whose Gemfile asks for Lota alone. An app
+# the fuser makes gets that Gemfile and its lockfile as they are.
 #
-# Its fledge.kdl adds what lota fuse never writes and Fledge's guide asks of
-# an app that builds apps (docs/how-to/build-from-an-app.md): build-tools, so
-# a Windows fuser carries the launchers and rcedit that --from takes; and a
-# file association for .lota, so
-# macOS hands the app a game dropped on its icon, as an event its window
-# receives. Its entry script makes an app when its program is given
+# Its fledge.kdl adds what lota fuse never writes: build-tools, with which
+# Fledge puts itself in the fuser, as Fledge's guide asks of an app that
+# builds apps (docs/how-to/build-from-an-app.md, at Lota::Fuse::FLEDGE_REF);
+# and a file association for .lota, so macOS hands the app a game dropped on
+# its icon, as an event its window receives. The fuser also carries the
+# files Fledge downloads for a build on this platform, in
+# Lota::Fuser::DOWNLOADS, so that it needs no network (the guide's "Build
+# with no network"). Its entry script makes an app when its program is given
 # Lota::Fuser::BUILD, before anything opens a window, and otherwise starts
 # the window.
 #
@@ -112,11 +113,11 @@ class FuserApp < Lota::Fuse
     Lota::Fuse.options(out:, identifier: IDENTIFIER, app_version: Lota::VERSION)
   end
 
-  # The nodes of fledge.kdl: lota fuse's, with build-tools and the file
-  # association for a .lota.
+  # The nodes of fledge.kdl: lota fuse's, with build-tools, the downloads
+  # though git may ignore them, and the file association for a .lota.
   private def fledge_nodes(name, identity, folder)
     [
-      *super,
+      *super.map { |node| (node.name == "ship-ignored") ? node.with(values: [*node.values, Lota::Fuser::DOWNLOADS]) : node },
       Node.build("build-tools", true),
       Node.build("file-association", FILE_TYPE, children: [Node.build("extensions", "lota")]),
     ]
@@ -137,8 +138,8 @@ class FuserApp < Lota::Fuse
   end
 
   # Writes the fuser's game into +game+, with a Gemfile that ships Lota,
-  # from the gem at +gem_file+ in its vendor/cache, and Fledge, and locks
-  # it, as a game's developer would.
+  # from the gem at +gem_file+ in its vendor/cache, and locks it, as a
+  # game's developer would.
   private def write_game(game, gem_file)
     FileUtils.rm_rf(game)
     cache = File.join(game, "vendor", "cache")
@@ -155,14 +156,9 @@ class FuserApp < Lota::Fuse
   end
 
   # The Gemfile of the fuser's game and of its project, the same file: it
-  # asks for Lota and Fledge alone, rather than evaluating the game's
-  # Gemfile in its folder as lota fuse's project does, because fledge
-  # build --from keeps the fuser's Gemfile in every app it makes and
-  # replaces the game folder it would name. Fledge comes from Git at the
-  # tag Lota::Fuse builds with, as lota fuse's tools take it: from v0.15.0
-  # on, Fledge judges only the compiled files a gem from Git holds as a
-  # gem, and keeps its own test fixtures in an app as text (its
-  # CHANGELOG.md, 0.15.0), where it had refused them.
+  # asks for Lota itself, rather than evaluating the game's Gemfile in its
+  # folder as lota fuse's project does, because every app the fuser makes
+  # gets this Gemfile, and has another game in the place of that folder.
   private def gemfile(_folder, _locked)
     <<~RUBY
       # frozen_string_literal: true
@@ -171,8 +167,32 @@ class FuserApp < Lota::Fuse
       source "https://rubygems.org"
 
       gem "lota", #{Lota::VERSION.dump}
-      gem "fledge", git: "#{Lota::Fuse::FLEDGE_GIT}", ref: "#{Lota::Fuse.fledge_ref}"
     RUBY
+  end
+
+  # Builds the fuser as lota fuse builds a game, once its project has
+  # what Fledge downloads for a build.
+  private def build(bundle, folder, settings, why: nil)
+    collect_downloads(bundle, File.join(folder, Lota::Fuser::DOWNLOADS), settings)
+    super
+  end
+
+  # Copies into the folder +downloads+ the files Fledge downloads for a
+  # build on this platform, which it leaves in its cache when it builds an
+  # empty program: its release's SHA256SUMS, the kit, and Outfit's ruby. The
+  # cache then also holds the runtime Fledge put together from the two,
+  # which it makes again from them.
+  private def collect_downloads(bundle, downloads, settings)
+    Dir.mktmpdir("lota-fuser-downloads-") do |work|
+      File.write(File.join(work, "main.rb"), "")
+      cache = File.join(work, "cache")
+      environment = environment(tools).merge(settings, "XDG_CACHE_HOME" => cache)
+      command = [*bundle, "exec", "fledge", "build", "--out", File.join(work, "dist"), File.join(work, "main.rb")]
+      raise Error, "Fledge says above why it could not build an empty program." unless system(environment, *command, out: File::NULL)
+
+      FileUtils.mkdir_p(downloads)
+      FileUtils.cp_r(Dir.glob(File.join(cache, "fledge/runtimes/{v*,outfit,*.tar.gz}")), downloads)
+    end
   end
 
   # The lockfile +lockfile+ with the SHA-256 of the gem at +gem_file+

@@ -297,7 +297,7 @@ module KitPrepare
       source "https://rubygems.org"
 
       gem "lota", path: #{lota_gem.inspect}
-      gem "fledge", git: "https://github.com/setdef/Fledge", ref: #{fledge_ref.inspect}, group: :development
+      gem "fledge", #{fledge_ref.delete_prefix('v').inspect}, group: :development
     RUBY
     node = Lota::Fuse::Node
     program_node = { "kind" => "windowed", "identifier" => identifier, "icon" => "#{KIT_FOLDER}/icon" }

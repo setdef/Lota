@@ -261,7 +261,7 @@ class EngineSourcesTest < Minitest::Test
       -DLOVE_JIT=OFF
       -DCMAKE_TOOLCHAIN_FILE=/ndk/build/cmake/android.toolchain.cmake
       -DANDROID_ABI=arm64-v8a
-      -DANDROID_PLATFORM=android-26
+      -DANDROID_PLATFORM=android-34
     ], args
     refute(%w[macos linux windows].any? { |platform| EngineSources.generated_on(platform).include?("android") })
   end
@@ -272,7 +272,7 @@ class EngineSourcesTest < Minitest::Test
     assert_equal "vendor/love abc on windows with -DMEGA=ON -DLOVE_JIT=OFF -DMEGA_SDL3=lota_sdl3_stand_in",
       EngineSources.label("abc", "windows")
     assert_equal "vendor/love abc on android with -DMEGA=ON -DLOVE_JIT=OFF -DANDROID_ABI=arm64-v8a " \
-      "-DANDROID_PLATFORM=android-26", EngineSources.label("abc", "android")
+      "-DANDROID_PLATFORM=android-34", EngineSources.label("abc", "android")
   end
 
   # Ruby on Windows writes each newline as CRLF in text mode.

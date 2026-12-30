@@ -18,10 +18,8 @@
 #
 # It writes OUT/SHA256SUMS for the engines and the extensions together,
 # checks that the second build fetched every extension, and compares the
-# two generated projects file by file, as engine_match.sh does, forgiving
-# what two builds never share: the records each extension's build leaves in
-# an Android project, the mkmf.log of Lota's extconf.rb in either project,
-# and, in an iOS framework's binary, what the linker writes anew on each link
+# two generated projects file by file, as engine_match.sh does, forgiving,
+# in an iOS library, what the linker writes anew on each link
 # (tasks/same_binary.rb). The second build's project is left in
 # WORK/dist-prebuilt for the Simulator or the emulator.
 #
@@ -84,7 +82,7 @@ cat > "$project/Gemfile" <<RUBY
 source "https://rubygems.org"
 
 gem "lota", path: "$repo/tmp/phone/lota"
-gem "fledge", git: "https://github.com/setdef/Fledge", ref: "$fledge_ref", group: :development
+gem "fledge", "${fledge_ref#v}", group: :development
 RUBY
 cat > "$project/fledge.kdl" <<KDL
 name "$app"
@@ -166,23 +164,6 @@ if grep -q "lota-build\|CMake could not\|Configuring done" "$work/fledge-prebuil
   echo "the build from the prebuilt extensions ran CMake"; status=1
 fi
 
-# An XCFramework's Info.plist as JSON, its libraries sorted by identifier
-# and every dictionary's keys sorted.
-xcframework_plist() {
-  plutil -convert json -o - "$1" | ruby -rjson -e '
-    sorted = lambda do |value|
-      case value
-      when Hash then value.sort.to_h { |key, inner| [key, sorted.(inner)] }
-      when Array then value.map(&sorted)
-      else value
-      end
-    end
-    plist = JSON.parse($stdin.read)
-    plist["AvailableLibraries"] = plist.fetch("AvailableLibraries").sort_by { |library| library.fetch("LibraryIdentifier") }
-    puts JSON.generate(sorted.(plist))
-  '
-}
-
 echo "== The two generated projects"
 files=$(find "$work/dist-compiled" -type f | wc -l | tr -d ' ')
 diff -rq "$work/dist-compiled" "$work/dist-prebuilt" > "$work/dist.diff" || true
@@ -192,11 +173,6 @@ while IFS= read -r line; do
     # The pin itself, which differs between the two builds' gems.
     "Files $work/dist-compiled/"*"/ext/lota/phone/engines.txt and "*" differ")
       echo "expected, the pin: $line" ;;
-    # mkmf writes mkmf.log for the checks an extconf.rb makes, and only a
-    # build that compiles Lota's extension checks for CMake.
-    "Only in $work/dist-compiled/$app-android/"*"/ext/lota: mkmf.log" | \
-      "Only in $work/dist-compiled/$app-ios/fledge/app/vendor/cache/lota/ext/lota: mkmf.log")
-      echo "expected, a record of the build: $line" ;;
     "Files "*" and "*" differ")
       path=${line#Files "$work"/dist-compiled/}
       path=${path%% and *}
@@ -208,27 +184,8 @@ while IFS= read -r line; do
             echo "$path: $same"; status=1
           fi
           ;;
-        # xcodebuild -create-xcframework lists an XCFramework's libraries
-        # in no fixed order, so the two are compared as data, the list
-        # sorted by each library's identifier.
-        *.xcframework/Info.plist)
-          if [ "$(xcframework_plist "$work/dist-compiled/$path")" = "$(xcframework_plist "$work/dist-prebuilt/$path")" ]; then
-            echo "$path: the same, as data with its libraries sorted by identifier"
-          else
-            echo "$path differs:"
-            plutil -p "$work/dist-compiled/$path"
-            plutil -p "$work/dist-prebuilt/$path"
-            status=1
-          fi
-          ;;
-        # The Makefile and mkmf.log of each gem's extension build, which
-        # Fledge v0.31.0 copies into an Android project (setdef/Fledge#568).
-        # They name the folders and archives that build used, which differ
-        # between any two builds, and the app never reads them. What the
-        # Makefile built is compared on its own, as the .so it is.
-        "$app-android/fledge/.fledge-abi/"*/ext/*/Makefile | "$app-android/fledge/.fledge-abi/"*/ext/*/mkmf.log)
-          echo "$path: a record of the build, which the app never reads" ;;
-        "$app-ios/Frameworks/fledgeext."*.xcframework/*.framework/fledgeext.*)
+        # What the build phase of the Xcode project makes frameworks of.
+        "$app-ios/Libraries/"*/fledge*)
           if same=$(ruby "$repo/tasks/same_binary.rb" "$work/dist-compiled/$path" "$work/dist-prebuilt/$path"); then
             echo "$path: $same, apart from the debug map, UUID, and signature"
           else

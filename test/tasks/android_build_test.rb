@@ -39,14 +39,14 @@ class AndroidBuildTest < Minitest::Test
 
   # Fledge's two ABIs, which its NDK toolchain files aim CMake at (its
   # doc/contributors/design/phone-projects.md, "CMake toolchain files"),
-  # at Fledge's minimum API level, 26.
-  def test_each_abi_is_built_with_the_ndks_toolchain_at_api_26
+  # at Fledge's minimum API level, 34.
+  def test_each_abi_is_built_with_the_ndks_toolchain_at_api_34
     AndroidBuild::ABIS.each do |abi|
       options = android_build.cmake_options(abi)
 
       assert_includes options, "-DCMAKE_TOOLCHAIN_FILE=#{NDK}/build/cmake/android.toolchain.cmake"
       assert_includes options, "-DANDROID_ABI=#{abi}"
-      assert_includes options, "-DANDROID_PLATFORM=android-26"
+      assert_includes options, "-DANDROID_PLATFORM=android-34"
       assert_includes options, "-DANDROID_STL=c++_static"
       assert_includes options, "-DCMAKE_INSTALL_PREFIX=#{ROOT_DIR}/#{abi}"
     end

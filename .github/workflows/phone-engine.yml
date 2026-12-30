@@ -97,11 +97,6 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Install XcodeGen, which fledge ios project runs
-        timeout-minutes: 20
-        if: inputs.extensions
-        run: bin/retry brew install xcodegen
-
       - &extensions
         name: Build Lota's extension for each target against these engines, inside a Fledge project
         timeout-minutes: 40

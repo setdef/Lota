@@ -9,12 +9,11 @@ require_relative "test_helper"
 require "lota/fuser"
 require "stringio"
 
-# What the fuser writes for a game in one file, where it finds the app it
-# builds from, and what its program says when it cannot start
+# What the fuser writes for a game in one file, where it finds Fledge, and what its program says when it cannot start
 # (doc/contributors/design/packaging.md, "A game in one file"). That it
 # unpacks an archive, reads its conf.rb, and runs Fledge is
 # test/native/fuser_run_test.rb's to prove, in a process of its own, and
-# that the real fledge build --from makes an app from it, which starts
+# that the real Fledge makes an app from it, which starts
 # without Ruby, is the fuser's run on a real build.
 class FuserTest < Minitest::Test
   def test_the_project_names_the_app_and_gives_it_a_placeholder_identifier
@@ -29,8 +28,6 @@ class FuserTest < Minitest::Test
     assert_includes Lota::Fuser.fledge_kdl("Game", "Sample: Game").lines(chomp: true), 'ship-ignored "game/Sample_ Game" "NOTICES.txt"'
   end
 
-  # Fledge refuses to build a setup program from an app on its default
-  # runtime, whose tools have no NSIS.
   def test_the_app_asks_for_no_installer_but_a_disk_image
     assert_includes Lota::Fuser.fledge_kdl("Sample Game", "SampleGame").lines(chomp: true), 'installers "dmg"'
   end
@@ -45,8 +42,6 @@ class FuserTest < Minitest::Test
     refute(nodes.any? { |node| node.include?("com.example") })
   end
 
-  # A .deb needs no tool an app on Fledge's default runtime lacks, but
-  # dpkg-deb, which not every Linux computer has, so it is asked for.
   def test_the_app_asks_for_a_debian_package_when_its_developer_does
     nodes = Lota::Fuser.fledge_kdl("Sample Game", "SampleGame", Lota::Fuser.options(deb: true)).lines(chomp: true)
 
@@ -115,12 +110,13 @@ class FuserTest < Minitest::Test
     [status, err.string]
   end
 
-  def test_the_app_built_from_is_the_bundle_on_macos_and_the_folder_elsewhere
-    # File.expand_path, as app_folder reads the path, which on Windows puts
-    # the drive in front.
-    assert_equal File.expand_path("/Applications/Fuser.app"), Lota::Fuser.app_folder("/Applications/Fuser.app/Contents/Resources/app")
-    assert_equal File.expand_path("/home/you/Fuser-x86_64-linux"), Lota::Fuser.app_folder("/home/you/Fuser-x86_64-linux/app")
-    assert_equal File.expand_path("/home/you/Resources"), Lota::Fuser.app_folder("/home/you/Resources/app")
+  def test_the_fuser_runs_the_fledge_in_the_tools_folder_beside_its_app_folder
+    # File.expand_path, as fledge_program reads the path, which on Windows
+    # puts the drive in front.
+    assert_equal File.expand_path("/Applications/Fuser.app/Contents/Resources/tools/fledge/fledge"),
+      Lota::Fuser.fledge_program("/Applications/Fuser.app/Contents/Resources/app", windows: false)
+    assert_equal File.expand_path("/apps/Fuser-x64-mingw-ucrt/tools/fledge/fledge.exe"),
+      Lota::Fuser.fledge_program("/apps/Fuser-x64-mingw-ucrt/app", windows: true)
   end
 
   def test_the_program_given_no_archive_says_how_to_give_one

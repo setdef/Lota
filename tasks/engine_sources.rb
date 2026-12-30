@@ -92,7 +92,7 @@ class EngineSources
   # chooses them by CMAKE_SYSTEM_NAME alone (lines 298-318).
   #
   # For Android, the NDK's own toolchain file at +ndk+ aims it at
-  # arm64-v8a and Fledge's API level, 26, as Fledge's toolchain files aim
+  # arm64-v8a and Fledge's API level, 34, as Fledge's toolchain files aim
   # an extension's CMake (its doc/contributors/design/phone-projects.md, "CMake toolchain
   # files"); LÖVE's CMakeLists.txt chooses no
   # source by processor, so they are x86_64's too. LÖVE's Android build is
@@ -108,7 +108,7 @@ class EngineSources
         -DLOVE_JIT=OFF
         -DCMAKE_TOOLCHAIN_FILE=#{ndk}/build/cmake/android.toolchain.cmake
         -DANDROID_ABI=arm64-v8a
-        -DANDROID_PLATFORM=android-26
+        -DANDROID_PLATFORM=android-34
       ]
     end
     return %w[-G Ninja -DMEGA=ON] + IOS_ARGS if platform == "ios"

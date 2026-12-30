@@ -32,10 +32,7 @@ require "lota/fuse"
 # CFBundleDocumentTypes, and platform/unix/love.desktop.in, whose MimeType
 # names only the game's), which Fledge offers the app for without making
 # it their default (Fledge's docs/reference/fledge-kdl.md,
-# "file-association", at Lota::Fuse::FLEDGE_REF); and build-tools, so that a
-# game can be made into an app from a copy of this one with fledge build
-# --from, which takes the launchers and rcedit on Windows from the app it
-# copies (Fledge's docs/how-to/build-from-an-app.md).
+# "file-association", at Lota::Fuse::FLEDGE_REF).
 class PlayerApp < Lota::Fuse
   # The app's name.
   NAME = "Lota"
@@ -125,9 +122,9 @@ class PlayerApp < Lota::Fuse
     [GAME_FILE, *(@platform.include?("darwin") ? [GAME_FOLDER_TYPE] : [])]
   end
 
-  # lota fuse's nodes, with what the app opens and build-tools.
+  # lota fuse's nodes, with what the app opens.
   private def fledge_nodes(name, identity, folder)
-    [*super, *file_associations, Node.build("build-tools", true)]
+    [*super, *file_associations]
   end
 
   # The entry script: the game at the path the program is given, with the

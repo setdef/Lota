@@ -13,6 +13,8 @@ You build and sign the app yourself, in Xcode or Android Studio, with your own A
 
 The phone route is experimental. Games have run on real iPads and iPhones and on one Android phone; [What has run](#what-has-run) says exactly what, so read it before you promise anyone a phone build.
 
+An app needs iOS or iPadOS 15 or later, or Android 14 or later. An older phone doesn't install it, so find out what your players have before you promise them a build.
+
 ## Two ways to build
 
 - **The iOS kit.** If your game lives in a GitHub repository, your game's CI can call Lota's iOS kit workflow. It builds everything on GitHub's macOS runners, checks the app in iPhone and iPad Simulators, and hands you a zipped Xcode project. To open it, you need a Mac with Xcode and an Apple ID, and no Ruby, Lota, or Fledge.
@@ -107,13 +109,12 @@ The zip holds the Xcode project, already generated, with one target for iPhone a
 For both systems:
 
 - A clone of Lota's repository with its submodules. Lota's gem does not carry LÖVE's sources, so the phone build compiles LÖVE's engine from the clone's `vendor/love`, unless the gem pins a prebuilt engine ([Prebuilt engines](#prebuilt-engines) says when).
-- Ruby 4.1 with Bundler, Git, CMake 3.21 or newer, and Ninja, all on your `PATH`. Until Ruby 4.1.0 is released, that Ruby is a preview, such as 4.1.0-preview2.
-- Fledge v0.31.0, the Fledge `lota fuse` builds with. Your phone project's `Gemfile` names it by its Git tag. Fledge downloads its Ruby for each phone the first time it builds.
+- Ruby 4.1 with Bundler, Git, CMake 3.21 or newer, and Ninja, all on your `PATH`.
+- Fledge 0.37.1, the Fledge `lota fuse` builds with. Your phone project's `Gemfile` names it, and Bundler installs it. Fledge downloads its Ruby for each phone the first time it builds.
 
 For iOS and iPadOS, a Mac with:
 
-- Xcode, with its iOS platform and its command line tools.
-- [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`), which Fledge runs to make the Xcode project.
+- Xcode 16 or newer, with its iOS platform and its command line tools.
 - An Apple ID, to run the app on a device, or an Apple Developer account, to send it to the App Store.
 
 For Android, on x86-64 Linux:
@@ -176,7 +177,7 @@ The gem's `ext/lota/phone/engines.txt` pins them: it names the release that publ
 
 Lota's extension is built against Ruby's ABI, so CI builds it for each slice and ABI too, against those engines, inside a phone project on the phone Ruby of the Fledge `lota fuse` builds with. A release publishes the extensions beside its engines, as `lota-extension-ios-arm64.tar.gz` and the like, and `engines.txt` pins them with the engines; a release whose `SHA256SUMS` lists no `lota-extension-` file came before them. When the gem pins the extension for a slice or ABI, its phone build fetches it with the engine, checks its SHA-256, and links it, and compiles only the three-line C file that calls it, so the build needs neither Rice nor CMake. Each extension records the files it was built from, and a gem whose own files differ compiles its extension against the fetched engine instead, and says so. So the gem that links a prebuilt extension is a release's source gem, which pins that release's own; a gem from `rake phone:gem` in a clone pins the last release's, and compiles its extension unless nothing it is built from has changed since that release.
 
-An extension loads only into a Ruby of the ABI it was built for, so a phone build whose Ruby is another stops before it links anything, and names the Fledge the extension was built with. Name that Fledge's tag in your `Gemfile`, or pass `--with-rice-dir`, with which the build compiles the extension for your Ruby instead.
+An extension loads only into a Ruby of the ABI it was built for, so a phone build whose Ruby is another stops before it links anything, and names the Fledge the extension was built with. Name that version of Fledge in your `Gemfile`, or pass `--with-rice-dir`, with which the build compiles the extension for your Ruby instead.
 
 `--with-lota-source=DIR` in `bundle config build.lota` asks for the engine built from source instead, as the steps here do, and is needed while the gem pins none; without it, a gem that pins none stops and says so. To build with the pinned engines, leave out `--with-lota-source` and `--with-lota-sdl3` or `--with-lota-android-deps`, and keep `--with-rice-dir` unless the gem's pinned extension is the one it links. Two more options shape the fetch: `--with-lota-engine-url=URL` names a mirror of the release's assets, engines and extensions both, a web address or a `file://` folder, and `--with-lota-engine-cache=DIR` another folder to keep them in.
 
@@ -209,7 +210,7 @@ require "lota"
 exit Lota::Boot.new(File.join(__dir__, "game", "MyGame"), ARGV, fused: true).call
 ```
 
-The `Gemfile` names Lota's folder and Fledge's tag:
+The `Gemfile` names Lota's folder and Fledge's version:
 
 ```ruby
 # frozen_string_literal: true
@@ -217,10 +218,10 @@ The `Gemfile` names Lota's folder and Fledge's tag:
 source "https://rubygems.org"
 
 gem "lota", path: "/Users/you/Lota/tmp/phone/lota"
-gem "fledge", git: "https://github.com/setdef/Fledge", tag: "v0.31.0", group: :development
+gem "fledge", "0.37.1", group: :development
 ```
 
-Fledge ships every group `bundle exec` sets up, `development` among them, so Fledge itself goes into the phone app, about 8 MB of files by Fledge's README. Leaving the group out with Bundler's `without` would leave Fledge out of `bundle exec fledge` too. [Fledge from a Gemfile of its own](#fledge-from-a-gemfile-of-its-own) keeps it out.
+Keep Fledge in the `development` group. The app gets the gems of the `Gemfile`'s default group alone, so the group keeps Fledge, and the Ruby inside it, out of the app.
 
 `fledge.kdl` has the app's name, its identifier, its version, and where Lota's gem has its hosts:
 
@@ -254,30 +255,6 @@ For Android, name Android's libraries instead:
 bundle config set --local build.lota "--with-lota-source=$HOME/Lota --with-lota-android-deps=$HOME/Lota/tmp/android/deps --with-rice-dir=$rice"
 ```
 
-If `bundle lock` stops with `Revision v0.31.0 does not exist in the repository`, Bundler is reading a copy of Fledge's repository that it fetched before that tag was published, for this project or another, and `bundle lock` does not fetch it again. `bundle install` does, so run `bundle install`, then the two commands again.
-
-### Fledge from a Gemfile of its own
-
-To build an app that carries none of Fledge's files, as `lota fuse` builds a desktop app, leave the `fledge` line out of the phone project's `Gemfile` and put it in a `Gemfile` of its own, in a folder outside the project, here `~/fledge-tools`:
-
-```ruby
-# frozen_string_literal: true
-
-source "https://rubygems.org"
-
-gem "fledge", git: "https://github.com/setdef/Fledge", tag: "v0.31.0"
-```
-
-Set `build.lota` and lock the phone project as above, in the project's folder. Then install Fledge in its own folder, and build the project from there by its path, naming where the built project goes, since Fledge otherwise writes `dist` in the folder you run it from:
-
-```sh
-cd ~/fledge-tools
-bundle install
-bundle exec fledge android project --out ~/MyGame-phone/dist ~/MyGame-phone
-```
-
-Fledge still reads the project's own `Gemfile`, lockfile, and `.bundle/config`, `build.lota` among them. Where the sections below run `bundle exec fledge ios project` or `bundle exec fledge android project` in the project's folder, run it this way from `~/fledge-tools` instead; the built project is in `~/MyGame-phone/dist` either way.
-
 ### iPhone and iPad
 
 `fledge ios project` writes the Xcode project, `dist/MyGame-ios`, with Ruby and Lota for both the device and the Simulator:
@@ -287,7 +264,7 @@ bundle exec fledge ios project
 open dist/MyGame-ios/MyGame.xcodeproj
 ```
 
-In Xcode, choose a Simulator and press Run. For a device, choose your team under Signing & Capabilities, connect the device, turn on its Developer Mode, and press Run.
+In Xcode, choose a Simulator and press Run. As it builds, Xcode makes a framework of each compiled library, Lota's and Ruby's, so the first build takes the longest. For a device, choose your team under Signing & Capabilities, connect the device, turn on its Developer Mode, and press Run.
 
 From the command line, build for the Simulator, run the game there, and read what it printed:
 
@@ -455,7 +432,7 @@ OpenAL Soft is under the GNU Library General Public License, version 2 or later,
 On every push, Lota's CI takes this page's steps on a sample game:
 
 - **iOS**, in an iPhone 17 Pro and an iPad Pro 13-inch (M5) Simulator. The project builds for the Simulator and, unsigned, for devices, Debug and Release, and archives. The game restarts once in its process, plays with the `playback` category, or with the app's chosen one, then draws on Metal at the screen's own pixels, plays a tone, decodes an AIFF and an M4A sound through Core Audio, saves a file, finds graphics from another thread refused, quits with status 0, and starts again. The iOS kit's checks run its sample games in more Simulators, in portrait and landscape, with taps and turns.
-- **Android**, on `x86_64` emulators of Android 16 and Android 13. The project builds a debug APK, a release APK, and an App Bundle, and the release builds sign. On Android 16 the game restarts once in its process, then draws with OpenGL ES through the emulator's software renderer, plays its tone, saves a file, takes a tap, and quits with status 0, and Back reaches it as `:escape`. On Android 13 the same APK draws with Vulkan. On both, sent home, to the recent apps, and to a dark screen, it comes back each time and draws again.
+- **Android**, on `x86_64` emulators of Android 16 and Android 14. The project builds a debug APK, a release APK, and an App Bundle, and the release builds sign. On Android 16 the game restarts once in its process, then draws with OpenGL ES through the emulator's software renderer, plays its tone, saves a file, takes a tap, and quits with status 0, and Back reaches it as `:escape`. On Android 14 the same APK does the same. On both, sent home, to the recent apps, and to a dark screen, it comes back each time and draws again.
 
 On real devices, outside CI:
 

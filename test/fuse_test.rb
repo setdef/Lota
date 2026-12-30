@@ -15,8 +15,8 @@ require "rubygems/package"
 require "tmpdir"
 
 # lota fuse writes a Fledge project for a game folder and runs fledge
-# build in it (doc/contributors/design/packaging.md). Fledge comes from Git and
-# builds an app for minutes, so here a fake bundle stands in for Bundler,
+# build in it (doc/contributors/design/packaging.md). Fledge comes from a
+# gem server and builds an app for minutes, so here a fake bundle stands in for Bundler,
 # recording each command it is given and running the program after exec, and a
 # fake fledge on PATH records its arguments and folder and reports a path, as
 # Fledge reports each file it writes. Each records the Gemfile Bundler is
@@ -157,10 +157,13 @@ class FuseTest < Minitest::Test
     SCRIPT
   end
 
+  # What the empty programs that stand in for Git are called.
+  GITS = ["git", "git.CMD"].freeze
+
   # lota fuse only looks for Git, so an empty program stands in for it:
   # git.CMD where Windows looks for a program by its extension.
   def fake_git
-    ["git", "git.CMD"].each do |name|
+    GITS.each do |name|
       path = File.join(@bin, name)
       File.write(path, "")
       File.chmod(0o755, path)
@@ -184,7 +187,7 @@ class FuseTest < Minitest::Test
   end
 
   # The Gemfile lota fuse runs Fledge from, holding Fledge at +ref+.
-  def tools_gemfile(ref = Lota::Fuse::FLEDGE_REF)
+  def tools_gemfile(version = Lota::Fuse::FLEDGE_REF.delete_prefix("v"))
     <<~RUBY
       # frozen_string_literal: true
 
@@ -193,8 +196,14 @@ class FuseTest < Minitest::Test
       # installs none of the game's gems and Fledge is none of the app's.
       source "https://rubygems.org"
 
-      gem "fledge", git: "https://github.com/setdef/Fledge", ref: "#{ref}"
+      gem "fledge", "#{version}"
     RUBY
+  end
+
+  # What lota fuse says before Bundler gets Fledge.
+  def announcement
+    "lota fuse: Fledge #{Lota::Fuse.fledge_version} builds the app. Unless it is in #{Lota::Fuse::Fledge.cache} already, " \
+      "Bundler downloads it there from https://rubygems.org, about 30 MB.\n"
   end
 
   def test_a_game_with_no_conf_is_named_and_saved_for_its_folder
@@ -211,7 +220,7 @@ class FuseTest < Minitest::Test
       fledge build --out #{dist} in #{File.realpath(project)} with #{tools('Gemfile')}
     LOG
     assert_equal tools_gemfile, File.read(tools("Gemfile"))
-    assert_equal ["Gemfile"], Dir.children(tools)
+    assert_equal %w[Gemfile Gemfile.lock], Dir.children(tools).sort
     assert_equal <<~KDL, read("fledge.kdl")
       // Written by lota fuse, which writes it again on every build.
       name "sample.game"
@@ -243,7 +252,7 @@ class FuseTest < Minitest::Test
 
     _stdout, stderr = capture_io { fuse(Lota::Fuse.options(out: File.join(@root, "dist"), app_version: "1.2.3", icon: "art/icon")).call }
 
-    assert_empty stderr
+    assert_equal announcement, stderr
 
     assert_equal <<~RUBY, read("Gemfile")
       # frozen_string_literal: true
@@ -342,7 +351,7 @@ class FuseTest < Minitest::Test
 
     _stdout, stderr = capture_io { fuse.call }
 
-    assert_empty stderr
+    assert_equal announcement, stderr
     assert_equal <<~RUBY, read("Gemfile")
       # frozen_string_literal: true
 
@@ -492,8 +501,8 @@ class FuseTest < Minitest::Test
     assert status.success?, output
   end
 
-  # The project's Bundler settings leave a game's development and test
-  # groups out of the app, so compiling them gives the player nothing.
+  # The app ships the default group of a game's Gemfile alone, so
+  # compiling its other groups gives the player nothing.
   # Here the real Bundler locks the game, as its developer would, and
   # locks the project, with those settings and no gem server to reach:
   # lota fuse then builds with a development gem whose extension can only
@@ -527,15 +536,16 @@ class FuseTest < Minitest::Test
     assert_includes File.read(@log), "bundle install with #{tools('Gemfile')}"
   end
 
-  # Fledge ships the groups Bundler's settings for the project set up
-  # (its README, "Lock your gems"), and the project's own .bundle/config
-  # is the level Bundler reads first.
-  def test_the_project_leaves_the_development_and_test_groups_out_of_the_app
+  # Fledge ships the default group, and the groups that Bundler's settings
+  # for the project ask for (its docs/how-to/gem-sources.md, "Which gems
+  # ship"). The project's own .bundle/config is the level Bundler reads
+  # first.
+  def test_the_project_asks_for_no_group_beyond_the_default_one
     write_bundle
 
     capture_io { fuse.call }
 
-    assert_equal %(---\nBUNDLE_WITHOUT: "development:test"\nBUNDLE_WITH: ""\n), read(".bundle", "config")
+    assert_equal %(---\nBUNDLE_WITHOUT: ""\nBUNDLE_WITH: ""\n), read(".bundle", "config")
   end
 
   # The developer says which groups ship as Bundler takes it, for the
@@ -551,7 +561,7 @@ class FuseTest < Minitest::Test
 
     capture_io { fuse.call }
 
-    assert_equal %(---\nBUNDLE_WITHOUT: "development:server"\nBUNDLE_WITH: "test"\n), read(".bundle", "config")
+    assert_equal %(---\nBUNDLE_WITHOUT: "server"\nBUNDLE_WITH: "test"\n), read(".bundle", "config")
   end
 
   def test_a_lockfile_is_read_as_bundler_writes_it
@@ -675,14 +685,58 @@ class FuseTest < Minitest::Test
   def test_the_fledge_ref_can_be_named_in_the_environment
     assert_equal Lota::Fuse::FLEDGE_REF, Lota::Fuse.fledge_ref({})
     assert_equal Lota::Fuse::FLEDGE_REF, Lota::Fuse.fledge_ref({ "LOTA_FLEDGE_REF" => " " })
-    assert_equal "v0.5.0", Lota::Fuse.fledge_ref({ "LOTA_FLEDGE_REF" => "v0.5.0" })
+    assert_equal "v0.36.0", Lota::Fuse.fledge_ref({ "LOTA_FLEDGE_REF" => "v0.36.0" })
+    assert_equal "v0.36.0", Lota::Fuse.fledge_ref({ "LOTA_FLEDGE_REF" => "0.36.0" })
+    assert_equal "0.36.0", Lota::Fuse.fledge_version({ "LOTA_FLEDGE_REF" => "v0.36.0" })
+  end
 
-    ENV["LOTA_FLEDGE_REF"] = "v0.5.0"
+  # The lockfile has the checksums of the release Lota pins alone.
+  def test_another_release_of_fledge_is_installed_without_the_pinned_ones_lockfile
+    ENV["LOTA_FLEDGE_REF"] = "v0.36.0"
     capture_io { fuse.call }
 
-    assert_equal tools_gemfile("v0.5.0"), File.read(tools("Gemfile"))
+    assert_equal tools_gemfile("0.36.0"), File.read(tools("Gemfile"))
+    refute_path_exists tools("Gemfile.lock")
   ensure
     ENV.delete("LOTA_FLEDGE_REF")
+  end
+
+  # Fledge was a gem from Git, which any commit or branch could name.
+  def test_what_is_no_release_of_fledge_is_refused_before_anything_is_written
+    ENV["LOTA_FLEDGE_REF"] = "trunk"
+
+    error = assert_raises(Lota::Fuse::Error) { fuse.call }
+
+    assert_equal "LOTA_FLEDGE_REF is trunk, which is no release of Fledge. Give the number of one that " \
+      "https://rubygems.org/gems/fledge lists, such as #{Lota::Fuse.fledge_version({})}.", error.message
+    refute_path_exists project
+  ensure
+    ENV.delete("LOTA_FLEDGE_REF")
+  end
+
+  # Bundler refuses a Fledge whose SHA-256 isn't the one locked for it.
+  def test_the_pinned_fledge_is_locked_with_a_checksum_for_each_platform
+    capture_io { fuse.call }
+    text = File.read(tools("Gemfile.lock"))
+    locked = Lota::Fuse::Lockfile.parse(text)
+
+    assert_equal [Lota::Fuse::FLEDGE_REF.delete_prefix("v")], locked.versions("fledge")
+    assert_equal Lota::Fuse::PLATFORMS.sort, locked.platforms.sort
+    Lota::Fuse::PLATFORMS.each do |platform|
+      assert_match(/^  fledge \(#{Regexp.escape(locked.versions('fledge').first)}-#{platform}\) sha256=\h{64}$/, text)
+    end
+  end
+
+  def test_fledge_is_kept_in_a_cache_beside_its_own
+    assert_equal "/caches/lota/fledge", Lota::Fuse::Fledge.cache({ "XDG_CACHE_HOME" => "/caches" })
+    assert_equal File.join(Dir.home, ".cache/lota/fledge"), Lota::Fuse::Fledge.cache({ "XDG_CACHE_HOME" => "" })
+
+    fake("bundle", <<~'RUBY')
+      log "#{ARGV.first} in #{ENV['BUNDLE_PATH']}"
+    RUBY
+    capture_io { fuse.call }
+
+    assert_equal ["lock in \n", "install in #{Lota::Fuse::Fledge.cache}\n", "exec in #{Lota::Fuse::Fledge.cache}\n"], File.read(@log).lines
   end
 
   def test_an_output_folder_inside_the_game_is_not_copied_into_it
@@ -847,27 +901,65 @@ class FuseTest < Minitest::Test
     refute_includes File.read(@log), "fledge build"
   end
 
-  def test_no_git_is_refused_before_anything_is_written
-    ENV["PATH"] = File.join(@root, "empty")
-
-    error = assert_raises(Lota::Fuse::Error) { fuse.call }
-
-    assert_includes error.message, "found no git on PATH"
-    refute_path_exists project
+  # What the folder that Fledge builds in holds, as a fake fledge lists it,
+  # and whether that folder is the project's.
+  def built_folder
+    fake("fledge", <<~RUBY)
+      log "folder: \#{Dir.pwd}"
+      log "files: \#{Dir.glob('game/**/*', File::FNM_DOTMATCH).select { |name| File.file?(name) }.sort.join(' ')}"
+    RUBY
+    write(".gitignore", "built.txt\n")
+    write("art/.gitignore", "*.psd\n")
+    write("built.txt", "")
+    capture_io { yield fuse }
+    log = File.read(@log)
+    [log[/^files: (.*)$/, 1].split, log[/^folder: (.*)$/, 1] == File.realpath(project)]
   end
 
-  def test_a_failed_install_of_fledge_says_it_needs_the_network_and_a_compiler
+  # Fledge asks Git what a project ignores where there is a .gitignore in
+  # it or a repository around it, and stops without Git.
+  def test_with_no_git_fledge_builds_a_copy_that_leaves_nothing_to_ask_git
+    GITS.each { |name| File.delete(File.join(@bin, name)) }
+    ENV["PATH"] = @bin
+
+    files, in_place = built_folder(&:call)
+
+    refute in_place
+    assert_equal %w[game/sample/built.txt game/sample/main.rb], files
+    assert_path_exists project("game", "sample", ".gitignore")
+  end
+
+  def test_with_git_fledge_builds_the_project_where_it_is
+    files, in_place = built_folder(&:call)
+
+    assert in_place
+    assert_includes files, "game/sample/.gitignore"
+  end
+
+  # On a Mac without Apple's command line tools, /usr/bin/git only offers
+  # to install them.
+  def test_a_macs_git_counts_only_when_apples_tools_are_there
+    [[true, true], [false, false], [nil, false]].each do |tools, expected|
+      game = fuse
+      game.define_singleton_method(:executable) { |_name| "/usr/bin/git" }
+      game.define_singleton_method(:system) { |*_command, **_options| tools }
+
+      assert_equal expected, game.__send__(:git?)
+    end
+  end
+
+  def test_a_failed_install_of_fledge_says_what_to_do
     write_bundle
     fake("bundle", <<~'RUBY')
       log "bundle #{ARGV.join(' ')}"
       exit ARGV.first != "install"
     RUBY
 
-    error = assert_raises(Lota::Fuse::Error) { fuse.call }
+    error = assert_raises(Lota::Fuse::Error) { capture_io { fuse.call } }
 
-    assert_equal "Installing Fledge failed (bundle install in #{tools}). lota fuse needs the network, to fetch Fledge from " \
-      "https://github.com/setdef/Fledge at #{Lota::Fuse::FLEDGE_REF}, and a C compiler, since one of Fledge's gems compiles: " \
-      "#{Lota::Fuse::COMPILERS}", error.message
+    assert_equal "Installing Fledge failed (bundle install in #{tools}). Bundler says above why. When it couldn't reach " \
+      "https://rubygems.org, check this computer's network, then fuse again. When it found mismatched checksums, the file " \
+      "isn't the one Fledge published, so don't turn the check off.", error.message
   end
 
   # bundle exec names Bundler's setup in RUBYOPT by its full path, and a
@@ -1013,7 +1105,7 @@ class FuseTest < Minitest::Test
 
     stdout, stderr = capture_io { fuse(Lota::Fuse.options(out: File.join(@root, "dist"), exclude: %w[server notes.txt])).call }
 
-    assert_empty stderr
+    assert_equal announcement, stderr
     assert_includes stdout, "Left out 2 paths of the game: notes.txt, server\n"
   end
 
@@ -1028,7 +1120,7 @@ class FuseTest < Minitest::Test
 
     stdout, stderr = capture_io { fuse(Lota::Fuse.options(out: File.join(@root, "dist"), exclude: %w[server sevrer])).call }
 
-    assert_equal "lota fuse: --exclude sevrer matched nothing in the game's folder.\n", stderr
+    assert_equal "lota fuse: --exclude sevrer matched nothing in the game's folder.\n#{announcement}", stderr
     assert_includes stdout, "Left out 1 path of the game: server\n"
     assert_equal %w[main.rb], game_files
     assert_includes File.read(@log), "fledge build"
@@ -1241,7 +1333,7 @@ end
 # of another folder names. Each lota fuse runs in a process of its own,
 # outside the bundle these tests run in, as a developer runs it in a
 # terminal, and locks the project with the real Bundler. Fledge comes
-# from GitHub, which these runs may not reach, so each stops at
+# from a gem server, which these runs may not reach, so each stops at
 # installing it, once the project is locked. Nothing here is a shell
 # script, so it runs on Windows too.
 class FuseFromAnyFolderTest < Minitest::Test
@@ -1294,7 +1386,7 @@ class FuseFromAnyFolderTest < Minitest::Test
 
   # Writes a home whose settings have Bundler try each fetch once. Fetching
   # Fledge always fails here, and Bundler waits longer before each of its
-  # tries, a minute in all. lota fuse passes on none of Bundler's settings
+  # tries. lota fuse passes on none of Bundler's settings
   # from the environment.
   def write_home
     FileUtils.mkdir_p(File.join(@home, ".bundle"))
@@ -1339,19 +1431,19 @@ class FuseFromAnyFolderTest < Minitest::Test
   end
 
   # The environment of a terminal outside the bundle these tests run in,
-  # with the home of these tests, Git refusing to fetch from GitHub, and
+  # with the home of these tests, a proxy where nothing listens, and
   # the gem folder of the Bundler that stands in as GEM_HOME and first in
-  # GEM_PATH. Bundler keeps its copy of a Git repository in GEM_HOME, and
-  # installs from that copy when it can't fetch, so a copy of Fledge that
-  # another build left in this Ruby's gem folder would let the install
-  # that has to fail here succeed.
+  # GEM_PATH. lota fuse keeps Fledge in a cache, so a Fledge that another
+  # build left in the developer's would let the install that has to fail
+  # here succeed.
   def environment
     original = defined?(Bundler) ? Bundler.original_env : ENV.to_h
     terminal = ENV.keys.to_h { |key| [key, nil] }.merge(original)
     terminal = terminal.to_h { |key, value| [key, key.match?(/\ABUNDLER?_|\ARUBYOPT\z/) ? nil : value] }
     path = [@gems, original["GEM_PATH"] || original["GEM_HOME"]].compact.join(File::PATH_SEPARATOR)
     path += File::PATH_SEPARATOR unless original["GEM_PATH"]
-    terminal.merge("GEM_HOME" => @gems, "GEM_PATH" => path, "HOME" => @home, "GIT_ALLOW_PROTOCOL" => "file",
+    terminal.merge("GEM_HOME" => @gems, "GEM_PATH" => path, "HOME" => @home, "XDG_CACHE_HOME" => nil,
+      "https_proxy" => "http://127.0.0.1:9", "HTTPS_PROXY" => "http://127.0.0.1:9", "no_proxy" => nil, "NO_PROXY" => nil,
       "RUBYOPT" => CoverageRecorder.rubyopt(nil))
   end
 

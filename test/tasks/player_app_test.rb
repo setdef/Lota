@@ -68,12 +68,6 @@ class PlayerAppTest < Minitest::Test
     assert_equal [lota, 'file-association "Folder" folders=#true'], opens("arm64-darwin")
   end
 
-  # fledge build --from takes Windows' launchers and rcedit from the app it
-  # copies (Fledge's docs/how-to/build-from-an-app.md).
-  def test_the_app_carries_the_tools_a_copy_of_it_is_built_with
-    assert_includes nodes, "build-tools #true"
-  end
-
   # The entry script starts the game it is given, unfused, or the no-game
   # screen, which restart in the process as every game does, with nothing
   # to remember of how they started.

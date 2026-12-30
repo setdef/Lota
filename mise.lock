@@ -112,41 +112,41 @@ url = "https://github.com/NixOS/patchelf/releases/download/0.19.3/patchelf-0.19.
 url_api = "https://api.github.com/repos/NixOS/patchelf/releases/assets/693524254"
 
 [[tools."github:outfit-rb/builds"]]
-version = "0.3.2"
+version = "1.3.0"
 backend = "github:outfit-rb/builds"
-specifiers = ["0.3.2"]
+specifiers = ["1.3.0"]
 
 [tools."github:outfit-rb/builds".options]
 matching_regex = '(macos|x86_64_linux|arm64_linux_optin|windows)\.tar\.gz$'
 
 [tools."github:outfit-rb/builds"."platforms.linux-arm64"]
-checksum = "sha256:6dad8bc3744060f63737ad75edc57e45fcead35c88968bf3732ba3361af1628f"
-url = "https://github.com/outfit-rb/builds/releases/download/v0.3.2/ruby-4.1.0-preview2.arm64_linux_optin.tar.gz"
-url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/888626855"
+checksum = "sha256:e08528c5ef3d65586bb60bfa336c35e6fbcbd3f03d857af6620b72514b3e1e32"
+url = "https://github.com/outfit-rb/builds/releases/download/v1.3.0/ruby-4.1.0.arm64_linux_optin.tar.gz"
+url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/966785706"
 provenance = "github-attestations"
 
 [tools."github:outfit-rb/builds"."platforms.linux-x64"]
-checksum = "sha256:fe6e2b6f95905843f435b586924aaef0e4df7d7ecebcc81e79b836a80db6f1fc"
-url = "https://github.com/outfit-rb/builds/releases/download/v0.3.2/ruby-4.1.0-preview2.x86_64_linux.tar.gz"
-url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/888628503"
+checksum = "sha256:80c6771b35dd31adf3fe02f69f64db3971004789048fce7a0a404a5bfc2b22f4"
+url = "https://github.com/outfit-rb/builds/releases/download/v1.3.0/ruby-4.1.0.x86_64_linux.tar.gz"
+url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/966794492"
 provenance = "github-attestations"
 
 [tools."github:outfit-rb/builds"."platforms.macos-arm64"]
-checksum = "sha256:af81ad98836a497f0749a89c1570b691b8210e89588d54ae7836aaf72ee61796"
-url = "https://github.com/outfit-rb/builds/releases/download/v0.3.2/ruby-4.1.0-preview2.macos.tar.gz"
-url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/888628094"
+checksum = "sha256:ef14ba21d1588633ed80e7f1e7a662f9106b30402d994ad25f6e444f5a097023"
+url = "https://github.com/outfit-rb/builds/releases/download/v1.3.0/ruby-4.1.0.macos.tar.gz"
+url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/966793197"
 provenance = "github-attestations"
 
 [tools."github:outfit-rb/builds"."platforms.windows-arm64"]
-checksum = "sha256:6a66156257a6ee8ee8fab07f21395249d01b639d44efb31793814d8b00a66ad4"
-url = "https://github.com/outfit-rb/builds/releases/download/v0.3.2/ruby-4.1.0-preview2.arm64_windows.tar.gz"
-url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/888627160"
+checksum = "sha256:0edc8cf4f218bc9aec8b585db75d7d97b0537b2c09d2141a7f54222144969787"
+url = "https://github.com/outfit-rb/builds/releases/download/v1.3.0/ruby-4.1.0.arm64_windows.tar.gz"
+url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/966787658"
 provenance = "github-attestations"
 
 [tools."github:outfit-rb/builds"."platforms.windows-x64"]
-checksum = "sha256:0ba006055554b24a22bdee157f5c28776136cedf024dfbaaee4f39684efb7112"
-url = "https://github.com/outfit-rb/builds/releases/download/v0.3.2/ruby-4.1.0-preview2.x86_64_windows.tar.gz"
-url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/888629288"
+checksum = "sha256:7ddf0a219e9c314b84ed26a3df444478937e8c2913c03be91f2103f90719febe"
+url = "https://github.com/outfit-rb/builds/releases/download/v1.3.0/ruby-4.1.0.x86_64_windows.tar.gz"
+url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/966797280"
 provenance = "github-attestations"
 
 [[tools."github:setdef/Alibi"]]

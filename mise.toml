@@ -30,7 +30,7 @@ _.path = ["vendor/packages/bin"]
 # one needs glibc 2.39, and Lota's gem for that platform is built on
 # Ubuntu 22.04, which has 2.35. The Ruby is a tool here, and none of it
 # goes into the gem or an app.
-"github:outfit-rb/builds" = { version = "0.3.2", matching_regex = '(macos|x86_64_linux|arm64_linux_optin|windows)\.tar\.gz$' }
+"github:outfit-rb/builds" = { version = "1.3.0", matching_regex = '(macos|x86_64_linux|arm64_linux_optin|windows)\.tar\.gz$' }
 python = "3.15"
 # Named by its backend: by its short name, mise on Windows takes it from
 # PyPI, and writes a record of its dependencies beside mise.lock.

@@ -11,6 +11,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Lota::Fuse.fledge_version`, the number of the release of Fledge that `lota fuse` builds with.
+- On Windows, an app turns YJIT on, as it does on macOS and Linux.
+
+### Changed
+
+- **Breaking:** Lota needs Ruby 4.1.0 or a later 4.1. The precompiled gems are built on [Outfit](https://github.com/outfit-rb/builds)'s build of Ruby 4.1.0, and `gem install` refuses them on a preview. Install Ruby 4.1.0, then your game's gems again. If your `Gemfile` has a `ruby` line for a preview, write `ruby "~> 4.1.0"`. If your `Gemfile.lock` lists `stringio (3.2.1.dev)` or `strscan (3.1.9.dev)`, which no gem server has, run `bundle update` with the names of those it lists.
+- **Breaking:** `lota fuse`, Lota's app, and the fuser build with Fledge 0.37.1, from 0.31.0, and an app has Ruby 4.1.0. [Fledge's changelog](https://github.com/setdef/Fledge/blob/v0.37.1/CHANGELOG.md) lists what else changes in an app, such as what `String#crypt` takes on each system.
+- **Breaking:** An app gets the gems of the default group of your game's `Gemfile` alone, where it got every group but `development` and `test`. If your game needs another group, name it in Bundler's `with` in the game's folder, as in `bundle config set --local with sound`.
+- **Breaking:** An Android app needs Android 14 or later, where it needed Android 8. If a host of your own sets a `minSdk` below 34 in its `build.gradle`, take that line out.
+- **Breaking:** A phone project takes Fledge from RubyGems.org, as `gem "fledge", "0.37.1", group: :development`, in place of the line with `git:` and `tag:`. The `development` group keeps it out of the app, so Fledge doesn't need a separate `Gemfile` for that.
+- **Breaking:** An iOS project no longer has `FledgeRuby.xcframework`, and Xcode makes the frameworks of Ruby's and Lota's libraries as it builds. If a host of your own lists `FledgeRuby.xcframework` in a `project.yml`, `fledge ios project` refuses it and says what to write. The iOS kit has `FledgeRuby/` and `Libraries/` in place of `FledgeRuby.xcframework` and `Frameworks/`.
+- **Breaking:** `LOTA_FLEDGE_REF` names a release of Fledge, by its tag or its number, from 0.36.0 on. `lota fuse` refuses a commit or a branch.
+- `lota fuse` needs neither Git nor a C compiler for a game with no gem to compile. Bundler downloads Fledge from RubyGems.org the first time, checks it, and keeps it in `~/.cache/lota/fledge`.
+- The fuser holds Fledge and the runtime of the apps it makes, so an app it makes no longer holds Fledge, and is smaller than the fuser. It never needs Git, and leaves a game's `.gitignore` files out of the app. `--deb` no longer needs `dpkg-deb`.
+- `fledge ios project` doesn't need XcodeGen for Lota's iOS host.
+- **Breaking:** `Lota::Fuser.new` takes `entry:`, the folder of the fuser's entry script, in place of `app:` and `notices:`.
+
+### Removed
+
+- **Breaking:** `Lota::Fuse::FLEDGE_GIT`, `Lota::Fuse::LEFT_OUT_GROUPS`, and `Lota::Fuser.app_folder`.
+- **Breaking:** Lota's app no longer holds the tools with which `fledge build --from` made an app of a copy of it, since Fledge no longer has `--from`. The fuser makes an app of a `.lota`.
+
+### Fixed
+
+- A phone build of Lota's gem with Fledge 0.35.0 or later compiles for iOS. It stopped, and said that `vendor/love` was missing.
+
 ## [0.9.2] - 2026-12-30
 
 ### Changed

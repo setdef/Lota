@@ -21,12 +21,12 @@ class FuserAppTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
   # A FuserApp as #initialize leaves it, without the game it writes and
-  # locks, which needs Fledge from Git.
+  # locks.
   def fuser_app
     FuserApp.allocate.tap { |app| app.instance_variable_set(:@options, FuserApp.options("dist/fuser")) }
   end
 
-  def test_the_fuser_carries_the_tools_fledge_build_from_takes_and_is_offered_for_a_lota
+  def test_the_fuser_carries_fledge_and_its_downloads_and_is_offered_for_a_lota
     nodes = fuser_app.__send__(:fledge_nodes, FuserApp::NAME, FuserApp::IDENTITY, FuserApp::IDENTITY).map(&:to_s)
 
     assert_includes nodes, 'name "Lota Fuser"'
@@ -34,6 +34,7 @@ class FuserAppTest < Minitest::Test
     assert_includes nodes, 'identifier "com.setdef.lota.Fuser"'
     assert_includes nodes, %(version "#{Lota::VERSION}"), "the fuser carries the version of the Lota it ships"
     assert_includes nodes, "build-tools #true"
+    assert_includes nodes, 'ship-ignored "game/LotaFuser" "NOTICES.txt" "downloads"'
     assert_includes nodes, %(file-association "Lota game" {\n    extensions "lota"\n})
   end
 
@@ -62,14 +63,65 @@ class FuserAppTest < Minitest::Test
     end
   end
 
-  # From Fledge v0.16.0, Fledge from Git ships no compiled file of its own
-  # in an app, so the fuser names it there, at the tag Lota builds with, as
-  # lota fuse's tools do.
-  def test_the_fuser_ships_fledge_from_git_at_the_tag_lota_builds_with
+  # Every app the fuser makes gets this Gemfile.
+  def test_the_fusers_gemfile_asks_for_lota_and_nothing_else
     gemfile = fuser_app.__send__(:gemfile, FuserApp::IDENTITY, nil)
 
-    assert_includes gemfile, %(gem "fledge", git: "#{Lota::Fuse::FLEDGE_GIT}", ref: "#{Lota::Fuse.fledge_ref}"\n)
-    assert_includes gemfile, %(gem "lota", "#{Lota::VERSION}"\n)
+    assert_equal [%(gem "lota", "#{Lota::VERSION}")], gemfile.lines(chomp: true).grep(/gem /)
+  end
+
+  # Fledge, which here leaves in the cache it is given what the real one
+  # leaves there, or fails.
+  def downloads(script)
+    Dir.mktmpdir do |folder|
+      fledge = File.join(folder, "bundle.rb")
+      File.write(fledge, script)
+      app = fuser_app
+      app.instance_variable_set(:@options, FuserApp.options(File.join(folder, "out")))
+      into = File.join(folder, "downloads")
+      app.__send__(:collect_downloads, [RbConfig.ruby, fledge], into, {})
+      Dir.glob("**/*", base: into).select { |path| File.file?(File.join(into, path)) }.sort
+    end
+  end
+
+  def test_the_downloads_are_the_files_fledge_downloads_and_not_what_it_made_of_them
+    files = downloads(<<~RUBY)
+      require "fileutils"
+      %w[v1/SHA256SUMS kit.tar.gz kit.tar.gz.lock outfit/ab/ruby.tar.gz 62ad/fledge-runtime.tar.gz].each do |path|
+        file = File.join(ENV.fetch("XDG_CACHE_HOME"), "fledge/runtimes", path)
+        FileUtils.mkdir_p(File.dirname(file))
+        File.write(file, "")
+      end
+    RUBY
+
+    assert_equal %w[kit.tar.gz outfit/ab/ruby.tar.gz v1/SHA256SUMS], files
+  end
+
+  # The project is built once it has the downloads, which the fake fledge
+  # says it finds in the folder it builds in.
+  def test_the_fuser_is_built_with_the_downloads_in_its_project
+    Dir.mktmpdir do |folder|
+      fledge = File.join(folder, "bundle.rb")
+      File.write(fledge, <<~RUBY)
+        require "fileutils"
+        FileUtils.mkdir_p(File.join(ENV.fetch("XDG_CACHE_HOME"), "fledge/runtimes/v1")) if ARGV.last.end_with?("main.rb")
+        puts Dir.children("downloads") unless ARGV.last.end_with?("main.rb")
+      RUBY
+      app = fuser_app
+      app.instance_variable_set(:@options, FuserApp.options(File.join(folder, "out")))
+      project = File.join(folder, "project")
+      FileUtils.mkdir_p(project)
+      paths = nil
+      capture_io { paths = app.__send__(:build, [RbConfig.ruby, fledge], project, {}) }
+
+      assert_equal ["v1"], paths
+    end
+  end
+
+  def test_downloads_that_fail_stop_the_fusers_build
+    error = assert_raises(Lota::Fuse::Error) { downloads("exit 1") }
+
+    assert_equal "Fledge says above why it could not build an empty program.", error.message
   end
 
   def test_the_window_makes_an_app_of_what_is_dropped_on_it_and_of_what_its_program_is_given

@@ -10,6 +10,8 @@ module Lota
 
     PROJECT: String
 
+    DOWNLOADS: String
+
     # What a developer asks of the app, beyond what the game says of it.
     class Options < ::Data
       # The reverse-DNS name the system knows the app by, or +nil+ for a
@@ -46,23 +48,23 @@ module Lota
     # Options with DEFAULT_OPTIONS for each that +given+ leaves out.
     def self.options: (?identifier: String?, ?app_version: String?, ?icon: String?, ?sign: String?, ?sign_command: String?, ?notarize: String?, ?deb: bool) -> Options
 
-    def self.main: (String entry, Array[String] arguments, ?out: IO | StringIO, ?err: IO | StringIO, ?fledge: Array[String]?) -> Integer
+    def self.main: (String entry, Array[String] arguments, ?out: IO | StringIO, ?err: IO | StringIO, ?fledge: Array[String]?, ?gem_file: String?) -> Integer
 
-    def self.app_folder: (String entry) -> String
+    def self.fledge_program: (String entry, ?windows: bool) -> String
 
     @archive: String
 
-    @app: String
-
-    @notices: String
+    @entry: String
 
     @out: String
 
-    @fledge: Array[String]?
+    @fledge: Array[String]
+
+    @gem_file: String?
 
     @options: Options
 
-    def initialize: (String archive, app: String, notices: String, out: String, ?options: Options, ?fledge: Array[String]?) -> void
+    def initialize: (String archive, entry: String, out: String, ?options: Options, ?fledge: Array[String]?, ?gem_file: String?) -> void
 
     def call: () -> Array[String]
 
@@ -84,8 +86,12 @@ module Lota
 
     private def write_project: (String project, String game, Settings settings) -> void
 
-    private def build: (String project) -> Array[String]
+    private def notices: () -> String
 
-    private def fledge: () -> Array[String]
+    private def write_bundle: (String project) -> void
+
+    private def fill_cache: (String folder) -> String
+
+    private def build: (String project, String cache) -> Array[String]
   end
 end

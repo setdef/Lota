@@ -12,7 +12,7 @@ LÖVE Development Team.
 
 == Install
 
-Lota runs with Ruby 4.1, a preview until Ruby 4.1.0 is released, on
+Lota runs with Ruby 4.1.0 or a later 4.1, on
 Apple Silicon Macs with macOS 26 or newer, on Linux with glibc 2.35 or
 newer (Ubuntu 22.04, Debian 12, Fedora 36, and their successors) on
 x86_64 or arm64, and on Windows with Outfit's Ruby, on x64 or ARM64
@@ -28,8 +28,8 @@ it builds nothing:
 
 The last builds the game, with Fledge, into an app for this computer's
 platform that a player runs without Ruby, with the gems its Gemfile.lock
-locks; it needs Git and the network, and a C compiler for a gem whose
-extension compiles.
+locks; it needs the network, and a C compiler for a gem whose extension
+compiles.
 
 On Linux, a game needs a desktop with X11 or Wayland and OpenGL, as a
 LÖVE game does. On Windows, continuous integration draws on a software

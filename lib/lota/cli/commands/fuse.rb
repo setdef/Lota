@@ -118,7 +118,8 @@ module Lota
             app for this computer's platform that runs without Ruby, with
             Fledge (github.com/setdef/Fledge). Build each platform's app on
             that platform. It needs Lota's gem for this platform installed,
-            and Git, the network, and a C compiler, to install Fledge.
+            the network, and, for a game with a gem that compiles, a C
+            compiler.
 
             Options:
               --out DIR, -o DIR       Write the app, and the project it is built
@@ -166,8 +167,8 @@ module Lota
                                       Apple, usually minutes. macOS only
               --help, -h              Show this help
 
-            #{Lota::Fuse::FLEDGE_REF_VARIABLE} names the Git tag or commit of Fledge to
-            build with instead of #{Lota::Fuse::FLEDGE_REF[0, 12]}.
+            #{Lota::Fuse::FLEDGE_REF_VARIABLE} names the release of Fledge to build with
+            instead of #{Lota::Fuse::FLEDGE_REF.delete_prefix('v')}.
           USAGE
         end
       end

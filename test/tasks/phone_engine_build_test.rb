@@ -23,12 +23,12 @@ class PhoneEngineBuildTest < Minitest::Test
   def build(target, **) = PhoneEngineBuild.new(target, repository: REPO, ndk: NDK, out: StringIO.new, **)
 
   # Fledge aims each target at its runtime's triple (its
-  # lib/fledge/mobile_extensions.rb): iOS 15 for a slice, API 26 for an ABI.
+  # lib/fledge/mobile_extensions.rb): iOS 15 for a slice, API 34 for an ABI.
   def test_each_target_is_the_triple_fledge_builds_its_runtime_for
     assert_equal "arm64-apple-ios15.0", build("ios-arm64").triple
     assert_equal "arm64-apple-ios15.0-simulator", build("ios-arm64-simulator").triple
-    assert_equal "aarch64-linux-android26", build("android-arm64-v8a").triple
-    assert_equal "x86_64-linux-android26", build("android-x86_64").triple
+    assert_equal "aarch64-linux-android34", build("android-arm64-v8a").triple
+    assert_equal "x86_64-linux-android34", build("android-x86_64").triple
   end
 
   # The text of Fledge's toolchain files (its
@@ -48,7 +48,7 @@ class PhoneEngineBuildTest < Minitest::Test
     CMAKE
     assert_includes build("android-arm64-v8a").toolchain, <<~CMAKE
       set(ANDROID_ABI arm64-v8a)
-      set(ANDROID_PLATFORM android-26)
+      set(ANDROID_PLATFORM android-34)
       if(NOT DEFINED ANDROID_STL)
         set(ANDROID_STL c++_shared)
       endif()

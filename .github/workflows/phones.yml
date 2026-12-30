@@ -21,13 +21,12 @@
 # the Gradle project is built as a debug APK, a release APK, and an
 # Android App Bundle, which are signed with a key made for the run, as a
 # studio signs with its own; the debug APK runs on x86_64 emulators of
-# API 36 and API 33, with a tap, Back, dark mode and an overlay and a
+# API 36 and API 34, with a tap, Back, dark mode and an overlay and a
 # display size turned on while the game runs, and the game sent to the
 # background and brought back (.github/phones/android_emulator.sh). Lota's
 # app for Android (rake android:player) is built too, and opens the game
-# as a .lota on each emulator (.github/phones/android_player.sh). The
-# API 33 emulator's software renderer gives LÖVE Vulkan, where API 36's
-# gives it OpenGL ES alone, so each renderer runs. Nothing
+# as a .lota on each emulator (.github/phones/android_player.sh). API 34
+# is the oldest an app that Fledge writes installs on. Nothing
 # here runs on a phone or tablet, signs with an Apple team, or exports an
 # IPA, and no job here boots an arm64 Android emulator, which nobody has
 # tried on a runner, so arm64-v8a is built and never run.
@@ -78,14 +77,12 @@ jobs:
         with:
           install_args: github:outfit-rb/builds cmake ninja
 
-      - name: Select the newest Xcode and install XcodeGen
+      - name: Select the newest Xcode
         timeout-minutes: 20
         run: |
           xcode=$(find /Applications -maxdepth 1 -name "Xcode_*.app" | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
           xcodebuild -version
-          bin/retry brew install xcodegen
-          xcodegen --version
           cmake --version | head -1
 
       - name: Install Lota's bundle and build SDL3 for iOS
@@ -109,7 +106,7 @@ jobs:
           mkdir -p "$project/game"
           cp -R test/games/phone "$project/game/$APP_NAME"
           # The Fledge lota fuse builds with.
-          fledge_ref=$(ruby -Ilib -rlota/fuse -e 'print Lota::Fuse.fledge_ref(ENV)')
+          fledge_version=$(ruby -Ilib -rlota/fuse -e 'print Lota::Fuse.fledge_version(ENV)')
           cat > "$project/main.rb" <<'RUBY'
           # frozen_string_literal: true
 
@@ -125,7 +122,7 @@ jobs:
           source "https://rubygems.org"
 
           gem "lota", path: "$GITHUB_WORKSPACE/tmp/phone/lota"
-          gem "fledge", git: "https://github.com/setdef/Fledge", ref: "$fledge_ref", group: :development
+          gem "fledge", "$fledge_version", group: :development
           RUBY
           cat > "$project/fledge.kdl" <<KDL
           name "$APP_NAME"
@@ -363,7 +360,7 @@ jobs:
             echo "== $apk"
             "$tools/zipalign" -c -P 16 4 "$apk" && echo "aligned for 16 KB pages"
             unzip -l "$apk" | grep -E "lib/"
-            "$tools/aapt2" dump badging "$apk" | grep -E "package:|sdkVersion|targetSdkVersion|native-code"
+            "$tools/aapt2" dump badging "$apk" | grep -E "package:|minSdkVersion|targetSdkVersion|native-code"
           done
           unzip -l "$out/$APP_NAME-release.aab" | grep -E "lib/"
           # The app's files are the asset fledge.zip; Lota's notices, which
@@ -398,7 +395,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [36, 33]
+        api-level: [36, 34]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

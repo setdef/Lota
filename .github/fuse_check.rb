@@ -37,9 +37,8 @@ require_relative "../tasks/lovetest_image"
 #   ruby .github/fuse_check.rb notices FOLDER PLATFORM
 
 # Each game in test/games the workflow fuses, and test/games/fuser, which
-# the fuser app makes into an app (Lota::Fuser), as player for the app
-# fledge build --from makes of it from a copy of Lota's app, and as played
-# for Lota's app playing it: its identity, and the lines
+# the fuser app makes into an app (Lota::Fuser), and as played for Lota's
+# app playing it: its identity, and the lines
 # it prints that only its gems can print, or that say a gem its app leaves
 # out is not there.
 GAMES = {
@@ -56,7 +55,6 @@ GAMES = {
 ],
   "fuse_native" => ["FuseCheckNative", ["fast_blank: true false", "fast_blank from the app: true"]],
   "fuser" => ["FuserCheck", ["helper from the app: true"]],
-  "player" => ["FuserCheck", ["helper from the app: true"]],
   "played" => ["FuserCheck", ["helper from the app: false"]],
 }.freeze
 

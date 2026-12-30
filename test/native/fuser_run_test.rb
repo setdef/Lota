@@ -13,12 +13,12 @@ require "lota/fuse"
 
 # The fuser makes a game in one file into an app: it unpacks the archive
 # through the engine's filesystem, reads its conf.rb, writes the project
-# lota fuse would write for its folder, and runs fledge build --from on it
+# lota fuse would write for its folder, and runs fledge build on it
 # (doc/contributors/design/packaging.md, "A game in one file"). Each test
 # runs Lota::Fuser in a Ruby of its own, since the filesystem takes one
 # source in a process. A fuser is an app Fledge built, and Fledge builds
 # for minutes, so a fake fledge stands in for it here: it records its
-# arguments, the variables Fledge's guide asks a framework to set, and
+# arguments, the files of its cache, and
 # every file of the project as written, and prints a path, as Fledge
 # prints each file it writes. The real build is the fuser's run on a
 # build of its own.
@@ -34,15 +34,28 @@ class FuserRunTest < Minitest::Test
     "lib/helper.rb" => "HELPER = true\n",
   }.freeze
 
+  # What the fuser has beside its entry script that the new app gets too.
+  FUSER = {
+    "Gemfile" => "gem \"lota\"\n",
+    "Gemfile.lock" => "lota (1.2.3) sha256=ab\n",
+    "NOTICES.txt" => "Lota's notices\n",
+  }.freeze
+
+  # Where the project has the fuser's Lota gem.
+  CACHED_GEM = "vendor/cache/lota-1.2.3-x86_64-linux-gnu.gem"
+
   # The fake fledge: records what it was given in the file FUSER_RECORD
   # names and prints the path of an archive in its --out folder, or exits
   # with FUSER_FAIL's status.
   FAKE_FLEDGE = <<~RUBY
     require "json"
     project = ARGV.last
-    files = Dir.glob("**/*", File::FNM_DOTMATCH, base: project).reject { |path| File.directory?(File.join(project, path)) }
-    File.write(ENV.fetch("FUSER_RECORD"), JSON.dump("arguments" => ARGV, "rubyopt" => ENV["RUBYOPT"], "rubylib" => ENV["RUBYLIB"],
-      "files" => files.sort.to_h { |path| [path, File.read(File.join(project, path))] }))
+    read = lambda do |folder|
+      files = Dir.glob("**/*", File::FNM_DOTMATCH, base: folder).reject { |path| File.directory?(File.join(folder, path)) }
+      files.sort.to_h { |path| [path, File.read(File.join(folder, path))] }
+    end
+    File.write(ENV.fetch("FUSER_RECORD"), JSON.dump("arguments" => ARGV, "cache" => read.call(ENV.fetch("XDG_CACHE_HOME")),
+      "files" => read.call(project)))
     warn "fledge build: what Fledge says"
     exit Integer(ENV["FUSER_FAIL"]) if ENV["FUSER_FAIL"]
     puts File.join(ARGV[ARGV.index("--out") + 1], "Sample Game-x86_64-linux.tar.gz")
@@ -61,9 +74,13 @@ class FuserRunTest < Minitest::Test
     Dir.mktmpdir("lota-fuser-run") do |folder|
       archive = File.join(folder, name)
       entries.is_a?(String) ? File.write(archive, entries) : ZipWriter.write(archive, entries)
-      notices = File.join(folder, "Fuser-x86_64-linux", "app", "NOTICES.txt")
-      FileUtils.mkdir_p(File.dirname(notices))
-      File.write(notices, "Lota's notices\n")
+      entry = File.join(folder, "Fuser-x86_64-linux", "app")
+      FUSER.merge("downloads/v1.2.3/SHA256SUMS" => "sums\n").each do |path, text|
+        FileUtils.mkdir_p(File.dirname(File.join(entry, path)))
+        File.write(File.join(entry, path), text)
+      end
+      gem_file = File.join(folder, "lota-1.2.3-x86_64-linux-gnu.gem")
+      File.write(gem_file, "Lota's gem")
       fake = File.join(folder, "fledge")
       File.write(fake, FAKE_FLEDGE)
       record = File.join(folder, "record.json")
@@ -71,8 +88,8 @@ class FuserRunTest < Minitest::Test
       gemfile = File.join(folder, "Gemfile")
       File.write(gemfile, "")
       call = <<~RUBY
-        fuser = Lota::Fuser.new(#{archive.dump}, app: #{File.dirname(notices, 2).dump}, notices: #{notices.dump}, out: #{out.dump},
-          fledge: [RbConfig.ruby, #{fake.dump}])
+        fuser = Lota::Fuser.new(#{archive.dump}, entry: #{entry.dump}, out: #{out.dump}, fledge: [RbConfig.ruby, #{fake.dump}],
+          gem_file: #{gem_file.dump})
         begin
           puts fuser.call
           puts "lota fuser: \#{fuser.warning}" if fuser.warning
@@ -81,14 +98,12 @@ class FuserRunTest < Minitest::Test
         end
       RUBY
       if program
-        entry = File.dirname(notices)
-        call = "exit Lota::Fuser.main(#{entry.dump}, #{[archive, out, *program].inspect}, fledge: [RbConfig.ruby, #{fake.dump}])\n"
+        call = "exit Lota::Fuser.main(#{entry.dump}, #{[archive, out, *program].inspect}, fledge: [RbConfig.ruby, #{fake.dump}], " \
+          "gem_file: #{gem_file.dump})\n"
       end
       script = "require \"lota\"\nrequire \"lota/fuser\"\n#{first}#{call}"
-      # A person's RUBYLIB and RUBYOPT, which must not reach Fledge.
-      person = { "RUBYLIB" => "elsewhere", "RUBYOPT" => "#{ENV.fetch('RUBYOPT', '')} -rset".strip }
       bundle = { "BUNDLE_GEMFILE" => gemfile, "BUNDLE_LOCKFILE" => "#{gemfile}.lock", "BUNDLE_APP_CONFIG" => folder, "BUNDLE_FROZEN" => "false" }
-      output, status = ruby_of_its_own("-e", script, environment: { "FUSER_RECORD" => record, **person, **bundle, **environment })
+      output, status = ruby_of_its_own("-e", script, environment: { "FUSER_RECORD" => record, **bundle, **environment })
       yield output, status, File.file?(record) ? JSON.parse(File.read(record)) : nil, folder
     end
   end
@@ -101,11 +116,12 @@ class FuserRunTest < Minitest::Test
 
       game = %w[conf.rb lib/helper.rb main.rb].map { |path| "game/SampleGame/#{path}" }
 
-      assert_equal ["NOTICES.txt", "fledge.kdl", *game, "main.rb"], files.keys
+      assert_equal ["Gemfile", "Gemfile.lock", "NOTICES.txt", "fledge.kdl", *game, "main.rb", CACHED_GEM], files.keys
       assert_equal GAME["conf.rb"], files["game/SampleGame/conf.rb"]
       assert_equal GAME["lib/helper.rb"], files["game/SampleGame/lib/helper.rb"]
       assert_equal Lota::Fuse.entry_script("SampleGame"), files["main.rb"]
-      assert_equal "Lota's notices\n", files["NOTICES.txt"]
+      assert_equal FUSER, files.slice(*FUSER.keys)
+      assert_equal "Lota's gem", files[CACHED_GEM]
       nodes = files["fledge.kdl"].lines(chomp: true)
 
       assert_includes nodes, 'name "Sample Game: Deluxe"'
@@ -115,21 +131,15 @@ class FuserRunTest < Minitest::Test
     end
   end
 
-  def test_fledge_builds_from_the_fuser_into_the_out_folder_as_its_guide_asks_a_framework_to_run_it
+  # Fledge would download a runtime, and keep it in the person's cache.
+  def test_fledge_builds_into_the_out_folder_with_the_fusers_downloads_as_its_cache
     fuse(GAME) do |output, _status, record, folder|
       refute_nil record, output
       arguments = record.fetch("arguments")
 
-      assert_equal ["build", "--from", File.join(folder, "Fuser-x86_64-linux"), "--out", File.join(folder, "out")], arguments[0, 5]
+      assert_equal ["build", "--out", File.join(folder, "out")], arguments[0, 3]
       assert_equal "project", File.basename(arguments.last)
-      # Bundler's setup puts its own path before what it was given.
-      rubyopt = record["rubyopt"].split
-
-      assert_includes rubyopt, "-rbundler/setup"
-      assert_empty rubyopt.grep_v(%r{bundler/setup\z}), "the person's RUBYOPT reaches Fledge"
-      # Bundler's setup puts its own folder in RUBYLIB, for the Rubies its
-      # program starts.
-      refute_includes record["rubylib"].to_s.split(File::PATH_SEPARATOR), "elsewhere", "the person's RUBYLIB reaches Fledge"
+      assert_equal({ "fledge/runtimes/v1.2.3/SHA256SUMS" => "sums\n" }, record.fetch("cache"))
       assert_includes output, "fledge build: what Fledge says"
     end
   end
@@ -156,7 +166,7 @@ class FuserRunTest < Minitest::Test
       assert_includes nodes, 'version "1.2.3"'
       signing = ["--sign", "Developer ID Application: Me (TEAM)", "--notarize", "sample-profile"]
 
-      assert_equal signing, record.fetch("arguments")[5...-1]
+      assert_equal signing, record.fetch("arguments")[3...-1]
     end
   end
 
@@ -165,11 +175,23 @@ class FuserRunTest < Minitest::Test
       refute_nil record, output
       files = record.fetch("files")
 
-      assert_equal ["NOTICES.txt", "fledge.kdl", "game/Sample Game/main.rb", "main.rb"], files.keys, output
+      assert_equal [*FUSER.keys, "fledge.kdl", "game/Sample Game/main.rb", "main.rb", CACHED_GEM], files.keys, output
       nodes = files["fledge.kdl"].lines(chomp: true)
 
       assert_includes nodes, 'name "Sample Game"'
       assert_includes nodes, 'identifier "com.example.Sample-Game"'
+    end
+  end
+
+  # Fledge runs Git for a project with a .gitignore, and the person may
+  # have none. The app ships what the game's .gitignore ignores.
+  def test_a_game_with_a_gitignore_needs_no_git
+    fuse(GAME.merge(".gitignore" => "*.rb\n", "lib/.gitignore" => "*.rb\n")) do |output, _status, record, _folder|
+      refute_nil record, output
+      files = record.fetch("files").keys
+
+      assert_empty files.grep(/gitignore/)
+      assert_includes files, "game/SampleGame/lib/helper.rb"
     end
   end
 
@@ -228,7 +250,7 @@ class FuserRunTest < Minitest::Test
   def test_a_failed_build_says_so_after_what_fledge_said
     fuse(GAME, environment: { "FUSER_FAIL" => "3" }) do |output, _status, _record, _folder|
       assert_includes output, "fledge build: what Fledge says"
-      assert_operator output.index("fledge build: what Fledge says"), :<, output.index("Error: fledge build --from failed (exit status 3)")
+      assert_operator output.index("fledge build: what Fledge says"), :<, output.index("Error: fledge build failed (exit status 3)")
     end
   end
 

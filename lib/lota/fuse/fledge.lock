@@ -1,0 +1,25 @@
+GEM
+  remote: https://rubygems.org/
+  specs:
+    fledge (0.37.1-aarch64-linux-gnu)
+    fledge (0.37.1-aarch64-mingw-ucrt)
+    fledge (0.37.1-arm64-darwin)
+    fledge (0.37.1-x64-mingw-ucrt)
+    fledge (0.37.1-x86_64-linux-gnu)
+
+PLATFORMS
+  aarch64-linux-gnu
+  aarch64-mingw-ucrt
+  arm64-darwin
+  x64-mingw-ucrt
+  x86_64-linux-gnu
+
+DEPENDENCIES
+  fledge (= 0.37.1)
+
+CHECKSUMS
+  fledge (0.37.1-aarch64-linux-gnu) sha256=a6cdbff892c6c6d863735c94b8034a1bd155140f5eab098453b943d804f0a01d
+  fledge (0.37.1-aarch64-mingw-ucrt) sha256=cc9004e16f12d71934a4c221abe883e0104e836e76203108425c6359a5a545ae
+  fledge (0.37.1-arm64-darwin) sha256=f55177e6bb150aca51c4fecce75670c5ef3e169b006ecbf356c5a3aee507fc16
+  fledge (0.37.1-x64-mingw-ucrt) sha256=a93d323508020a8b34f6e38b2f295f741abecd8bc05544ce479748ed668ca4e4
+  fledge (0.37.1-x86_64-linux-gnu) sha256=7482fe8bd5f0f1af59c05a2acf65dcb5d81ada5db33a3e9198eee9743d3b92bc

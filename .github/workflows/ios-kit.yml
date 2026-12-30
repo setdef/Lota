@@ -261,7 +261,7 @@ jobs:
           xcodebuild -version
           cmake --version
 
-      - name: Install XcodeGen
+      - name: Install XcodeGen, which fledge ios project runs for a host with a project.yml
         timeout-minutes: 20
         run: |
           bin/retry brew install xcodegen

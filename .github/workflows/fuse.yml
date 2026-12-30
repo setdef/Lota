@@ -4,7 +4,7 @@
 # lota fuse, for real, on each platform Lota ships a gem for
 # (doc/contributors/design/packaging.md): on a runner of that platform it
 # installs Lota's gem for it, fuses a game with this commit's lota fuse, which
-# fetches Fledge from Git and runs fledge build, then unpacks the app it built
+# installs Fledge's gem and runs fledge build, then unpacks the app it built
 # under a folder named with a space, and runs it with no Ruby on its PATH and an
 # environment of only the system's own variables. Each game plays a sound,
 # saves a file, and quits with 3; the check reads that it ran fused and saved
@@ -43,7 +43,8 @@
 # is built as rake fuser builds it, from the installed gem and the Fledge
 # lota fuse builds with, and its program, given --build and a .lota of
 # test/games/fuser with only the system's own PATH and variables, makes
-# that game into an app through fledge build --from. That app is checked
+# that game into an app with the Fledge and the runtime it carries, while
+# every request to the network fails. That app is checked
 # and run as a fused game is, and on macOS both apps' seals are checked.
 # What the fuser itself is, the archive a person downloads, is kept as an
 # artifact, fuser-PLATFORM, which a release publishes.
@@ -54,9 +55,8 @@
 # Ruby on its PATH, which must run unfused from the folder Lota unpacks it
 # into and save under Lota's folder (fuse_check.rb's played). Given
 # nothing, it must still show its no-game screen ten seconds on, on macOS
-# and Linux; a Windows runner has no OpenGL the screen can draw with. Then
-# fledge build --from makes test/games/fuser into an app from a copy of
-# it, which the steps below check and run as a fused game. The app itself
+# and Linux; a Windows runner has no OpenGL the screen can draw with. Its
+# notices are checked as a fused game's are. The app itself
 # is kept as an artifact, player-PLATFORM, which a release publishes.
 #
 # On Linux and Windows the sound plays through OpenAL Soft's null backend,
@@ -65,9 +65,10 @@
 # and the check reads OpenAL Soft's log (ALSOFT_LOGLEVEL=3) for CoreAudio,
 # its backend named core, and a device opened through it.
 #
-# Another job fuses test/games/fuse_native in a container that has Ruby
-# and no compiler, and checks that lota fuse fails there and says what to
-# install, as a developer without one sees it.
+# Another job runs lota fuse in a container that has Ruby, and neither Git
+# nor a compiler. There it must fuse a game that has no gem to compile, and
+# fail on test/games/fuse_native and say what to install, as a developer
+# without a compiler sees it.
 #
 # CI (ci.yml) calls it on every push, once its gate and build jobs have
 # built each platform's gem, with this_run, so the gems are that run's
@@ -220,14 +221,13 @@ jobs:
           DISPLAY=:99 openbox &
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
 
-      # The compiler and make that compile bigdecimal, a gem of Fledge's,
-      # and any gem of a game's with a C extension, on Windows: MSYS2's, of
-      # the kind Ruby is built with (UCRT64's GCC on x64, CLANGARM64's clang
+      # The compiler and make that compile a gem of a game's with a C
+      # extension, on Windows: MSYS2's, of the kind Ruby is built with (UCRT64's GCC on x64, CLANGARM64's clang
       # on ARM64). setup-msys2 downloads MSYS2's base from GitHub's releases
       # each time, so a failed attempt is tried again four minutes later, as
       # windows.yml tries it.
       - id: toolchain
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && (matrix.game == 'fuse_native' || inputs.game_repository)
         continue-on-error: true
         uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
         with: &toolchain
@@ -252,7 +252,7 @@ jobs:
       # so it stays first.
       - name: Put MSYS2's compiler on the PATH
         timeout-minutes: 5
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && (matrix.game == 'fuse_native' || inputs.game_repository)
         env:
           MSYS2: ${{ steps.toolchain.outputs.msys2-location || steps.toolchain_again.outputs.msys2-location }}
           MSYSTEM_FOLDER: ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'ucrt64' || 'clangarm64' }}
@@ -325,7 +325,9 @@ jobs:
           ls -la "$RUNNER_TEMP/dist"
 
       # The fuser makes the app the steps below check, beside the .lota in
-      # dist, as it makes one for a person who drops a game on it.
+      # dist, as it makes one for a person who drops a game on it. Nothing
+      # listens where https_proxy points, so a build that asked the network
+      # for anything would fail.
       - name: Build the fuser, and make test/games/fuser into an app with it
         timeout-minutes: 20
         if: matrix.game == 'fuser'
@@ -359,9 +361,9 @@ jobs:
             system=$(cygpath -u "$SYSTEMROOT")
             (cd / && env -i SystemRoot="$SYSTEMROOT" SystemDrive="$SYSTEMDRIVE" windir="$SYSTEMROOT" PATH="$system/System32:$system" \
               USERPROFILE="$USERPROFILE" APPDATA="$APPDATA" LOCALAPPDATA="$LOCALAPPDATA" TEMP="$RUNNER_TEMP" TMP="$RUNNER_TEMP" \
-              "$program" --build "$lota")
+              https_proxy=http://127.0.0.1:9 "$program" --build "$lota")
           else
-            (cd / && env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$HOME" "$program" --build "$lota")
+            (cd / && env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$HOME" https_proxy=http://127.0.0.1:9 "$program" --build "$lota")
           fi
           ls -la "$dist"
           made=$(ls -d "$dist"/*-"$folder")
@@ -381,10 +383,8 @@ jobs:
           if-no-files-found: error
 
       # Lota's app plays a .lota given to its program, and shows its
-      # no-game screen given nothing; then a copy of it with
-      # test/games/fuser in it, which fledge build --from makes in dist, is
-      # what the steps below check.
-      - name: Build Lota's app, play a game with it, and make test/games/fuser into an app from it
+      # no-game screen given nothing.
+      - name: Build Lota's app, and play a game with it
         timeout-minutes: 30
         if: matrix.game == 'player'
         run: |
@@ -449,19 +449,9 @@ jobs:
             kill "$screen"
             echo "Lota's app given nothing still shows its no-game screen after 10 s"
           fi
-          project="$RUNNER_TEMP/from-project"
-          mkdir -p "$project/game"
-          cp -R test/games/fuser "$project/game/FuserCheck"
-          # The app made carries the notices of the app it is made from,
-          # as a file of its project, which is how the fuser passes them on.
-          case "$RUNNER_OS" in
-            macOS) notices="$root/$name.app/Contents/Resources/app/NOTICES.txt" ;;
-            *) notices="$root/app/NOTICES.txt" ;;
-          esac
-          cp "$notices" "$project/NOTICES.txt"
-          ruby -I lib -r lota -r lota/fuse -e 'print Lota::Fuse.entry_script("FuserCheck")' > "$project/main.rb"
-          ruby -I lib -r lota -r lota/fuser -e 'print Lota::Fuser.fledge_kdl("Sample Game", "FuserCheck")' > "$project/fledge.kdl"
-          BUNDLE_GEMFILE="$RUNNER_TEMP/player/fuse-tools/Gemfile" bundle exec fledge build --from "$root" --out "$RUNNER_TEMP/dist" "$project"
+          # What the notices' check reads, as a fused game's archive.
+          mkdir -p "$RUNNER_TEMP/dist"
+          cp "$RUNNER_TEMP"/player/*-"$folder".* "$RUNNER_TEMP/dist/"
           ls -la "$RUNNER_TEMP/dist"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -505,7 +495,7 @@ jobs:
 
       - name: Run the app on macOS or Linux, with no Ruby on its PATH
         timeout-minutes: 10
-        if: runner.os != 'Windows' && !inputs.game_repository
+        if: runner.os != 'Windows' && !inputs.game_repository && matrix.game != 'player'
         run: |
           archive=$(ls "$RUNNER_TEMP"/dist/*.tar.gz)
           place="$RUNNER_TEMP/run/My Games"
@@ -593,7 +583,7 @@ jobs:
       # turns off its linear rasterizer, as windows.yml has its tests draw.
       - name: Run the app on Windows, with no Ruby on its PATH
         timeout-minutes: 10
-        if: runner.os == 'Windows' && !inputs.game_repository
+        if: runner.os == 'Windows' && !inputs.game_repository && matrix.game != 'player'
         shell: pwsh
         run: |
           $zip = Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/dist" -Filter '*.zip' | Select-Object -First 1
@@ -727,13 +717,15 @@ jobs:
             ${{ runner.temp }}/dist/draw
           if-no-files-found: error
 
-  # A developer with Ruby and no compiler fuses a game with a gem to
-  # compile: a Debian image, which has no C compiler or make, with only
-  # Git, the OpenGL libraries Lota loads, and the Ruby mise.toml pins
-  # added. lota fuse must fail as Fledge compiles the gem for the app's
-  # Ruby, after the compiler's output names it, and say what to install.
+  # A developer with Ruby, and neither Git nor a compiler: a Debian image,
+  # which has no C compiler or make, with only the OpenGL libraries Lota
+  # loads and the Ruby mise.toml pins added. Git is there for the checkout
+  # alone, and removed before lota fuse runs. A game with no gem to compile
+  # must fuse, though it is in a repository and has a .gitignore, and run.
+  # With a gem to compile, lota fuse must fail as Fledge compiles the gem
+  # for the app's Ruby, after Fledge names it, and say what to install.
   no-compiler:
-    name: Fuse fuse_native with no compiler (x86_64-linux-gnu)
+    name: Fuse with no Git and no compiler (x86_64-linux-gnu)
     if: ${{ !inputs.game_repository }}
     runs-on: ubuntu-24.04
     container: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
@@ -791,7 +783,42 @@ jobs:
           cp "$gems/$gem" "$GAME/vendor/cache/"
           (cd "$GAME" && BUNDLE_GEMFILE="$PWD/Gemfile" "$OLDPWD/bin/retry" bundle lock)
 
-      - name: lota fuse fails and says what to install
+      # A game as a developer has it whose Git is inside another program:
+      # in a repository, with a file that git ignores and the game needs.
+      - name: Write a game with no gem to compile, and remove Git
+        timeout-minutes: 5
+        run: |
+          game="$RUNNER_TEMP/Plain Game"
+          git init --quiet "$game"
+          echo "built.txt" > "$game/.gitignore"
+          echo "ignored by git, and shipped" > "$game/built.txt"
+          cat > "$game/conf.rb" <<'RUBY'
+          def Lota.conf(t)
+            t.modules.window = false
+          end
+          RUBY
+          cat > "$game/main.rb" <<'RUBY'
+          def Lota.load(_arguments)
+            puts File.read(File.join(__dir__, "built.txt"))
+            Lota::Event.quit(3)
+          end
+          RUBY
+          apt-get remove --assume-yes git
+          if command -v git; then echo "::error::the container still has Git"; exit 1; fi
+
+      - name: lota fuse makes an app of a game with no gem to compile
+        timeout-minutes: 20
+        run: |
+          game="$RUNNER_TEMP/Plain Game"
+          ruby -I lib exe/lota fuse "$game" --out "$game/dist"
+          mkdir -p "$RUNNER_TEMP/plain"
+          tar -xzf "$game"/dist/*.tar.gz -C "$RUNNER_TEMP/plain"
+          status=0
+          printed=$(ALSOFT_DRIVERS=null "$RUNNER_TEMP/plain/Plain Game-x86_64-linux/Plain Game") || status=$?
+          echo "exit status: $status, printed: $printed"
+          [ "$status" = 3 ] && [ "$printed" = "ignored by git, and shipped" ]
+
+      - name: lota fuse fails on a gem to compile, and says what to install
         timeout-minutes: 10
         run: |
           set +e
@@ -800,5 +827,5 @@ jobs:
           set -e
           echo "exit status: $status"; echo "--- stdout"; cat "$RUNNER_TEMP/fuse.out"; echo "--- stderr"; cat "$RUNNER_TEMP/fuse.err"
           [ "$status" = 1 ] || { echo "::error::lota fuse exited with $status, not 1"; exit 1; }
-          grep -F "lota fuse: Installing Fledge failed" "$RUNNER_TEMP/fuse.err"
-          grep -F "a C compiler, since one of Fledge's gems compiles" "$RUNNER_TEMP/fuse.err"
+          grep -F "lota fuse: fledge build failed" "$RUNNER_TEMP/fuse.err"
+          grep -F "A gem with a C extension compiles on this computer, which needs a C compiler" "$RUNNER_TEMP/fuse.err"

@@ -11,9 +11,10 @@ for what each platform needs installed and the exact options
 
 Things a game author should know:
 
-- `lota fuse` ships Lota, the game's folder, and the gems the game's
-  `Gemfile.lock` locks, at those versions, without the `development` and
-  `test` groups. It refuses a Gemfile with no `Gemfile.lock` beside it
+- `lota fuse` ships Lota, the game's folder, and the gems of the default
+  group of the game's `Gemfile`, at the versions its `Gemfile.lock` locks. To
+  ship another group too, name it in Bundler's `with` for the game's folder
+  (`bundle config set --local with GROUP`). `lota fuse` refuses a Gemfile with no `Gemfile.lock` beside it
   (run `bundle install`), a lockfile that does not lock the platform being
   built (run `bundle lock --add-platform PLATFORM`, with that platform's
   `.gem` in `vendor/cache` for a gem only `vendor/cache` holds, such as
@@ -23,16 +24,12 @@ Things a game author should know:
 - Pure-Ruby gems, gems from RubyGems.org, Git, a folder inside the game, and
   the game's `vendor/cache` all ride along. Bundler only locks them; Fledge
   compiles a shipped gem with a C extension and no build for the platform
-  on the building computer. `lota fuse` needs a C compiler for any game,
-  since one of Fledge's gems compiles: Xcode's
-  command line tools on macOS (`xcode-select --install`), a C compiler and
+  on the building computer, which needs a C compiler for such a gem alone:
+  Xcode's command line tools on macOS (`xcode-select --install`), a C compiler and
   `make` on Linux (`build-essential`), MSYS2's on Windows (the
   [Windows guide](https://github.com/setdef/Lota/blob/trunk/doc/guide/windows.md)).
-  Without one, `lota fuse` fails and says what to install. Gems in the
-  `development` and `test` groups stay out of the app and never compile,
-  unless Bundler's `with` names their group for the game's folder
-  (`bundle config set --local with development`); a group Bundler's
-  `without` names stays out too. Build each platform's app on that
+  Without one, `lota fuse` fails and says what to install. A gem of a
+  group that stays out of the app never compiles. Build each platform's app on that
   platform: an extension compiles for the computer it compiles on.
 - Each gem ships whole, with the license files its package holds; honoring
   each gem's license (`bundle licenses` lists them) is the game author's
@@ -65,8 +62,7 @@ The fuser app each release publishes makes an app of a `.lota` (the game
 folder zipped, `main.rb` at its top) with no Ruby on the runner:
 `"Lota Fuser" --build game.lota dist`, with `--identifier`, `--app-version`,
 `--icon`, `--sign`, `--sign-command`, `--notarize`, and on Linux `--deb`. It
-writes no Windows setup program, and its app holds no gem but Lota and
-Fledge's, so a game with gems takes `lota fuse`. Start from the complete
+writes no Windows setup program, and its app holds no gem but Lota, so a game with gems takes `lota fuse`. Start from the complete
 GitHub Actions job in the [sharing guide](https://github.com/setdef/Lota/blob/trunk/doc/guide/sharing.md#making-apps-in-ci).
 A fuser from an earlier
 release ignores those options and exits 0 with an unsigned app; one that
@@ -81,8 +77,9 @@ without crashing, which is all that has been tried on an Android device. `lota f
 ([doc/guide/phones.md](https://github.com/setdef/Lota/blob/trunk/doc/guide/phones.md)),
 which builds one with Fledge from a clone of Lota, and tell the person plainly
 what has and has not run on real hardware (its last section). A phone build
-needs the platform's tools (Xcode and XcodeGen for iOS; a JDK, the Android SDK,
-and the NDK for Android) on a machine you build on.
+needs the platform's tools (Xcode for iOS; a JDK, the Android SDK,
+and the NDK for Android) on a machine you build on. An app needs iOS or iPadOS
+15, or Android 14, or newer.
 
 ## Licence
 
