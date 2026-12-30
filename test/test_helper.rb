@@ -73,7 +73,17 @@ module ProgramNamedForTest
 end
 Minitest::Test.prepend(ProgramNamedForTest)
 
-# Fails a test that leaves the window, the environment, or anything else
-# that the tests of this process share other than it found it.
-LeftState.share
-Minitest::Test.prepend(LeftState::Check)
+# Under rake mutation, each process has a home and a display to itself, and
+# leaves out the tests that can't judge a change there. LeftState stays out,
+# since it reads some of Lota's settings around every test: each change to
+# those methods would run through every test, and one it failed would count
+# as caught with no test that checks the method.
+if ENV.key?("LOTA_MUTATION")
+  require_relative "mutation_process"
+  MutationProcess.install
+else
+  # Fails a test that leaves the window, the environment, or anything else
+  # that the tests of this process share other than it found it.
+  LeftState.share
+  Minitest::Test.prepend(LeftState::Check)
+end
