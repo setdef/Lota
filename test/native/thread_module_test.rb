@@ -466,7 +466,7 @@ class ThreadModuleTest < Minitest::Test
       name, failed, error = Lota::Event.poll.find { |message| message.first == :threaderror }
       p name, failed == bad, failed.to_s == bad.to_s, error == bad.error
       begin
-        Lota::Callbacks.handle(name, failed, error)
+        Lota.threaderror(failed, error)
       rescue RuntimeError => e
         puts e.message.lines.first(3).join
       end

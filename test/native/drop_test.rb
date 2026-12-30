@@ -25,7 +25,7 @@ class DropTest < Minitest::Test
     super
     EngineHelper.open_window
     Lota::Event.pump
-    nil while Lota::Callbacks.poll
+    Lota::Event.clear
   end
 
   # Records every call of +callback+, with every argument LÖVE passed,

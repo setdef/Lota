@@ -95,16 +95,16 @@ class FrameBindingsTest < Minitest::Test
 
   def test_a_quit_event_carries_its_status_as_a_float
     Lota::Native::Event.pump
-    nil while Lota::Callbacks.poll
+    Lota::Event.clear
     Lota::Event.quit(4)
 
-    assert_equal [:quit, [4.0]], Lota::Callbacks.poll
+    assert_equal [[:quit, 4.0]], Lota::Event.poll.to_a
   end
 
   def test_a_quit_event_without_a_status_carries_nil
-    nil while Lota::Callbacks.poll
+    Lota::Event.clear
     Lota::Event.quit
 
-    assert_equal [:quit, [nil]], Lota::Callbacks.poll
+    assert_equal [[:quit, nil]], Lota::Event.poll.to_a
   end
 end

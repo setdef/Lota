@@ -44,8 +44,8 @@ class ReadmeGamesTest < Minitest::Test
         @harness_frames = @harness_frames.to_i + 1
         return unless @harness_frames == 2
 
-        Lota::Callbacks.call(:mousepressed, 10, 10, 1, false, 1)
-        Lota::Callbacks.call(:keypressed, :escape, :escape, false)
+        Lota::Event.push(:mousepressed, 10, 10, 1, false, 1)
+        Lota::Event.push(:keypressed, :escape, :escape, false)
         Lota::Event.quit
       end
 

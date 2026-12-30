@@ -47,7 +47,7 @@ class TouchEventsTest < Minitest::Test
   # that a frame handles only what the test pushed.
   def drain
     Lota::Event.pump
-    nil while Lota::Callbacks.poll
+    Lota::Event.clear
   end
 
   # Records every call of each of +callbacks+, in order, as its name and

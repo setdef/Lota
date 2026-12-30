@@ -14,9 +14,8 @@
 # boot.lua never reads, which Lota::Settings accepts and ignores, as a Lua
 # table does. conf.lua's love.errorhandler prints the error instead of
 # drawing LÖVE's error screen, and returns no frame, so the program ends;
-# its error_printer is a copy of LÖVE's own (callbacks.lua:217-219), which
-# Lota ports as Lota::Callbacks.error_printer, so the translation calls
-# that one, which takes the error's text as tostring does.
+# its error_printer is a copy of LÖVE's own (callbacks.lua:217-219), whose
+# text and traceback are Exception#full_message in Ruby.
 def Lota.conf(t)
   puts("love.conf")
   t.console = true
@@ -32,6 +31,6 @@ end
 # custom crash message here to catch anything that might occur with modules
 # loading before we hit main.lua
 def Lota.errorhandler(msg)
-  Lota::Callbacks.error_printer(msg)
+  puts("Error: #{msg.full_message(highlight: false)}")
 end
 # SPDX-SnippetEnd

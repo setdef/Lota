@@ -38,7 +38,7 @@ class EventArgumentsTest < Minitest::Test
   # that a frame handles only what the test pushed.
   def drain
     Lota::Event.pump
-    nil while Lota::Callbacks.poll
+    Lota::Event.clear
   end
 
   # The button is an int and the clicks a Uint8 (Event.cpp:358-379); the

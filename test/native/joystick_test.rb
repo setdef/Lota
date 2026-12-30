@@ -64,7 +64,7 @@ class JoystickEventsTest < Minitest::Test
   # Empties the queue, so that a frame handles only what the test did.
   def drain
     Lota::Event.pump
-    nil while Lota::Callbacks.poll
+    Lota::Event.clear
   end
 
   # Records every call of the joystick callbacks, in order, as its name
