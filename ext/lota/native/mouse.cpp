@@ -49,23 +49,6 @@ bool is_open() { return love::Module::getInstance<Mouse>(love::Module::M_MOUSE) 
 // Ported from LÖVE's C++, as cited below, and changed to take its
 // arguments from Rice instead of a lua_State.
 
-// w_isDown (wrap_Mouse.cpp:203-235): whether any of the buttons, each an
-// Integer, is held down, read from one Array where LÖVE reads them from
-// every argument or from a table.
-bool is_down(Rice::Array buttons) {
-  const Rice::Array list = std::move(buttons);
-  std::vector<int> numbers;
-  numbers.reserve(list.size());
-  for (const auto item : list) {
-    numbers.push_back(ruby::read<NumberOrText<int>>(item));
-  }
-  const auto *instance = love::Module::getInstance<Mouse>(love::Module::M_MOUSE);
-  if (instance == nullptr) {
-    throw love::Exception("Lota::Mouse is not open.");
-  }
-  return instance->isDown(numbers);
-}
-
 // w_Cursor_getType (vendor/love/src/modules/mouse/wrap_Cursor.cpp:34-54):
 // an image cursor's kind, or a system cursor's shape.
 std::string cursor_type(const Cursor &cursor) {
@@ -153,7 +136,6 @@ void define_mouse(const Rice::Module &native) {
   Methods(mouse)
       .function("open", &open)
       .function("open?", &is_open)
-      .function("down?", &is_down, Rice::Arg("buttons"))
       .function("global_position", &global_position)
       .function("new_cursor", &new_cursor, Rice::Arg("images"), Rice::Arg("hotx"),
                 Rice::Arg("hoty"), Rice::Return().takeOwnership());

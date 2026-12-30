@@ -95,7 +95,8 @@ module Bindings
     # asks for each kind: a pointer says that it's one, and anything but a
     # number is taken by reference.
     private def header(name, list)
-      type = @analysis.declared_type(list).to_s[/\A(?:const\s+)?std::vector\s*<\s*(.+?)\s*>\s*&?\z/m, 1].to_s
+      declared = @nodes.filter_map { |node| node.text[/\A(std::vector.+>)\s*#{list}\s*=/m, 1] }.first || @analysis.declared_type(list)
+      type = declared.to_s[/\A(?:const\s+)?std::vector\s*<\s*(.+?)\s*>\s*&?\z/m, 1].to_s
       @elements[name] = type
       declared = if type.end_with?("*") then "auto *const "
       elsif %w[float double int].include?(type) then "const #{type} "

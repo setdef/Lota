@@ -5,7 +5,6 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
-#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Module.h"
@@ -19,8 +18,6 @@
 #include <optional>
 #include <string>
 #include <tuple>
-#include <utility>
-#include <vector>
 
 namespace lota::native {
 
@@ -161,38 +158,6 @@ void load_gamepad_mappings(const TextOrNumber &mappings) {
 // file, as LÖVE's calls love.filesystem.write.
 std::string save_gamepad_mappings() { return module().saveGamepadMappings(); }
 
-// w_Joystick_isDown (wrap_Joystick.cpp:152-182), with its buttons,
-// counting from 1, as one Array: whether any is down.
-bool is_down(const Joystick &j, Rice::Array buttonlist) {
-  const Rice::Array list = std::move(buttonlist);
-  std::vector<int> buttons;
-  buttons.reserve(static_cast<std::size_t>(list.size()));
-  // Rice converts an Integer, or a Float, as Lua's luaL_checkinteger
-  // takes any number.
-  for (const auto item : list) {
-    buttons.push_back(ruby::read<NumberOrText<int>>(item) - 1);
-  }
-  return j.isDown(buttons);
-}
-
-// w_Joystick_isGamepadDown (wrap_Joystick.cpp:230-275), with its buttons'
-// names as one Array: whether any is down. Each name is checked before the
-// joystick is asked.
-bool is_gamepad_down(const Joystick &j, Rice::Array buttonlist) {
-  const Rice::Array list = std::move(buttonlist);
-  std::vector<Joystick::GamepadButton> buttons;
-  buttons.reserve(static_cast<std::size_t>(list.size()));
-  for (const auto item : list) {
-    const std::string name = ruby::read<TextOrNumber>(item);
-    Joystick::GamepadButton button{};
-    if (!Joystick::getConstant(name.c_str(), button)) {
-      raise_enum_error("gamepad button", name);
-    }
-    buttons.push_back(button);
-  }
-  return j.isGamepadDown(buttons);
-}
-
 // w_Joystick_getGamepadMapping (wrap_Joystick.cpp:277-328): the input of
 // the joystick that the gamepad axis or button +gpbindstr+ is bound to, as
 // the input's type, its index, counting from 1, and for a hat its
@@ -264,8 +229,6 @@ void define_joystick(const Rice::Module &native) {
       .function("load_gamepad_mappings", &load_gamepad_mappings, Rice::Arg("mappings"))
       .function("save_gamepad_mappings", &save_gamepad_mappings);
   Methods(define_engine_class<Joystick>(joystick, "Joystick"))
-      .method("down?", &is_down, Rice::Arg("buttons"))
-      .method("gamepad_down?", &is_gamepad_down, Rice::Arg("buttons"))
       .method("gamepad_mapping", &gamepad_mapping, Rice::Arg("button"))
       .method("set_vibration", &set_vibration,
               Rice::Arg("left") = std::optional<NumberOrText<double>>(),

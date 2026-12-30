@@ -9,6 +9,7 @@ require_relative "analysis"
 require_relative "calls"
 require_relative "list_loop"
 require_relative "rules"
+require_relative "table_argument"
 
 module Bindings
   # One wrap function, ported to a Rice binding.
@@ -53,6 +54,7 @@ module Bindings
         return "const std::optional<#{base}> &#{name}" if optional && cpp.end_with?("&")
         return "std::optional<#{base}> #{name}" if optional
         return "const #{base} &#{name}" if kind == :string
+        return "#{cpp} #{name}_given" if kind == :list
 
         cpp.end_with?("*") ? "#{cpp}#{name}" : "#{base} #{name}"
       end
@@ -86,6 +88,7 @@ boolean: "bool",
 truthy: "bool",
 touch_id: "Integer",
 object:,
+list: object,
 }.fetch(kind) { raise Unsupported, "no Ruby type for a #{kind} argument" }
         type = "(#{type})" if type.include?("|") && (optional || default)
         # luax_optboolean takes nil, as it takes anything, for its default.
@@ -187,7 +190,10 @@ object:,
     )
       @function = entry.function
       @analysis = entry.analysis
-      raise Unsupported, "#{@function.love_name} is not readable" unless @analysis&.readable?
+      @table_index = binding.assume.filter_map { |test, held| test[/\Alua_istable\(L, (\d+)\)\z/, 1]&.to_i if held }.first
+      # What stops the analysis may be in a form the binding leaves out.
+      readable = @analysis&.readable? || (binding.assume.any? && @analysis&.statements)
+      raise Unsupported, "#{@function.love_name} is not readable" unless readable
 
       @native_name = native_name
       @form = binding.native
@@ -202,7 +208,7 @@ object:,
       @offset = @function.type_name ? 1 : 0
       @arity = binding.arguments ? binding.arguments + @offset : Float::INFINITY
       @assume = binding.assume.transform_keys { |key| key.gsub(/\s+/, "") }
-      @body = prune(@analysis.statements)
+      @body = named_lists(pruned_form)
       loop = ListLoop.new(@body, @analysis)
       @list = loop.list?
       @body = loop.statements if @list
@@ -248,6 +254,7 @@ object:,
           body.unshift("constexpr long most_results = #{returns(@body).max};",
             "Rice::Array results(rb_ary_new_capa(most_results));")
         end
+        body.unshift("const Rice::Array #{TableArgument::NAME} = std::move(#{TableArgument::NAME}_given);") if @table
         body.unshift("require_main_thread(MODULE);") if @main_thread && !singleton?
         params = ([@self_parameter && "#{self_const? ? 'const ' : ''}#{@self_parameter[:type]} &#{@self_parameter[:name]}"] +
           parameters.map(&:declaration)).compact
@@ -281,6 +288,14 @@ object:,
     # headers its file includes.
     def result_classes
       results.filter_map { |cpp, _rbs| cpp.delete("*").strip.split("::").last if cpp&.end_with?("*") }
+    end
+
+    # The engine classes of the objects it takes, on their own or in an Array,
+    # whose headers its file includes.
+    def argument_classes
+      parameters.filter_map do |parameter|
+        (parameter.kind == :list) ? parameter.object[/\AArray\[([A-Z]\w*)\]\z/, 1] : parameter.object
+      end
     end
 
     # Whether Ruby owns the object it returns: the wrap function pushes a
@@ -447,8 +462,18 @@ object:,
 
     # --- Pruning: the statements of the bound form.
 
+    # The statements of the bound form. Where it reads a table, they read
+    # the Array that Ruby passes for it.
+    private def pruned_form
+      return prune(@analysis.statements) unless @table_index
+
+      @table = TableArgument.new(@table_index, @helpers)
+      @table.statements(prune(TableArgument.without_flags(@analysis.statements)))
+    end
+
     private def prune(nodes)
       nodes.each_with_object([]) do |node, kept|
+        node = node.with(text: chosen(node.text))
         case node.kind
         when :block, :catch then kept.concat(prune(node.body))
         when :if then kept.concat(prune_if(node))
@@ -456,6 +481,26 @@ object:,
         else kept << node
         end
         break kept if ends?(kept.last)
+      end
+    end
+
+    # +nodes+, with each list the module returns to an auto declared with its
+    # type, as w_pause's sources are (wrap_Audio.cpp:186), so that the loop
+    # over it can tell what it holds.
+    private def named_lists(nodes)
+      nodes.map do |node|
+        match = node.text.match(/\Aauto\s+(?<name>\w+\s*=\s*instance\(\)\s*->\s*(?<method>\w+)\s*\((?<arguments>.*)\))\z/m) or next node
+        type = method_type(@module_class, match[:method], match[:arguments]).to_s
+        type.start_with?("std::vector") ? node.with(text: "#{type} #{match[:name]}") : node
+      end
+    end
+
+    # +text+ with a choice between two values that the bound form decides
+    # made the value it takes.
+    private def chosen(text)
+      text.sub(/(?<==)\s*(?<test>[^=?"]+?)\s*\?\s*(?<yes>[^:"]+?)\s*:\s*(?<no>[^:"]+)\z/) do |choice|
+        match = Regexp.last_match
+        { true => " #{match[:yes]}", false => " #{match[:no]}" }.fetch(@assume[match[:test].gsub(/\s+/, "")], choice)
       end
     end
 
@@ -477,6 +522,8 @@ object:,
     private def condition(text)
       key = text.gsub(/\s+/, "")
       return @assume.fetch(key) if @assume.key?(key)
+      return false if key[/\A!(.+?)&&/, 1].then { |test| @assume[test] }
+      return key[/\A\d+/].to_i < 0 if key.match?(/\A\d+<0\z/)
 
       match = key.match(/\A(?<not>!?)lua_isnone(?:ornil)?\(L,(?<index>\d+)\)\z/) or return nil
       return nil if match[:index].to_i <= @arity
@@ -499,6 +546,7 @@ object:,
       @parameters = trailing_optional(
         @reads.group_by { |read| read[:index] }.sort.filter_map { |index, reads| parameter(index, reads) }
       )
+      @parameters << list_parameter if @table
       @hoisted = {}
       @reads.select { |read| read[:variable] }.each do |read|
         value = read_value(read[:call], read[:cast] || cast_of(read[:declared], read[:call]))
@@ -611,6 +659,13 @@ line: node.line,
       optional ||= defaulted && kind != :boolean
       Parameter.new(index:, name:, kind:, cpp:, object: (kind == :object) ? helper_type(call) : nil, optional:, default:,
         checked: false)
+    end
+
+    # The Array Ruby passes for the table, which the port takes by value, as
+    # Rice hands it over, and moves into a const one.
+    private def list_parameter
+      Parameter.new(index: @table_index, name: TableArgument::NAME, kind: :list, cpp: "Rice::Array", object: @table.rbs,
+        optional: false, default: nil, checked: false)
     end
 
     private def helper_type(call)

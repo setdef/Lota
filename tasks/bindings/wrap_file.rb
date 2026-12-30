@@ -42,7 +42,7 @@ module Bindings
 
     FUNCTION = /
       ^[ \t]*(?:extern\s+"C"\s+)?(?:static\s+)?(?:inline\s+)?(?:LOVE_EXPORT\s+)?
-      (?<return>[\w:<>]+(?:\s*[*&])?)\s*(?<pointer>[*&]?)\s*
+      (?<return>[\w:]+(?:<[\w:<>*\s]+>)?(?:\s*[*&])?)\s*(?<pointer>[*&]?)\s*
       (?<name>[A-Za-z_]\w*)\s*\(\s*(?<signature>lua_State\s*\*[^()]*)\)\s*\{
     /x
     TABLE = /\bluaL_Reg\s+(?<name>\w+)\s*\[\s*\]\s*=\s*\{/

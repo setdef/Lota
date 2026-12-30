@@ -10,14 +10,18 @@
 #include "native/binding.hpp"
 #include "native/ruby.hpp"
 
+#include "common/Exception.h"
+#include "common/Module.h"
 #include "common/Vector.h"
 #include "math/BezierCurve.h"
+#include "math/MathModule.h"
 #include "math/RandomGenerator.h"
 #include "math/Transform.h"
 
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lota::native {
@@ -29,8 +33,20 @@ namespace {
 using namespace love;
 using namespace love::math;
 
+constexpr const char *MODULE = "Lota::Math";
+
 constexpr int W_BEZIERCURVE_RENDER_ACCURACY = 5;
 constexpr int W_BEZIERCURVE_RENDERSEGMENT_ACCURACY = 5;
+
+// The math module, as LÖVE's instance() macro reaches it
+// (wrap_Math.cpp:43), on any thread.
+Math *instance() {
+  auto *instance = love::Module::getInstance<Math>(love::Module::M_MATH);
+  if (instance == nullptr) {
+    throw love::Exception("%s is not open.", MODULE);
+  }
+  return instance;
+}
 
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -168,6 +184,37 @@ Rice::Array w_BezierCurve_renderSegment(const BezierCurve &curve, NumberOrText<d
   return results;
 }
 
+// love.math.newBezierCurve: w_newBezierCurve (wrap_Math.cpp:84-121).
+BezierCurve *w_newBezierCurve(Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  std::vector<Vector2> points;
+  const int top = static_cast<int>(ruby::length(values));
+  points.reserve(top / 2);
+  for (int i = 1; i <= top; i += 2) {
+    Vector2 v{};
+    v.x = static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, i)));
+    v.y = static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, i + 1)));
+    points.push_back(v);
+  }
+  BezierCurve *curve = instance()->newBezierCurve(points);
+  return curve;
+}
+
+// love.math.isConvex: w_isConvex (wrap_Math.cpp:218-253).
+bool w_isConvex(Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  std::vector<love::Vector2> vertices;
+  const int top = static_cast<int>(ruby::length(values));
+  vertices.reserve(top / 2);
+  for (int i = 1; i <= top; i += 2) {
+    love::Vector2 v{};
+    v.x = static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, i)));
+    v.y = static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, i + 1)));
+    vertices.push_back(v);
+  }
+  return isConvex(vertices);
+}
+
 // RandomGenerator:setState: w_RandomGenerator_setState (wrap_RandomGenerator.cpp:104-109).
 void w_RandomGenerator_setState(RandomGenerator &rng, const TextOrNumber &statestr) {
   rng.setState(statestr);
@@ -279,6 +326,10 @@ Transform *w_Transform_mul(const Transform &t1, const Transform *t2) {
 } // namespace
 
 void define_generated_math(const Rice::Module &native) {
+  Methods(Rice::define_module_under(native, "Math"))
+      .function("new_bezier_curve", &w_newBezierCurve, Rice::Arg("values"),
+                Rice::Return().takeOwnership())
+      .function("convex?", &w_isConvex, Rice::Arg("values"));
   Methods(Rice::define_class_under<BezierCurve>(native, "BezierCurve"))
       .method("degree", &w_BezierCurve_getDegree)
       .method("derivative", &w_BezierCurve_getDerivative, Rice::Return().takeOwnership())

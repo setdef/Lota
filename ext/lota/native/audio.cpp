@@ -207,17 +207,6 @@ std::string distance_model() {
   return name;
 }
 
-// w_play with one Source (wrap_Audio.cpp:153-166): whether it started.
-bool play(Source &source) {
-  return module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->play(&source);
-}
-
-// w_stop with no Source, which stops every one, or with one
-// (wrap_Audio.cpp:168-182).
-void stop() { module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->stop(); }
-
-void stop_source(Source &source) { source.stop(); }
-
 // love._requestRecordingPermission (vendor/love/src/modules/love/
 // love.cpp:468-474), which boot.lua calls with t.audio.mic before the
 // audio module opens (boot.lua:342-344): whether opening a recording
@@ -240,56 +229,6 @@ bool apply_bundle_category() {
 #else
   return false;
 #endif
-}
-
-// w_pause with no Source (wrap_Audio.cpp:184-198): pauses every Source
-// playing, and returns those it paused, as an Array where LÖVE fills a
-// table.
-Rice::Array pause() {
-  const std::vector<Source *> sources =
-      module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->pause();
-  Rice::Array paused = ruby::array_with_room(sources.size());
-  for (Source *source : sources) {
-    paused.push(source, false);
-  }
-  return paused;
-}
-
-// w_pause with one Source (wrap_Audio.cpp:205-208).
-void pause_source(Source &source) { source.pause(); }
-
-// The Sources of readSourceList and readSourceVararg (wrap_Audio.cpp:
-// 119-151), which luax_checksource each of: the Sources in +given+, which
-// Lota::Audio passes as an Array whether the game gave a table of them or
-// each as an argument.
-std::vector<Source *> source_list(Rice::Array given) {
-  const Rice::Array moved = std::move(given);
-  std::vector<Source *> sources;
-  for (const Rice::Object &item : ruby::elements(moved)) {
-    sources.push_back(ruby::read<Source *>(item));
-  }
-  return sources;
-}
-
-// w_play with a table of Sources or with several (wrap_Audio.cpp:
-// 153-166): whether they all started.
-bool play_sources(Rice::Array sources) {
-  const std::vector<Source *> list = source_list(std::move(sources));
-  return module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->play(list);
-}
-
-// w_stop with a table of Sources or with several (wrap_Audio.cpp:
-// 168-182).
-void stop_sources(Rice::Array sources) {
-  const std::vector<Source *> list = source_list(std::move(sources));
-  module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->stop(list);
-}
-
-// w_pause with a table of Sources or with several (wrap_Audio.cpp:
-// 184-208).
-void pause_sources(Rice::Array sources) {
-  const std::vector<Source *> list = source_list(std::move(sources));
-  module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->pause(list);
 }
 
 // Whether +device+ is the one LÖVE invents when nothing can record: with
@@ -703,11 +642,6 @@ void define_audio(const Rice::Module &native) {
       .function("set_request_recording_permission", &set_request_recording_permission,
                 Rice::Arg("request"))
       .function("apply_bundle_category", &apply_bundle_category)
-      .function("pause", &pause)
-      .function("pause_source", &pause_source, Rice::Arg("source"))
-      .function("play_sources", &play_sources, Rice::Arg("sources"))
-      .function("stop_sources", &stop_sources, Rice::Arg("sources"))
-      .function("pause_sources", &pause_sources, Rice::Arg("sources"))
       .function("recording_devices", &recording_devices)
       .function("set_effect", &set_effect, Rice::Arg("name"), Rice::Arg("settings"))
       .function("effect", &effect, Rice::Arg("name"))
@@ -720,10 +654,7 @@ void define_audio(const Rice::Module &native) {
                 Rice::Return().takeOwnership())
       .function("distance_model", &distance_model)
       .function("set_orientation", &set_orientation, Rice::Arg("orientation"))
-      .function("orientation", &orientation)
-      .function("play", &play, Rice::Arg("source"))
-      .function("stop", &stop)
-      .function("stop_source", &stop_source, Rice::Arg("source"));
+      .function("orientation", &orientation);
 }
 
 } // namespace lota::native

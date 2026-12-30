@@ -177,12 +177,6 @@ Rice::Array coordinates_of(const std::vector<love::Vector2> &points) {
   return coordinates;
 }
 
-// w_newBezierCurve (wrap_Math.cpp:84-121).
-BezierCurve *new_bezier_curve(Rice::Array coordinates_given) {
-  const Rice::Array coordinates = std::move(coordinates_given);
-  return instance()->newBezierCurve(points_of(coordinates));
-}
-
 // w_triangulate (wrap_Math.cpp:148-216): the triangles that fill the
 // polygon, each its three corners' six coordinates, in an Array of them.
 Rice::Array triangulate(Rice::Array coordinates_given) {
@@ -203,12 +197,6 @@ Rice::Array triangulate(Rice::Array coordinates_given) {
     results.push(coordinates_of({tri.a, tri.b, tri.c}), false);
   }
   return results;
-}
-
-// w_isConvex (wrap_Math.cpp:218-253).
-bool is_convex(Rice::Array coordinates_given) {
-  const Rice::Array coordinates = std::move(coordinates_given);
-  return love::math::isConvex(points_of(coordinates));
 }
 
 // The C function LÖVE's FFI code in wrap_Math.lua calls for
@@ -260,8 +248,6 @@ void define_math(const Rice::Module &native) {
       .function("open", &open)
       .function("open?", &is_open)
       .function("random_generator", &random_generator)
-      .function("new_bezier_curve", &new_bezier_curve, Rice::Arg("coordinates"),
-                Rice::Return().takeOwnership())
       .function(
           "new_transform", &new_transform, Rice::Arg("x") = std::optional<NumberOrText<double>>(),
           Rice::Arg("y") = std::optional<NumberOrText<double>>(),
@@ -271,7 +257,6 @@ void define_math(const Rice::Module &native) {
           Rice::Arg("kx") = NumberOrText<double>{0.0}, Rice::Arg("ky") = NumberOrText<double>{0.0},
           Rice::Return().takeOwnership())
       .function("triangulate", &triangulate, Rice::Arg("coordinates"))
-      .function("convex?", &is_convex, Rice::Arg("coordinates"))
       .function("gamma_to_linear", &gamma_to_linear, Rice::Arg("c"))
       .function("linear_to_gamma", &linear_to_gamma, Rice::Arg("c"))
       .function("simplex_noise1", &simplex_noise1, Rice::Arg("x"))

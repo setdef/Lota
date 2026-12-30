@@ -22,6 +22,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lota::native {
@@ -62,6 +63,61 @@ Source *w_newQueueableSource(NumberOrText<int> samplerate, NumberOrText<int> bit
   Source *t = nullptr;
   t = instance()->newSource(samplerate.value, bitdepth.value, channels.value, value_or(buffers, 0));
   return t;
+}
+
+// love.audio.play: w_play (wrap_Audio.cpp:153-166).
+bool w_play_play(Source *s) { return instance()->play(s); }
+
+// love.audio.play: w_play (wrap_Audio.cpp:153-166).
+bool w_play_play_sources(Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  const int items = static_cast<int>(ruby::length(values));
+  std::vector<Source *> sources(items);
+  for (int i = 0; i < items; i++) {
+    sources.at(i) = ruby::read<Source *>(ruby::element(values, i + 1));
+  }
+  return instance()->play(sources);
+}
+
+// love.audio.stop: w_stop (wrap_Audio.cpp:168-182).
+void w_stop_stop() { instance()->stop(); }
+
+// love.audio.stop: w_stop (wrap_Audio.cpp:168-182).
+void w_stop_stop_source(Source *s) { s->stop(); }
+
+// love.audio.stop: w_stop (wrap_Audio.cpp:168-182).
+void w_stop_stop_sources(Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  const int items = static_cast<int>(ruby::length(values));
+  std::vector<Source *> sources(items);
+  for (int i = 0; i < items; i++) {
+    sources.at(i) = ruby::read<Source *>(ruby::element(values, i + 1));
+  }
+  instance()->stop(sources);
+}
+
+// love.audio.pause: w_pause (wrap_Audio.cpp:184-209).
+Rice::Array w_pause_pause() {
+  const std::vector<Source *> sources = instance()->pause();
+  Rice::Array results = ruby::array_with_room(sources.size());
+  for (auto *const element : sources) {
+    results.push(element, false);
+  }
+  return results;
+}
+
+// love.audio.pause: w_pause (wrap_Audio.cpp:184-209).
+void w_pause_pause_source(Source *s) { s->pause(); }
+
+// love.audio.pause: w_pause (wrap_Audio.cpp:184-209).
+void w_pause_pause_sources(Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  const int items = static_cast<int>(ruby::length(values));
+  std::vector<Source *> sources2(items);
+  for (int i = 0; i < items; i++) {
+    sources2.at(i) = ruby::read<Source *>(ruby::element(values, i + 1));
+  }
+  instance()->pause(sources2);
 }
 
 // love.audio.setVolume: w_setVolume (wrap_Audio.cpp:211-216).
@@ -570,6 +626,11 @@ std::string w_Source_getType(const Source &t) {
 void define_generated_audio(const Rice::Module &native) {
   Methods(Rice::define_module_under(native, "Audio"))
       .function("active_source_count", &w_getActiveSourceCount)
+      .function("play", &w_play_play, Rice::Arg("s"))
+      .function("play_sources", &w_play_play_sources, Rice::Arg("values"))
+      .function("stop", &w_stop_stop)
+      .function("stop_source", &w_stop_stop_source, Rice::Arg("s"))
+      .function("stop_sources", &w_stop_stop_sources, Rice::Arg("values"))
       .function("set_volume", &w_setVolume, Rice::Arg("v"))
       .function("volume", &w_getVolume)
       .function("set_position", &w_setPosition, Rice::Arg("argument1"), Rice::Arg("argument2"),
@@ -597,7 +658,10 @@ void define_generated_audio(const Rice::Module &native) {
       .function("output_spatialization", &w_getOutputSpatialization)
       .function("output_spatialization_filters", &w_getOutputSpatializationFilters)
       .function("playback_devices", &w_getPlaybackDevices)
-      .function("active_effects", &w_getActiveEffects);
+      .function("active_effects", &w_getActiveEffects)
+      .function("pause", &w_pause_pause)
+      .function("pause_source", &w_pause_pause_source, Rice::Arg("s"))
+      .function("pause_sources", &w_pause_pause_sources, Rice::Arg("values"));
   Methods(Rice::define_class_under<RecordingDevice>(native, "RecordingDevice"))
       .method("start", &w_RecordingDevice_start,
               Rice::Arg("argument1") = std::optional<NumberOrText<int>>(),

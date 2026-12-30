@@ -9,6 +9,7 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Module.h"
@@ -16,6 +17,8 @@
 #include "mouse/Mouse.h"
 
 #include <optional>
+#include <utility>
+#include <vector>
 
 namespace lota::native {
 
@@ -130,6 +133,18 @@ void w_setPosition(NumberOrText<double> x, NumberOrText<double> y) {
   instance()->setPosition(x.value, y.value);
 }
 
+// love.mouse.isDown: w_isDown (wrap_Mouse.cpp:203-231).
+bool w_isDown(Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  const int num = static_cast<int>(ruby::length(values));
+  std::vector<int> buttons;
+  buttons.reserve(num);
+  for (int i = 0; i < num; i++) {
+    buttons.push_back(ruby::read<NumberOrText<int>>(ruby::element(values, i + 1)));
+  }
+  return instance()->isDown(buttons);
+}
+
 // love.mouse.setVisible: w_setVisible (wrap_Mouse.cpp:233-238).
 void w_setVisible(BooleanArgument b) {
   const bool b_value = check_boolean(b);
@@ -171,6 +186,7 @@ void define_generated_mouse(const Rice::Module &native) {
       .function("set_x", &w_setX, Rice::Arg("argument1"))
       .function("set_y", &w_setY, Rice::Arg("argument1"))
       .function("set_position", &w_setPosition, Rice::Arg("x"), Rice::Arg("y"))
+      .function("down?", &w_isDown, Rice::Arg("values"))
       .function("set_visible", &w_setVisible, Rice::Arg("b"))
       .function("visible?", &w_isVisible)
       .function("set_grabbed", &w_setGrabbed, Rice::Arg("b"))

@@ -10,7 +10,6 @@
 #include "common/Color.h"
 #include "common/Exception.h"
 #include "graphics/ParticleSystem.h"
-#include "graphics/Quad.h"
 
 #include <cstddef>
 #include <utility>
@@ -19,7 +18,6 @@
 namespace lota::native {
 
 using love::graphics::ParticleSystem;
-using love::graphics::Quad;
 
 namespace {
 
@@ -151,20 +149,6 @@ Rice::Array particle_system_colors(const ParticleSystem &t) {
   return colors;
 }
 
-// w_ParticleSystem_setQuads (lines 574-602).
-void particle_system_set_quads(ParticleSystem &t, Rice::Array quads) {
-  require_main_thread(MODULE);
-  const Rice::Array given = std::move(quads);
-  std::vector<Quad *> result;
-  for (const Rice::Object &value : ruby::elements(given)) {
-    if (!ruby::is_kind_of(value, Rice::Data_Type<Quad>::klass())) {
-      raise_expected(value, "Lota::Graphics::Quad");
-    }
-    result.push_back(ruby::read<Quad *>(value));
-  }
-  t.setQuads(result);
-}
-
 // SPDX-SnippetEnd
 
 } // namespace
@@ -175,8 +159,7 @@ void define_particle_system(const Rice::Module &native) {
   Methods(define_engine_class<ParticleSystem>(native, "ParticleSystem"))
       .method("set_sizes", &particle_system_set_sizes, Rice::Arg("sizes"))
       .method("set_colors", &particle_system_set_colors, Rice::Arg("colors"), Rice::Arg("tables"))
-      .method("colors", &particle_system_colors)
-      .method("set_quads", &particle_system_set_quads, Rice::Arg("quads"));
+      .method("colors", &particle_system_colors);
 }
 
 } // namespace lota::native

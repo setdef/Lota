@@ -9,6 +9,7 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Module.h"
@@ -16,6 +17,8 @@
 
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace lota::native {
 
@@ -51,6 +54,40 @@ void w_setKeyRepeat(BooleanArgument enable) { instance()->setKeyRepeat(check_boo
 
 // love.keyboard.hasKeyRepeat: w_hasKeyRepeat (wrap_Keyboard.cpp:40-44).
 bool w_hasKeyRepeat() { return instance()->hasKeyRepeat(); }
+
+// love.keyboard.isDown: w_isDown (wrap_Keyboard.cpp:46-87).
+bool w_isDown(Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  Keyboard::Key k{};
+  const int num = static_cast<int>(ruby::length(values));
+  std::vector<Keyboard::Key> keylist;
+  keylist.reserve(num);
+  for (int i = 0; i < num; i++) {
+    const std::string name = ruby::read<TextOrNumber>(ruby::element(values, i + 1));
+    if (!Keyboard::getConstant(name.c_str(), k)) {
+      raise_enum_error("key constant", name);
+    }
+    keylist.push_back(k);
+  }
+  return instance()->isDown(keylist);
+}
+
+// love.keyboard.isScancodeDown: w_isScancodeDown (wrap_Keyboard.cpp:89-130).
+bool w_isScancodeDown(Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  Keyboard::Scancode scancode{};
+  const int num = static_cast<int>(ruby::length(values));
+  std::vector<Keyboard::Scancode> scancodelist;
+  scancodelist.reserve(num);
+  for (int i = 0; i < num; i++) {
+    const std::string name = ruby::read<TextOrNumber>(ruby::element(values, i + 1));
+    if (!Keyboard::getConstant(name.c_str(), scancode)) {
+      raise_enum_error("scancode", name);
+    }
+    scancodelist.push_back(scancode);
+  }
+  return instance()->isScancodeDown(scancodelist);
+}
 
 // love.keyboard.getScancodeFromKey: w_getScancodeFromKey (wrap_Keyboard.cpp:132-147).
 std::string w_getScancodeFromKey(const TextOrNumber &key) {
@@ -120,6 +157,7 @@ bool w_isModifierActive(const TextOrNumber &key) {
 
 void define_generated_keyboard(const Rice::Module &native) {
   Methods(Rice::define_module_under(native, "Keyboard"))
+      .function("down?", &w_isDown, Rice::Arg("values"))
       .function("set_key_repeat", &w_setKeyRepeat, Rice::Arg("enable"))
       .function("key_repeat?", &w_hasKeyRepeat)
       .function("set_text_input", &w_setTextInput, Rice::Arg("enable"),
@@ -130,6 +168,7 @@ void define_generated_keyboard(const Rice::Module &native) {
       .function("text_input?", &w_hasTextInput)
       .function("screen_keyboard?", &w_hasScreenKeyboard)
       .function("screen_keyboard_visible?", &w_isScreenKeyboardVisible)
+      .function("scancode_down?", &w_isScancodeDown, Rice::Arg("values"))
       .function("scancode_from_key", &w_getScancodeFromKey, Rice::Arg("key"))
       .function("key_from_scancode", &w_getKeyFromScancode, Rice::Arg("scancode"))
       .function("modifier_active?", &w_isModifierActive, Rice::Arg("key"));

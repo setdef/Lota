@@ -39,7 +39,7 @@ module Bindings
     end
 
     # A declaration of a local variable, up to its initializer.
-    LOCAL = /\A(?:const\s+)?[\w:]+(?:\s*[*&]+\s*|\s+)(?<name>[A-Za-z_]\w*)\s*(?:=|\z)/
+    LOCAL = /\A(?:const\s+)?[\w:]+(?:<[^;=()]*>)?(?:\s*[*&]+\s*|\s+)(?<name>[A-Za-z_]\w*)\s*(?:=|\(|\z)/
 
     # [functions] The WrapFile::Functions of the wrap file, by name.
     # [source] Their CppSource.

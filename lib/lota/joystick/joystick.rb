@@ -214,7 +214,8 @@ module Lota
       #
       #   joystick.down?(1, 2)
       def down?(*buttons)
-        @native.down?(ListArgument.read(buttons, method: "Lota::Joystick::Joystick#down?", expected: "number or table expected"))
+        list = ListArgument.read(buttons, method: "Lota::Joystick::Joystick#down?", expected: "number or table expected") #: Array[number_or_text]
+        @native.down?(list)
       end
 
       # Sets the player number the device shows, counting from 1, as on an

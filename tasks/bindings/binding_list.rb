@@ -67,13 +67,16 @@ module Bindings
       @left_out = {}
     end
 
-    # Lists +love_name+ for the generator.
-    def generate(love_name, arguments: nil, assume: {}, reason: nil, nil_when: nil, unraised: {}, left_out: {})
+    # Lists +love_name+ for the generator. +list+ is the position of the list
+    # it reads, where LÖVE takes a table or every argument from there on:
+    # Ruby passes an Array for both, so the binding is the table's form.
+    def generate(love_name, arguments: nil, assume: {}, list: nil, reason: nil, nil_when: nil, unraised: {}, left_out: {})
       raise Invalid, "#{love_name} limits its form without a reason" if (arguments || assume.any?) && reason.nil?
       raise Invalid, "#{love_name} returns nil without saying when" if nil_when&.strip&.empty?
 
       excuse(love_name, unraised)
       leave_out(love_name, left_out)
+      assume = { "lua_istable(L, #{list})" => true, **assume } if list
       @generated << Generated.new(love_name:, arguments:, assume:, reason:, nil_when:)
     end
 

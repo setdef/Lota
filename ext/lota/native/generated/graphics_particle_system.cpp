@@ -20,6 +20,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lota::native {
@@ -472,6 +473,18 @@ Rice::Array w_ParticleSystem_getOffset(const ParticleSystem &t) {
   return results;
 }
 
+// ParticleSystem:setQuads: w_ParticleSystem_setQuads (wrap_ParticleSystem.cpp:574-602).
+void w_ParticleSystem_setQuads(ParticleSystem &t, Rice::Array values_given) {
+  require_main_thread(MODULE);
+  const Rice::Array values = std::move(values_given);
+  std::vector<Quad *> quads;
+  for (int i = 1; i <= static_cast<int>(ruby::length(values)); i++) {
+    Quad *q = ruby::read<Quad *>(ruby::element(values, i));
+    quads.push_back(q);
+  }
+  t.setQuads(quads);
+}
+
 // ParticleSystem:getQuads: w_ParticleSystem_getQuads (wrap_ParticleSystem.cpp:604-618).
 Rice::Array w_ParticleSystem_getQuads(const ParticleSystem &t) {
   require_main_thread(MODULE);
@@ -564,6 +577,7 @@ void w_ParticleSystem_update(ParticleSystem &t, NumberOrText<double> dt) {
 void define_generated_graphics_particle_system(const Rice::Module &native) {
   Methods(Rice::define_class_under<ParticleSystem>(native, "ParticleSystem"))
       .method("sizes", &w_ParticleSystem_getSizes)
+      .method("set_quads", &w_ParticleSystem_setQuads, Rice::Arg("values"))
       .method("quads", &w_ParticleSystem_getQuads)
       .method("set_buffer_size", &w_ParticleSystem_setBufferSize, Rice::Arg("arg1"))
       .method("position", &w_ParticleSystem_getPosition)

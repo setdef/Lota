@@ -10,6 +10,16 @@ module Lota
     module Audio
       def self.active_source_count: () -> Integer
 
+      def self.play: (Source s) -> bool
+
+      def self.play_sources: (Array[Source] values) -> bool
+
+      def self.stop: () -> nil
+
+      def self.stop_source: (Source s) -> nil
+
+      def self.stop_sources: (Array[Source] values) -> nil
+
       def self.set_volume: (number_or_text v) -> nil
 
       def self.volume: () -> Float
@@ -51,6 +61,12 @@ module Lota
       def self.playback_devices: () -> Array[String]
 
       def self.active_effects: () -> Array[String]
+
+      def self.pause: () -> Array[Source]
+
+      def self.pause_source: (Source s) -> nil
+
+      def self.pause_sources: (Array[Source] values) -> nil
     end
 
     class RecordingDevice
@@ -554,6 +570,8 @@ module Lota
     class ParticleSystem
       def sizes: () -> Array[Float]
 
+      def set_quads: (Array[Quad] values) -> nil
+
       def quads: () -> Array[Quad]
 
       def set_buffer_size: (number_or_text arg1) -> nil
@@ -885,6 +903,8 @@ module Lota
 
         def hat: (number_or_text hatindex) -> String
 
+        def down?: (Array[number_or_text] values) -> bool
+
         def set_player_index: (number_or_text index) -> nil
 
         def player_index: () -> Integer
@@ -894,6 +914,8 @@ module Lota
         def gamepad_type: () -> String
 
         def gamepad_axis: (text_or_number axis) -> Float
+
+        def gamepad_down?: (Array[text_or_number] values) -> bool
 
         def gamepad_mapping_string: () -> String?
 
@@ -914,6 +936,8 @@ module Lota
     end
 
     module Keyboard
+      def self.down?: (Array[text_or_number] values) -> bool
+
       def self.set_key_repeat: (bool enable) -> nil
 
       def self.key_repeat?: () -> bool
@@ -926,11 +950,19 @@ module Lota
 
       def self.screen_keyboard_visible?: () -> bool
 
+      def self.scancode_down?: (Array[text_or_number] values) -> bool
+
       def self.scancode_from_key: (text_or_number key) -> String
 
       def self.key_from_scancode: (text_or_number scancode) -> String
 
       def self.modifier_active?: (text_or_number key) -> bool
+    end
+
+    module Math
+      def self.new_bezier_curve: (Array[number_or_text] values) -> BezierCurve
+
+      def self.convex?: (Array[number_or_text] values) -> bool
     end
 
     class BezierCurve
@@ -1015,6 +1047,8 @@ module Lota
       def self.set_y: (number_or_text argument1) -> nil
 
       def self.set_position: (number_or_text x, number_or_text y) -> nil
+
+      def self.down?: (Array[number_or_text] values) -> bool
 
       def self.set_visible: (bool b) -> nil
 

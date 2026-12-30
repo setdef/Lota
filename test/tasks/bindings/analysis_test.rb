@@ -148,7 +148,7 @@ class AnalysisTest < Minitest::Test
   def test_most_functions_are_readable
     readable = survey.entries.count(&:readable?)
 
-    assert_equal 942, readable
-    assert_equal 145, survey.entries.count { |entry| entry.source == :cpp && !entry.readable? }
+    assert_equal 946, readable
+    assert_equal 141, survey.entries.count { |entry| entry.source == :cpp && !entry.readable? }
   end
 end

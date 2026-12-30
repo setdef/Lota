@@ -20,6 +20,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace lota::native {
@@ -127,6 +128,18 @@ std::string w_Joystick_getHat(const Joystick &j, NumberOrText<int> hatindex) {
   return direction;
 }
 
+// Joystick:isDown: w_Joystick_isDown (wrap_Joystick.cpp:152-182).
+bool w_Joystick_isDown(const Joystick &j, Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  const int num = static_cast<int>(ruby::length(values));
+  std::vector<int> buttons;
+  buttons.reserve(num);
+  for (int i = 0; i < num; i++) {
+    buttons.push_back(ruby::read<NumberOrText<int>>(ruby::element(values, i + 1)) - 1);
+  }
+  return j.isDown(buttons);
+}
+
 // Joystick:setPlayerIndex: w_Joystick_setPlayerIndex (wrap_Joystick.cpp:184-190).
 void w_Joystick_setPlayerIndex(Joystick &j, NumberOrText<int> index) {
   j.setPlayerIndex((index.value - 1));
@@ -155,6 +168,23 @@ double w_Joystick_getGamepadAxis(const Joystick &j, const TextOrNumber &axis) {
     raise_enum_error("gamepad axis", axis);
   }
   return static_cast<double>(j.getGamepadAxis(axis_value));
+}
+
+// Joystick:isGamepadDown: w_Joystick_isGamepadDown (wrap_Joystick.cpp:230-275).
+bool w_Joystick_isGamepadDown(const Joystick &j, Rice::Array values_given) {
+  const Rice::Array values = std::move(values_given);
+  const int num = static_cast<int>(ruby::length(values));
+  std::vector<Joystick::GamepadButton> buttons;
+  buttons.reserve(num);
+  Joystick::GamepadButton button{};
+  for (int i = 0; i < num; i++) {
+    const std::string str = ruby::read<TextOrNumber>(ruby::element(values, i + 1));
+    if (!joystick::Joystick::getConstant(str.c_str(), button)) {
+      raise_enum_error("gamepad button", str);
+    }
+    buttons.push_back(button);
+  }
+  return j.isGamepadDown(buttons);
 }
 
 // Joystick:getGamepadMappingString: w_Joystick_getGamepadMappingString (wrap_Joystick.cpp:330-339).
@@ -323,11 +353,13 @@ void define_generated_joystick(const Rice::Module &native) {
       .method("axis", &w_Joystick_getAxis, Rice::Arg("axisindex"))
       .method("axes", &w_Joystick_getAxes)
       .method("hat", &w_Joystick_getHat, Rice::Arg("hatindex"))
+      .method("down?", &w_Joystick_isDown, Rice::Arg("values"))
       .method("set_player_index", &w_Joystick_setPlayerIndex, Rice::Arg("index"))
       .method("player_index", &w_Joystick_getPlayerIndex)
       .method("gamepad?", &w_Joystick_isGamepad)
       .method("gamepad_type", &w_Joystick_getGamepadType)
       .method("gamepad_axis", &w_Joystick_getGamepadAxis, Rice::Arg("axis"))
+      .method("gamepad_down?", &w_Joystick_isGamepadDown, Rice::Arg("values"))
       .method("gamepad_mapping_string", &w_Joystick_getGamepadMappingString)
       .method("vibration_supported?", &w_Joystick_isVibrationSupported)
       .method("vibration", &w_Joystick_getVibration)

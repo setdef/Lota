@@ -353,7 +353,7 @@ module Bindings
         type if port.definition.include?("instance()") || (type && port.definition.match?(/\b#{type}::/))
       end +
         ports.filter_map { |port| port.self_parameter&.fetch(:type) } +
-        ports.flat_map { |port| port.parameters.compact.filter_map(&:object) } +
+        ports.flat_map(&:argument_classes) +
         ports.flat_map(&:result_classes)
       wrap_dir = File.dirname(ports.first.function.wrap.path)
       classes.uniq.each { |type| love << %("#{header_of(name, type, wrap_dir)}") }
@@ -366,6 +366,7 @@ module Bindings
       std << "<limits>" if code.include?("std::numeric_limits")
       std << "<optional>" if code.include?("std::optional")
       std << "<string>" if code.include?("std::string")
+      std << "<utility>" if code.include?("std::move")
       std << "<vector>" if code.include?("std::vector")
       [lota.sort, love.uniq.sort, std.sort].reject(&:empty?).map { |group| group.map { |file| "#include #{file}" }.join("\n") }
         .join("\n\n").lines(chomp: true)

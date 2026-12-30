@@ -56,11 +56,7 @@ module Lota
 
       def self.new_transform: (?number_or_text? x, ?number_or_text? y, ?number_or_text a, ?number_or_text sx, ?number_or_text? sy, ?number_or_text ox, ?number_or_text oy, ?number_or_text kx, ?number_or_text ky) -> Transform
 
-      def self.new_bezier_curve: (Array[number_or_text] coordinates) -> BezierCurve
-
       def self.triangulate: (Array[number_or_text] coordinates) -> Array[Array[Float]]
-
-      def self.convex?: (Array[number_or_text] coordinates) -> bool
 
       def self.gamma_to_linear: (number_or_text c) -> Float
 
@@ -533,8 +529,6 @@ module Lota
       def set_colors: (Array[number_or_text] | Array[Array[number_or_text]] colors, bool tables) -> nil
 
       def colors: () -> Array[Array[Float]]
-
-      def set_quads: (Array[Quad] quads) -> nil
     end
 
     class TextureSettings
@@ -810,25 +804,9 @@ module Lota
 
       def self.orientation: () -> [Float, Float, Float, Float, Float, Float]
 
-      def self.play: (Source source) -> bool
-
-      def self.play_sources: (Array[Source] sources) -> bool
-
-      def self.stop_sources: (Array[Source] sources) -> nil
-
-      def self.pause_sources: (Array[Source] sources) -> nil
-
-      def self.stop: () -> nil
-
-      def self.stop_source: (Source source) -> nil
-
       def self.set_request_recording_permission: (bool request) -> nil
 
       def self.apply_bundle_category: () -> bool
-
-      def self.pause: () -> Array[Source]
-
-      def self.pause_source: (Source source) -> nil
 
       def self.recording_devices: () -> Array[RecordingDevice]
 
@@ -1048,10 +1026,6 @@ module Lota
 
         def release: () -> bool
 
-        def down?: (Array[number_or_text | Array[number_or_text]] | Array[number_or_text] buttons) -> bool
-
-        def gamepad_down?: (Array[String] buttons) -> bool
-
         def gamepad_mapping: (text_or_number button) -> Array[String | Integer]
 
         def set_vibration: (?(number_or_text)? left, ?(number_or_text)? right, ?(number_or_text) duration) -> bool
@@ -1062,18 +1036,12 @@ module Lota
       def self.open: () -> nil
 
       def self.open?: () -> bool
-
-      def self.down?: (Array[String] names) -> bool
-
-      def self.scancode_down?: (Array[String] names) -> bool
     end
 
     module Mouse
       def self.open: () -> nil
 
       def self.open?: () -> bool
-
-      def self.down?: (Array[number_or_text | Array[number_or_text]] | Array[number_or_text] buttons) -> bool
 
       def self.global_position: () -> [Float, Float, Integer]
 

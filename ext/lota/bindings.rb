@@ -11,7 +11,8 @@
 # function, into ext/lota/native/generated and
 # sig/lota/native/generated.rbs (`rake bindings:generate`). A form it
 # limits, by how many arguments it binds or by a condition that picks the
-# form, says why. `generate_forms` lists a function whose forms the generator
+# form, says why. `list` is the position of a list that LÖVE reads from a
+# table or from every argument, and Ruby passes as one Array. `generate_forms` lists a function whose forms the generator
 # binds apart, each under a name of its own that Ruby calls, since LÖVE
 # chooses among them by a value's type. `bound_by_hand` lists a function bound in
 # ext/lota/native/*.cpp instead, with the reason the generator cannot
@@ -38,13 +39,15 @@ bound_by_hand "love.audio.newSource",
     "love.sound's wrap " \
     "functions (luax_convobj); Lota::Audio::Source.new calls Lota::Sound's, and Lota binds the source type " \
     "check and the forms with a SoundData and a Decoder"
-bound_by_hand "love.audio.play",
-  reason: "reads a list of Sources from a table or from every argument (readSourceList, readSourceVararg), " \
-    "which the parser does not read; Lota binds the form with one Source, and the forms with several, which " \
-    "Lota::Audio passes as an Array"
-bound_by_hand "love.audio.stop",
-  reason: "reads a list of Sources from a table or from every argument, as love.audio.play; Lota binds the " \
-    "forms with no Source, with one, and with several"
+generate_forms "love.audio.play", {
+  "play" => { "lua_istable(L, 1)" => false, "lua_gettop(L) > 1" => false },
+  "play_sources" => { "lua_istable(L, 1)" => true, "lua_gettop(L) > 1" => true },
+}
+generate_forms "love.audio.stop", {
+  "stop" => { "lua_isnone(L, 1)" => true, "lua_istable(L, 1)" => false, "lua_gettop(L) > 1" => false },
+  "stop_source" => { "lua_isnone(L, 1)" => false, "lua_istable(L, 1)" => false, "lua_gettop(L) > 1" => false },
+  "stop_sources" => { "lua_isnone(L, 1)" => false, "lua_istable(L, 1)" => true, "lua_gettop(L) > 1" => true },
+}
 generate "love.audio.setVolume"
 generate "love.audio.getVolume"
 generate "Source:play"
@@ -111,9 +114,11 @@ bound_by_hand "love.audio.getRecordingDevices",
   reason: "Ruby gets the devices without the nameless " \
     "device LÖVE lists when nothing can record, which cannot start (doc/contributors/upstream/009.md)"
 generate "love.audio.getActiveEffects"
-bound_by_hand "love.audio.pause",
-  reason: "returns the Sources it paused as a table it fills in a loop, and reads a list of Sources as " \
-    "love.audio.play does; Lota binds the forms with no Source, with one, and with several"
+generate_forms "love.audio.pause", {
+  "pause" => { "lua_isnone(L, 1)" => true, "lua_istable(L, 1)" => false, "lua_gettop(L) > 1" => false },
+  "pause_source" => { "lua_isnone(L, 1)" => false, "lua_istable(L, 1)" => false, "lua_gettop(L) > 1" => false },
+  "pause_sources" => { "lua_isnone(L, 1)" => false, "lua_istable(L, 1)" => true, "lua_gettop(L) > 1" => true },
+}
 bound_by_hand "love.audio.setEffect",
   reason: "reads its settings from a table with lua_next, each by the type its parameter has, which the " \
     "generator does not port; Lota reads them as the pairs Lota::Audio.set_effect makes of its keywords"
@@ -714,8 +719,7 @@ bound_by_hand "ParticleSystem:setColors",
   reason: "reads its colors from Lua tables or from the stack, choosing by lua_istable and lua_gettop"
 bound_by_hand "ParticleSystem:getColors",
   reason: "returns a computed number of tables (return (int) colors.size())"
-bound_by_hand "ParticleSystem:setQuads",
-  reason: "reads its Quads from a table or from the stack, choosing by lua_istable"
+generate "ParticleSystem:setQuads", list: 2
 generate "ParticleSystem:getQuads"
 bound_by_hand "Shader:getBufferFormat",
   reason: "fills in a table with a table for each member (lua_createtable, lua_setfield), as Buffer:getFormat"
@@ -946,16 +950,13 @@ generate "Joystick:getHatCount"
 generate "Joystick:getAxis"
 generate "Joystick:getAxes"
 generate "Joystick:getHat"
-bound_by_hand "Joystick:isDown",
-  reason: "reads its buttons in a loop over every argument, or from a table; Lota::Joystick::Joystick#down? " \
-    "passes them as one Array"
+generate "Joystick:isDown", list: 2
 generate "Joystick:setPlayerIndex"
 generate "Joystick:getPlayerIndex"
 generate "Joystick:isGamepad"
 generate "Joystick:getGamepadType"
 generate "Joystick:getGamepadAxis"
-bound_by_hand "Joystick:isGamepadDown",
-  reason: "reads its buttons in a loop over every argument, or from a table, as Joystick:isDown"
+generate "Joystick:isGamepadDown", list: 2
 bound_by_hand "Joystick:getGamepadMapping",
   reason: "returns none, two, or three values from a switch on the input type, which the generator " \
     "does not port; Lota returns them as an Array, empty for none"
@@ -973,18 +974,14 @@ generate "Joystick:getSensorData"
 generate "Joystick:getConnectedIndex"
 
 # love.keyboard
-bound_by_hand "love.keyboard.isDown",
-  reason: "reads its keys in a loop over every argument, or from a table; Lota::Keyboard.down? passes them " \
-    "as one Array"
+generate "love.keyboard.isDown", list: 1
 generate "love.keyboard.setKeyRepeat"
 generate "love.keyboard.hasKeyRepeat"
 generate "love.keyboard.setTextInput"
 generate "love.keyboard.hasTextInput"
 generate "love.keyboard.hasScreenKeyboard"
 generate "love.keyboard.isScreenKeyboardVisible"
-bound_by_hand "love.keyboard.isScancodeDown",
-  reason: "reads its scancodes in a loop over every argument, or from a table, as love.keyboard.isDown; " \
-    "Lota::Keyboard.scancode_down? passes them as one Array"
+generate "love.keyboard.isScancodeDown", list: 1
 generate "love.keyboard.getScancodeFromKey"
 generate "love.keyboard.getKeyFromScancode"
 generate "love.keyboard.isModifierActive"
@@ -1002,9 +999,7 @@ bound_by_hand "love.mouse.getGlobalPosition",
 generate "love.mouse.setX"
 generate "love.mouse.setY"
 generate "love.mouse.setPosition"
-bound_by_hand "love.mouse.isDown",
-  reason: "reads its buttons in a loop over every argument, or from a table; Lota::Mouse.down? passes them " \
-    "as one Array, as Lota::Keyboard.down? passes its keys"
+generate "love.mouse.isDown", list: 1
 generate "love.mouse.setVisible"
 generate "love.mouse.isVisible"
 generate "love.mouse.setGrabbed"
@@ -1063,14 +1058,11 @@ bound_by_hand "RandomGenerator:setSeed",
 bound_by_hand "RandomGenerator:getSeed",
   reason: "pushes the halves of its seed's union (s.b32.low and high), whose fields the headers do not type " \
     "for the generator; Lota binds them as an Array of two Integers"
-bound_by_hand "love.math.newBezierCurve",
-  reason: "reads its points from a table or from every argument in a loop, at positions it computes; Lota " \
-    "binds them as an Array"
+generate "love.math.newBezierCurve", list: 1
 bound_by_hand "love.math.triangulate",
   reason: "reads its vertices as love.math.newBezierCurve reads its points, and returns a table of tables it " \
     "fills in a loop; Lota returns an Array of Arrays"
-bound_by_hand "love.math.isConvex",
-  reason: "reads its vertices as love.math.newBezierCurve reads its points"
+generate "love.math.isConvex", list: 1
 bound_from_lua "love.math.gammaToLinear"
 bound_from_lua "love.math.linearToGamma"
 bound_from_lua "love.math.noise"

@@ -1114,6 +1114,57 @@ class GeneratorTest < Minitest::Test
     assert_includes port("love.graphics.getLineStyle").definition, %(throw love::Exception("Unknown line style");)
   end
 
+  # LÖVE takes a list as a table or as every argument that is left, with a
+  # loop for each (wrap_Keyboard.cpp:46-87). Ruby passes an Array for both.
+  def test_a_list_read_from_a_table_is_read_from_an_array
+    port = port("love.keyboard.isDown", assume: { "lua_istable(L, 1)" => true })
+
+    assert_equal "def self.native: (Array[text_or_number] values) -> bool", port.rbs
+    assert_includes port.definition, "bool w_isDown(Rice::Array values_given)"
+    assert_includes port.definition, "const int num = static_cast<int>(ruby::length(values));"
+    assert_includes port.definition, <<~CPP
+      const std::string name = ruby::read<TextOrNumber>(ruby::element(values, i + 1));
+      if (!Keyboard::getConstant(name.c_str(), k)) {
+      raise_enum_error("key constant", name);
+      }
+      keylist.push_back(k);
+    CPP
+  end
+
+  def test_a_list_is_listed_by_its_position
+    list = Bindings::BindingList.new
+    list.generate("Joystick:isDown", list: 2)
+
+    assert_equal({ "lua_istable(L, 2)" => true }, list.generated.first.assume)
+  end
+
+  # w_isConvex pushes a point's two coordinates, then reads the first from
+  # beneath the second (wrap_Math.cpp:227-235).
+  def test_an_element_is_the_one_pushed_at_its_place_on_the_stack
+    code = port("love.math.isConvex", assume: { "lua_istable(L, 1)" => true }).definition
+
+    assert_includes code, "v.x = static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, i)));"
+    assert_includes code, "v.y = static_cast<float>(ruby::read<NumberOrText<double>>(ruby::element(values, i+1)));"
+  end
+
+  # w_play reads its table in a helper, readSourceList (wrap_Audio.cpp:119-136).
+  def test_a_helper_that_reads_a_table_reads_the_array
+    port = port("love.audio.play", assume: { "lua_istable(L, 1)" => true })
+
+    assert_equal "def self.native: (Array[Source] values) -> bool", port.rbs
+    assert_includes port.definition, "sources.at(i) = ruby::read<Source *>(ruby::element(values, i+1));"
+    assert_equal ["Source"], port.argument_classes
+  end
+
+  # w_pause holds the list it returns in an auto (wrap_Audio.cpp:184-198).
+  def test_a_list_held_in_an_auto_has_the_type_the_engine_returns
+    others = { "lua_isnone(L, 1)" => true, "lua_istable(L, 1)" => false, "lua_gettop(L) > 1" => false }
+    port = port("love.audio.pause", assume: others)
+
+    assert_equal "def self.native: () -> Array[Source]", port.rbs
+    assert_includes port.definition, "for (auto *const element : sources) {"
+  end
+
   # clang-tidy refuses a number with no name above four. w_File_tell compares
   # its position with the largest integer a double holds exactly
   # (wrap_File.cpp:213-225), and w_Decoder_decode divides a bit depth by the

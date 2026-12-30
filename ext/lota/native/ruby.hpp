@@ -39,6 +39,12 @@ inline Rice::Object entry(const Rice::Array &array, long index) {
   return {rb_ary_entry(array.value(), index)};
 }
 
+// The element of +array+ at +position+, counting from 1, as lua_rawgeti
+// counts a table's.
+inline Rice::Object element(const Rice::Array &array, long position) {
+  return entry(array, position - 1);
+}
+
 inline bool is_hash(const Rice::Object &value) {
   return rb_obj_is_kind_of(value.value(), rb_cHash) == Qtrue;
 }

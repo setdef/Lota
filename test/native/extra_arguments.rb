@@ -186,6 +186,7 @@ module ExtraArguments
       -> { Lota::Graphics.clear(true, 0, 1, 4) },
       -> { Lota::Graphics.clear([0, 0, 0], 0, 1, 4) },
     ],
+    "Lota::Graphics.canvas=" => -> { Lota::Graphics.canvas = [canvas], canvas },
     "Lota::Graphics.set_canvas" => [
       -> { Lota::Graphics.set_canvas([canvas], canvas) },
       -> { Lota::Graphics.set_canvas(nil, canvas) },
