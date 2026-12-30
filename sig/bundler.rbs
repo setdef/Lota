@@ -17,11 +17,13 @@ module Bundler
 
   def self.reset!: () -> void
 
-  def self.ui: () -> UI
+  def self.ui: () -> _UI
 
   def self.setup: () -> void
 
-  class UI
+  # What Bundler::UI::Shell and Bundler::UI::Silent have, and their
+  # superclass, Bundler::UI, lacks.
+  interface _UI
     def silence: () { () -> void } -> void
   end
 
