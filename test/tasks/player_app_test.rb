@@ -42,7 +42,7 @@ class PlayerAppTest < Minitest::Test
   # LÖVE's app is named for the engine, and known as org.love2d.love.
   def test_the_app_is_named_lota_and_holds_no_game
     player = app
-    folder = File.join(@out, "player")
+    folder = File.join(@out, "app")
 
     assert_includes File.read(File.join(folder, "conf.rb")), %(t.title = "Lota")
     assert_equal folder, player.instance_variable_get(:@directory)

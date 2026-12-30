@@ -5,8 +5,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-require "fileutils"
-require "lota/fuse"
+require_relative "no_game_app"
 
 # Builds Lota's app, which plays a game in one file, a .lota, or a game's
 # folder, opened with it or dropped on its no-game screen, as LÖVE's own
@@ -33,11 +32,11 @@ require "lota/fuse"
 # names only the game's), which Fledge offers the app for without making
 # it their default (Fledge's docs/reference/fledge-kdl.md,
 # "file-association", at Lota::Fuse::FLEDGE_REF).
-class PlayerApp < Lota::Fuse
+class PlayerApp < NoGameApp
   # The app's name.
   NAME = "Lota"
 
-  # The app's identity, and the name of the folder its own files go in.
+  # The app's identity.
   IDENTITY = "Lota"
 
   # The reverse-DNS name the systems know the app by.
@@ -51,28 +50,6 @@ class PlayerApp < Lota::Fuse
 
   # A game's folder, which LÖVE's app opens on macOS alone.
   GAME_FOLDER_TYPE = Node.build("file-association", "Folder", properties: { "folders" => true })
-
-  # The app's own folder, which holds no game: its conf.rb names the app,
-  # and its main.rb, which Fuse asks of every game, never runs.
-  FILES = {
-    "conf.rb" => <<~RUBY,
-      # frozen_string_literal: true
-
-      # Written by PlayerApp (tasks/player_app.rb). Read only as the app is
-      # built, for its name and identity; a game played in the app reads
-      # its own.
-      def Lota.conf(t)
-        t.identity = #{IDENTITY.dump}
-        t.title = #{NAME.dump}
-      end
-    RUBY
-    "main.rb" => <<~RUBY,
-      # frozen_string_literal: true
-
-      # Written by PlayerApp (tasks/player_app.rb). The app has no game of
-      # its own, so its entry script never loads this file.
-    RUBY
-  }.freeze
 
   # The app's program, on a desktop and on Android
   # (tasks/android_player_app.rb).
@@ -101,20 +78,9 @@ class PlayerApp < Lota::Fuse
     exit Lota::Boot.new(nil, argv).call
   RUBY
 
-  # Prepares to build the app into the folder +out+, shipping the Lota gem
-  # at +gem_file+, or, for +nil+, the one RubyGems installed for this
-  # platform (Lota::Fuse.installed_gem), and writes its folder there. The
-  # gem must be one RubyGems installed, as for lota fuse, since Bundler
-  # writes the checksum of an installed build alone into the lockfile
-  # Fledge builds from. +platform+ is the RubyGems platform it is built
-  # for, this computer's.
+  # Prepares to build the app into the folder +out+, as NoGameApp does.
   def initialize(gem_file, out, platform: Lota::Fuse.this_platform)
-    folder = File.join(File.expand_path(out), "player")
-    FileUtils.rm_rf(folder)
-    FileUtils.mkdir_p(folder)
-    FILES.each { |name, text| File.write(File.join(folder, name), text) }
-    options = Lota::Fuse.options(out: File.expand_path(out), identifier: IDENTIFIER, app_version: Lota::VERSION)
-    super(folder, options, platform:, gem_file:)
+    super(gem_file, out, name: NAME, identity: IDENTITY, identifier: IDENTIFIER, platform:)
   end
 
   # What the app opens: a game in one file, and on macOS a folder.
