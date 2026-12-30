@@ -251,20 +251,6 @@ double perlin_noise4(NumberOnly<double> x, NumberOnly<double> y, NumberOnly<doub
   return love::math::perlinNoise4(x.value, y.value, z.value, w.value);
 }
 
-// w_BezierCurve_getControlPoint (wrap_BezierCurve.cpp:52-67): the point at
-// +idx+, counted from 1, as an x and a y, each a float pushed as a
-// lua_Number. LÖVE passes 0 and negative indices on as they are.
-Rice::Array bezier_control_point(const BezierCurve &curve, NumberOrText<int> idx) {
-  if (idx.value > 0) {
-    idx.value--;
-  }
-  const love::Vector2 &v = curve.getControlPoint(idx.value);
-  Rice::Array results;
-  results.push(static_cast<double>(v.x), false);
-  results.push(static_cast<double>(v.y), false);
-  return results;
-}
-
 // SPDX-SnippetEnd
 
 } // namespace
@@ -299,8 +285,7 @@ void define_math(const Rice::Module &native) {
       .function("perlin_noise4", &perlin_noise4, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("z"),
                 Rice::Arg("w"));
   // Its other methods are generated (ext/lota/native/generated/math.cpp).
-  Methods(define_engine_class<BezierCurve>(native, "BezierCurve"))
-      .method("control_point", &bezier_control_point, Rice::Arg("idx"));
+  define_engine_class<BezierCurve>(native, "BezierCurve");
   // Its other methods are generated (ext/lota/native/generated/math.cpp).
   Methods(define_engine_class<Transform>(native, "Transform"))
       .method("matrix", &transform_matrix)

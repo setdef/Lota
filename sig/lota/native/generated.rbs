@@ -100,6 +100,8 @@ module Lota
 
       def clone: () -> Source
 
+      def seek: (number_or_text offset, ?text_or_number? argument2) -> nil
+
       def tell: (?text_or_number? argument1) -> Float
 
       def duration: (?text_or_number? argument1) -> Float
@@ -518,6 +520,8 @@ module Lota
 
       def set_buffer_size: (number_or_text arg1) -> nil
 
+      def position: () -> [Float, Float]
+
       def clone: () -> ParticleSystem
 
       def set_texture: (Texture tex) -> nil
@@ -893,6 +897,8 @@ module Lota
       def degree: () -> Integer
 
       def derivative: () -> BezierCurve
+
+      def control_point: (number_or_text idx) -> [Float, Float]
 
       def set_control_point: (number_or_text idx, number_or_text vx, number_or_text vy) -> nil
 
@@ -1507,6 +1513,8 @@ module Lota
       def sample_rate: () -> Integer
 
       def duration: () -> Float
+
+      def seek: (number_or_text offset) -> nil
     end
 
     class SoundData

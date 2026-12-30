@@ -58,8 +58,7 @@ generate "Source:isPlaying"
 generate "Source:getChannelCount"
 generate "Source:getType"
 generate "Source:clone"
-bound_by_hand "Source:seek",
-  reason: "raises luaL_argerror for a negative offset, which the port does not write; Lota raises ArgumentError"
+generate "Source:seek"
 generate "Source:tell"
 generate "Source:getDuration"
 bound_by_hand "love.audio.setOrientation",
@@ -715,9 +714,7 @@ generate "Buffer:clear"
 bound_by_hand "Buffer:isBufferType",
   reason: "shifts a signed 1 by the buffer usage, which clang-tidy's bugprone-signed-bitwise refuses"
 generate "ParticleSystem:setBufferSize"
-bound_by_hand "ParticleSystem:getPosition",
-  reason: "copies the Vector2 the engine returns by reference, which clang-tidy's " \
-    "performance-unnecessary-copy-initialization refuses, and the port does not include Vector's header"
+generate "ParticleSystem:getPosition"
 generate "love.graphics.getQuadIndexBuffer"
 generate "Buffer:getElementCount"
 generate "Buffer:getElementStride"
@@ -1075,9 +1072,7 @@ bound_from_lua "love.math.perlinNoise"
 bound_from_lua "love.math.simplexNoise"
 generate "BezierCurve:getDegree"
 generate "BezierCurve:getDerivative"
-bound_by_hand "BezierCurve:getControlPoint",
-  reason: "copies the point getControlPoint returns by const reference into a const Vector2, which " \
-    "clang-tidy's performance-unnecessary-copy-initialization refuses; Lota reads it through the reference"
+generate "BezierCurve:getControlPoint"
 generate "BezierCurve:setControlPoint"
 generate "BezierCurve:insertControlPoint"
 generate "BezierCurve:removeControlPoint"
@@ -1567,9 +1562,7 @@ generate "Decoder:getChannelCount"
 generate "Decoder:getBitDepth"
 generate "Decoder:getSampleRate"
 generate "Decoder:getDuration"
-bound_by_hand "Decoder:seek",
-  reason: "returns luaL_argerror for a negative offset, which the port does not write, as Source:seek; " \
-    "Lota raises ArgumentError"
+generate "Decoder:seek"
 
 # love.system
 generate "love.system.setClipboardText"

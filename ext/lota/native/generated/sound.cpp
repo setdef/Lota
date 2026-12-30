@@ -8,6 +8,7 @@
 #include "native/generated/bindings.hpp"
 
 #include "native/binding.hpp"
+#include "native/errors.hpp"
 
 #include "sound/Decoder.h"
 #include "sound/SoundData.h"
@@ -50,6 +51,18 @@ int w_Decoder_getSampleRate(const Decoder &t) { return t.getSampleRate(); }
 // Decoder:getDuration: w_Decoder_getDuration (wrap_Decoder.cpp:68-73).
 double w_Decoder_getDuration(Decoder &t) { return t.getDuration(); }
 
+// Decoder:seek: w_Decoder_seek (wrap_Decoder.cpp:96-107).
+void w_Decoder_seek(Decoder &t, NumberOrText<double> offset) {
+  if (offset.value < 0) {
+    raise_argument_error("can't seek to a negative position");
+  }
+  if (offset.value == 0) {
+    t.rewind();
+  } else {
+    t.seek(offset.value);
+  }
+}
+
 // SoundData:clone: w_SoundData_clone (wrap_SoundData.cpp:45-52).
 SoundData *w_SoundData_clone(const SoundData &t) {
   SoundData *c = nullptr;
@@ -81,7 +94,8 @@ void define_generated_sound(const Rice::Module &native) {
       .method("channel_count", &w_Decoder_getChannelCount)
       .method("bit_depth", &w_Decoder_getBitDepth)
       .method("sample_rate", &w_Decoder_getSampleRate)
-      .method("duration", &w_Decoder_getDuration);
+      .method("duration", &w_Decoder_getDuration)
+      .method("seek", &w_Decoder_seek, Rice::Arg("offset"));
   Methods(Rice::define_class_under<SoundData>(native, "SoundData"))
       .method("clone", &w_SoundData_clone, Rice::Return().takeOwnership())
       .method("slice", &w_SoundData_slice, Rice::Arg("start"),

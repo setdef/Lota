@@ -334,7 +334,7 @@ module Bindings
     private def includes(name, ports)
       code = ports.map(&:definition).join("\n")
       lota = ['"native/binding.hpp"']
-      lota << '"native/errors.hpp"' if code.include?("raise_enum_error")
+      lota << '"native/errors.hpp"' if code.match?(/\braise_\w+_error\(/)
       lota << '"native/ruby.hpp"' if code.match?(/\bruby::/)
       love = []
       love << '"common/Exception.h"' if code.include?("love::Exception") || code.include?("instance()")

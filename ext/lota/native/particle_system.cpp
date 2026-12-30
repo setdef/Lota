@@ -9,7 +9,6 @@
 
 #include "common/Color.h"
 #include "common/Exception.h"
-#include "common/Vector.h"
 #include "graphics/ParticleSystem.h"
 #include "graphics/Quad.h"
 
@@ -61,16 +60,6 @@ double check_number(const Rice::Object &value) {
 // wrap_ParticleSystem.cpp that read or push a number of values that
 // varies, and changed to read and return Arrays where LÖVE reads and
 // pushes Lua's stack.
-
-// w_ParticleSystem_getPosition (wrap_ParticleSystem.cpp:171-178).
-Rice::Array particle_system_position(const ParticleSystem &t) {
-  require_main_thread(MODULE);
-  const love::Vector2 &pos = t.getPosition();
-  Rice::Array position;
-  position.push(static_cast<double>(pos.x), false);
-  position.push(static_cast<double>(pos.y), false);
-  return position;
-}
 
 // w_ParticleSystem_setSizes (lines 365-387): one size, or up to eight.
 void particle_system_set_sizes(ParticleSystem &t, Rice::Array sizes) {
@@ -184,7 +173,6 @@ void define_particle_system(const Rice::Module &native) {
   // Its other methods are generated
   // (ext/lota/native/generated/graphics_particle_system.cpp).
   Methods(define_engine_class<ParticleSystem>(native, "ParticleSystem"))
-      .method("position", &particle_system_position)
       .method("set_sizes", &particle_system_set_sizes, Rice::Arg("sizes"))
       .method("set_colors", &particle_system_set_colors, Rice::Arg("colors"), Rice::Arg("tables"))
       .method("colors", &particle_system_colors)

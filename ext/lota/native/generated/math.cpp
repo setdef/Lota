@@ -49,6 +49,20 @@ BezierCurve *w_BezierCurve_getDerivative(const BezierCurve &curve) {
   return deriv;
 }
 
+// BezierCurve:getControlPoint: w_BezierCurve_getControlPoint (wrap_BezierCurve.cpp:52-67).
+Rice::Array w_BezierCurve_getControlPoint(const BezierCurve &curve, NumberOrText<int> idx) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  int idx_value = idx.value;
+  if (idx_value > 0) {
+    idx_value--;
+  }
+  const Vector2 &v = curve.getControlPoint(idx_value);
+  results.push(static_cast<double>(v.x), false);
+  results.push(static_cast<double>(v.y), false);
+  return results;
+}
+
 // BezierCurve:setControlPoint: w_BezierCurve_setControlPoint (wrap_BezierCurve.cpp:69-81).
 void w_BezierCurve_setControlPoint(BezierCurve &curve, NumberOrText<int> idx,
                                    NumberOrText<double> vx, NumberOrText<double> vy) {
@@ -268,6 +282,7 @@ void define_generated_math(const Rice::Module &native) {
   Methods(Rice::define_class_under<BezierCurve>(native, "BezierCurve"))
       .method("degree", &w_BezierCurve_getDegree)
       .method("derivative", &w_BezierCurve_getDerivative, Rice::Return().takeOwnership())
+      .method("control_point", &w_BezierCurve_getControlPoint, Rice::Arg("idx"))
       .method("set_control_point", &w_BezierCurve_setControlPoint, Rice::Arg("idx"),
               Rice::Arg("vx"), Rice::Arg("vy"))
       .method("insert_control_point", &w_BezierCurve_insertControlPoint, Rice::Arg("vx"),

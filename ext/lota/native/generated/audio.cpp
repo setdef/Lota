@@ -326,6 +326,20 @@ void w_Source_setVolume(Source &t, NumberOrText<double> p) {
 // Source:getVolume: w_Source_getVolume (wrap_Source.cpp:98-103).
 double w_Source_getVolume(const Source &t) { return static_cast<double>(t.getVolume()); }
 
+// Source:seek: w_Source_seek (wrap_Source.cpp:105-119).
+void w_Source_seek(Source &t, NumberOrText<double> offset,
+                   const std::optional<TextOrNumber> &argument2) {
+  if (offset.value < 0) {
+    raise_argument_error("can't seek to a negative position");
+  }
+  Source::Unit u = Source::UNIT_SECONDS;
+  const char *unit = !argument2.has_value() ? nullptr : argument2.value().c_str();
+  if (unit != nullptr && !Source::getConstant(unit, u)) {
+    raise_enum_error("time unit", Source::getConstants(u), unit);
+  }
+  t.seek(offset.value, u);
+}
+
 // Source:tell: w_Source_tell (wrap_Source.cpp:121-132).
 double w_Source_tell(Source &t, const std::optional<TextOrNumber> &argument1) {
   Source::Unit u = Source::UNIT_SECONDS;
@@ -612,6 +626,8 @@ void define_generated_audio(const Rice::Module &native) {
       .method("channel_count", &w_Source_getChannelCount)
       .method("get_type", &w_Source_getType)
       .method("clone", &w_Source_clone, Rice::Return().takeOwnership())
+      .method("seek", &w_Source_seek, Rice::Arg("offset"),
+              Rice::Arg("argument2") = std::optional<TextOrNumber>())
       .method("tell", &w_Source_tell, Rice::Arg("argument1") = std::optional<TextOrNumber>())
       .method("duration", &w_Source_getDuration,
               Rice::Arg("argument1") = std::optional<TextOrNumber>())

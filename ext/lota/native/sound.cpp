@@ -153,20 +153,6 @@ SoundData *decode(Decoder &decoder) {
       decoder.getSampleRate(), decoder.getBitDepth(), decoder.getChannelCount());
 }
 
-// w_Decoder_seek (wrap_Decoder.cpp:96-107): moves the Decoder to
-// +offset+ seconds into the sound, rewinding it for 0, and refuses a
-// negative offset with ArgumentError, where LÖVE raises luaL_argerror.
-void decoder_seek(Decoder &decoder, NumberOrText<double> offset) {
-  if (offset.value < 0) {
-    raise_argument_error("can't seek to a negative position");
-  }
-  if (offset.value == 0) {
-    decoder.rewind();
-  } else {
-    decoder.seek(offset.value);
-  }
-}
-
 // The largest value of a 16-bit and of an 8-bit sample, as
 // wrap_SoundData.lua's typemaxvals (line 46) holds them.
 constexpr double int16_max = 0x7FFF;
@@ -293,8 +279,7 @@ bool is_open() { return love::Module::getInstance<Sound>(love::Module::M_SOUND) 
 void define_sound(const Rice::Module &native) {
   // Their other methods are generated (ext/lota/native/generated/sound.cpp).
   Methods(define_engine_class<Decoder>(native, "Decoder"))
-      .method("decode", &decode, Rice::Return().takeOwnership())
-      .method("seek", &decoder_seek, Rice::Arg("offset"));
+      .method("decode", &decode, Rice::Return().takeOwnership());
   Methods(define_engine_class<SoundData, love::Data>(native, "SoundData"))
       .method("sample", &get_sample, Rice::Arg("i"),
               Rice::Arg("channel") = std::optional<NumberOnly<double>>())

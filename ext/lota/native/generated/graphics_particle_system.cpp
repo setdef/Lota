@@ -160,6 +160,17 @@ void w_ParticleSystem_setPosition(ParticleSystem &t, NumberOrText<double> arg1,
   t.setPosition(static_cast<float>(arg1.value), static_cast<float>(arg2.value));
 }
 
+// ParticleSystem:getPosition: w_ParticleSystem_getPosition (wrap_ParticleSystem.cpp:171-178).
+Rice::Array w_ParticleSystem_getPosition(const ParticleSystem &t) {
+  require_main_thread(MODULE);
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  const love::Vector2 &pos = t.getPosition();
+  results.push(static_cast<double>(pos.x), false);
+  results.push(static_cast<double>(pos.y), false);
+  return results;
+}
+
 // ParticleSystem:moveTo: w_ParticleSystem_moveTo (wrap_ParticleSystem.cpp:180-187).
 void w_ParticleSystem_moveTo(ParticleSystem &t, NumberOrText<double> arg1,
                              NumberOrText<double> arg2) {
@@ -555,6 +566,7 @@ void define_generated_graphics_particle_system(const Rice::Module &native) {
       .method("sizes", &w_ParticleSystem_getSizes)
       .method("quads", &w_ParticleSystem_getQuads)
       .method("set_buffer_size", &w_ParticleSystem_setBufferSize, Rice::Arg("arg1"))
+      .method("position", &w_ParticleSystem_getPosition)
       .method("clone", &w_ParticleSystem_clone, Rice::Return().takeOwnership())
       .method("set_texture", &w_ParticleSystem_setTexture, Rice::Arg("tex"))
       .method("texture", &w_ParticleSystem_getTexture)

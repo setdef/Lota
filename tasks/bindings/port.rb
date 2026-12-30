@@ -780,7 +780,7 @@ line: node.line,
       return lines if node.alternative.empty?
 
       alternative = emit(node.alternative)
-      body.last.to_s.match?(/\A(?:return|throw)\b|\Araise_enum_error\(/) ? lines.concat(alternative) : lines.push("else {", *alternative, "}")
+      body.last.to_s.match?(/\A(?:return|throw)\b|\Araise_(?:enum|argument)_error\(/) ? lines.concat(alternative) : lines.push("else {", *alternative, "}")
     end
 
     private def emit_return(text, last:)
@@ -798,6 +798,9 @@ line: node.line,
       when "luaL_error" then ["throw love::Exception(#{rewrite(call.arguments[1..].join(', '))});"]
       when "luax_ioError" then ["return io_error(#{rewrite(call.arguments[1..].join(', '))});"]
       when "luax_enumerror" then ["raise_enum_error(#{enum_error_arguments(call)});"]
+      # Its message alone, as an ArgumentError says which argument by its
+      # backtrace (native/errors.hpp).
+      when "luaL_argerror" then ["raise_argument_error(#{rewrite(call.arguments.last)});"]
       else raise Unsupported, "#{@function.love_name} returns #{text}"
       end
     end
@@ -940,7 +943,17 @@ line: node.line,
       return text if modified?(@renames.key(name) || name, written) || match[:type].start_with?("const ")
       return text if match[:type].include?("std::") && returned?(@renames.key(name) || name)
 
+      return "const #{match[:type]} &#{name}#{match[:rest]}" if returned_by_reference?(match[:rest])
+
       "const #{text}"
+    end
+
+    # Whether +initializer+ calls a method of LÖVE's that returns a reference
+    # to a const object, which a local that never changes can refer to, as
+    # clang-tidy's performance-unnecessary-copy-initialization asks of
+    # w_ParticleSystem_getPosition's pos (wrap_ParticleSystem.cpp:174).
+    private def returned_by_reference?(initializer)
+      expression_type(initializer.sub(/\A\s*=\s*/, "")).to_s.match?(/\Aconst\b.*&\s*\z/m)
     end
 
     # Whether the form returns the local +name+ itself, as

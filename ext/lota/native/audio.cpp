@@ -168,19 +168,6 @@ Source *new_source_from_decoder(Decoder *decoder) {
   return module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->newSource(decoder);
 }
 
-// Source:seek (wrap_Source.cpp:106-119): to +offset+ in seconds, or in the
-// unit named, which may not be negative.
-void source_seek(Source &t, NumberOrText<double> offset, const std::optional<TextOrNumber> &unit) {
-  if (offset.value < 0) {
-    raise_argument_error("can't seek to a negative position");
-  }
-  Source::Unit u = Source::UNIT_SECONDS;
-  if (unit.has_value() && !Source::getConstant(unit->c_str(), u)) {
-    raise_enum_error("time unit", Source::getConstants(u), *unit);
-  }
-  t.seek(offset.value, u);
-}
-
 // The listener's orientation (wrap_Audio.cpp:244-268): the forward
 // vector's x, y, and z, then the up vector's, six numbers each read as a
 // float.
@@ -699,8 +686,6 @@ bool source_queue_pointer(Source &source, NumberOnly<std::uintptr_t> address,
 
 void define_audio(const Rice::Module &native) {
   Methods(define_engine_class<Source>(native, "Source"))
-      .method("seek", &source_seek, Rice::Arg("offset"),
-              Rice::Arg("unit") = std::optional<TextOrNumber>())
       .method("set_filter", &source_set_filter, Rice::Arg("settings"))
       .method("filter", &source_filter)
       .method("set_effect", &source_set_effect, Rice::Arg("name"), Rice::Arg("enabled"),

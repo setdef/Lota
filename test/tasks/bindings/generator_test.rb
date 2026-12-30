@@ -146,6 +146,23 @@ class GeneratorTest < Minitest::Test
     assert_equal declared.uniq, declared
   end
 
+  # luaL_argerror raises for an argument of the right type whose value
+  # LÖVE can't use, as w_Decoder_seek does for a negative offset
+  # (wrap_Decoder.cpp:100-101), which is an ArgumentError in Ruby.
+  def test_an_argument_error_becomes_an_argument_error
+    code = port("Decoder:seek").definition
+
+    assert_includes code, %(if (offset.value < 0) {\nraise_argument_error("can't seek to a negative position");\n})
+  end
+
+  # w_ParticleSystem_getPosition and w_BezierCurve_getControlPoint copy a
+  # Vector2 that the engine returns by const reference, and change neither.
+  def test_a_local_the_engine_returns_by_reference_refers_to_it
+    assert_includes port("ParticleSystem:getPosition").definition, "const love::Vector2 &pos = t.getPosition();"
+    assert_includes port("BezierCurve:getControlPoint").definition,
+      "const Vector2 &v = curve.getControlPoint(idx_value);"
+  end
+
   # w_getFullscreen calls luaL_error without returning what it returns
   # (wrap_Window.cpp:340), which raises all the same.
   def test_an_error_raised_without_return_still_raises
