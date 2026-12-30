@@ -13,7 +13,6 @@
 #include "common/Vector.h"
 #include "math/BezierCurve.h"
 #include "math/MathModule.h"
-#include "math/RandomGenerator.h"
 #include "math/Transform.h"
 
 #include <array>
@@ -28,7 +27,6 @@ namespace lota::native {
 
 using love::math::BezierCurve;
 using love::math::Math;
-using love::math::RandomGenerator;
 using love::math::Transform;
 
 // SPDX-SnippetBegin
@@ -100,12 +98,6 @@ Math *instance() {
 //
 // Ported from LÖVE's C++, as cited below, and changed to take its
 // arguments from Rice instead of a lua_State.
-
-// w__getRandomGenerator (vendor/love/src/modules/math/wrap_Math.cpp:45-50):
-// the module's own generator, which love.math.random and the rest of
-// wrap_Math.lua draw from (lines 35-59). The module keeps its reference,
-// and the Ruby wrapper retains one more, as luax_pushtype does.
-RandomGenerator *random_generator() { return instance()->getRandomGenerator(); }
 
 // w_newTransform (wrap_Math.cpp:123-146), whose x and y LÖVE checks and whose
 // other numbers Lota::Math::Transform.new fills in with LÖVE's defaults, but
@@ -247,7 +239,6 @@ void define_math(const Rice::Module &native) {
   Methods(Rice::define_module_under(native, "Math"))
       .function("open", &open)
       .function("open?", &is_open)
-      .function("random_generator", &random_generator)
       .function(
           "new_transform", &new_transform, Rice::Arg("x") = std::optional<NumberOrText<double>>(),
           Rice::Arg("y") = std::optional<NumberOrText<double>>(),

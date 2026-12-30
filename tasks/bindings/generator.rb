@@ -152,12 +152,14 @@ module Bindings
     # The Lota::Native name of a translated function: the rules' name,
     # except that a writer stays set_x and a factory new_x, because the
     # Ruby side applies rules 2, 5, and 6 (a Rice writer cannot take
-    # several values), and except where binding_exceptions.rb names it.
+    # several values), and except where binding_exceptions.rb names it. One
+    # of LÖVE's internals is named without its underscore
+    # (Survey#binding_translation).
     def native_name(entry)
       exception = @exceptions.native_for(entry.function.love_name)
       return exception.native if exception
 
-      translation = entry.translation
+      translation = survey.binding_translation(entry)
       name = translation.name or raise Failure, "no rule names #{entry.function.love_name}; " \
         "settle it by a rule, or record it in binding_exceptions.rb"
       return "set_#{name.delete_suffix('=')}" if translation.rules.intersect?([5, 6])

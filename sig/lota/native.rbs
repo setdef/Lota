@@ -52,8 +52,6 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.random_generator: () -> RandomGenerator
-
       def self.new_transform: (?number_or_text? x, ?number_or_text? y, ?number_or_text a, ?number_or_text sx, ?number_or_text? sy, ?number_or_text ox, ?number_or_text oy, ?number_or_text kx, ?number_or_text ky) -> Transform
 
       def self.triangulate: (Array[number_or_text] coordinates) -> Array[Array[Float]]
@@ -665,8 +663,6 @@ module Lota
       def self.c_require_path: () -> String
 
       def self.set_c_require_path: (text_or_number path) -> nil
-
-      def self.set_android_save_external: (?bool use_external) -> nil
 
       def self.mount_archive: (text_or_number archive, text_or_number mountpoint, ?bool append) -> bool
 
@@ -1330,8 +1326,6 @@ module Lota
         def ==: (::Object other) -> bool
 
         def release: () -> bool
-
-        def set_source: (?Source? source) -> nil
       end
 
       class Font

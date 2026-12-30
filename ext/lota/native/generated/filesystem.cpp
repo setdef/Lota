@@ -203,6 +203,11 @@ void w_setFused(bool fused) { instance()->setFused(fused); }
 // love.filesystem.isFused: w_isFused (wrap_Filesystem.cpp:67-71).
 bool w_isFused() { return instance()->isFused(); }
 
+// love.filesystem._setAndroidSaveExternal: w_setAndroidSaveExternal (wrap_Filesystem.cpp:73-78).
+void w_setAndroidSaveExternal(BooleanArgument use_external) {
+  instance()->setAndroidSaveExternal(opt_boolean(use_external, false));
+}
+
 // love.filesystem.setIdentity: w_setIdentity (wrap_Filesystem.cpp:80-89).
 void w_setIdentity(const TextOrNumber &arg, BooleanArgument append) {
   if (!instance()->setIdentity(arg.c_str(), opt_boolean(append, false))) {
@@ -399,6 +404,8 @@ void define_generated_filesystem(const Rice::Module &native) {
       .function("set_source", &w_setSource, Rice::Arg("arg"))
       .function("set_fused", &w_setFused, Rice::Arg("fused"))
       .function("fused?", &w_isFused)
+      .function("set_android_save_external", &w_setAndroidSaveExternal,
+                Rice::Arg("use_external") = BooleanArgument())
       .function("set_identity", &w_setIdentity, Rice::Arg("arg"),
                 Rice::Arg("append") = BooleanArgument())
       .function("identity", &w_getIdentity)

@@ -838,6 +838,12 @@ class GeneratorTest < Minitest::Test
   # port compares the pointer with nullptr and starts it there, as
   # clang-tidy's readability-implicit-bool-conversion and
   # modernize-use-nullptr ask.
+  # w_Video_setSource declares the Source it checks auto
+  # (graphics/wrap_Video.cpp:56-67).
+  def test_an_auto_that_holds_a_checked_object_says_it_is_a_pointer
+    assert_includes port("Video:_setSource").definition, "auto *const source_value = required(source, \"source\");"
+  end
+
   def test_a_pointer_tested_for_truth_is_compared_with_nullptr
     code = port("love.physics.newBody").definition
 
@@ -1356,7 +1362,17 @@ class GeneratorTest < Minitest::Test
     assert_equal "new_canvas", generator.native_name(entry("love.graphics.newCanvas"))
     assert_equal "state=", generator.native_name(entry("RandomGenerator:setState"))
     assert_equal "*", generator.native_name(entry("Transform:__mul"))
-    assert_raises(Bindings::Generator::Failure) { generator.native_name(entry("RandomGenerator:_random")) }
+  end
+
+  # Rule 22 gives LÖVE's internals no name in Lota's API, but Lota's Ruby
+  # calls their bindings.
+  def test_an_internals_native_name_is_the_rules_name_for_it_without_its_underscore
+    generator = BindingsHelper.generator
+
+    assert_equal "random_generator", generator.native_name(entry("love.math._getRandomGenerator"))
+    assert_equal "set_source", generator.native_name(entry("Video:_setSource"))
+    assert_equal "new_video", generator.native_name(entry("love.graphics._newVideo"))
+    assert_nil entry("Video:_setSource").translation.name
   end
 
   def test_main_thread_modules_come_from_lovees_thread_module

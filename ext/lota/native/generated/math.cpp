@@ -184,6 +184,12 @@ Rice::Array w_BezierCurve_renderSegment(const BezierCurve &curve, NumberOrText<d
   return results;
 }
 
+// love.math._getRandomGenerator: w__getRandomGenerator (wrap_Math.cpp:45-50).
+RandomGenerator *w_getRandomGenerator() {
+  RandomGenerator *t = instance()->getRandomGenerator();
+  return t;
+}
+
 // love.math.newBezierCurve: w_newBezierCurve (wrap_Math.cpp:84-121).
 BezierCurve *w_newBezierCurve(Rice::Array values_given) {
   const Rice::Array values = std::move(values_given);
@@ -323,6 +329,7 @@ Transform *w_Transform_mul(const Transform &t1, const Transform *t2) {
 
 void define_generated_math(const Rice::Module &native) {
   Methods(Rice::define_module_under(native, "Math"))
+      .function("random_generator", &w_getRandomGenerator)
       .function("new_bezier_curve", &w_newBezierCurve, Rice::Arg("values"),
                 Rice::Return().takeOwnership())
       .function("convex?", &w_isConvex, Rice::Arg("values"));

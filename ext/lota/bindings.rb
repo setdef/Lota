@@ -29,11 +29,9 @@
 # do something else than Lua does, as where it holds a Ruby value. It's `:cost`
 # where teaching the generator to read the function would take more code than
 # the binding does, which counts as none for a function whose Ruby method calls
-# another's binding. It's `:name` where the generator could write the binding,
-# but no rule names it, so its name is the maintainer's to give. It's `:open`
-# where nobody has weighed the cost yet, as for the functions that fill in a
-# table with named fields. The reason says what the function does that has this
-# effect.
+# another's binding. It's `:open` where nobody has weighed the cost yet, as for
+# the functions that fill in a table with named fields. The reason says what the
+# function does that has this effect.
 
 # A form of a function that Lota doesn't have is in its entry's `left_out`,
 # under the test in LÖVE that chooses it, with why Ruby can't express it.
@@ -260,10 +258,7 @@ bound_by_hand "love.filesystem.newFile", ground: :cost,
 
 generate "love.filesystem.setFused"
 generate "love.filesystem.isFused"
-bound_by_hand "love.filesystem._setAndroidSaveExternal", ground: :name,
-  reason: "no rule names it, as its leading underscore keeps it to boot.lua, and a name no rule gives is the " \
-    "maintainer's to give; only Lota::Boot calls it, with t.externalstorage before it names the game's " \
-    "identity, as only boot.lua calls LÖVE's"
+generate "love.filesystem._setAndroidSaveExternal"
 generate "love.filesystem.setIdentity"
 generate "love.filesystem.getIdentity"
 generate "love.filesystem.getSaveDirectory"
@@ -874,9 +869,7 @@ bound_by_hand "love.graphics._newVideo", ground: :cost,
     "with a VideoStream"
 generate "Video:getStream"
 generate "Video:getSource"
-bound_by_hand "Video:_setSource", ground: :name,
-  reason: "no rule names a function only LÖVE's own Lua calls; Lota::Graphics::Video#source= ports " \
-    "wrap_Video.lua's setSource, which calls it, and Lota binds it as set_source beneath that writer"
+generate "Video:_setSource"
 generate "Video:getWidth"
 generate "Video:getHeight"
 generate "Video:getDimensions"
@@ -1045,9 +1038,7 @@ generate "Transform:transformPoint"
 generate "Transform:inverseTransformPoint"
 bound_by_hand "love.math.newRandomGenerator", ground: :cost,
   reason: "reads its seed's two halves at a position it computes; Lota binds the generator's constructor"
-bound_by_hand "love.math._getRandomGenerator", ground: :name,
-  reason: "no rule names it, as its leading underscore keeps it to wrap_Math.lua, and a name no rule gives is " \
-    "the maintainer's to give; Lota::Math draws from it, as wrap_Math.lua does"
+generate "love.math._getRandomGenerator"
 bound_by_hand "RandomGenerator:setSeed", ground: :cost,
   reason: "reads its seed's two halves at a position it computes (luax_checkrandomseed); Lota binds the low " \
     "half and an optional high half"

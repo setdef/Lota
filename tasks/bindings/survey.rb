@@ -52,9 +52,9 @@ module Bindings
     def initialize(catalog, lua_functions)
       @catalog = catalog
       typed = catalog.functions.select { |function| function.type_name && function.lua_name == "getType" }
-      rules = Rules.new(types: catalog.types, typed: typed.map(&:type_name))
-      @entries = catalog.functions.map { |function| cpp_entry(function, rules) } +
-        lua_functions.map { |function| Entry.new(function:, analysis: nil, translation: rules.translate(function, nil), source: :lua) }
+      @rules = Rules.new(types: catalog.types, typed: typed.map(&:type_name))
+      @entries = catalog.functions.map { |function| cpp_entry(function) } +
+        lua_functions.map { |function| Entry.new(function:, analysis: nil, translation: @rules.translate(function, nil), source: :lua) }
       across
     end
 
@@ -85,12 +85,22 @@ module Bindings
       @by_name.fetch(love_name) { raise KeyError, "LÖVE has no function #{love_name} in its wrap files" }.first
     end
 
-    private def cpp_entry(function, rules)
-      return Entry.new(function:, analysis: nil, translation: rules.translate(function, nil), source: :outside) unless function.definition
+    # The Translation that names +entry+'s binding: its own, or, for one of
+    # LÖVE's internals, which rule 22 gives no name in Lota's API, that of its
+    # name without the underscore.
+    def binding_translation(entry)
+      return entry.translation unless entry.translation.rules.include?(22)
+
+      function = entry.function.with(lua_name: entry.function.lua_name.delete_prefix("_"))
+      @rules.translate(function, entry.analysis)
+    end
+
+    private def cpp_entry(function)
+      return Entry.new(function:, analysis: nil, translation: @rules.translate(function, nil), source: :outside) unless function.definition
 
       analysis = Analysis.new(function.definition, function.wrap.source, helpers: catalog.helpers,
         siblings: function.wrap.functions.to_h { |sibling| [sibling.name, sibling] })
-      Entry.new(function:, analysis:, translation: rules.translate(function, analysis), source: :cpp)
+      Entry.new(function:, analysis:, translation: @rules.translate(function, analysis), source: :cpp)
     end
 
     # The collisions that only show across functions.

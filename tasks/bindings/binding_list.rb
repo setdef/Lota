@@ -42,7 +42,7 @@ module Bindings
     end
 
     # Why a function may be bound by hand, which ext/lota/bindings.rb explains.
-    GROUNDS = %i[ruby cost name open].freeze
+    GROUNDS = %i[ruby cost open].freeze
 
     # A LÖVE function whose wrap_*.lua code replaces its C++, which Lota
     # ports by hand from the Lua (doc/contributors/design/translation.md). The

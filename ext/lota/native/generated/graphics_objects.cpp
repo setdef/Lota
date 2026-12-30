@@ -1026,6 +1026,17 @@ love::audio::Source *w_Video_getSource(Video &video) {
   return nullptr;
 }
 
+// Video:_setSource: w_Video_setSource (wrap_Video.cpp:56-67).
+void w_Video_setSource(Video &video, std::optional<love::audio::Source *> source) {
+  require_main_thread(MODULE);
+  if (!source.has_value()) {
+    video.setSource(nullptr);
+  } else {
+    auto *const source_value = required(source, "source");
+    video.setSource(source_value);
+  }
+}
+
 // Video:getWidth: w_Video_getWidth (wrap_Video.cpp:69-74).
 int w_Video_getWidth(const Video &video) {
   require_main_thread(MODULE);
@@ -1259,6 +1270,8 @@ void define_generated_graphics_objects(const Rice::Module &native) {
   Methods(Rice::define_class_under<Video>(Rice::define_module_under(native, "Graphics"), "Video"))
       .method("stream", &w_Video_getStream)
       .method("source", &w_Video_getSource)
+      .method("set_source", &w_Video_setSource,
+              Rice::Arg("source") = std::optional<love::audio::Source *>())
       .method("width", &w_Video_getWidth)
       .method("height", &w_Video_getHeight)
       .method("dimensions", &w_Video_getDimensions)

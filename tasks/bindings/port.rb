@@ -635,10 +635,16 @@ placement: "Array[number_or_text] | Transform",
     private def hoisted(read, local, value, changed:)
       declared = read[:declared].gsub(/\blua_Number\b/, "double")
       type = if changed then declared
+      elsif declared == "auto" && object?(read) then "auto *const"
       elsif declared.end_with?("*") then "#{read[:constant] ? 'const ' : ''}#{declared}const"
       else "const #{declared}"
       end
       "#{type} #{local} = #{value.gsub(/\blua_Number\b/, 'double')}"
+    end
+
+    # Whether +read+ reads one of LÖVE's objects.
+    private def object?(read)
+      Analysis::READERS.fetch(read[:call].base_name, :object) == :object
     end
 
     # Whether a statement after +read+'s assigns or steps its variable, as

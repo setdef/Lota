@@ -18,7 +18,6 @@
 #include "video/theora/Video.h"
 
 #include <memory>
-#include <optional>
 #include <string>
 
 namespace lota::native {
@@ -134,18 +133,6 @@ love::graphics::Video *new_video(VideoStream &stream, NumberOrText<double> dpisc
   return instance.newVideo(&stream, static_cast<float>(dpiscale.value));
 }
 
-// w_Video_setSource (graphics/wrap_Video.cpp:56-67), which LÖVE names
-// _setSource for wrap_Video.lua's setSource to call: the Source the Video
-// plays and stops with, or none.
-void set_source(love::graphics::Video &video, std::optional<love::audio::Source *> source) {
-  require_main_thread(GRAPHICS);
-  if (!source.has_value()) {
-    video.setSource(nullptr);
-  } else {
-    video.setSource(required(source, "source"));
-  }
-}
-
 // SPDX-SnippetEnd
 
 } // namespace
@@ -166,10 +153,8 @@ void define_video(const Rice::Module &native) {
       .function("new_video_stream_from_file", &new_video_stream_from_file, Rice::Arg("file"),
                 Rice::Return().takeOwnership());
 
-  Methods(define_engine_class<love::graphics::Video>(Rice::define_module_under(native, "Graphics"),
-                                                     "Video"))
-      .method("set_source", &set_source,
-              Rice::Arg("source") = std::optional<love::audio::Source *>());
+  define_engine_class<love::graphics::Video>(Rice::define_module_under(native, "Graphics"),
+                                             "Video");
   Methods(Rice::define_module_under(native, "Graphics"))
       .function("new_video", &new_video, Rice::Arg("stream"), Rice::Arg("dpiscale"),
                 Rice::Return().takeOwnership());

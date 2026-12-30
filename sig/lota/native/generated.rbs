@@ -202,6 +202,8 @@ module Lota
 
       def self.fused?: () -> bool
 
+      def self.set_android_save_external: (?bool? use_external) -> nil
+
       def self.set_identity: (text_or_number arg, ?bool? append) -> nil
 
       def self.identity: () -> String
@@ -831,6 +833,8 @@ module Lota
 
         def source: () -> Source?
 
+        def set_source: (?Source? source) -> nil
+
         def width: () -> Integer
 
         def height: () -> Integer
@@ -982,6 +986,8 @@ module Lota
     end
 
     module Math
+      def self.random_generator: () -> RandomGenerator
+
       def self.new_bezier_curve: (Array[number_or_text] values) -> BezierCurve
 
       def self.convex?: (Array[number_or_text] values) -> bool
