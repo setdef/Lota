@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require "digest"
 require "fileutils"
 require "rbconfig"
 require "rubygems/package"
@@ -66,6 +67,14 @@ module Lota
   # gems in the game's <tt>vendor/cache</tt> but those built for other
   # platforms, so Bundler keeps the versions the game was made with and
   # Fledge ships them, compiling those with extensions for its runtime.
+  #
+  # The Lota that the app ships is always the one that fuses it. The gem
+  # +lota+ that developers install holds Lota's whole app, its Ruby
+  # included, and has the name, version, and platform of the gem inside it
+  # that Fuse ships (doc/contributors/design/packaging.md, "One name, two
+  # gems"). So a gem of Lota's in the game's <tt>vendor/cache</tt> stays
+  # behind, and the project's lockfile has the checksum of the gem that the
+  # project holds, whatever the game's lockfile or a gem server says.
   #
   # The app leaves out the paths of LEFT_OUT, and those that match a
   # pattern of Options#exclude (<tt>--exclude</tt>), each of which is a
@@ -210,6 +219,9 @@ module Lota
     # and Bundler's, which hold no game.
     LEFT_OUT = %w[.git .bundle vendor/bundle vendor/cache].freeze
 
+    # The file name of any gem of Lota's.
+    LOTA_GEM = /\Alota-\d.*\.gem\z/
+
     # The files of a game that an exclusion may not leave out.
     REQUIRED = %w[conf.rb main.rb].freeze
 
@@ -264,6 +276,7 @@ module Lota
       lock_commands(locked, platform).each do |command|
         run(bundle, *command, folder: project, step: "Locking the project's gems", why: LOCKING)
       end
+      pin_lota(File.basename(gem, ".gem").delete_prefix("lota-"), Digest::SHA256.file(gem).hexdigest)
       warn "lota fuse: #{fledge.announcement}"
       run(bundle, "install", folder: tools, step: "Installing Fledge", why: fledge.advice, settings: fledge.settings)
       write_notices(File.join(project, "vendor", "cache", File.basename(gem)))
@@ -610,14 +623,32 @@ module Lota
       cache = File.join(project, "vendor", "cache")
       FileUtils.mkdir_p(cache)
       copy_cache(cache, locked) if locked
-      lota = File.join(cache, File.basename(gem))
-      FileUtils.cp(gem, lota) unless File.exist?(lota)
+      FileUtils.cp(gem, cache)
       copy_game(@directory, File.join(project, GAME_FOLDER, folder))
-      FileUtils.cp(File.join(@directory, "Gemfile.lock"), File.join(project, "Gemfile.lock")) if locked
+      write_lockfile if locked
       File.write(File.join(project, "Gemfile"), gemfile(folder, locked))
       write_bundle_config
       File.write(File.join(project, "fledge.kdl"), fledge_kdl(name(settings), identity, folder))
       File.write(File.join(project, "main.rb"), entry_script(folder))
+    end
+
+    # Writes the game's lockfile into the project, without a checksum of
+    # Lota's, which may be that of the gem developers install.
+    private def write_lockfile
+      File.write(lockfile, Lockfile.without_checksums(File.read(File.join(@directory, "Gemfile.lock")), "lota"))
+    end
+
+    # Gives the project's lockfile +checksum+ for the Lota gem it ships,
+    # whose version and platform are +build+, so that Fledge takes the file
+    # in the project's <tt>vendor/cache</tt>, which has that checksum, and
+    # never one of the same name that a gem server has.
+    private def pin_lota(build, checksum)
+      File.write(lockfile, Lockfile.with_checksum(File.read(lockfile), "lota", build, checksum))
+    end
+
+    # The path of the project's lockfile.
+    private def lockfile
+      File.join(project, "Gemfile.lock")
     end
 
     # Writes the project's Bundler settings, in its
@@ -652,15 +683,17 @@ module Lota
     # but for the builds +locked+ locks for platforms other than this one,
     # which Bundler would keep in the project's lockfile without a
     # checksum, and which Fledge refuses (its doc/gems.md, "A gem that
-    # only vendor/cache holds"). A build of Lota the game holds is the one the
-    # project ships, since its lockfile may hold that build's checksum.
+    # only vendor/cache holds"), and but for any gem of Lota's, since the
+    # project ships the Lota that fuses it.
     private def copy_cache(cache, locked)
       from = File.join(@directory, "vendor", "cache")
       return unless File.directory?(from)
 
       others = locked.other_builds(lota_platform)
       Dir.each_child(from) do |child|
-        FileUtils.cp_r(File.join(from, child), cache, preserve: true) unless others.include?(child)
+        next if others.include?(child) || LOTA_GEM.match?(child)
+
+        FileUtils.cp_r(File.join(from, child), cache, preserve: true)
       end
     end
 

@@ -5,7 +5,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-require "digest"
 require "fileutils"
 require "rbconfig"
 require "tmpdir"
@@ -150,9 +149,6 @@ class FuserApp < Lota::Fuse
     unless system(environment(game), RbConfig.ruby, Gem.bin_path("bundler", "bundle"), "lock", chdir: game)
       raise Error, "Bundler could not lock the fuser's gems in #{game}."
     end
-
-    lockfile = File.join(game, "Gemfile.lock")
-    File.write(lockfile, FuserApp.with_checksum(File.read(lockfile), "lota", gem_file))
   end
 
   # The Gemfile of the fuser's game and of its project, the same file: it
@@ -193,21 +189,5 @@ class FuserApp < Lota::Fuse
       FileUtils.mkdir_p(downloads)
       FileUtils.cp_r(Dir.glob(File.join(cache, "fledge/runtimes/{v*,outfit,*.tar.gz}")), downloads)
     end
-  end
-
-  # The lockfile +lockfile+ with the SHA-256 of the gem at +gem_file+
-  # after the entry of the gem named +name+ in its CHECKSUMS. Bundler
-  # writes that entry empty for a gem only vendor/cache holds, unless this
-  # Ruby has the gem installed, and Fledge refuses an empty one (its
-  # doc/gems.md, "A gem that only vendor/cache holds"); Bundler keeps a
-  # checksum written there when lota fuse locks the project again.
-  #
-  # === Example
-  #
-  #   FuserApp.with_checksum("CHECKSUMS\n  lota (1.0.0-arm64-darwin)\n", "lota", "pkg/lota-1.0.0-arm64-darwin.gem")
-  #   # => "CHECKSUMS\n  lota (1.0.0-arm64-darwin) sha256=...\n"
-  def self.with_checksum(lockfile, name, gem_file)
-    checksum = Digest::SHA256.file(gem_file).hexdigest
-    lockfile.sub(/^(CHECKSUMS\n(?:  .*\n)*?  #{Regexp.escape(name)} \([^)]+\))$/) { "#{$1} sha256=#{checksum}" }
   end
 end

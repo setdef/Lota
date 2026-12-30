@@ -8,6 +8,7 @@
 require_relative "test_helper"
 require_relative "callback_helper"
 require_relative "replaced_method"
+require "digest"
 require "json"
 require "lota/cli"
 require "open3"
@@ -144,7 +145,8 @@ class FuseTest < Minitest::Test
   # Writes the fake program +name+, a Ruby script of +body+, so that it
   # runs on every system. In it, log adds a line to the tests' log, and
   # run_fake runs the fake that <tt>bundle exec</tt> names, and exits as
-  # it does.
+  # it does. A fake bundle leaves a lockfile when it's told to lock, as
+  # Bundler does.
   def fake(name, body)
     File.write(File.join(@bin, "#{name}.rb"), <<~SCRIPT)
       require "rbconfig"
@@ -153,6 +155,8 @@ class FuseTest < Minitest::Test
         system(RbConfig.ruby, File.join(__dir__, "\#{ARGV[1]}.rb"), *ARGV.drop(2))
         exit $?.exitstatus
       end
+      lockfile = "\#{ENV['BUNDLE_GEMFILE']}.lock"
+      File.write(lockfile, "") if #{(name == 'bundle').inspect} && ARGV.first == "lock" && !File.exist?(lockfile)
       #{body}
     SCRIPT
   end
@@ -288,6 +292,7 @@ class FuseTest < Minitest::Test
       .bundle
       .bundle/config
       Gemfile
+      Gemfile.lock
       NOTICES.txt
       fledge.kdl
       game
@@ -340,7 +345,7 @@ class FuseTest < Minitest::Test
   def write_bundle(lockfile = LOCKFILE)
     write("Gemfile", %(source "https://rubygems.org"\ngem "lota", "#{Lota::VERSION}"\ngem "rainbow", "~> 3.0"\ngem "fast_blank"\n))
     write("Gemfile.lock", lockfile)
-    lota_gem(File.join(@game, "vendor/cache/lota-#{Lota::VERSION}-arm64-darwin.gem"), "the game's own Lota")
+    lota_gem(File.join(@game, "vendor/cache/lota-#{Lota::VERSION}-arm64-darwin.gem"), "the gem developers install")
     write("vendor/cache/lota-#{Lota::VERSION}-x86_64-linux-gnu.gem", "Lota for another platform")
     write("vendor/cache/my_gem-1.0.0.gem", "a gem only vendor/cache holds")
     write("vendor/cache/my_git_gem-abc123/my_git_gem.gemspec", "a git gem bundle cache --all keeps")
@@ -358,7 +363,8 @@ class FuseTest < Minitest::Test
       # Written by lota fuse, which writes it again on every build.
       eval_gemfile "game/sample/Gemfile"
     RUBY
-    assert_equal LOCKFILE, read("Gemfile.lock")
+    assert_equal LOCKFILE.sub("arm64-darwin)\n  lota", "arm64-darwin) sha256=#{Digest::SHA256.file(@gem).hexdigest}\n  lota"),
+      read("Gemfile.lock")
     assert_equal read("game", "sample", "Gemfile"), File.read(File.join(@game, "Gemfile"))
     assert_equal <<~LOG, File.read(@log).lines.first(3).join
       bundle lock --remove-platform x86_64-linux-gnu with #{project('Gemfile')}
@@ -367,9 +373,29 @@ class FuseTest < Minitest::Test
     LOG
     assert_equal ["lota-#{Lota::VERSION}-arm64-darwin.gem", "my_gem-1.0.0.gem", "my_git_gem-abc123"],
       Dir.children(project("vendor", "cache")).sort
-    assert_equal "the game's own Lota", marker(project("vendor", "cache", "lota-#{Lota::VERSION}-arm64-darwin.gem"))
+    assert_equal "not really Lota", marker(project("vendor", "cache", "lota-#{Lota::VERSION}-arm64-darwin.gem"))
     assert_equal "a git gem bundle cache --all keeps", read("vendor", "cache", "my_git_gem-abc123", "my_git_gem.gemspec")
     refute_path_exists project("game", "sample", "vendor", "cache")
+  end
+
+  # The gem lota that developers install holds the whole app, and has the
+  # name of the gem inside it that goes into a player's app.
+  def test_the_checksum_of_the_gem_developers_install_never_reaches_bundler_or_the_app
+    locked = LOCKFILE.gsub(/(?<=arm64-darwin\)|linux-gnu\))\n(?=  (?:lota|rainbow) \()/, " sha256=#{'ab' * 32}\n")
+    write_bundle(locked)
+    fake("bundle", <<~'RUBY')
+      lockfile = "#{ENV.fetch('BUNDLE_GEMFILE')}.lock"
+      log "bundle #{ARGV.first} with #{File.read(lockfile).scan(/ lota .*sha256.*/).size} checksums of Lota's" if ARGV.first == "lock"
+      File.write(lockfile, File.read(lockfile).sub(/^  lota .*-arm64-darwin\)$/) { |line| "#{line} sha256=#{'cd' * 32}" }) if ARGV[1] == "--add-platform"
+      run_fake if ARGV.first == "exec"
+    RUBY
+
+    capture_io { fuse.call }
+
+    assert_equal 2, locked.scan(/lota .*sha256=abab/).size
+    assert_equal ["bundle lock with 0 checksums of Lota's\n"] * 2, File.readlines(@log).first(2)
+    assert_equal ["lota (#{Lota::VERSION}-arm64-darwin) sha256=#{Digest::SHA256.file(@gem).hexdigest}"],
+      read("Gemfile.lock").scan(/lota .*sha256.*/)
   end
 
   def test_a_game_whose_gemfile_does_not_ask_for_lota_gets_it_from_the_project
@@ -579,6 +605,15 @@ class FuseTest < Minitest::Test
     assert_equal ["x86_64-linux-gnu"], locked.other_platforms("arm64-darwin")
     assert_equal ["lota-#{Lota::VERSION}-x86_64-linux-gnu.gem"], locked.other_builds("arm64-darwin")
     assert_equal ["lota-#{Lota::VERSION}-arm64-darwin.gem"], locked.other_builds("x86_64-linux-gnu")
+  end
+
+  def test_a_checksum_goes_to_the_build_it_is_for_in_the_checksums_alone
+    text = "DEPENDENCIES\n  lota (= 1.0.0)\n\nCHECKSUMS\n  lota (1.0.0)\n  lota (1.0.0-arm64-darwin) sha256=12\n  rake (13.0.0) sha256=ab\n\n" \
+      "BUNDLED WITH\n  4.0.22\n"
+
+    assert_equal text.sub("sha256=12", "sha256=34"), Lota::Fuse::Lockfile.with_checksum(text, "lota", "1.0.0-arm64-darwin", "34")
+    assert_equal text.sub(" sha256=12", ""), Lota::Fuse::Lockfile.without_checksums(text, "lota")
+    assert_equal text, Lota::Fuse::Lockfile.with_checksum(text, "lota", "1.0.1", "34")
   end
 
   def test_a_lockfile_covers_a_platform_by_any_name_rubygems_matches_and_by_ruby

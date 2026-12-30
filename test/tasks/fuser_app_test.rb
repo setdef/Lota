@@ -51,18 +51,6 @@ class FuserAppTest < Minitest::Test
     end
   end
 
-  def test_a_gem_only_vendor_cache_holds_gets_its_checksum_and_no_other_gem_does
-    Dir.mktmpdir do |folder|
-      gem = File.join(folder, "lota-1.0.0-arm64-darwin.gem")
-      File.write(gem, "a gem")
-      lockfile = "GEM\n  specs:\n    lota (1.0.0-arm64-darwin)\n\nCHECKSUMS\n  fledge (0.14.0)\n  lota (1.0.0-arm64-darwin)\n  " \
-        "rake (13.0.0) sha256=ab\n\nBUNDLED WITH\n  4.0.22\n"
-
-      assert_equal lockfile.sub("  lota (1.0.0-arm64-darwin)\n  rake", "  lota (1.0.0-arm64-darwin) sha256=#{Digest::SHA256.hexdigest('a gem')}\n  rake"),
-        FuserApp.with_checksum(lockfile, "lota", gem)
-    end
-  end
-
   # Every app the fuser makes gets this Gemfile.
   def test_the_fusers_gemfile_asks_for_lota_and_nothing_else
     gemfile = fuser_app.__send__(:gemfile, FuserApp::IDENTITY, nil)

@@ -56,6 +56,8 @@ module Lota
 
     LEFT_OUT: Array[String]
 
+    LOTA_GEM: Regexp
+
     REQUIRED: Array[String]
 
     VERSION_FILE: Regexp
@@ -148,6 +150,12 @@ module Lota
     private def executable: (String name) -> String?
 
     private def write_project: (Settings settings, String gem, Lockfile? locked) -> void
+
+    private def write_lockfile: () -> void
+
+    private def pin_lota: (String build, String checksum) -> void
+
+    private def lockfile: () -> String
 
     private def write_bundle_config: () -> void
 

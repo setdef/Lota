@@ -74,6 +74,37 @@ module Lota
         text[/^#{title}\n((?:  .*(?:\n|\z))*)/, 1].to_s.lines.map(&:strip)
       end
 
+      # The lockfile +text+ with +checksum+, a SHA-256, for the gem +name+'s
+      # +build+, its version and platform, in place of the one its CHECKSUMS
+      # may have. A lockfile that doesn't list the build there is returned as
+      # it is.
+      #
+      # === Example
+      #
+      #   Lota::Fuse::Lockfile.with_checksum("CHECKSUMS\n  lota (1.0.0-arm64-darwin)\n", "lota", "1.0.0-arm64-darwin", "ab12")
+      #   # => "CHECKSUMS\n  lota (1.0.0-arm64-darwin) sha256=ab12\n"
+      def self.with_checksum(text, name, build, checksum)
+        locked = "  #{name} (#{build})"
+        checksums(text) { |line| line.start_with?(locked) ? "#{locked} sha256=#{checksum}\n" : line }
+      end
+
+      # The lockfile +text+ with no checksum for any build of the gem
+      # +name+.
+      #
+      # === Example
+      #
+      #   Lota::Fuse::Lockfile.without_checksums("CHECKSUMS\n  lota (1.0.0) sha256=ab12\n", "lota")
+      #   # => "CHECKSUMS\n  lota (1.0.0)\n"
+      def self.without_checksums(text, name)
+        checksums(text) { |line| line.start_with?("  #{name} (") ? "#{line[/\A[^)]*\)/]}\n" : line }
+      end
+
+      # The lockfile +text+ with each line of its CHECKSUMS replaced by what
+      # the block returns for it.
+      private_class_method def self.checksums(text, &)
+        text.sub(/(?<=^CHECKSUMS\n)(?:  .*(?:\n|\z))+/) { |lines| lines.lines.map(&).join }
+      end
+
       # The versions of the gem +name+ the lockfile locks, once each.
       def versions(name)
         specs.select { |spec| spec.name == name }.map(&:version).uniq

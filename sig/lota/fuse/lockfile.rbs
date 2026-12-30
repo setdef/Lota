@@ -34,6 +34,12 @@ module Lota
 
       def self.section: (String text, String title) -> Array[String]
 
+      def self.with_checksum: (String text, String name, String build, String checksum) -> String
+
+      def self.without_checksums: (String text, String name) -> String
+
+      def self.checksums: (String text) { (String line) -> String } -> String
+
       def versions: (String name) -> Array[String]
 
       def depends_on?: (String name) -> bool
