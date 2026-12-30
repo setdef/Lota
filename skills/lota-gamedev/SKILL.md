@@ -2,7 +2,7 @@
 name: lota-gamedev
 description: Write, test, and ship a 2D game in Ruby with Lota (a Ruby binding of LÖVE's engine; gem "lota", API under Lota::Graphics, Lota::Window, Lota::Audio, and so on). Use when creating or changing a game folder with conf.rb and main.rb, translating LÖVE or love2d Lua code or tutorials to Ruby, handling touch, gamepad, DPI, safe area, or audio on desktop and phones, running `lota path/to/game`, packaging with `lota fuse`, or debugging a NoMethodError, a black window, or a crash in a Lota game.
 license: CC-BY-SA-4.0
-compatibility: Needs Ruby 4.1.0 or a later 4.1 (not 4.0, and not a preview of 4.1) and a Lota gem from github.com/setdef/Lota/releases (not on RubyGems). A window needs a display; macOS, Linux, and Windows have gems.
+compatibility: Needs the gem lota, an app with a Ruby in it, from github.com/setdef/Lota/releases (not on RubyGems). Any Ruby whose RubyGems is 3.2.3 or newer can install it. A window needs a display; macOS, Linux, and Windows have gems.
 metadata:
   repository: https://github.com/setdef/Lota
 ---
@@ -18,7 +18,7 @@ truth below; do not guess a name.
 
 - **The API:** the gem's RBS in `sig/` (`gem contents lota | grep sig/`) lists
   every public method with its types, and the RDoc above each method in
-  `lib/` (or `ri Lota::Graphics.rectangle`) says what LÖVE function it
+  `lib/` (`gem contents lota | grep lib/lota/`) says what LÖVE function it
   translates and how it differs.
 - **LÖVE's behavior:** the LÖVE wiki, under LÖVE's own name for the function.
   Where the wiki describes LÖVE 11 and Lota's RDoc disagrees, Lota's RDoc wins.
@@ -28,8 +28,9 @@ truth below; do not guess a name.
   gem too). Every function in LÖVE's API is in Lota, so a `NoMethodError` on
   one usually means that its Ruby name is another: look it up by the rules.
 - **Install and versions:** [README](https://github.com/setdef/Lota/blob/trunk/README.md).
-  Use Lota 0.1.3 or newer: earlier gems can crash a game that fetches the same
-  engine object every frame (`World#bodies`, `Joystick.joysticks`).
+  `gem install --local` of a release's gem is the whole install. Do not
+  install a Ruby for Lota: the gem has one in it, and `lota` runs every game
+  on that one.
 
 ## A game is a folder
 
@@ -52,6 +53,13 @@ Run it with `lota path/to/game` (`lota .` from the folder). A callback
 receives only as many of LÖVE's arguments as it declares. `lota` is a private
 alias of `Lota` (`lota.graphics`), as `love` is in LÖVE. The game's folder is
 on `$LOAD_PATH`, and files are read relative to it.
+
+The game runs on Lota's Ruby, not on the one in your shell. `lota-exec`
+runs a command on Lota's Ruby. A game that uses gems has a `Gemfile` in its
+folder; install them with `lota-exec bundle install`, never with a plain
+`gem install`, which puts them where the game can't find them. When a gem is
+missing, `lota .` names it and the command to run. The `Gemfile` need not
+list Lota. A `.lota` and a single Ruby file never use a `Gemfile`.
 
 ## The rules in one breath
 

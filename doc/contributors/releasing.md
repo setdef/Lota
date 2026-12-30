@@ -5,7 +5,7 @@
 
 # Releasing Lota
 
-A game that depends on Lota installs it as a gem, and Lota's gem compiles nothing at install, so each platform gets a precompiled gem of its own ([packaging.md](design/packaging.md)). Building those gems by hand on five machines, and checking each one, is slow and easy to get wrong. A release that waits for someone to remember it waits too long, and one that waits for trunk to stand still never comes. So nobody makes a release: when a push to trunk leaves something new in [CHANGELOG.md](../../CHANGELOG.md), [Cutter](https://github.com/setdef/Cutter) commits the next version, CI tests and builds that commit, and Cutter tags it and publishes the files that run built, however far trunk has moved on since. To release a change, land it with its changelog entry.
+A developer installs Lota as a gem that has Lota's app and its Ruby in it, so each platform has one of its own ([packaging.md](design/packaging.md), "Lota is an app"). Building those gems by hand on five machines, and checking each one, is slow and easy to get wrong. A release that waits for someone to remember it waits too long, and one that waits for trunk to stand still never comes. So nobody makes a release: when a push to trunk leaves something new in [CHANGELOG.md](../../CHANGELOG.md), [Cutter](https://github.com/setdef/Cutter) commits the next version, CI tests and builds that commit, and Cutter tags it and publishes the files that run built, however far trunk has moved on since. To release a change, land it with its changelog entry.
 
 Every setdef project releases this way, and Cutter's documentation describes it: [Release a version](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/release.md) has the steps, [Why Cutter releases the way it does](https://github.com/setdef/Cutter/blob/v3.2.0/docs/explanation/releases.md) the reasons, and [Release](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/release.md) each thing a run does. This page has what is Lota's alone.
 
@@ -69,9 +69,9 @@ The first prints the version that the commit states and whether its Ruby may shi
 
 Each run of CI builds every file of a release, whether or not it releases one, so a change that breaks one of them fails its own run.
 
-**The gems** state the release's version, and their changelog lists its changes under a dated heading, since they are built from Cutter's commit. So does a phone app built from a clone at the release's tag ([the phone guide](../guide/phones.md)).
+**The gems** are those of Lota's app, which developers install, and never the library gems that they're built from, which have the same file names ([packaging.md](design/packaging.md), "One name, two gems"). They state the release's version, and their changelog lists its changes under a dated heading, since they are built from Cutter's commit. So does a phone app built from a clone at the release's tag ([the phone guide](../guide/phones.md)).
 
-**The phone engines** are LÖVE's engine and its libraries, built for each iOS slice and Android ABI by `.github/workflows/phone-engine.yml` from the commit being released, so a phone build can fetch them instead of compiling LÖVE ([the phone guide](../guide/phones.md), "Prebuilt engines"). A phone build fetches only the bytes `ext/lota/phone/engines.txt` pins, by release and checksum, and those checksums exist only once the engines are built, from a commit that is already made. So a release's commit and its precompiled gems pin an earlier release's engines. Two things pin the release's own. **The source gem**, `lota-0.4.0.gem`, is built by the job that gathers the release's files, once the engines exist, with `ext/lota/phone/engines.txt` written into the working tree for this release, uncommitted (`rake "release:source[DIR]"`). On a desktop its install stops and names the precompiled gems, as it always has; a phone build, which takes a gem's plain `ruby` build, fetches this release's engines from it, with no clone of Lota. And CI pins them on trunk once the release is out ([After a release](#after-a-release)), so a clone of trunk fetches the newest release's engines.
+**The phone engines** are LÖVE's engine and its libraries, built for each iOS slice and Android ABI by `.github/workflows/phone-engine.yml` from the commit being released, so a phone build can fetch them instead of compiling LÖVE ([the phone guide](../guide/phones.md), "Prebuilt engines"). A phone build fetches only the bytes `ext/lota/phone/engines.txt` pins, by release and checksum, and those checksums exist only once the engines are built, from a commit that is already made. So a release's commit and its precompiled gems pin an earlier release's engines. Two things pin the release's own. **The source gem**, `lota-0.4.0.gem`, is built by the job that gathers the release's files, once the engines exist, with `ext/lota/phone/engines.txt` written into the working tree for this release, uncommitted (`rake "release:source[DIR]"`). On a desktop that Lota has no build for, its install stops and lists the platforms that it has builds for; a phone build, which takes a gem's plain `ruby` build, fetches this release's engines from it, with no clone of Lota. And CI pins them on trunk once the release is out ([After a release](#after-a-release)), so a clone of trunk fetches the newest release's engines.
 
 **The phone extensions** are Lota's extension, built by the same workflow for each iOS slice and Android ABI against those engines, inside a real phone project on the phone Ruby of the Fledge Lota pins (`.github/phones/extension_build.sh`), so a phone build fetches it too and compiles only its three-line entry point. They are pinned beside the engines, in the same file and in the same two places. Each records the files it was built from and the Ruby it was built for, so a gem whose own files differ, as a clone of trunk does between releases, compiles its extension against the prebuilt engine instead, and a phone Ruby of another ABI is refused ([the phone guide](../guide/phones.md), "Prebuilt engines").
 
@@ -81,7 +81,7 @@ Each run of CI builds every file of a release, whether or not it releases one, s
 
 Every job of the run has to pass. Cutter holds the release when one failed, and when GitHub skipped one, so to leave work out of a run, put the condition on the job's steps: [Leave out work that a change doesn't need](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/leave-out-work.md).
 
-Each platform's gate, or on Windows its build job, builds a gem and records its SHA-256. Its delivery job checks that SHA-256, installs the gem into an empty `GEM_HOME` on a runner that did not build it, runs Lövetest from it, checks the SHA-256 again, and uploads the gem it verified ([ci.md](ci.md), "The gem's checks").
+Each platform's gate, or on Windows its build job, builds a gem and records its SHA-256. Its delivery job checks that SHA-256, installs the gem into an empty `GEM_HOME` on a runner that did not build it, runs Lövetest from it, and checks the SHA-256 again ([ci.md](ci.md), "The gem's checks"). That is the library gem. The fuse workflow builds the gem of Lota's app from it, installs that one on a runner with Ruby 3.4 and no Ruby 4.1, runs games with it, and uploads the gem it verified.
 
 Windows has no gate. Its build job builds the engine with MinGW, runs the Windows checks, builds the gem, and then runs Lota's tests, Lövetest's among them, on Mesa's software OpenGL, as LÖVE's own Windows CI runs Lövetest. A runner has no GPU and no audio device, so only a Windows PC proves that a gem draws on a GPU, takes real input, and plays through a real audio device ([windows.md](windows.md)).
 
@@ -89,9 +89,9 @@ The same run checks the phone route, the iOS kit, both as Lota's CI and as a gam
 
 The job **Release files** then gathers what the release publishes in one artifact, `release`, and fails when:
 
-- there is not exactly one verified gem of the commit's version for each platform, or a gem's name, specification, or SHA-256 disagrees with the one its delivery job verified,
+- there is not exactly one verified gem of the commit's version for each platform, or a gem's name, specification, or SHA-256 disagrees with the one that the fuse workflow verified, or it is the library gem and not the gem of Lota's app,
 - the phone engines are not one for each target with the SHA256SUMS their job wrote, or one is not the bytes that SHA256SUMS names (`rake "release:engines[DIR,FROM]"`), and the same for the phone extensions (`rake "release:extensions[DIR,FROM]"`),
-- the source gem it builds is not lota of that version for every platform, does not carry the pin of this release's engines and extensions, or installs on that job's runner instead of stopping with the message that names the precompiled gems,
+- the source gem it builds is not lota of that version for every platform, does not carry the pin of this release's engines and extensions, or installs on that job's runner instead of stopping with the message that lists Lota's platforms,
 - a platform has no artifact of Lota's app or of the fuser, or one holds anything but the archive and the installer Fledge writes for it and the lockfile it was built from, or the release already holds one of their files (`rake "release:apps[DIR,FROM,PLATFORM...]"`).
 
 Cutter tags the commit, writes a SHA256SUMS of the artifact's files, and publishes them:
@@ -126,7 +126,7 @@ Lota.Fuser-aarch64-mingw-ucrt-setup.exe
 SHA256SUMS
 ```
 
-The fuser's files follow the app's, platform by platform. Each app's archive is about as large as a fused game's, some 58 MB on Linux, so the apps add about a gigabyte to the gems and phone bundles, which came to some 200 MB in 0.7.1.
+The fuser's files follow the app's, platform by platform. Each app's archive is about as large as a fused game's, some 58 MB on Linux, so the apps add about a gigabyte. The gems are about 50 MB each.
 
 No workflow stores a token of anyone's. Cutter uses the token GitHub gives the run, and where GitHub refuses that one, setdef's GitHub App: GitHub won't let a run tag a commit whose workflow files differ from trunk's newest, and a push may change one while a run goes on. The App's ID is the variable `RELEASE_APP_ID` ([A GitHub App](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/github-app.md)). Its key is the secret `RELEASE_APP_PRIVATE_KEY` of the environment `release`, which only runs for trunk, a `release/` branch, or a version's tag may use.
 
@@ -180,15 +180,6 @@ shasum -a 256 --check --ignore-missing SHA256SUMS
 gem install --local lota-0.4.0-arm64-darwin.gem
 ```
 
-On Windows, with the Outfit Ruby the release was built on ([Making a game on Windows](../guide/windows.md#get-lotas-ruby)), take `x64-mingw-ucrt` or `aarch64-mingw-ucrt`, whichever `ruby -e 'puts Gem::Platform.local'` prints, and compare PowerShell's `Get-FileHash` of the gem with its line in SHA256SUMS.
+On Windows, take `x64-mingw-ucrt` or `aarch64-mingw-ucrt`, whichever `ruby -e 'puts Gem::Platform.local'` prints, and compare PowerShell's `Get-FileHash` of the gem with its line in SHA256SUMS.
 
-A project with a Gemfile vendors the gems instead. Put the gem for each platform the project runs on in its `vendor/cache`, ask for the version, and install from there. Bundler locks every platform it finds a gem for in `vendor/cache`.
-
-```ruby
-# Gemfile
-gem "lota", "0.4.0"
-```
-
-```sh
-bundle install --local
-```
+Any Ruby whose RubyGems is 3.2.3 or later installs it. A project whose `Gemfile` has `gem "lota"` finds the installed gem, though no server has it.

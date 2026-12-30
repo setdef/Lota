@@ -52,6 +52,8 @@ class ReleaseSourceGemTest < Minitest::Test
       package = Gem::Package.new(File.join(dir, "lota-0.4.0.gem"))
       assert_equal ["lota", "0.4.0", "ruby"], [package.spec.name, package.spec.version.to_s, package.spec.platform.to_s]
       assert_includes package.spec.files, "ext/lota/phone/engines.txt"
+      requirements = [package.spec.required_ruby_version, package.spec.required_rubygems_version].map(&:to_s)
+      assert_equal [">= 0", ">= 0"], requirements, "a computer with no build learns why, whatever Ruby it has"
       package.extract_files(File.join(root, "unpacked"))
       pin = Lota::PhoneEngine.pin(File.read(File.join(root, "unpacked/ext/lota/phone/engines.txt")))
       assert_equal "v0.4.0", pin.release

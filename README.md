@@ -5,7 +5,7 @@
 
 # Lota
 
-[![CI](https://github.com/setdef/Lota/actions/workflows/ci.yml/badge.svg?branch=trunk)](https://github.com/setdef/Lota/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/setdef/Lota)](https://github.com/setdef/Lota/releases) [![License](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsetdef%2FLota%2Ftrunk%2Flota.gemspec&search=spec%5C.license%20%3D%20%22(.*)%22&replace=%241&label=License&color=a2c93e)](https://spdx.org/licenses/AGPL-3.0-or-later.html) [![Ruby](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsetdef%2FLota%2Ftrunk%2Flota.gemspec&search=spec%5C.required_ruby_version%20%3D%20%22(.*)%22&replace=%241&label=Ruby&logo=ruby&color=a2c93e)](#compatibility) [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-a2c93e)](#compatibility) [![Certified Shovelware](https://justin.searls.co/img/shovelware.svg)](https://justin.searls.co/shovelware/)
+[![CI](https://github.com/setdef/Lota/actions/workflows/ci.yml/badge.svg?branch=trunk)](https://github.com/setdef/Lota/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/setdef/Lota)](https://github.com/setdef/Lota/releases) [![License](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fsetdef%2FLota%2Ftrunk%2Flota.gemspec&search=spec%5C.license%20%3D%20%22(.*)%22&replace=%241&label=License&color=a2c93e)](https://spdx.org/licenses/AGPL-3.0-or-later.html) [![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Linux%20%7C%20Windows-a2c93e)](#compatibility) [![Certified Shovelware](https://justin.searls.co/img/shovelware.svg)](https://justin.searls.co/shovelware/)
 
 ## Introduction
 
@@ -20,7 +20,7 @@ The name comes from the Lota Bowl, a classic Indian magic trick: the magician em
 ### Compared with other ways to make a game in Ruby
 
 - **[Gosu](https://www.libgosu.org/)** and **[Ruby2D](https://www.ruby2d.com/)** are Ruby gems with APIs of their own. Lota uses LÖVE's API, so LÖVE's wiki, tutorials, and example games apply once you translate the calls.
-- **[DragonRuby Game Toolkit](https://dragonruby.org/)** has free and paid tiers, ships its own Ruby runtime, and exports games to the web, desktops, and (on its Pro tier) phones. Lota runs on the Ruby 4.1 you install, with your usual gems. Its gems are for desktops; a phone build is experimental, and compiles from source.
+- **[DragonRuby Game Toolkit](https://dragonruby.org/)** has free and paid tiers, ships its own Ruby runtime, and exports games to the web, desktops, and (on its Pro tier) phones. Lota ships its Ruby too, Ruby 4.1, and your game can use gems from RubyGems.org. It is for desktops; a phone build is experimental, and compiles from source.
 - **[LÖVE](https://love2d.org)** itself runs games written in Lua. Lota runs the same engine with Ruby in place of Lua.
 
 ## Compatibility
@@ -29,21 +29,22 @@ The name comes from the Lota Bowl, a classic Indian magic trick: the magician em
 | --- | --- | --- |
 | macOS 26 or newer on Apple Silicon | `arm64-darwin` | Released |
 | Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36, and later) on x86_64 | `x86_64-linux-gnu` | Released |
-| The same Linux on arm64 | `aarch64-linux-gnu` | Released |
-| Windows on x64, with [Outfit](https://github.com/outfit-rb/builds)'s Ruby | `x64-mingw-ucrt` | Released |
-| Windows on ARM64, with Outfit's Ruby | `aarch64-mingw-ucrt` | Released |
+| Linux with glibc 2.39 or newer (Ubuntu 24.04, Debian 13, Fedora 40, and later) on arm64 | `aarch64-linux-gnu` | Released |
+| Windows 11 on x64 | `x64-mingw-ucrt` | Released |
+| Windows 11 on ARM64 | `aarch64-mingw-ucrt` | Released |
 | iPhone and iPad with iOS or iPadOS 15 or newer, and Android 14 or newer | none | Experimental, built from source |
 
-- Lota needs Ruby 4.1.0 or a later 4.1. Its gems are built on [Outfit](https://github.com/outfit-rb/builds)'s build of 4.1.0, the Ruby that the apps you make with Lota run on. On Windows, [Making a game on Windows](doc/guide/windows.md) says how to get it. Ruby 4.0 and the previews of 4.1 are not supported.
+- Lota has a Ruby in it, 4.1.0, and your game runs on that one. It is the Ruby in the apps you make with Lota.
+- To install Lota you need a Ruby of any version whose RubyGems is 3.2.3 or newer; `gem --version` prints it. The Ruby that comes with macOS has an older one. On Linux, a game with `gem "lota"` in its `Gemfile` needs RubyGems 3.3.21 or newer.
 - On Linux, a game needs an X11 or Wayland desktop with OpenGL, as a LÖVE game does.
-- Intel Macs and Linux with musl, such as Alpine, have no gem yet. On those, RubyGems picks Lota's source gem, which stops at install and says so.
+- On any other computer, such as an Intel Mac or one with Alpine Linux, `gem install` stops and lists the platforms Lota has.
 - Phones and tablets have no gem yet. A game builds for them with [Fledge](https://github.com/setdef/Fledge) and a clone of Lota, or for iPhone and iPad from your game's CI: [Building a game for iPhone, iPad, and Android](doc/guide/phones.md) has both routes. Games have run in the iOS Simulator, on Android emulators, on real iPads and iPhones, and on one Android phone.
 
 Every function in LÖVE's API is in Lota. A game's threads are Ruby Ractors, which Ruby still calls experimental: a thread's code runs in a Ractor of its own, and talks to the game through channels, as in LÖVE. The [changelog](CHANGELOG.md) lists what each release added.
 
 ## Installation
 
-Lota is not on RubyGems.org. Each [GitHub release](https://github.com/setdef/Lota/releases) carries a precompiled gem for each platform and a `SHA256SUMS` file. The gem carries LÖVE's engine and the libraries it uses, so installing it compiles nothing.
+Lota is not on RubyGems.org. Each [GitHub release](https://github.com/setdef/Lota/releases) has a gem for each platform, about 50 MB, and a `SHA256SUMS` file. The gem holds everything a game runs on: Ruby, LÖVE's engine, and the libraries it uses. Installing it compiles nothing. Your own Ruby only installs Lota and starts it, and never runs your game.
 
 Download the gem for your platform from the latest release, check it, and install it. Set `version` to the latest release's number, which the releases page shows:
 
@@ -59,21 +60,7 @@ lota --version
 
 The last line prints `Lota` and the version you installed.
 
-On Windows, set up Ruby first, as [Making a game on Windows](doc/guide/windows.md) shows, then download `lota-VERSION-x64-mingw-ucrt.gem` (or `lota-VERSION-aarch64-mingw-ucrt.gem` on ARM64) from the release page and run `gem install --local` on it.
-
-If your game has a `Gemfile`, put the gem in the game's `vendor/cache` folder instead, ask for the version, and install from there. Add a gem for each platform you work on; Bundler locks every platform it finds a gem for.
-
-```ruby
-# Gemfile
-source "https://rubygems.org"
-
-gem "lota", "VERSION"   # the version you downloaded
-```
-
-```sh
-bundle install --local
-bundle exec lota .
-```
+On Windows, follow [Making a game on Windows](doc/guide/windows.md).
 
 ## A first game
 
@@ -182,6 +169,40 @@ Three things in it differ from Lua.
 
 For whole games to read, Lota's repository holds Ruby translations of four published LÖVE games, which its CI runs frame for frame against the originals: the [arkanoid tutorial](test/games/arkanoid), [Gravity-Wars](test/games/gravity_wars), [KleleAtoms](test/games/klele_atoms), and [FLASH-BLIP](test/games/flash_blip).
 
+## Gems, tests, and irb
+
+Your game can use gems. List them in a `Gemfile` in the game's folder:
+
+```ruby
+# Gemfile
+source "https://rubygems.org"
+
+gem "rainbow"
+
+group :test do
+  gem "minitest"
+end
+```
+
+Then install them for Lota's Ruby, and run the game as before:
+
+```sh
+lota-exec bundle install
+lota .
+```
+
+`lota-exec` runs a command on Lota's Ruby instead of yours. Use it for whatever has to run on the same Ruby as your game:
+
+```sh
+lota-exec bundle exec ruby test/player_test.rb   # a test, which may require "lota"
+lota-exec bundle add chunky_png                  # another gem for the game
+lota-exec irb                                    # try something out
+```
+
+The gems go into `~/.cache/lota/gems`, apart from your Ruby's. When one is missing, `lota` says which, and what to run. A game without a `Gemfile` has Lota and Ruby's standard library.
+
+You don't list Lota itself, since Lota is what runs the game. To say which version of Lota your game is for, add `gem "lota", "VERSION"` to the `Gemfile`, and run `bundle exec lota .`, which runs that version.
+
 ## Coming from LÖVE
 
 A few fixed rules turn each LÖVE name into Lota's, so a tutorial line reads as Lota code without a lookup. These rows cover most lines:
@@ -240,21 +261,20 @@ To build every platform's app at once, on a CI service, [the fuser's program mak
 | Resource | Description |
 | --- | --- |
 | [lota.setdef.com/docs](https://lota.setdef.com/docs/) | The documentation site: this README, the guides, the API reference, the changelog, and the example games, for `trunk` and for each release from 0.1.2 on |
-| `ri Lota::Graphics.rectangle` | The API reference for any class or method, installed with the gem. Most entries name the LÖVE function they translate |
-| [`lib/`](lib) | The same reference in the source, for reading on GitHub |
+| [`lib/`](lib) | The API reference in the source, for reading on GitHub. Most entries name the LÖVE function they translate |
 | [Translating LÖVE code](doc/guide/translating.md) | Every naming rule, and how Lota differs from Lua where Ruby has no equivalent |
 | [Sharing a game](doc/guide/sharing.md) | What `lota fuse` writes for each platform, what it needs, signing and notarizing, leaving files out, how it ships your gems, and making every platform's app in CI |
-| [Making a game on Windows](doc/guide/windows.md) | Getting the Ruby Lota needs on Windows, pointing it at MSYS2, and the gems that compile there |
+| [Making a game on Windows](doc/guide/windows.md) | Installing Lota on Windows, and the gems of a game that compile there |
 | [Building a game for iPhone, iPad, and Android](doc/guide/phones.md) | The experimental phone build: the iOS kit your game's CI can call, the build by hand for iOS and Android, devices, the App Store and Google Play, the notices an app carries, and what has run |
 | [Performance](doc/guide/performance.md) | What a frame of a published game costs in Lota and in LÖVE, how much of it is Ruby, what YJIT and ZJIT change, and how long the garbage collector pauses, from Lota's own benchmark |
 | [LÖVE's wiki](https://love2d.org/wiki/Main_Page) | What each function does. Look up a Lota method under its LÖVE name |
 | [CHANGELOG](CHANGELOG.md) | What changed in each release |
 | [Agent skill](skills/lota-gamedev/SKILL.md) | A skill for coding agents that write Lota games: where the API is documented, what differs on phones, and how to test and ship. It is in the installed gem (`gem contents lota \| grep SKILL.md`). `gh skill install setdef/Lota lota-gamedev` installs it from the latest release, and `npx skills add setdef/Lota@vVERSION` from the release numbered `VERSION` |
-| [Releases](https://github.com/setdef/Lota/releases) | The gems and their checksums |
+| [Releases](https://github.com/setdef/Lota/releases) | The gems, Lota's app and the fuser, and their checksums |
 
 ## Reporting problems
 
-Ask questions and report problems on the [Lota forum](https://forum.setdef.com/c/lota). Include the smallest `main.rb` that shows the problem, what it printed, what `lota --version` and `ruby --version` print, and your operating system and its version. GitHub Issues are open to the project's collaborators only.
+Ask questions and report problems on the [Lota forum](https://forum.setdef.com/c/lota). Include the smallest `main.rb` that shows the problem, what it printed, what `lota --version` prints, and your operating system and its version. GitHub Issues are open to the project's collaborators only.
 
 Report a vulnerability privately, as [SECURITY.md](SECURITY.md) says, never on the forum.
 
@@ -268,9 +288,9 @@ To build Lota from source, run its checks, or change it, start with [doc/contrib
 
 Lota is copyright 2026, setdef. The code is [AGPL-3.0-or-later](LICENSES/AGPL-3.0-or-later.txt), and the documentation is [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt). LÖVE is [Zlib](https://github.com/love2d/love/blob/main/license.txt), © LÖVE Development Team.
 
-Some parts of this program, and of its precompiled gems, come from other sources under their own licenses, and their copyright belongs to their owners. Each file says which, by the [REUSE Specification – Version 3.3](https://reuse.software/spec-3.3/). Each precompiled gem's `REUSE.toml` records them for the compiled extension, which holds LÖVE's engine and the libraries LÖVE bundles, and for each framework, or on Linux and Windows each shared library, the gem carries, and its `LICENSES` folder holds their texts.
+Some parts of this program, and of its gems, come from other sources under their own licenses, and their copyright belongs to their owners. Each file says which, by the [REUSE Specification – Version 3.3](https://reuse.software/spec-3.3/). In an installed gem, `libexec/app/NOTICES.txt` has the notices of Lota, LÖVE's engine, and the libraries it uses, with the text of each license, and `libexec/notices` has those of Ruby.
 
-The precompiled gem carries FreeType, which it uses under the [FreeType License](ext/lota/licenses/LICENSE-FTL.txt). As that license asks of a binary distribution: the software is based in part of the work of the FreeType Team.
+The gem has FreeType in it, which Lota uses under the [FreeType License](ext/lota/licenses/LICENSE-FTL.txt). As that license asks of a binary distribution: the software is based in part of the work of the FreeType Team.
 
 Lota is an independent project. It is not made, endorsed, or supported by the LÖVE Development Team. It builds a modified version of LÖVE's engine.
 

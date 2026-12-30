@@ -254,20 +254,24 @@ class ReleaseTest < Minitest::Test
     end
   end
 
-  # A real gem of +name+, +version+, and +platform+, built into +dir+, and
-  # the .sha256 file its delivery writes beside it.
-  def gem(dir, platform, version: "0.2.0", name: "lota", sha256: nil)
+  # A real gem of +name+, +version+, and +platform+ that holds +file+, by
+  # default one of Lota's app, built into +dir+, and the .sha256 file its
+  # delivery writes beside it.
+  def gem(dir, platform, version: "0.2.0", name: "lota", sha256: nil, file: GemKind::APP_FILE)
     spec = Gem::Specification.new do |s|
       s.name = name
       s.version = version
       s.platform = platform
       s.summary = "A test gem."
       s.authors = ["Test"]
-      s.files = []
+      s.files = [file]
     end
     target = "lota-0.2.0-#{platform}.gem"
-    Gem::DefaultUserInteraction.use_ui(Gem::SilentUI.new) do
-      Gem::Package.build(spec, true, false, File.join(dir, target))
+    in_tree do |files|
+      write(files, file)
+      Gem::DefaultUserInteraction.use_ui(Gem::SilentUI.new) do
+        Dir.chdir(files) { Gem::Package.build(spec, true, false, File.join(dir, target)) }
+      end
     end
     File.write(File.join(dir, "#{target}.sha256"), "#{sha256 || Digest::SHA256.file(File.join(dir, target)).hexdigest}  #{target}\n")
     target
@@ -313,6 +317,18 @@ class ReleaseTest < Minitest::Test
 
       error = assert_raises(Release::Refusal) { Release.new(root:).assemble(dir, ["arm64-darwin"]) }
       assert_match(/has SHA-256 \h{64}, not the 0{64} its delivery verified/, error.message)
+      refute_path_exists File.join(dir, "SHA256SUMS")
+    end
+  end
+
+  # The library gem has the name, version, and platform of the app's gem.
+  def test_assemble_refuses_the_library_gem
+    in_release do |root, dir|
+      gem(dir, "arm64-darwin", file: "lib/lota.rb")
+
+      error = assert_raises(Release::Refusal) { Release.new(root:).assemble(dir, ["arm64-darwin"]) }
+      assert_equal "lota-0.2.0-arm64-darwin.gem is the library that Lota's app ships, not the gem of the app, which rake package:app builds",
+        error.message
       refute_path_exists File.join(dir, "SHA256SUMS")
     end
   end

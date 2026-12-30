@@ -13,6 +13,8 @@ require "open3"
 # it sets it before any test starts, so none of them is left to have.
 require "openssl"
 require "rbconfig"
+require "lota/fuse"
+require "lota/version"
 
 # ext/lota/extconf.rb, run as RubyGems and rake-compiler run it: in a
 # directory of its own, with the Ruby that will load the extension.
@@ -166,19 +168,74 @@ class ExtconfTest < Minitest::Test
     end
   end
 
-  # The source gem ships without LÖVE's sources, so gem install stops here
-  # and names the gem that runs instead.
-  def test_without_vendor_love_it_names_the_precompiled_gem
+  # The files of extconf.rb's that a desktop's install of the source gem
+  # loads, in +root+. Returns extconf.rb's path.
+  def source_gem(root)
+    %w[ext/lota/phone/target.rb lib/lota/version.rb ext/lota/extconf.rb].map do |file|
+      write(root, file, File.read(File.join(ROOT, file)))
+    end.last
+  end
+
+  # What a Ruby for +platform+ prints as it installs the source gem, and its
+  # status. The Ruby has +mkmf+ in the place of its own, by default none, as
+  # Alpine's packages leave one.
+  def install_source_gem(root, platform, arch: platform, mkmf: "raise LoadError, 'cannot load such file -- mkmf'\n")
+    write(root, "mkmf.rb", mkmf)
+    ruby = write(root, "ruby.rb", <<~RUBY)
+      require "rbconfig"
+      RbConfig::CONFIG["arch"] = #{arch.inspect}
+      Gem::Platform.define_singleton_method(:local) { |*| new(#{platform.inspect}) }
+      load #{source_gem(root).inspect}
+    RUBY
+    Open3.capture2e(RbConfig.ruby, "-I", root, ruby, chdir: root)
+  end
+
+  # The source gem ships without LÖVE's sources, and RubyGems takes it where
+  # no platform's gem fits, so gem install stops here.
+  def test_the_source_gem_says_which_computers_lota_has_a_build_for
     in_tree do |root|
-      write(root, "ext/lota/phone/target.rb", File.read(File.join(ROOT, "ext/lota/phone/target.rb")))
-      script = write(root, "ext/lota/extconf.rb", File.read(EXTCONF))
+      output, status = install_source_gem(root, "x86_64-linux-musl")
+
+      refute status.success?
+      assert_includes output, "Lota #{Lota::VERSION} wasn't installed."
+      assert_includes output, "This computer's platform is x86_64-linux-musl."
+      listed = output.scan(/^    (\S+) +(?:macOS|Linux|Windows) /).flatten
+
+      assert_equal Lota::Fuse::PLATFORMS, listed
+      refute_path_exists File.join(root, "Makefile")
+    end
+  end
+
+  # A Gemfile.lock can lock the source gem alone on a computer that has a
+  # build, whose platform the message gives as RubyGems' gems have it.
+  def test_the_source_gem_says_how_to_get_a_build_that_a_lockfile_lacks
+    { "x86_64-linux" => "x86_64-linux-gnu", "x64-mingw-ucrt" => "x64-mingw-ucrt" }.each do |local, platform|
+      in_tree do |root|
+        output, = install_source_gem(root, local)
+
+        assert_includes output, "bundle lock --add-platform #{platform}\n"
+      end
+    end
+  end
+
+  # A Mac's Ruby and an iPhone's have one arch, and only a compiler tells
+  # them apart.
+  def test_the_source_gem_says_so_on_a_mac_with_no_compiler
+    in_tree do |root|
+      output, = install_source_gem(root, "x86_64-darwin-25", mkmf: "def egrep_cpp(*) = raise('You have to install development tools first.')\n")
+
+      assert_includes output, "This computer's platform is x86_64-darwin."
+    end
+  end
+
+  def test_a_clone_without_vendor_love_is_told_to_fetch_it
+    in_tree do |root|
+      script = source_gem(root)
+      write(root, ".git", "gitdir: elsewhere")
       output, status = extconf(root, script:)
 
       refute status.success?
-      assert_includes output, "Lota builds LÖVE's engine from vendor/love, which is missing from #{root}."
-      assert_includes output, "4.1 on Apple Silicon macOS (platform arm64-darwin) and on Linux with\nglibc on x86_64 or arm64 (x86_64-linux-gnu, aarch64-linux-gnu)"
-      assert_includes output, "git submodule update --init"
-      refute_path_exists File.join(root, "Makefile")
+      assert_includes output, "Lota builds LÖVE's engine from vendor/love. Run git submodule update --init in #{File.realpath(root)}.\n"
     end
   end
 
@@ -244,7 +301,7 @@ class ExtconfTest < Minitest::Test
       refute status.success?
       assert_includes output, "This Lota pins no prebuilt engine for ios-arm64-simulator"
       assert_includes output, "--with-lota-source=DIR"
-      refute_includes output, "Lota's source gem does not ship LÖVE's sources"
+      refute_includes output, "Lota has no build for"
       refute_path_exists File.join(root, "Makefile")
     end
   end
@@ -259,7 +316,7 @@ class ExtconfTest < Minitest::Test
       refute status.success?
       assert_includes output, "This Lota pins no prebuilt engine for android-x86_64"
       refute_includes output, "ios"
-      refute_includes output, "Lota's source gem does not ship LÖVE's sources"
+      refute_includes output, "Lota has no build for"
       refute_path_exists File.join(root, "Makefile")
     end
   end

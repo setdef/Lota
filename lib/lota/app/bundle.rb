@@ -56,7 +56,7 @@ module Lota
         return if locked.empty?
 
         raise Error, "#{lockfile} locks Lota #{locked.join(', ')}, and this is Lota #{VERSION}. To run the game on the one it " \
-          "locks, run bundle exec lota . in #{folder}. To move the game to this one, run bundle update lota there."
+          "locks, run bundle exec lota . in #{folder}. To move the game to this one, run #{Exec::NAME} bundle update lota there."
       end
 
       private def advice(error)

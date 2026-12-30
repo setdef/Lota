@@ -129,7 +129,7 @@ def packages
       native_packaged: [NativeGem::REUSE_TOML, Licensing::SOURCES, Licensing::NOTICES],
       extension: "lib/lota/native",
       native: native_gem,
-      refusal: "Install Lota's precompiled gem instead, which RubyGems chooses",
+      refusal: "for computers that Lota has no build for",
       smoke: <<~RUBY,
         require "lota"
         puts "lota \#{Lota::VERSION} loads, with \#{Lota::Native::RandomGenerator.cpp_class}"

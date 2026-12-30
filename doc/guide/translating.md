@@ -120,6 +120,8 @@ Ruby will not warn you that `if Lota::Mouse.position` is always true, so Lota sh
 require: lota/rubocop
 ```
 
+The cop comes with Lota, so run RuboCop on Lota's Ruby, with `gem "rubocop"` in your game's `Gemfile`: `lota-exec bundle exec rubocop`.
+
 `Lota/RuleFourCondition` is then on by default. It flags a module function that returns several values when it is used directly as a condition: the test of `if`, `unless`, `while`, `until`, or a ternary, an operand of `&&` or `||` that decides one, or the operand of `!`. It knows the module functions called on a Lota module, `Lota::Mouse.position`, or through `lota`, `lota.mouse.position`. RuboCop reads source without running it and cannot know what type a variable holds, so the cop never flags an instance method, such as `source.position`, or a module function called through a variable. Lota's `rake bindings:generate` writes the list of functions from the translation rules, so the cop follows them.
 
 ### Records are frozen Data

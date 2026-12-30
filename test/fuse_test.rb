@@ -479,8 +479,7 @@ class FuseTest < Minitest::Test
     error = assert_raises(Lota::Fuse::Error) { fuse.call }
 
     assert_equal "#{File.join(@game, 'Gemfile.lock')} locks lota 0.0.9, and this is lota fuse #{Lota::VERSION}. Fuse the game " \
-      "with the Lota it locks, or move it to #{Lota::VERSION}: put lota-#{Lota::VERSION}-arm64-darwin.gem in its vendor/cache " \
-      "and run bundle update lota in #{@game}.", error.message
+      "with the Lota it locks, or move it to #{Lota::VERSION}: run bundle update lota in #{@game}.", error.message
     refute_path_exists project
   end
 

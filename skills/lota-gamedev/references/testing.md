@@ -3,8 +3,10 @@
 ## What can run without a window
 
 Keep rules, scoring, layout math, and state machines in plain Ruby classes that
-never call Lota, and test them with Minitest under `bundle exec rake test`.
-That is most of a game, and it needs no display.
+never call Lota, and test them with Minitest, which goes in the game's
+`Gemfile`. Run the tests on the Ruby that the game runs on, with
+`lota-exec bundle exec rake test`. That is most of a game, and it needs no
+display. A test may `require "lota"` there without the `Gemfile` listing it.
 
 ## What needs a window
 

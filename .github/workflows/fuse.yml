@@ -59,6 +59,12 @@
 # notices are checked as a fused game's are. The app itself
 # is kept as an artifact, player-PLATFORM, which a release publishes.
 #
+# The gem that developers install, Lota's app with its Ruby in it, is built
+# from the same library gem, as rake package:app builds it, on each platform
+# (the job app-gem). A runner with a Ruby other than 4.1 then installs it,
+# does what a developer does with it (.github/app_gem.sh), and keeps it as
+# the artifact verified-app-gem-PLATFORM, which a release publishes.
+#
 # On Linux and Windows the sound plays through OpenAL Soft's null backend,
 # since those runners have no audio device. A macOS runner has a virtual
 # one, so there the app runs as a player's would, without ALSOFT_DRIVERS,
@@ -71,12 +77,11 @@
 # without a compiler sees it.
 #
 # CI (ci.yml) calls it on every push, once its gate and build jobs have
-# built each platform's gem, with this_run, so the gems are that run's
-# lota-PLATFORM artifacts, checked against their .sha256 files. Run by
+# built each platform's library gem, with this_run, so the gems are that
+# run's lota-PLATFORM artifacts, checked against their .sha256 files. Run by
 # hand, the gems are the lota-PLATFORM artifacts of the CI run gems_run
-# names, checked the same way, or with no gems_run the release that
-# lib/lota/version.rb names, checked against its SHA256SUMS. lota fuse runs
-# from this checkout (ruby -I lib), and ships the installed gem whose version
+# names, checked the same way. A release has none of them: its gem of the
+# same name holds the app. lota fuse runs from this checkout (ruby -I lib), and ships the installed gem whose version
 # is that file's, as a developer's would, so the gems have to be of that
 # version. What each job built is kept as an artifact, fused-GAME-PLATFORM:
 # the archive a player unpacks, and on Windows the setup program, on
@@ -107,9 +112,9 @@ on:
   workflow_dispatch:
     inputs:
       gems_run:
-        description: A CI run whose lota-PLATFORM artifacts to fuse with, of the version lib/lota/version.rb has (empty for that version's release)
+        description: A CI run whose lota-PLATFORM artifacts to fuse with, of the version lib/lota/version.rb has
         type: string
-        default: ""
+        required: true
       game_repository:
         description: A public repository (OWNER/NAME) holding a game to fuse instead of test/games/fuse, which is built but not run
         type: string
@@ -283,14 +288,10 @@ jobs:
           mkdir -p "$gems"
           if [ "$THIS_RUN" = true ]; then
             (cd "$gems" && sum --check ./*.sha256)
-          elif [ -n "$GEMS_RUN" ]; then
+          else
             # Emptied first, since gh refuses to overwrite what a failed try left.
             bin/retry bash -c 'rm -f "$0"/* && gh run download "$@" -D "$0"' "$gems" "$GEMS_RUN" -R "$GITHUB_REPOSITORY" -n "lota-$PLATFORM"
             (cd "$gems" && sum --check ./*.sha256)
-          else
-            version=$(sed -n 's/^ *VERSION = "\(.*\)"$/\1/p' lib/lota/version.rb)
-            bin/retry gh release download "v$version" --clobber -R "$GITHUB_REPOSITORY" -D "$gems" -p "lota-$version-$PLATFORM.gem" -p SHA256SUMS
-            (cd "$gems" && grep " lota-$version-$PLATFORM.gem\$" SHA256SUMS | sum --check -)
           fi
           ruby tasks/gem_command.rb install --local "$gems"/lota-*-"$PLATFORM".gem
           ruby tasks/gem_command.rb list lota
@@ -726,7 +727,7 @@ jobs:
   # for the app's Ruby, after Fledge names it, and say what to install.
   no-compiler:
     name: Fuse with no Git and no compiler (x86_64-linux-gnu)
-    if: ${{ !inputs.game_repository }}
+    if: inputs.this_run
     runs-on: ubuntu-24.04
     container: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
     timeout-minutes: 50
@@ -756,28 +757,17 @@ jobs:
           install_args: github:outfit-rb/builds
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: inputs.this_run
         with:
           name: lota-x86_64-linux-gnu
           path: ${{ runner.temp }}/gems
 
       - name: Get Lota's gem for this platform, check it, install it, and lock the game's gems
         timeout-minutes: 20
-        env:
-          THIS_RUN: ${{ inputs.this_run }}
         run: |
           version=$(sed -n 's/^ *VERSION = "\(.*\)"$/\1/p' lib/lota/version.rb)
           gem="lota-$version-x86_64-linux-gnu.gem"
           gems="$RUNNER_TEMP/gems"
-          mkdir -p "$gems"
-          if [ "$THIS_RUN" = true ]; then
-            (cd "$gems" && sha256sum --check "$gem.sha256")
-          else
-            release="https://github.com/$GITHUB_REPOSITORY/releases/download/v$version"
-            bin/retry curl --fail --location --silent --show-error -o "$gems/$gem" "$release/$gem"
-            bin/retry curl --fail --location --silent --show-error -o "$gems/SHA256SUMS" "$release/SHA256SUMS"
-            (cd "$gems" && grep " $gem\$" SHA256SUMS | sha256sum --check -)
-          fi
+          (cd "$gems" && sha256sum --check "$gem.sha256")
           gem install --local "$gems/$gem"
           mkdir -p "$GAME/vendor/cache"
           cp "$gems/$gem" "$GAME/vendor/cache/"
@@ -829,3 +819,139 @@ jobs:
           [ "$status" = 1 ] || { echo "::error::lota fuse exited with $status, not 1"; exit 1; }
           grep -F "lota fuse: fledge build failed" "$RUNNER_TEMP/fuse.err"
           grep -F "A gem with a C extension compiles on this computer, which needs a C compiler" "$RUNNER_TEMP/fuse.err"
+
+  # The gem that developers install, built from this run's library gem
+  # (tasks/lota_gem.rb).
+  app-gem:
+    name: Build the app's gem (${{ matrix.target.platform }})
+    if: inputs.this_run
+    strategy:
+      fail-fast: false
+      matrix:
+        target: &targets
+          - runner: macos-26
+            platform: arm64-darwin
+          - runner: ubuntu-24.04
+            platform: x86_64-linux-gnu
+          - runner: ubuntu-24.04-arm
+            platform: aarch64-linux-gnu
+          - runner: windows-2025
+            platform: x64-mingw-ucrt
+          - runner: windows-11-arm
+            platform: aarch64-mingw-ucrt
+    runs-on: ${{ matrix.target.runner }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+
+      # The OpenGL and EGL libraries SDL opens as Lota loads.
+      - name: Install OpenGL's libraries
+        timeout-minutes: 20
+        if: runner.os == 'Linux'
+        run: bin/retry bash -eo pipefail -c 'sudo apt-get update && sudo apt-get install --assume-yes libgl1 libegl1'
+
+      - uses: ./.github/actions/mise
+        timeout-minutes: 20
+        with:
+          install_args: github:outfit-rb/builds
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lota-${{ matrix.target.platform }}
+          path: ${{ runner.temp }}/library
+
+      # The checkout's lib has no compiled extension, so the library gem is
+      # installed for it.
+      - name: Build the app's gem
+        timeout-minutes: 20
+        run: |
+          sum() { if command -v sha256sum > /dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+          (cd "$RUNNER_TEMP/library" && sum --check ./*.sha256)
+          library=$(ls "$RUNNER_TEMP"/library/lota-*.gem)
+          ruby tasks/gem_command.rb install --local "$library"
+          ruby -I lib -r lota -r ./tasks/lota_gem -e 'puts LotaGem.new(ARGV[0], ARGV[1]).call' "$library" "$RUNNER_TEMP/gem"
+          cat "$RUNNER_TEMP/gem/fuse-project/fledge.kdl"
+          ls -la "$RUNNER_TEMP/gem"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-gem-${{ matrix.target.platform }}
+          path: ${{ runner.temp }}/gem/lota-*.gem*
+          if-no-files-found: error
+          retention-days: 14
+
+  # That gem on a runner that Ruby 4.1 was never installed on, as on the
+  # computer of a developer who has another Ruby.
+  installed-app-gem:
+    name: Install the app's gem with Ruby 3.4 (${{ matrix.target.platform }})
+    needs: app-gem
+    strategy:
+      fail-fast: false
+      matrix:
+        target: *targets
+    runs-on: ${{ matrix.target.runner }}
+    timeout-minutes: 60
+    env:
+      PLATFORM: ${{ matrix.target.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+
+      - uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
+        with:
+          ruby-version: "3.4"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app-gem-${{ matrix.target.platform }}
+          path: ${{ runner.temp }}/gem
+
+      - name: Install a display and OpenGL, and start it
+        timeout-minutes: 30
+        if: runner.os == 'Linux'
+        run: |
+          bin/retry bash -eo pipefail -c 'sudo apt-get update && bin/apt-packages list display | xargs sudo apt-get install --assume-yes'
+          Xvfb :99 -screen 0 1280x1024x24 &
+          sleep 3
+          DISPLAY=:99 openbox &
+          echo "DISPLAY=:99" >> "$GITHUB_ENV"
+
+      # A Windows runner has no GPU, and Windows' own OpenGL is 1.1, which
+      # LÖVE's renderer refuses, so the game draws with the Mesa that the
+      # build job's tests drew with (windows.yml).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: runner.os == 'Windows'
+        with:
+          name: mesa-${{ matrix.target.platform }}
+          path: ${{ runner.temp }}/mesa
+
+      # Vulkan can't present on Xvfb, so its drivers are hidden, and
+      # llvmpipe's linear rasterizer, from Mesa 25, reads the wrong uniform
+      # array and matrix elements.
+      - name: Check the gem is the one that was built, install it, run games with it, and fuse one
+        timeout-minutes: 25
+        run: |
+          sum() { if command -v sha256sum > /dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+          (cd "$RUNNER_TEMP/gem" && sum --check ./*.sha256)
+          variables=()
+          case "$RUNNER_OS" in
+            Linux) variables=(LP_PERF=no_rast_linear VK_DRIVER_FILES=/nonexistent/none.json VK_ICD_FILENAMES=/nonexistent/none.json) ;;
+            Windows)
+              variables=(LP_PERF=no_rast_linear GALLIUM_DRIVER=llvmpipe)
+              MESA=$(cygpath -u "$RUNNER_TEMP")/mesa
+              export MESA
+              ;;
+          esac
+          bash .github/app_gem.sh "$(ls "$RUNNER_TEMP"/gem/lota-*-"$PLATFORM".gem)" ${variables[@]+"${variables[@]}"}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-app-gem-${{ matrix.target.platform }}
+          path: ${{ runner.temp }}/gem/lota-*
+          if-no-files-found: error
+          retention-days: 14

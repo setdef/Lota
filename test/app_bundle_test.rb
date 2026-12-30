@@ -147,7 +147,7 @@ class AppBundleTest < Minitest::Test
 
     assert_equal 1, status
     assert_equal "lota: #{@root}/game/Gemfile.lock locks Lota 0.0.9, and this is Lota #{Lota::VERSION}. To run the game on the one it " \
-      "locks, run bundle exec lota . in #{@root}/game. To move the game to this one, run bundle update lota there.\n", err
+      "locks, run bundle exec lota . in #{@root}/game. To move the game to this one, run lota-exec bundle update lota there.\n", err
   end
 
   # A game in one file has Lota and the standard library alone.

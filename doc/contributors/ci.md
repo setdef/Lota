@@ -30,8 +30,8 @@ Every run does all of its work, whatever changed, and builds every file of a rel
 - **Phones**, which calls `phones.yml`.
 - **iOS kit**, which calls `ios-kit.yml` for `test/games/winkit`, and **iOS kit, called as a game's CI calls it**, which calls `ios-kit-caller.yml`.
 - **Phone engines**, which calls `phone-engine.yml` to build LÖVE's engine for each iOS slice and Android ABI from the run's commit, as the four bundles a release publishes and their SHA256SUMS, then Lota's extension for each against them, inside a Fledge project of the phone sample game, as four bundles more with their own SHA256SUMS.
-- **Fuse**, which calls `fuse.yml` with the gems this run built, once they are built.
-- **Release files**, which gathers what a release publishes in the artifact `release`, once every job above passed: the gems the run verified, its phone engines and extensions, the source gem, which it builds with them pinned in it, and the Lota app and fuser the Fuse jobs built and ran ([releasing.md](releasing.md)).
+- **Fuse**, which calls `fuse.yml` with the library gems this run built, once they are built, and builds and checks the gem of Lota's app.
+- **Release files**, which gathers what a release publishes in the artifact `release`, once every job above passed: the gems of Lota's app that the run verified, its phone engines and extensions, the source gem, which it builds with them pinned in it, and the Lota app and fuser the Fuse jobs built and ran ([releasing.md](releasing.md)).
 - **Release**, Cutter's workflow, which tags the commit that **Prepare** made, and publishes the release's files, when every other job passed.
 - **Pin the phone engines**, which pins what the release published in `ext/lota/phone/engines.txt` on trunk, and starts the quick gate there. The run stays green when it fails ([releasing.md](releasing.md)).
 
@@ -47,7 +47,7 @@ A download server that fails for a few minutes should fail no job, so a step tha
 
 What builds or runs the thing a job tests is never tried again, since a second try would hide a fault that shows only now and then. So an outage of a few minutes can still fail a job during a download that such a command makes itself, with no command of its tool that fetches it first:
 
-- `lota fuse`, and the fuser and Lota's app, which build with it, lock the game's gems and install Fledge with Bundler, without the waits above.
+- `lota fuse`, and the fuser, Lota's app, and the gem of its app, which build with it, lock the game's gems and install Fledge with Bundler, without the waits above. So does `.github/app_gem.sh`, which also installs a game's gems.
 - `rake android:player` locks and installs its project's gems and Fledge the same way, and runs `fledge android project` and Gradle.
 - `fledge build`, `fledge ios project`, and `fledge android project` download Ruby's runtimes and the app's gems with Fledge's waits, which are seconds.
 - Gradle builds offline from a cache of an earlier run's downloads. A run with none, such as the first with a new version of Fledge, downloads as it builds.
@@ -74,13 +74,15 @@ CI installs every tool, Ruby among them, as a contributor does: mise installs wh
 
 ## The gem's checks
 
-The gate and the delivery jobs check the gem a game installs, not only the code that builds it ([packaging.md](design/packaging.md)).
+The gate and the delivery jobs check the library gem that each app ships, not only the code that builds it ([packaging.md](design/packaging.md)).
 
 `rake package:native` builds the precompiled gem for the platform it runs on (`tasks/native_gem.rb`). It carries the extension, the libraries it loads (frameworks on macOS, shared libraries on Linux, with their rpaths pointed into the gem), and a record of who wrote them under which licenses, by the REUSE Specification, written from `ext/lota/licenses.rb`. A library or source file that record does not name stops the build, and so does a gem `reuse lint` does not call compliant. OpenAL Soft's source archive goes into the gem, as its license asks.
 
-`rake package:check` checks that the source gem's install stops with a message naming the precompiled gems, runs `reuse lint` on the precompiled gem's unpacked package, checks each source archive the record names, and loads the gem.
+`rake package:check` checks that the source gem's install stops with a message listing Lota's platforms, runs `reuse lint` on the precompiled gem's unpacked package, checks each source archive the record names, and loads the gem.
 
 `rake package:install` builds the gem and delivers it, as `rake "package:deliver[path/to/gem]"` delivers a gem built elsewhere. It installs the gem into an empty `GEM_HOME`, runs `lota --version`, and runs `lota` on two games: one that opens a window and quits with a status of its own, and `test/lovetest/game`, which runs the translated Lövetest against LÖVE's expected images. Lövetest's run must run every test Lota translates, fail none, and skip exactly the tests the gate's own Lövetest test expects to skip on that system, where the window game first prints what only the machine knows, whether its renderer has GLSL 4 and whether it has an accelerometer or a gyroscope (`tasks/lovetest_delivery.rb`); the log gives Minitest's counts. Each run plays sound to OpenAL Soft's null backend, must end with its expected status and output, and must load Lota and its libraries only from the installed gem, never from the repository's `lib/`. Both tasks fail on any warning `gem build` prints. The Delivery jobs run `package:deliver` on a runner that builds nothing; on Windows they run it through `.github/windows_checks.rb`, without Bundler ([windows.md](windows.md)).
+
+The gem that developers install holds Lota's app. `fuse.yml` builds it on each platform with `rake package:app`'s code, in its job **Build the app's gem**. The job **Install the app's gem with Ruby 3.4** then installs it on a runner where Ruby 4.1 was never installed, and runs `.github/app_gem.sh`, which does what a developer does: a game with a window, started from another folder with arguments, and with variables of the developer's Ruby that mustn't reach it; a game with a `Gemfile`, before and after its gems are installed; a test and `irb` on Lota's Ruby; and `lota fuse`, whose app must have Lota once. What passes is what a release publishes.
 
 ## Phones
 
@@ -120,7 +122,7 @@ No Simulator signs, installs over a cable, reads a real accelerometer, or plays 
 
 `fuse.yml` checks `lota fuse` ([packaging.md](design/packaging.md)) on a runner of each of the five platforms. It installs the gem this CI run built, and fuses four games with the checkout's `lota fuse`: `test/games/fuse`, with no Gemfile; `test/games/fuse_gems`, whose lockfile locks an older gem than its Gemfile allows; `test/games/fuse_path_gems`, whose Gemfile names a gem in a folder of the game by path, and another in its `development` group, which the app must leave out; and `test/games/fuse_native`, which asks for a C extension. It unpacks each app under a folder whose name has a space, runs it with no Ruby on its `PATH`, and checks with `.github/fuse_check.rb` that it quit with 3, ran fused, saved under its identity alone, played a sound, and printed what only its gems print. Beside them it builds the fuser, as `rake fuser` builds it, whose program, given `--build`, a `.lota` of `test/games/fuser`, and only the system's own `PATH`, makes that game into an app while every request to the network fails; the app is checked and run as a fused game is, both apps' seals are checked on macOS, and the fuser's own archives are kept as the artifact `fuser-PLATFORM`, which a release publishes. It builds Lota's app too, as `rake player` builds it: given a `.lota` of `test/games/fuser` and no Ruby on its `PATH`, the app must play it unfused and save under Lota's folder, as `lota` saves; given nothing, it must still show its no-game screen ten seconds on, on macOS and Linux. Its archives are kept as the artifact `player-PLATFORM`, which a release publishes too. `test/games/fuse` also opens a window and draws the screen Lövetest's captureScreenshot test captures, with Lövetest's logo and font, and saves a screenshot of it, which the check compares with Lövetest's expected image by Lövetest's rule (`tasks/lovetest_image.rb`). It draws with Metal on macOS, and on Mesa's llvmpipe on Linux, under Xvfb with Openbox, and on Windows, where Mesa's `opengl32.dll` from MSYS2 goes beside the app's program once the app is built. A job of its own runs `lota fuse` in a Debian image with neither Git nor a compiler, where a game with no gem to compile must fuse and run, though it is in a repository and has a `.gitignore`, and `fuse_native` must fail and say what to install. Linux runs on Ubuntu 24.04, since Fledge's Linux runtime needs glibc 2.39.
 
-Run by hand, it fuses another public game instead (`game_repository`, `game_ref`, `game_path`), and on x64 Windows runs the app for up to 50 seconds on llvmpipe, keeping what it printed and screenshots of the desktop.
+Run by hand, with the library gems of a CI run (`gems_run`), it fuses another public game instead (`game_repository`, `game_ref`, `game_path`), and on x64 Windows runs the app for up to 50 seconds on llvmpipe, keeping what it printed and screenshots of the desktop.
 
 ## Keeping trunk green
 

@@ -15,6 +15,7 @@ require "tmpdir"
 require_relative "changelog"
 require_relative "gate"
 require_relative "gem_command"
+require_relative "gem_kind"
 require_relative "../ext/lota/phone/extension"
 
 # The files of a release of Lota, which CI builds and Cutter publishes
@@ -97,7 +98,7 @@ class Release
 
   # What installing the source gem on a desktop prints as it stops
   # (ext/lota/extconf.rb), as rake package:check expects it too.
-  SOURCE_REFUSAL = "Install Lota's precompiled gem instead"
+  SOURCE_REFUSAL = "for computers that Lota has no build for"
 
   # [root] The repository.
   def initialize(root:)
@@ -325,7 +326,9 @@ class Release
 
   # Checks that +dir+ holds exactly one gem of #version for each of
   # +platforms+, each the gem its <tt>.sha256</tt> file names by its
-  # SHA-256, and replaces those files with one SHA256SUMS for them all.
+  # SHA-256, and the gem of Lota's app, not the library gem of the same
+  # name (GemKind), and replaces those files with one SHA256SUMS for them
+  # all.
   # Returns the gems' names.
   def assemble(dir, platforms)
     number = version
@@ -393,9 +396,13 @@ class Release
   end
 
   # Builds the gem GEMSPEC describes at +path+, with ENGINES among its
-  # files, in a Ruby of its own outside any bundle, as gem build runs.
+  # files, in a Ruby of its own outside any bundle, as gem build runs. It
+  # asks for no version of Ruby or RubyGems. On a computer that Lota has no
+  # build for, RubyGems would stop at the version, and say nothing of the
+  # computers that have one.
   private def build_source_gem(path)
     script = 'spec = Gem::Specification.load(ARGV[0]); spec.files |= [ARGV[1]]; require "rubygems/package"; ' \
+      'spec.required_ruby_version = spec.required_rubygems_version = ">= 0"; ' \
       "Gem::Package.build(spec, false, false, ARGV[2])"
     output, status = unbundled do
       Open3.capture2e(RbConfig.ruby, "-e", script, GEMSPEC, ENGINES, path, chdir: @root)
@@ -488,6 +495,9 @@ class Release
     recorded = File.read(File.join(dir, "#{gem}.sha256")).split.first
     actual = sha256(dir, gem)
     raise Refusal, "#{gem} has SHA-256 #{actual}, not the #{recorded} its delivery verified" unless actual == recorded
+    return if GemKind.app?(File.join(dir, gem))
+
+    raise Refusal, "#{gem} is the library that Lota's app ships, not the gem of the app, which rake package:app builds"
   end
 
   private def sha256(dir, gem)

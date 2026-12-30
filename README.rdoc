@@ -12,15 +12,10 @@ LÖVE Development Team.
 
 == Install
 
-Lota runs with Ruby 4.1.0 or a later 4.1, on
-Apple Silicon Macs with macOS 26 or newer, on Linux with glibc 2.35 or
-newer (Ubuntu 22.04, Debian 12, Fedora 36, and their successors) on
-x86_64 or arm64, and on Windows with Outfit's Ruby, on x64 or ARM64
-(doc/guide/windows.md in Lota's repository says how to get it). Lota is not on RubyGems.org: each
-GitHub release at
-https://github.com/setdef/Lota/releases carries a precompiled gem for
-each platform, with the parts of LÖVE's engine it loads, so installing
-it builds nothing:
+Lota is an app with a Ruby in it, and your game runs on that one. To install
+it, you need a Ruby of any version whose RubyGems is 3.2.3 or newer. Lota is
+not on RubyGems.org: each GitHub release at
+https://github.com/setdef/Lota/releases has a gem for each platform:
 
   gem install --local lota-VERSION-PLATFORM.gem
   lota path/to/game
@@ -31,22 +26,25 @@ platform that a player runs without Ruby, with the gems its Gemfile.lock
 locks; it needs the network, and a C compiler for a gem whose extension
 compiles.
 
-On Linux, a game needs a desktop with X11 or Wayland and OpenGL, as a
-LÖVE game does. On Windows, continuous integration draws on a software
-renderer, and a game has also been played on a Windows PC with a GPU.
-iPhone, iPad, and Android builds are experimental and built from source.
-Lota binds every module of LÖVE's; its threads are Ruby Ractors, which
-Ruby still calls experimental.
+A game with a Gemfile runs with its gems, once they are installed for Lota's
+Ruby. lota-exec runs a command on that Ruby, such as a game's tests or irb:
 
-On another platform or Ruby, such as Alpine Linux, whose C library is
-musl, RubyGems picks Lota's source gem, which stops and says so: Lota
-has no build for those yet.
+  lota-exec bundle install
+
+Lota runs on Apple Silicon Macs with macOS 26 or newer, on Linux with glibc
+2.35 or newer on x86_64 and 2.39 or newer on arm64, and on Windows 11 on x64
+and ARM64. On Linux, a game needs a desktop with X11 or Wayland and OpenGL,
+as a LÖVE game does. iPhone, iPad, and Android builds are experimental and
+built from source. Lota's threads are Ruby Ractors, which Ruby still calls
+experimental.
+
+On any other computer, such as an Intel Mac or one with Alpine Linux, the
+install stops and lists the platforms that Lota has builds for.
 
 == License
 
-Lota is copyright 2026, setdef, and AGPL-3.0-or-later. Its compiled gem
-also carries LÖVE's engine and the libraries it uses, each under its own
-license, which the gem's REUSE.toml records, by the REUSE Specification
-3.3, and whose texts are in its LICENSES folder. An app that lota fuse
-builds names the same in its app/NOTICES.txt, with the text of each
-license. The software is based in part of the work of the FreeType Team.
+Lota is copyright 2026, setdef, and AGPL-3.0-or-later. Its gem also has
+LÖVE's engine, the libraries it uses, and Ruby in it, each under its own
+license. The notices of all of them are in the installed gem, in
+libexec/app/NOTICES.txt and libexec/notices, and in the same folders of an
+app that lota fuse builds. The software is based in part of the work of the FreeType Team.

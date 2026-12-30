@@ -511,8 +511,7 @@ module Lota
       return if (versions - [VERSION]).empty?
 
       raise Error, "#{path} locks lota #{versions.join(', ')}, and this is lota fuse #{VERSION}. Fuse the game with the Lota it " \
-        "locks, or move it to #{VERSION}: put lota-#{VERSION}-#{platform}.gem in its vendor/cache and run bundle update lota " \
-        "in #{@directory}."
+        "locks, or move it to #{VERSION}: run bundle update lota in #{@directory}."
     end
 
     # Yields the folder to build the project in, and returns what the block

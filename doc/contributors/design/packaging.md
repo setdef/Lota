@@ -45,12 +45,15 @@ The price is two files with one name, and the wrong one in a game's app would pu
 - `GemKind` tells them apart by what they hold.
 - `lota fuse` ships the library gem that the app keeps, never one from the game's `vendor/cache`. It writes that gem's SHA-256 into the project's lockfile, whatever the game's lockfile or a gem server gave, and Fledge takes only a file that matches.
 - A build that is given the app's gem as the library stops, since that gem has no manifest of Lota's notices at its top.
+- A release refuses a library gem (`Release#assemble`).
+
+A third gem has the name `lota` and no platform. Fledge writes one for each app, which stops at install and says that the app has no build for the computer. A phone build takes a gem of that name too, Lota's source gem, so a release publishes the source gem in the place of Fledge's, and its `extconf.rb` does what Fledge's does on a desktop. It asks for no version of Ruby: RubyGems would stop at the version, and the person would never learn that no Ruby helps on their computer.
 
 ## Platform gems
 
-Lota builds its native extension as a precompiled gem for each platform, the library gem, with LÖVE's engine libraries beside it. A native gem has to match the Ruby it loads into, so each Lota gem names the Ruby versions it was built for, and a new Fledge Ruby needs a matching Lota gem first. Lota's continuous integration builds and publishes a gem for every supported platform, so precompiled gems are part of the product. The source gem refuses to build and points to them.
+Lota builds its native extension as a precompiled gem for each platform, the library gem, with LÖVE's engine libraries beside it. A native gem has to match the Ruby it loads into, so each Lota gem names the Ruby versions it was built for, and a new Fledge Ruby needs a matching Lota gem first. Lota's continuous integration builds one for every supported platform, and from it the app's gem, which a release publishes.
 
-Lota runs on Ruby 4.1. `lota.gemspec` asks for 4.1.0 or later, and each precompiled gem also stops below 4.2 (`tasks/native_gem.rb`), so RubyGems refuses it on a preview of 4.1 and names what it takes. The maintainer chose 4.1 on 2026-11-09, while it was a preview. A player never meets that Ruby, since the app carries Fledge's. Lota's threads need it: Ruby 4.0 keeps one list for `rb_gc_register_address` that every Ractor changes with no lock, and Rice registers every object it holds there ([engine.md](engine.md), "Threads and Ractors"). Every 4.1 release has one ABI, so a gem built on 4.1.0 loads in each.
+Lota runs on Ruby 4.1. `lota.gemspec` asks for 4.1.0 or later, and each precompiled gem also stops below 4.2 (`tasks/native_gem.rb`), so RubyGems refuses it on a preview of 4.1. The maintainer chose 4.1 on 2026-11-09, while it was a preview. Neither a player nor a developer installs that Ruby, since the apps have Fledge's. Lota's threads need it: Ruby 4.0 keeps one list for `rb_gc_register_address` that every Ractor changes with no lock, and Rice registers every object it holds there ([engine.md](engine.md), "Threads and Ractors"). Every 4.1 release has one ABI, so a gem built on 4.1.0 loads in each.
 
 The platforms are:
 
@@ -60,7 +63,7 @@ The platforms are:
 | `x86_64-linux-gnu`, `aarch64-linux-gnu` | Linux with glibc |
 | `x64-mingw-ucrt`, `aarch64-mingw-ucrt` | Windows, with Outfit's Ruby |
 
-macOS 26 is the minimum because the Ruby in Fledge's Mac runtime is built for it. The gem has the same minimum, so a game that runs on its developer's Mac runs in an app on a player's Mac of the same version.
+macOS 26 is the minimum because the Ruby in Fledge's Mac runtime is built for it. The library gem has the same minimum. On Linux for ARM64, Fledge's default runtime needs glibc 2.39, so Lota's app needs it there, though the library gem is built for 2.35.
 
 Intel Macs and musl Linux wait: Fledge builds no Intel Mac runtime, and few players run Alpine.
 

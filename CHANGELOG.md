@@ -13,12 +13,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `lota-exec`, a command that the gem installs beside `lota`. It runs a command on Lota's Ruby, as `lota-exec bundle install`, `lota-exec bundle exec rake test`, and `lota-exec irb` do.
+- On a computer that Lota has no build for, `gem install` lists the platforms that it has builds for.
+- `Lota::Boot#folder`, the folder of a game that isn't in one file.
 - `Lota::Fuse.fledge_version`, the number of the release of Fledge that `lota fuse` builds with.
 - On Windows, an app turns YJIT on, as it does on macOS and Linux.
 
 ### Changed
 
-- **Breaking:** Lota needs Ruby 4.1.0 or a later 4.1. The precompiled gems are built on [Outfit](https://github.com/outfit-rb/builds)'s build of Ruby 4.1.0, and `gem install` refuses them on a preview. Install Ruby 4.1.0, then your game's gems again. If your `Gemfile` has a `ruby` line for a preview, write `ruby "~> 4.1.0"`. If your `Gemfile.lock` lists `stringio (3.2.1.dev)` or `strscan (3.1.9.dev)`, which no gem server has, run `bundle update` with the names of those it lists.
+- **Breaking:** The gem `lota` is an app with Ruby 4.1.0 in it, and `lota` runs every game on that Ruby, with YJIT on. Any Ruby whose RubyGems is 3.2.3 or later can install it, so you don't need Ruby 4.1, or [Outfit](https://github.com/outfit-rb/builds)'s build of it, for Lota. To move a game:
+  - Uninstall the old gem with `gem uninstall lota`, and install the new one with `gem install --local`, as before.
+  - If your game has a `Gemfile`, keep it in the game's folder, the one with `main.rb`, and run `lota-exec bundle install` there once. `lota .` then runs the game with its gems, and so does `bundle exec lota .`. Lota itself needn't be in the `Gemfile`. If it is, delete the old `lota` gem from `vendor/cache`, and run `lota-exec bundle update lota`.
+  - If your game uses gems and has no `Gemfile`, write one. A gem that you installed with `gem install` isn't on Lota's Ruby, and neither are the gems that come with Ruby, such as `rake`.
+  - Run your tests, `irb`, and RuboCop with Lota's cops through `lota-exec`. `require "lota"` works on Lota's Ruby alone.
+- **Breaking:** On Linux for ARM64, Lota needs glibc 2.39 or later, where it needed 2.35. Ubuntu 24.04 and Debian 13 have it.
+- **Breaking:** `lota` runs a `.lota` and a single Ruby file with Lota and Ruby's standard library alone, whatever gems your Ruby has.
+- `lota fuse` ships the Lota that you run it with, never a gem of Lota's from the game's `vendor/cache`.
+- **Breaking:** An app has Ruby 4.1.0. If your `Gemfile` has a `ruby` line for a preview, write `ruby "~> 4.1.0"`. If your `Gemfile.lock` lists `stringio (3.2.1.dev)` or `strscan (3.1.9.dev)`, which no gem server has, run `bundle update` with the names of those it lists.
 - **Breaking:** `lota fuse`, Lota's app, and the fuser build with Fledge 0.37.1, from 0.31.0, and an app has Ruby 4.1.0. [Fledge's changelog](https://github.com/setdef/Fledge/blob/v0.37.1/CHANGELOG.md) lists what else changes in an app, such as what `String#crypt` takes on each system.
 - **Breaking:** An app gets the gems of the default group of your game's `Gemfile` alone, where it got every group but `development` and `test`. If your game needs another group, name it in Bundler's `with` in the game's folder, as in `bundle config set --local with sound`.
 - **Breaking:** An Android app needs Android 14 or later, where it needed Android 8. If a host of your own sets a `minSdk` below 34 in its `build.gradle`, take that line out.
