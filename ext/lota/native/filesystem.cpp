@@ -345,13 +345,6 @@ void set_c_require_path(const TextOrNumber &path) {
   split_into(path, filesystem()->getCRequirePath());
 }
 
-// w_mount with an archive's path (wrap_Filesystem.cpp:139-150): the
-// archive, in the save directory or the game's source, mounted at
-// +mountpoint+.
-bool mount_archive(const TextOrNumber &archive, const TextOrNumber &mountpoint, bool append) {
-  return filesystem()->mount(archive.c_str(), mountpoint.c_str(), append);
-}
-
 // The filename w_mount mounts a NativeFile by, as a path
 // (wrap_Filesystem.cpp:140-144), or nil for any other File, whose type
 // w_mount refuses as luaL_checkstring does (146). Lota binds every File
@@ -362,14 +355,6 @@ Rice::Object native_file_name(File &file) {
     return {};
   }
   return Rice::String(native->getFilename());
-}
-
-// w_mount with a Data (wrap_Filesystem.cpp:115-137): its bytes, an
-// archive named +archive+, mounted at +mountpoint+. The filesystem keeps
-// its own reference to the Data while it is mounted.
-bool mount_data(love::Data *data, const TextOrNumber &archive, const TextOrNumber &mountpoint,
-                bool append) {
-  return filesystem()->mount(data, archive.c_str(), mountpoint.c_str(), append);
 }
 
 // w_File_read (wrap_File.cpp:110-145): the next +size+ bytes of +file+,
@@ -597,11 +582,7 @@ void define_filesystem(const Rice::Module &native) {
       .function("set_require_path", &set_require_path, Rice::Arg("path"))
       .function("c_require_path", &c_require_path)
       .function("set_c_require_path", &set_c_require_path, Rice::Arg("path"))
-      .function("mount_archive", &mount_archive, Rice::Arg("archive"), Rice::Arg("mountpoint"),
-                Rice::Arg("append") = false)
-      .function("native_file_name", &native_file_name, Rice::Arg("file"))
-      .function("mount_data", &mount_data, Rice::Arg("data"), Rice::Arg("archive"),
-                Rice::Arg("mountpoint"), Rice::Arg("append") = false);
+      .function("native_file_name", &native_file_name, Rice::Arg("file"));
 
   Methods(file_class)
       .method("seek", &file_seek, Rice::Arg("pos"))

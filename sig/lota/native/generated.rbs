@@ -248,6 +248,10 @@ module Lota
 
       def self.directory_items: (text_or_number dir) -> Array[String]
 
+      def self.mount_data: (Data::Data data, text_or_number archive, text_or_number mountpoint, ?bool? append) -> bool
+
+      def self.mount_archive: (text_or_number archive, text_or_number mountpoint, ?bool? append) -> bool
+
       def self.unmount_data: (Data::Data data) -> bool
 
       def self.unmount_archive: (text_or_number archive) -> bool

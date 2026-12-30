@@ -228,6 +228,18 @@ void w_setSource(const TextOrNumber &arg) {
 // love.filesystem.getSource: w_getSource (wrap_Filesystem.cpp:107-111).
 std::string w_getSource() { return instance()->getSource(); }
 
+// love.filesystem.mount: w_mount (wrap_Filesystem.cpp:113-153).
+bool w_mount_mount_data(Data *data, const TextOrNumber &archive, const TextOrNumber &mountpoint,
+                        BooleanArgument append) {
+  return instance()->mount(data, archive.c_str(), mountpoint.c_str(), opt_boolean(append, false));
+}
+
+// love.filesystem.mount: w_mount (wrap_Filesystem.cpp:113-153).
+bool w_mount_mount_archive(const TextOrNumber &archive, const TextOrNumber &mountpoint,
+                           BooleanArgument append) {
+  return instance()->mount(archive.c_str(), mountpoint.c_str(), opt_boolean(append, false));
+}
+
 // love.filesystem.mountFullPath: w_mountFullPath (wrap_Filesystem.cpp:155-172).
 bool w_mountFullPath(const TextOrNumber &fullpath, const TextOrNumber &mountpoint,
                      const std::optional<TextOrNumber> &permissions, BooleanArgument append) {
@@ -433,6 +445,10 @@ void define_generated_filesystem(const Rice::Module &native) {
       .function("set_symlinks_enabled", &w_setSymlinksEnabled, Rice::Arg("enable"))
       .function("symlinks_enabled?", &w_areSymlinksEnabled)
       .function("directory_items", &w_getDirectoryItems, Rice::Arg("dir"))
+      .function("mount_data", &w_mount_mount_data, Rice::Arg("data"), Rice::Arg("archive"),
+                Rice::Arg("mountpoint"), Rice::Arg("append") = BooleanArgument())
+      .function("mount_archive", &w_mount_mount_archive, Rice::Arg("archive"),
+                Rice::Arg("mountpoint"), Rice::Arg("append") = BooleanArgument())
       .function("unmount_data", &w_unmount_unmount_data, Rice::Arg("data"))
       .function("unmount_archive", &w_unmount_unmount_archive, Rice::Arg("archive"))
       .function("open_file", &w_openFile, Rice::Arg("filename"), Rice::Arg("mode"),

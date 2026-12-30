@@ -313,11 +313,17 @@ bound_by_hand "love.filesystem.getCRequirePath", ground: :cost,
 bound_by_hand "love.filesystem.setCRequirePath", ground: :cost,
   reason: "splits its argument in a loop, as love.filesystem.setRequirePath"
 generate "love.filesystem.getDirectoryItems"
-bound_by_hand "love.filesystem.mount", ground: :cost,
-  reason: "reads its arguments at positions it computes (startidx), as a Data, a FileData, a NativeFile, or " \
-    "a path; Lota binds the path and Data forms, which Lota::Filesystem.mount chooses between, and mounts a " \
-    "NativeFile by its filename through the path form, as LÖVE's branch for one means to, though LÖVE pushes " \
-    "every NativeFile as a File and so never takes the branch (doc/contributors/upstream/031.md)"
+generate_forms "love.filesystem.mount", {
+  "mount_data" => {
+    "luax_istype(L, 1, Data::type)" => true, "luax_istype(L, 1, FileData::type) && !lua_isstring(L, 3)" => false
+  },
+  "mount_archive" => { "luax_istype(L, 1, Data::type)" => false, "luax_istype(L, 1, NativeFile::type)" => false },
+}, always: {
+  "luax_istype(L, 1, FileData::type) && !lua_isstring(L, 3)" => "Lota::Filesystem.mount passes a FileData's name " \
+    "with it, as LÖVE's form for one reads it",
+  "luax_istype(L, 1, NativeFile::type)" => "LÖVE pushes every NativeFile as a File, and so never takes its form for " \
+    "one (doc/contributors/upstream/031.md); Lota::Filesystem.mount passes its name, as that form means to",
+}
 generate_forms "love.filesystem.unmount", {
   "unmount_data" => { "luax_istype(L, 1, Data::type)" => true },
   "unmount_archive" => { "luax_istype(L, 1, Data::type)" => false },

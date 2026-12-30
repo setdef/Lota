@@ -660,10 +660,6 @@ module Lota
 
       def self.set_c_require_path: (text_or_number path) -> nil
 
-      def self.mount_archive: (text_or_number archive, text_or_number mountpoint, ?bool append) -> bool
-
-      def self.mount_data: (Data::Data data, text_or_number archive, text_or_number mountpoint, ?bool append) -> bool
-
       def self.native_file_name: (File file) -> String?
 
       class Lines
