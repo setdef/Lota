@@ -1246,6 +1246,15 @@ class GeneratorTest < Minitest::Test
     CPP
   end
 
+  def test_a_function_is_bound_by_hand_on_a_ground_the_list_has
+    list = Bindings::BindingList.new
+    list.bound_by_hand("love.timer.sleep", ground: :ruby, reason: "releases Ruby's lock")
+
+    assert_equal :ruby, list.hand_written.first.ground
+    error = assert_raises(Bindings::BindingList::Invalid) { list.bound_by_hand("Data:getSize", ground: :hard, reason: "is long") }
+    assert_equal "Data:getSize is bound by hand on a ground that isn't one: hard", error.message
+  end
+
   # w_isConvex pushes a point's two coordinates, then reads the first from
   # beneath the second (wrap_Math.cpp:227-235).
   def test_an_element_is_the_one_pushed_at_its_place_on_the_stack
@@ -1402,7 +1411,7 @@ class GeneratorTest < Minitest::Test
     assert_includes error.message, "list it with bound_from_lua"
 
     by_hand = Bindings::BindingList.new
-    by_hand.bound_by_hand("SoundData:getSample", reason: "ports the Lua")
+    by_hand.bound_by_hand("SoundData:getSample", ground: :cost, reason: "ports the Lua")
     assert_raises(Bindings::Generator::Failure) { BindingsHelper.generator(list: by_hand).files }
 
     claimed = Bindings::BindingList.new

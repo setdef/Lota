@@ -25,6 +25,16 @@
 # _setHighDPIAllowed, and the like) are not wrap functions, so they are bound by
 # hand and not listed here.
 
+# `ground` says why a function is bound by hand. It's `:ruby` where Ruby has to
+# do something else than Lua does, as where it holds a Ruby value. It's `:cost`
+# where teaching the generator to read the function would take more code than
+# the binding does, which counts as none for a function whose Ruby method calls
+# another's binding. It's `:name` where the generator could write the binding,
+# but no rule names it, so its name is the maintainer's to give. It's `:open`
+# where nobody has weighed the cost yet, as for the functions that fill in a
+# table with named fields. The reason says what the function does that has this
+# effect.
+
 # A form of a function that Lota doesn't have is in its entry's `left_out`,
 # under the test in LÖVE that chooses it, with why Ruby can't express it.
 
@@ -34,7 +44,7 @@ filled = "the table a game gives LÖVE to fill in; Lota returns a frozen record,
 
 # love.audio
 generate "love.audio.getActiveSourceCount"
-bound_by_hand "love.audio.newSource",
+bound_by_hand "love.audio.newSource", ground: :cost,
   reason: "converts a filename, a File, or Data into a Decoder, and a Decoder into SoundData, through " \
     "love.sound's wrap " \
     "functions (luax_convobj); Lota::Audio::Source.new calls Lota::Sound's, and Lota binds the source type " \
@@ -66,12 +76,12 @@ generate "Source:clone"
 generate "Source:seek"
 generate "Source:tell"
 generate "Source:getDuration"
-bound_by_hand "love.audio.setOrientation",
+bound_by_hand "love.audio.setOrientation", ground: :cost,
   reason: "reads six numbers into a C array, whose indices past four clang-tidy's readability-magic-numbers " \
     "refuses; Lota binds them as an Array"
-bound_by_hand "love.audio.getOrientation",
+bound_by_hand "love.audio.getOrientation", ground: :cost,
   reason: "pushes six numbers from a C array, as love.audio.setOrientation reads them"
-bound_by_hand "love.audio.getDistanceModel",
+bound_by_hand "love.audio.getDistanceModel", ground: :cost,
   reason: "returns no value where the model has no name, which no model LÖVE sets lacks; Lota binds the name"
 generate "Source:setPosition"
 generate "Source:getPosition"
@@ -110,7 +120,7 @@ generate "love.audio.setOutputSpatialization"
 generate "love.audio.getOutputSpatialization"
 generate "love.audio.getOutputSpatializationFilters"
 generate "love.audio.getPlaybackDevices"
-bound_by_hand "love.audio.getRecordingDevices",
+bound_by_hand "love.audio.getRecordingDevices", ground: :ruby,
   reason: "Ruby gets the devices without the nameless " \
     "device LÖVE lists when nothing can record, which cannot start (doc/contributors/upstream/009.md)"
 generate "love.audio.getActiveEffects"
@@ -119,26 +129,26 @@ generate_forms "love.audio.pause", {
   "pause_source" => { "lua_isnone(L, 1)" => false, "lua_istable(L, 1)" => false, "lua_gettop(L) > 1" => false },
   "pause_sources" => { "lua_isnone(L, 1)" => false, "lua_istable(L, 1)" => true, "lua_gettop(L) > 1" => true },
 }
-bound_by_hand "love.audio.setEffect",
+bound_by_hand "love.audio.setEffect", ground: :cost,
   reason: "reads its settings from a table with lua_next, each by the type its parameter has, which the " \
     "generator does not port; Lota reads them as the pairs Lota::Audio.set_effect makes of its keywords"
-bound_by_hand "love.audio.getEffect",
+bound_by_hand "love.audio.getEffect", ground: :open,
   reason: "fills in a table it is given or makes, which the generator does not port; Lota returns the " \
     "settings as pairs, which Lota::Audio.effect makes a frozen record",
   left_out: { "lua_istable 2" => filled }
-bound_by_hand "Source:setFilter",
+bound_by_hand "Source:setFilter", ground: :cost,
   reason: "reads its settings through setFilterReadFilter, a helper the parser does not follow, as " \
     "love.audio.setEffect reads its own"
-bound_by_hand "Source:getFilter",
+bound_by_hand "Source:getFilter", ground: :open,
   reason: "fills in a table through getFilterWriteFilter, as love.audio.getEffect fills its own",
   left_out: { "lua_istable idx" => filled }
-bound_by_hand "Source:setEffect",
+bound_by_hand "Source:setEffect", ground: :cost,
   reason: "reads a boolean or a filter's settings, by its Lua type, through setFilterReadFilter"
-bound_by_hand "Source:getEffect",
+bound_by_hand "Source:getEffect", ground: :cost,
   reason: "returns the filter's settings through getFilterWriteFilter after whether the effect is set",
   left_out: { "lua_istable idx" => filled }
 generate "Source:getActiveEffects"
-bound_by_hand "Source:queue",
+bound_by_hand "Source:queue", ground: :ruby,
   reason: "reads a SoundData or a light userdata, and its offset and length by how many arguments it is " \
     "given (lua_gettop); Lota binds each form, and Lota::Audio::Source#queue counts the arguments and takes a " \
     "Fiddle::Pointer for the light userdata"
@@ -154,55 +164,55 @@ generate "RecordingDevice:isRecording"
 
 # love.data
 generate "love.data.newDataView"
-bound_by_hand "love.data.newByteData",
+bound_by_hand "love.data.newByteData", ground: :cost,
   reason: "chooses among its forms by its first argument's kind (luax_istype, lua_type), where Rice passes one " \
     "C++ type for each argument; Lota binds the forms with a Data, a string, and a size"
-bound_by_hand "love.data.compress",
+bound_by_hand "love.data.compress", ground: :cost,
   reason: "reads its data as a string or a Data by its kind (lua_isstring), as love.data.newByteData chooses; " \
     "Lota binds both forms"
-bound_by_hand "love.data.decompress",
+bound_by_hand "love.data.decompress", ground: :cost,
   reason: "reads a CompressedData, or a format and a string or Data, by its argument's kind (luax_istype); " \
     "Lota binds each form"
-bound_by_hand "love.data.encode",
+bound_by_hand "love.data.encode", ground: :cost,
   reason: "reads its source as a Data or a string by its kind (luax_istype), as love.data.decompress; Lota " \
     "binds both forms"
-bound_by_hand "love.data.decode",
+bound_by_hand "love.data.decode", ground: :cost,
   reason: "reads its source as a Data or a string by its kind (luax_istype), as love.data.encode"
-bound_by_hand "love.data.hash",
+bound_by_hand "love.data.hash", ground: :cost,
   reason: "reads its first argument as a container type or, in the variant it marks deprecated, a hash " \
     "function, which moves every later argument, and its source as a string or a Data by its kind " \
     "(lua_isstring); Lota marks the variant in Ruby and binds the hash of either"
-bound_by_hand "love.data.pack",
+bound_by_hand "love.data.pack", ground: :ruby,
   reason: "packs its values through lua53_str_pack, Lua 5.3's string.pack, which reads them from the lua_State " \
     "and which Lota does not build (doc/contributors/design/engine.md); Lota::Data.pack ports it to Ruby and writes the bytes " \
     "through the engine"
-bound_by_hand "love.data.unpack",
+bound_by_hand "love.data.unpack", ground: :ruby,
   reason: "unpacks through lua53_str_unpack, as love.data.pack packs; Lota::Data.unpack ports it to Ruby over " \
     "the Data's bytes"
-bound_by_hand "love.data.getPackedSize",
+bound_by_hand "love.data.getPackedSize", ground: :ruby,
   reason: "is lua53_str_packsize, Lua 5.3's string.packsize, outside the wrap files; Lota::Data.packed_size " \
     "ports it to Ruby"
 generate "ByteData:clone"
-bound_by_hand "ByteData:setString",
+bound_by_hand "ByteData:setString", ground: :cost,
   reason: "reads its string's length into size with luaL_checklstring, which the port does not write, and " \
     "copies with memcpy to a pointer it computes with C-style casts, which clang-tidy refuses; Lota copies " \
     "through a std::span"
-bound_by_hand "ByteData:setFloat",
+bound_by_hand "ByteData:setFloat", ground: :cost,
   reason: "returns w_ByteData_setT<float>, a template the parser does not follow, which reads its values from " \
     "a table or from every argument in a loop; Lota binds them as an Array"
-bound_by_hand "ByteData:setDouble",
+bound_by_hand "ByteData:setDouble", ground: :cost,
   reason: "returns w_ByteData_setT<double>, as ByteData:setFloat"
-bound_by_hand "ByteData:setInt8",
+bound_by_hand "ByteData:setInt8", ground: :cost,
   reason: "returns w_ByteData_setT<int8>, as ByteData:setFloat"
-bound_by_hand "ByteData:setUInt8",
+bound_by_hand "ByteData:setUInt8", ground: :cost,
   reason: "returns w_ByteData_setT<uint8>, as ByteData:setFloat"
-bound_by_hand "ByteData:setInt16",
+bound_by_hand "ByteData:setInt16", ground: :cost,
   reason: "returns w_ByteData_setT<int16>, as ByteData:setFloat"
-bound_by_hand "ByteData:setUInt16",
+bound_by_hand "ByteData:setUInt16", ground: :cost,
   reason: "returns w_ByteData_setT<uint16>, as ByteData:setFloat"
-bound_by_hand "ByteData:setInt32",
+bound_by_hand "ByteData:setInt32", ground: :cost,
   reason: "returns w_ByteData_setT<int32>, as ByteData:setFloat"
-bound_by_hand "ByteData:setUInt32",
+bound_by_hand "ByteData:setUInt32", ground: :cost,
   reason: "returns w_ByteData_setT<uint32>, as ByteData:setFloat"
 generate "CompressedData:clone"
 generate "CompressedData:getFormat"
@@ -211,28 +221,28 @@ generate "DataView:clone"
 # love.event
 generate "love.event.pump"
 generate "love.event.clear"
-bound_by_hand "love.event.poll_i",
+bound_by_hand "love.event.poll_i", ground: :ruby,
   reason: "returns a message's name and a computed number of arguments (luax_pushmessage), as love.event.wait; " \
     "wrap_Event.lua's love.event.poll returns it as a Lua iterator, which Lota::Event.poll ports as an " \
     "Enumerator over its binding (rule 15), so a game reaches it only through poll and it has no Lota name of " \
     "its own"
-bound_by_hand "love.event.push",
+bound_by_hand "love.event.push", ground: :ruby,
   reason: "reads a Variant of any kind at every position after the name (luax_checkvariant), as many as it is " \
     "given; Lota binds each as the tokens Lota::Variant makes of it"
-bound_by_hand "love.event.quit",
+bound_by_hand "love.event.quit", ground: :ruby,
   reason: "reads a Variant of any kind at every position (luax_checkvariant), as many as it is given, and one nil " \
     "when it is given none; Lota binds each as love.event.push's"
-bound_by_hand "love.event.wait",
+bound_by_hand "love.event.wait", ground: :ruby,
   reason: "returns a message's name and a computed number of arguments (luax_pushmessage), which the generator " \
     "does not port; Lota returns them as the Array Lota::Event.poll yields, as it does for the message w_poll_i " \
     "pushes"
-bound_by_hand "love.event.restart",
+bound_by_hand "love.event.restart", ground: :ruby,
   reason: "reads a Variant of any kind at every position, nil included (luax_checkvariant), into the message that " \
     "love.event.quit queues; Lota::Event.restart calls quit with \"restart\" first"
-bound_by_hand "love.event.setModalDrawCallback",
+bound_by_hand "love.event.setModalDrawCallback", ground: :ruby,
   reason: "keeps a Lua function in a Reference and calls it with lua_cpcall (drawCallback), which the " \
     "generator does not port; Lota keeps a Ruby callable as a root of the garbage collector"
-bound_by_hand "love.event._setDefaultModalDrawCallback",
+bound_by_hand "love.event._setDefaultModalDrawCallback", ground: :ruby,
   reason: "keeps a Lua function in a Reference, as love.event.setModalDrawCallback does; only Lota::Boot " \
     "calls it, with each new frame of its loop, as only boot.lua calls LÖVE's"
 
@@ -240,17 +250,17 @@ bound_by_hand "love.event._setDefaultModalDrawCallback",
 generate "love.filesystem.init"
 generate "love.filesystem.setSource"
 generate "FileData:clone"
-bound_by_hand "love.filesystem.newFileData",
+bound_by_hand "love.filesystem.newFileData", ground: :cost,
   reason: "converts its argument through luax_getfiledata, which returns nil and a message for a file it cannot " \
     "read and returns its count of values as a variable (nresults); Lota ports Filesystem::newFileData so it " \
     "need not open PhysicsFS, and reads a file or a File in Ruby"
-bound_by_hand "love.filesystem.newFile",
+bound_by_hand "love.filesystem.newFile", ground: :cost,
   reason: "LÖVE deprecated it for openFile, which it repeats with a mode that may be left out; Lota::Filesystem." \
     "new_file marks it deprecated and calls openFile's binding"
 
 generate "love.filesystem.setFused"
 generate "love.filesystem.isFused"
-bound_by_hand "love.filesystem._setAndroidSaveExternal",
+bound_by_hand "love.filesystem._setAndroidSaveExternal", ground: :name,
   reason: "no rule names it, as its leading underscore keeps it to boot.lua, and a name no rule gives is the " \
     "maintainer's to give; only Lota::Boot calls it, with t.externalstorage before it names the game's " \
     "identity, as only boot.lua calls LÖVE's"
@@ -259,14 +269,14 @@ generate "love.filesystem.getIdentity"
 generate "love.filesystem.getSaveDirectory"
 generate "love.filesystem.createDirectory"
 generate "love.filesystem.remove"
-bound_by_hand "love.filesystem.getInfo",
+bound_by_hand "love.filesystem.getInfo", ground: :open,
   reason: "reads its file type at a position it computes (startidx), and fills in a table it is given or makes, " \
     "which the generator does not port; Lota returns the fields, which Lota::Filesystem.info makes a frozen Data",
   left_out: { "lua_istable startidx" => filled }
-bound_by_hand "love.filesystem.read",
+bound_by_hand "love.filesystem.read", ground: :cost,
   reason: "reads its arguments at positions it computes (startidx), after a container only when a second " \
     "string follows; Lota::Filesystem.read chooses as it does, and binds both containers"
-bound_by_hand "love.filesystem.load",
+bound_by_hand "love.filesystem.load", ground: :ruby,
   reason: "compiles the file it reads as a Lua chunk (luaL_loadbufferx), which calls back into Lua; Lota " \
     "binds its mode check and its read, and Lota::Filesystem.load compiles the source as Ruby, or loads it as a " \
     "compiled instruction sequence when it is binary",
@@ -276,11 +286,11 @@ bound_by_hand "love.filesystem.load",
     "Memory allocation error: %s\n" => "raised when Lua's compiler runs out of memory (LUA_ERRMEM, " \
       "wrap_Filesystem.cpp:794-795); Ruby's compiler raises its own NoMemoryError then",
   }
-bound_by_hand "love.filesystem.write",
+bound_by_hand "love.filesystem.write", ground: :ruby,
   reason: "returns w_write_or_append, which reads a string or any Data by its kind (luax_istype); Lota " \
     "binds the two forms as two functions, which write no more than the string or Data holds where LÖVE " \
     "reads past its end for a larger size, since Ruby gives no memory past a String or a Data"
-bound_by_hand "love.filesystem.lines",
+bound_by_hand "love.filesystem.lines", ground: :ruby,
   reason: "returns an iterator, a C closure over the open File (w_File_lines_i), which the generator does " \
     "not port; Lota binds the iterator as a class whose next_line Lota::Filesystem.lines enumerates"
 generate "love.filesystem.getSource"
@@ -299,16 +309,16 @@ generate "love.filesystem.getExecutablePath"
 generate "love.filesystem.exists"
 generate "love.filesystem.setSymlinksEnabled"
 generate "love.filesystem.areSymlinksEnabled"
-bound_by_hand "love.filesystem.getRequirePath",
+bound_by_hand "love.filesystem.getRequirePath", ground: :cost,
   reason: "joins the path's elements with semicolons in a loop, which the generator does not port"
-bound_by_hand "love.filesystem.setRequirePath",
+bound_by_hand "love.filesystem.setRequirePath", ground: :cost,
   reason: "splits its argument at semicolons in a loop (std::getline), which the generator does not port"
-bound_by_hand "love.filesystem.getCRequirePath",
+bound_by_hand "love.filesystem.getCRequirePath", ground: :cost,
   reason: "joins the path's elements in a loop, as love.filesystem.getRequirePath"
-bound_by_hand "love.filesystem.setCRequirePath",
+bound_by_hand "love.filesystem.setCRequirePath", ground: :cost,
   reason: "splits its argument in a loop, as love.filesystem.setRequirePath"
 generate "love.filesystem.getDirectoryItems"
-bound_by_hand "love.filesystem.mount",
+bound_by_hand "love.filesystem.mount", ground: :cost,
   reason: "reads its arguments at positions it computes (startidx), as a Data, a FileData, a NativeFile, or " \
     "a path; Lota binds the path and Data forms, which Lota::Filesystem.mount chooses between, and mounts a " \
     "NativeFile by its filename through the path form, as LÖVE's branch for one means to, though LÖVE pushes " \
@@ -317,24 +327,24 @@ generate_forms "love.filesystem.unmount", {
   "unmount_data" => { "luax_istype(L, 1, Data::type)" => true },
   "unmount_archive" => { "luax_istype(L, 1, Data::type)" => false },
 }
-bound_by_hand "love.filesystem.append",
+bound_by_hand "love.filesystem.append", ground: :ruby,
   reason: "returns w_write_or_append, as love.filesystem.write; Lota binds the two forms as two functions, " \
     "which append no more than the string or Data holds, as love.filesystem.write writes no more"
 
 # love.font
-bound_by_hand "love.font.newRasterizer",
+bound_by_hand "love.font.newRasterizer", ground: :cost,
   reason: "chooses among its forms by its arguments' kinds (lua_type), calling w_newTrueTypeRasterizer or " \
     "w_newBMFontRasterizer for two of them; Lota::Font::Rasterizer.new chooses as it does, and binds all " \
     "three forms"
-bound_by_hand "love.font.newTrueTypeRasterizer",
+bound_by_hand "love.font.newTrueTypeRasterizer", ground: :cost,
   reason: "chooses between the default font and a font in data by its first argument's kind, and reads its " \
     "settings as a string or a table at a position that depends on that (luax_checktruetypesettings); Lota " \
     "binds both forms, with the settings' hinting, DPI scale, and sdf"
-bound_by_hand "love.font.newBMFontRasterizer",
+bound_by_hand "love.font.newBMFontRasterizer", ground: :cost,
   reason: "reads its images from a table in a loop, converting each through convimagedata, which passes the " \
     "lua_State to love.image.newImageData (luax_convobj); Lota::Font::BMFontRasterizer.new converts each " \
     "image to an ImageData, and Lota binds them as an Array"
-bound_by_hand "love.font.newImageRasterizer",
+bound_by_hand "love.font.newImageRasterizer", ground: :cost,
   reason: "converts its image through convimagedata, as love.font.newBMFontRasterizer; " \
     "Lota::Font::ImageRasterizer.new converts it to an ImageData, which Lota binds with the glyphs, extra " \
     "spacing, and DPI scale"
@@ -352,7 +362,7 @@ generate_forms "Rasterizer:getGlyphData", {
   "glyph_data" => { "lua_type(L, 2) == LUA_TSTRING" => false },
 }
 generate "Rasterizer:getGlyphCount"
-bound_by_hand "Rasterizer:hasGlyphs",
+bound_by_hand "Rasterizer:hasGlyphs", ground: :cost,
   reason: "reads every argument in a loop, each as a string or a number by its kind; Lota binds both forms, " \
     "which Lota::Font::Rasterizer#glyphs? asks of each argument"
 generate "GlyphData:clone"
@@ -371,7 +381,7 @@ generate "love.graphics.isActive"
 generate "love.graphics.isCreated"
 generate "love.graphics.reset"
 generate "love.graphics.origin"
-bound_by_hand "love.graphics.push",
+bound_by_hand "love.graphics.push", ground: :cost,
   reason: "tests its stack type's const char * as a bool (if (sname && ...)), which clang-tidy's " \
     "readability-implicit-bool-conversion refuses; Lota binds it with a stack type and a Transform, either " \
     "of which may be nil"
@@ -413,7 +423,7 @@ generate "Texture:getDepthSampleMode"
 generate "Texture:setDepthSampleMode"
 generate "Texture:generateMipmaps"
 generate "Texture:getDebugName"
-bound_by_hand "Texture:renderTo",
+bound_by_hand "Texture:renderTo", ground: :ruby,
   reason: "calls a Lua function with lua_pcall between setting the texture as the render target and putting " \
     "back the targets set before, which the generator does not port; Lota binds the slice and the block, " \
     "which it calls with no arguments, where LÖVE passes the function the arguments that follow it"
@@ -432,14 +442,14 @@ generate "Quad:getViewport"
 generate "Quad:getTextureDimensions"
 generate "Quad:setLayer"
 generate "Quad:getLayer"
-bound_by_hand "love.graphics.newQuad",
+bound_by_hand "love.graphics.newQuad", ground: :cost,
   reason: "chooses among its forms by its arguments' kinds, reading argument 5 as a Texture, a layer, or a " \
     "width; Lota::Graphics::Quad.new chooses as it does, and binds the forms with a texture and with numbers"
 generate "love.graphics.newSpriteBatch"
-bound_by_hand "SpriteBatch:add",
+bound_by_hand "SpriteBatch:add", ground: :cost,
   reason: "reads its placement through luax_checkstandardtransform, at a position that depends on whether a " \
     "Quad comes first; Lota binds the Quad or nil and the nine numbers as an Array or a Transform, as draw"
-bound_by_hand "SpriteBatch:set",
+bound_by_hand "SpriteBatch:set", ground: :cost,
   reason: "reads its Quad and placement as SpriteBatch:add does"
 generate "SpriteBatch:getTexture"
 generate "SpriteBatch:getDrawRange"
@@ -450,40 +460,40 @@ generate "Texture:getDepth"
 generate "Texture:getPixelWidth"
 generate "Texture:getPixelHeight"
 generate "Texture:getPixelDimensions"
-bound_by_hand "Texture:replacePixels",
+bound_by_hand "Texture:replacePixels", ground: :cost,
   reason: "reads an ImageData or a CompressedImageData by its type (luax_istype), and its slice only for a " \
     "texture that is not 2D; Lota binds the ImageData or CompressedImageData, and the arguments after it as an Array"
 generate "love.graphics.setColor", assume: { "lua_istable(L, 1)" => false }, reason: "Ruby passes an Array's numbers apart"
-bound_by_hand "love.graphics.present",
+bound_by_hand "love.graphics.present", ground: :ruby,
   reason: "passes LÖVE's lua_State to Graphics::present for its screenshot callbacks, which Lota replaces " \
     "with deliver_screenshot"
-bound_by_hand "love.graphics.newCanvas",
+bound_by_hand "love.graphics.newCanvas", ground: :cost,
   reason: "reads its settings table through luax_checktexturesettings, at a position it computes; " \
     "Lota::Graphics::TextureSettings reads the keywords into a bound Texture::Settings, and Lota binds the rest"
-bound_by_hand "love.graphics.newImage",
+bound_by_hand "love.graphics.newImage", ground: :cost,
   reason: "LÖVE 12 makes it with w_newTexture (wrap_Graphics.cpp:1272-1276); Lota::Graphics::Image.new calls " \
     "Lota::Graphics::Texture.new, bound with newTexture"
-bound_by_hand "love.graphics.newTexture",
+bound_by_hand "love.graphics.newTexture", ground: :cost,
   reason: "chooses among its forms by its arguments' kinds, and reads its images through getImageData and " \
     "luax_getdata, which the generator does not port; Lota binds every form, its settings as newCanvas's"
-bound_by_hand "love.graphics.newArrayImage",
+bound_by_hand "love.graphics.newArrayImage", ground: :cost,
   reason: "calls w_newArrayTexture (wrap_Graphics.cpp:1278-1294); Lota::Graphics::ArrayImage.new calls " \
     "Lota::Graphics::ArrayTexture.new, bound with love.graphics.newArrayTexture"
-bound_by_hand "love.graphics.newCubeImage",
+bound_by_hand "love.graphics.newCubeImage", ground: :cost,
   reason: "calls w_newCubeTexture (wrap_Graphics.cpp:1278-1294); Lota::Graphics::CubeImage.new calls " \
     "Lota::Graphics::CubeTexture.new, bound with love.graphics.newCubeTexture"
-bound_by_hand "love.graphics.newVolumeImage",
+bound_by_hand "love.graphics.newVolumeImage", ground: :cost,
   reason: "calls w_newVolumeTexture (wrap_Graphics.cpp:1278-1294); Lota::Graphics::VolumeImage.new calls " \
     "Lota::Graphics::VolumeTexture.new, bound with love.graphics.newVolumeTexture"
-bound_by_hand "love.graphics.setCanvas",
+bound_by_hand "love.graphics.setCanvas", ground: :cost,
   reason: "chooses among its forms by its arguments' kinds and count, and reads a table of targets and options; " \
     "Lota binds its arguments as an Array, and the table of targets with its options as keywords"
-bound_by_hand "love.graphics.clear",
+bound_by_hand "love.graphics.clear", ground: :cost,
   reason: "reads its stencil and depth at a position it computes (startidx)"
-bound_by_hand "love.graphics.readbackTexture",
+bound_by_hand "love.graphics.readbackTexture", ground: :cost,
   reason: "reads its slice only for a texture that is not 2D, and its rectangle and destination only when " \
     "given; Lota binds the arguments after the texture as an Array"
-bound_by_hand "love.graphics.newFont",
+bound_by_hand "love.graphics.newFont", ground: :cost,
   reason: "chooses among its forms by its arguments' kinds, and makes its Rasterizer through love.font's " \
     "wrap functions (w_newRasterizer, w_newTrueTypeRasterizer), which read a settings table; Lota binds the " \
     "default font at a size, a TrueType font in any Data at a size, a font from FileData alone, a BMFont, " \
@@ -491,25 +501,25 @@ bound_by_hand "love.graphics.newFont",
     "as luax_getfiledata does"
 generate "love.graphics.getFont"
 generate "love.graphics.getDefaultFilter"
-bound_by_hand "love.graphics.print",
+bound_by_hand "love.graphics.print", ground: :cost,
   reason: "reads its text through luax_checkcoloredstring and its placement through " \
     "luax_checkstandardtransform, at positions that depend on whether a Font comes first; Lota binds the " \
     "form with the nine numbers, with its text and numbers as Arrays, and the form with a Transform, each with " \
     "a Font or nil"
-bound_by_hand "love.graphics.printf",
+bound_by_hand "love.graphics.printf", ground: :cost,
   reason: "reads its text, Font, placement, and alignment at positions it computes; Lota binds the forms " \
     "with the numbers and with a Transform, as print"
-bound_by_hand "love.graphics.draw",
+bound_by_hand "love.graphics.draw", ground: :cost,
   reason: "reads its placement at a position that depends on whether a Quad comes second; Lota binds a " \
     "Texture, a SpriteBatch, a TextBatch, and a Texture through a Quad, each with its nine numbers as an Array, as print, " \
     "or with a Transform"
-bound_by_hand "love.graphics.drawLayer",
+bound_by_hand "love.graphics.drawLayer", ground: :cost,
   reason: "reads its placement at a position that depends on whether a Quad comes third, as draw; Lota binds " \
     "the Quad or nil, and the nine numbers as an Array or a Transform"
-bound_by_hand "love.graphics.line",
+bound_by_hand "love.graphics.line", ground: :cost,
   reason: "reads its coordinates in a loop over every argument, or from a table; Lota::Graphics.line passes " \
     "them as one Array"
-bound_by_hand "love.graphics.arc",
+bound_by_hand "love.graphics.arc", ground: :cost,
   reason: "reads its position at an index that depends on whether an arc mode comes second; " \
     "Lota::Graphics.arc passes the arc mode or nil"
 generate "love.graphics.setBlendMode"
@@ -536,19 +546,19 @@ generate "love.graphics.setWireframe"
 generate "love.graphics.isWireframe"
 generate "love.graphics.getRendererInfo"
 generate "love.graphics.setBackgroundColor", assume: { "lua_istable(L, 1)" => false }, reason: "Ruby passes an Array's numbers apart"
-bound_by_hand "love.graphics.setScissor",
+bound_by_hand "love.graphics.setScissor", ground: :cost,
   reason: "chooses its form by a count of the arguments it keeps in a variable and by whether all four are " \
     "nil, and assigns each side in a statement of its own, as love.graphics.setColor does; Lota binds a " \
     "rectangle (set_scissor) and none (reset_scissor)"
-bound_by_hand "love.graphics.getCanvas",
+bound_by_hand "love.graphics.getCanvas", ground: :cost,
   reason: "returns as many values as it has targets, or a table it builds with pushRenderTarget, which the " \
     "generator does not port; Lota binds whether it returns a table, and each target's fields, which " \
     "Lota::Graphics.canvas returns as an Array"
-bound_by_hand "love.graphics.points",
+bound_by_hand "love.graphics.points", ground: :cost,
   reason: "reads its coordinates in a loop over every argument, from a table, or from a table of tables with " \
     "colors; Lota::Graphics.points passes the numbers as one Array, as line, and the table of tables as an " \
     "Array of Arrays"
-bound_by_hand "love.graphics.polygon",
+bound_by_hand "love.graphics.polygon", ground: :cost,
   reason: "reads its coordinates in a loop over every argument after the draw mode, or from a table; " \
     "Lota::Graphics.polygon passes them as one Array, as line"
 generate "love.graphics.rotate"
@@ -556,7 +566,7 @@ generate "love.graphics.applyTransform"
 generate "love.graphics.replaceTransform"
 generate "love.graphics.transformPoint"
 generate "love.graphics.inverseTransformPoint"
-bound_by_hand "love.graphics.setProjection",
+bound_by_hand "love.graphics.setProjection", ground: :cost,
   reason: "reads a Transform, or a matrix layout and its elements at a position it computes (idx) through " \
     "luax_checkmatrix, which reads them in loops from the arguments or from tables; Lota binds a Transform, " \
     "and the layout and the sixteen numbers as an Array"
@@ -566,39 +576,39 @@ generate "love.graphics.getPixelWidth"
 generate "love.graphics.getPixelHeight"
 generate "love.graphics.getPixelDimensions"
 generate "love.graphics.flushBatch"
-bound_by_hand "love.graphics.captureScreenshot",
+bound_by_hand "love.graphics.captureScreenshot", ground: :ruby,
   reason: "takes a Lua function, a Channel, or a filename, and keeps the function or the file's name to use " \
     "once the frame is presented; Lota binds a Ruby callable and a filename, and Lota::Graphics pushes the " \
     "frame onto a Channel through the callable"
-bound_by_hand "love.graphics.getStats",
+bound_by_hand "love.graphics.getStats", ground: :open,
   reason: "fills in a table it is given or makes, field by field (lua_setfield), which the generator does not " \
     "port; Lota returns the fields as a Hash, which Lota::Graphics.stats makes a frozen Data (rule 28)",
   left_out: { "lua_istable 1" => filled }
-bound_by_hand "love.graphics.getSupported",
+bound_by_hand "love.graphics.getSupported", ground: :open,
   reason: "fills in a table with a field for each feature, in a loop over the features' names, as " \
     "love.graphics.getStats fills its own",
   left_out: { "lua_istable 1" => filled }
-bound_by_hand "love.graphics.getSystemLimits",
+bound_by_hand "love.graphics.getSystemLimits", ground: :open,
   reason: "fills in a table with a field for each limit, in a loop over the limits' names, as " \
     "love.graphics.getStats fills its own",
   left_out: { "lua_istable 1" => filled }
-bound_by_hand "love.graphics.getTextureFormats",
+bound_by_hand "love.graphics.getTextureFormats", ground: :open,
   reason: "reads its settings from the fields of a table (luax_checkboolflag, lua_getfield) and fills in a " \
     "table with a field for each pixel format, in a loop; Lota::Graphics.texture_formats takes the settings " \
     "as keywords (rule 10)",
   left_out: { "lua_istable 2" => filled }
-bound_by_hand "love.graphics.getTextureTypes",
+bound_by_hand "love.graphics.getTextureTypes", ground: :open,
   reason: "fills in a table with a field for each texture type, in a loop over the types' names, as " \
     "love.graphics.getStats fills its own",
   left_out: { "lua_istable 1" => filled }
 generate "love.graphics.setShader"
 generate "love.graphics.getShader"
-bound_by_hand "love.graphics.newShader",
+bound_by_hand "love.graphics.newShader", ground: :ruby,
   reason: "reads its sources from strings, file names, Files, or FileData and its options table in " \
     "w_getShaderSource, " \
     "and rewrites a compile error through _transformGLSLErrorMessages in wrap_Graphics.lua; " \
     "Lota::Graphics::Shader.new ports both to Ruby, and Lota binds the shader from the sources and defines"
-bound_by_hand "love.graphics.validateShader",
+bound_by_hand "love.graphics.validateShader", ground: :cost,
   reason: "reads its sources and options through w_getShaderSource, as love.graphics.newShader, and returns " \
     "a message from a catch block, which the generator does not port"
 generate "Shader:getWarnings"
@@ -606,18 +616,18 @@ generate "Shader:hasUniform"
 generate "Shader:hasStage"
 generate "Shader:getLocalThreadgroupSize"
 generate "Shader:getDebugName"
-bound_by_hand "Shader:send",
+bound_by_hand "Shader:send", ground: :cost,
   reason: "reads every argument after the name by its Lua type and by the uniform's type, at positions it " \
     "computes, into the uniform's union of memory; Lota binds the values as one Array"
-bound_by_hand "Shader:sendColor",
+bound_by_hand "Shader:sendColor", ground: :cost,
   reason: "reads its values as Shader:send does, clamped and gamma-corrected"
 
 # love.graphics: meshes, buffers, and particles
-bound_by_hand "love.graphics.newComputeShader",
+bound_by_hand "love.graphics.newComputeShader", ground: :ruby,
   reason: "reads its two sources and options through w_getShaderSource and rewrites a compile error through " \
     "_transformGLSLErrorMessages, as love.graphics.newShader; Lota::Graphics::ComputeShader.new ports both " \
     "through Shader, and Lota binds the shader from the first source and the defines"
-bound_by_hand "Mesh:getAttachedAttributes",
+bound_by_hand "Mesh:getAttachedAttributes", ground: :cost,
   reason: "builds a table of tables with lua_createtable and lua_setfield, and at the pinned commit sets each " \
     "attribute's table into itself (wrap_Mesh.cpp:412), so it returns an empty table, which Lota returns as an empty Array",
   unraised: {
@@ -625,12 +635,12 @@ bound_by_hand "Mesh:getAttachedAttributes",
       "(wrap_Mesh.cpp:396-398), and Mesh:attachAttribute stores only its default, per-vertex, or a step it read by " \
       "its name (wrap_Mesh.cpp:343-346), so none has one",
   }
-bound_by_hand "love.graphics.newBuffer",
+bound_by_hand "love.graphics.newBuffer", ground: :cost,
   reason: "reads its format and data from Lua tables of tables, flat tables, Data, or a count, and its settings " \
     "from table fields (luax_newbuffer, luax_checkbufferformat), which the parser does not read; " \
     "Lota::Graphics::Buffer.new reads the keywords and the format and Lota binds the buffer from the " \
     "declarations, the uses, and the content"
-bound_by_hand "love.graphics.newMesh",
+bound_by_hand "love.graphics.newMesh", ground: :cost,
   reason: "chooses among three forms by the types of its arguments and reads vertices from Lua tables " \
     "(newStandardMesh, newCustomMesh, newMeshFromBuffers); Lota::Graphics::Mesh.new chooses the form and " \
     "Lota binds each"
@@ -640,41 +650,41 @@ generate "love.graphics.dispatchThreadgroups"
 generate "love.graphics.dispatchIndirect"
 generate "love.graphics.readbackBuffer"
 generate "love.graphics.readbackBufferAsync"
-bound_by_hand "love.graphics.copyBuffer",
+bound_by_hand "love.graphics.copyBuffer", ground: :cost,
   reason: "assigns a size of unsigned arithmetic to a signed variable, which clang-tidy's " \
     "bugprone-narrowing-conversions refuses; Lota binds the arguments after the two buffers as an Array"
-bound_by_hand "love.graphics.copyBufferToTexture",
+bound_by_hand "love.graphics.copyBufferToTexture", ground: :cost,
   reason: "reads its slice only for a texture that is not 2D and its rectangle only when given, and builds the " \
     "rectangle with an initializer list clang-tidy's modernize-use-designated-initializers refuses; Lota binds " \
     "the arguments after the buffer and the texture as an Array"
-bound_by_hand "love.graphics.copyTextureToBuffer",
+bound_by_hand "love.graphics.copyTextureToBuffer", ground: :cost,
   reason: "reads its slice only for a texture that is not 2D and its rectangle only when given, as " \
     "love.graphics.copyBufferToTexture; Lota binds the arguments after the texture and the buffer as an Array"
 generate_forms "love.graphics.drawFromShader", {
   "draw_from_shader_indexed" => { "luax_istype(L, 1, Buffer::type)" => true },
   "draw_from_shader_primitive" => { "luax_istype(L, 1, Buffer::type)" => false },
 }
-bound_by_hand "love.graphics.drawFromShaderIndirect",
+bound_by_hand "love.graphics.drawFromShaderIndirect", ground: :cost,
   reason: "refuses the name of a primitive type before it reads the Buffer after it, where Rice reads every argument " \
     "first; Lota binds each form, and one that checks the name first"
-bound_by_hand "Buffer:setArrayData",
+bound_by_hand "Buffer:setArrayData", ground: :cost,
   reason: "writes from Lua tables or a Data into mapped memory through luax_writebufferdata, reading the stack " \
     "at positions it computes; Lota reads the Arrays Lota::Graphics::Buffer passes"
-bound_by_hand "Buffer:getFormat",
+bound_by_hand "Buffer:getFormat", ground: :open,
   reason: "fills in a table with a table for each member (lua_createtable, lua_setfield), which the generator " \
     "does not port; Lota returns each member's fields, which Lota::Graphics::Buffer makes a frozen Data"
-bound_by_hand "Mesh:setVertices",
+bound_by_hand "Mesh:setVertices", ground: :cost,
   reason: "writes from Lua tables or a Data through luax_writebufferdata, reading the stack at positions it " \
     "computes"
-bound_by_hand "Mesh:setVertex",
+bound_by_hand "Mesh:setVertex", ground: :cost,
   reason: "writes a vertex from a table or from the stack through luax_writebufferdata"
-bound_by_hand "Mesh:getVertex",
+bound_by_hand "Mesh:getVertex", ground: :cost,
   reason: "pushes a computed number of values through luax_readbufferdata"
-bound_by_hand "Mesh:setVertexAttribute",
+bound_by_hand "Mesh:setVertexAttribute", ground: :cost,
   reason: "writes an attribute from the stack through luax_writebufferdata"
-bound_by_hand "Mesh:getVertexAttribute",
+bound_by_hand "Mesh:getVertexAttribute", ground: :cost,
   reason: "pushes a computed number of values through luax_readbufferdata"
-bound_by_hand "Mesh:getVertexFormat",
+bound_by_hand "Mesh:getVertexFormat", ground: :open,
   reason: "fills in a table with a table for each attribute (lua_createtable, lua_setfield), as Buffer:getFormat",
   unraised: {
     "vertex attribute data type" => "raised for an attribute whose data format has no name (wrap_Mesh.cpp:255-256), " \
@@ -692,28 +702,28 @@ generate_forms "SpriteBatch:attachAttribute", {
   "attach_buffer" => { "luax_istype(L, 3, Buffer::type)" => true },
   "attach_mesh" => { "luax_istype(L, 3, Buffer::type)" => false },
 }
-bound_by_hand "Mesh:attachAttribute",
+bound_by_hand "Mesh:attachAttribute", ground: :cost,
   reason: "chooses its form by the type of argument 2 and of argument 3, a Buffer or a Mesh, and reads " \
     "optional arguments at positions that depend on the form"
-bound_by_hand "Mesh:setVertexMap",
+bound_by_hand "Mesh:setVertexMap", ground: :cost,
   reason: "chooses its form by its arguments' kinds, a table, a Data, a list on the stack, or nothing " \
     "(lua_istable, luax_istype, lua_gettop); Lota binds the three that remain"
-bound_by_hand "Mesh:getVertexMap",
+bound_by_hand "Mesh:getVertexMap", ground: :cost,
   reason: "pushes a table built with lua_createtable, or nil"
-bound_by_hand "ParticleSystem:setSizes",
+bound_by_hand "ParticleSystem:setSizes", ground: :cost,
   reason: "reads a count of values from the stack (lua_gettop) and chooses setSize or setSizes by it"
 generate "ParticleSystem:getSizes"
-bound_by_hand "ParticleSystem:setColors",
+bound_by_hand "ParticleSystem:setColors", ground: :cost,
   reason: "reads its colors from Lua tables or from the stack, choosing by lua_istable and lua_gettop"
-bound_by_hand "ParticleSystem:getColors",
+bound_by_hand "ParticleSystem:getColors", ground: :cost,
   reason: "returns a computed number of tables (return (int) colors.size())"
 generate "ParticleSystem:setQuads", list: 2
 generate "ParticleSystem:getQuads"
-bound_by_hand "Shader:getBufferFormat",
+bound_by_hand "Shader:getBufferFormat", ground: :open,
   reason: "fills in a table with a table for each member (lua_createtable, lua_setfield), as Buffer:getFormat"
 generate "love.graphics.newParticleSystem"
 generate "Buffer:clear"
-bound_by_hand "Buffer:isBufferType",
+bound_by_hand "Buffer:isBufferType", ground: :cost,
   reason: "shifts a signed 1 by the buffer usage, which clang-tidy's bugprone-signed-bitwise refuses"
 generate "ParticleSystem:setBufferSize"
 generate "ParticleSystem:getPosition"
@@ -801,49 +811,49 @@ generate "GraphicsReadback:getBufferData",
   nil_when: "the readback isn't complete, or read a texture (GraphicsReadback.cpp:121-133)"
 generate "GraphicsReadback:getImageData",
   nil_when: "the readback isn't complete, or read a buffer (GraphicsReadback.cpp:121-133)"
-bound_by_hand "love.graphics.readbackTextureAsync",
+bound_by_hand "love.graphics.readbackTextureAsync", ground: :cost,
   reason: "reads its slice only for a texture that is not 2D, and its rectangle and destination only when " \
     "given, as love.graphics.readbackTexture; Lota binds the arguments after the texture as an Array, read " \
     "as readbackTexture's"
 generate "Texture:getViewFormats"
-bound_by_hand "love.graphics.setBlendState",
+bound_by_hand "love.graphics.setBlendState", ground: :cost,
   reason: "calls luax_checkblendop and luax_checkblendfactor nine times, which the generator writes out each time, " \
     "past the complexity clang-tidy's readability-function-cognitive-complexity allows; a C++ function for each " \
     "helper would take the generator more code than this one binding saves; Lota binds the names as an Array"
-bound_by_hand "love.graphics.getBlendState",
+bound_by_hand "love.graphics.getBlendState", ground: :cost,
   reason: "pushes each name through luax_pushblendop and luax_pushblendfactor, helpers the parser does not " \
     "follow, and six nils while blending is off; Lota returns the six as an Array"
-bound_by_hand "love.graphics.discard",
+bound_by_hand "love.graphics.discard", ground: :cost,
   reason: "reads a table of booleans in a loop at a position it computes (lua_rawgeti, then index -1); Lota " \
     "binds the color, an Array or one value, and the depth and stencil, as an Array"
-bound_by_hand "SpriteBatch:addLayer",
+bound_by_hand "SpriteBatch:addLayer", ground: :cost,
   reason: "reads its layer and then its placement through w_SpriteBatch_addLayer_or_setLayer, at positions " \
     "that depend on whether a Quad comes first, as SpriteBatch:add; Lota binds the layer, the Quad or nil, " \
     "and the nine numbers as an Array or a Transform"
-bound_by_hand "SpriteBatch:setLayer",
+bound_by_hand "SpriteBatch:setLayer", ground: :cost,
   reason: "reads its layer, Quad, and placement as SpriteBatch:addLayer does"
-bound_by_hand "love.graphics.getCanvasFormats",
+bound_by_hand "love.graphics.getCanvasFormats", ground: :open,
   reason: "fills a table it is given or makes, choosing which formats a canvas can have by a function pointer " \
     "to one of three lambdas, which the generator does not port; Lota returns the formats as a Hash, which " \
     "Lota::Graphics.canvas_formats makes a frozen record and marks deprecated"
-bound_by_hand "love.graphics.getImageFormats",
+bound_by_hand "love.graphics.getImageFormats", ground: :open,
   reason: "fills a table as love.graphics.getCanvasFormats does; Lota::Graphics.image_formats marks it " \
     "deprecated"
-bound_by_hand "love.graphics.newCubeTexture",
+bound_by_hand "love.graphics.newCubeTexture", ground: :cost,
   reason: "chooses among its forms by its arguments' kinds, as love.graphics.newTexture does; " \
     "Lota::Graphics::CubeTexture.new binds every form, and CubeImage.new calls it. Given a list of images of " \
     "six faces, it sets each face of mipmap i from face i, as LÖVE does, and raises where LÖVE reads past " \
     "the six (doc/contributors/upstream/030.md)"
-bound_by_hand "love.graphics.newArrayTexture",
+bound_by_hand "love.graphics.newArrayTexture", ground: :cost,
   reason: "chooses among its forms by its arguments' kinds, as love.graphics.newTexture does; " \
     "Lota::Graphics::ArrayTexture.new binds every form, and ArrayImage.new calls it"
-bound_by_hand "love.graphics.newVolumeTexture",
+bound_by_hand "love.graphics.newVolumeTexture", ground: :cost,
   reason: "chooses among its forms by its arguments' kinds, as love.graphics.newTexture does; " \
     "Lota::Graphics::VolumeTexture.new binds every form, and VolumeImage.new calls it"
-bound_by_hand "love.graphics.newTextureView",
+bound_by_hand "love.graphics.newTextureView", ground: :cost,
   reason: "reads its settings from a table with lua_getfield, which the generator does not port; " \
     "Lota::Graphics::TextureView.new takes them as keywords, which Lota binds as an Array"
-bound_by_hand "Texture:newImageData",
+bound_by_hand "Texture:newImageData", ground: :cost,
   reason: "reads its slice only for a texture that is not 2D, and its rectangle only when given, as " \
     "love.graphics.readbackTexture; Lota binds the arguments after the texture as an Array, and " \
     "Lota::Graphics::Texture#new_image_data marks it deprecated",
@@ -852,19 +862,19 @@ bound_by_hand "Texture:newImageData",
       "open Lota::Graphics makes a Texture, and Lota::Native.close_modules releases every object before it closes " \
       "a module, so no Texture is left to call it on then",
   }
-bound_by_hand "love.graphics.setNewFont",
+bound_by_hand "love.graphics.setNewFont", ground: :cost,
   reason: "returns what w_newFont, bound by hand, returns, then sets the font it pushed; " \
     "Lota::Graphics.set_new_font makes the font with Lota::Graphics::Font.new, sets it, returns it, and marks " \
     "itself deprecated"
 
 # love.graphics: video
-bound_by_hand "love.graphics._newVideo",
+bound_by_hand "love.graphics._newVideo", ground: :cost,
   reason: "converts a filename or File to a VideoStream through love.video's newVideoStream (luax_convobj); " \
     "Lota::Graphics::Video.new makes the VideoStream with Lota::Video::VideoStream.new, and binds the form " \
     "with a VideoStream"
 generate "Video:getStream"
 generate "Video:getSource"
-bound_by_hand "Video:_setSource",
+bound_by_hand "Video:_setSource", ground: :name,
   reason: "no rule names a function only LÖVE's own Lua calls; Lota::Graphics::Video#source= ports " \
     "wrap_Video.lua's setSource, which calls it, and Lota binds it as set_source beneath that writer"
 generate "Video:getWidth"
@@ -889,15 +899,15 @@ generate "ImageData:encode"
 generate "ImageData:paste"
 generate "ImageData:isLinear"
 generate "ImageData:setLinear"
-bound_by_hand "love.image.newImageData",
+bound_by_hand "love.image.newImageData", ground: :cost,
   reason: "chooses among its forms by its arguments' kinds, and reads raw bytes from a string or any Data " \
     "(luax_istype); Lota binds the form that decodes Data, which Lota::Image::ImageData.new gives a file name or " \
     "a File as luax_getdata does, and the form with a size, a pixel format, and bytes"
 generate "love.image.newCubeFaces"
-bound_by_hand "love.image.newCompressedData",
+bound_by_hand "love.image.newCompressedData", ground: :cost,
   reason: "reads its argument through luax_getdata, a file name, a File, or any Data, which the generator " \
     "does not port; Lota::Image::CompressedData.new reads it as luax_getdata does, and Lota binds the Data"
-bound_by_hand "love.image.isCompressed",
+bound_by_hand "love.image.isCompressed", ground: :cost,
   reason: "reads its argument through luax_getdata, as love.image.newCompressedData; Lota::Image.compressed? " \
     "reads it as luax_getdata does, and Lota binds the Data"
 generate "CompressedImageData:clone"
@@ -911,16 +921,16 @@ generate "CompressedImageData:isLinear"
 
 # love.joystick
 generate "love.joystick.getJoysticks"
-bound_by_hand "love.joystick.loadGamepadMappings",
+bound_by_hand "love.joystick.loadGamepadMappings", ground: :cost,
   reason: "reads a file through luax_getfiledata when LÖVE's filesystem finds one of that name, which the " \
     "generator does not port"
-bound_by_hand "love.joystick.saveGamepadMappings",
+bound_by_hand "love.joystick.saveGamepadMappings", ground: :cost,
   reason: "reads the stack at a position it computes to write the file through luax_convobj; Lota binds the " \
     "string, and Lota::Joystick.save_gamepad_mappings writes it with Lota::Filesystem.write"
 generate "love.joystick.getJoystickCount"
 generate "love.joystick.setBackgroundEvents"
 generate "love.joystick.hasBackgroundEvents"
-bound_by_hand "love.joystick.setGamepadMapping",
+bound_by_hand "love.joystick.setGamepadMapping", ground: :cost,
   reason: "reads its fourth and fifth arguments in a switch on the input type, which the generator " \
     "does not port"
 generate "love.joystick.getGamepadMappingString"
@@ -945,12 +955,12 @@ generate "Joystick:isGamepad"
 generate "Joystick:getGamepadType"
 generate "Joystick:getGamepadAxis"
 generate "Joystick:isGamepadDown", list: 2
-bound_by_hand "Joystick:getGamepadMapping",
+bound_by_hand "Joystick:getGamepadMapping", ground: :cost,
   reason: "returns none, two, or three values from a switch on the input type, which the generator " \
     "does not port; Lota returns them as an Array, empty for none"
 generate "Joystick:getGamepadMappingString"
 generate "Joystick:isVibrationSupported"
-bound_by_hand "Joystick:setVibration",
+bound_by_hand "Joystick:setVibration", ground: :cost,
   reason: "the generator reads its left motor into a local where LÖVE checks it, which leaves clang-tidy's " \
     "bugprone-easily-swappable-parameters seeing the left and right motors used apart; Lota reads both in " \
     "the one call, as LÖVE does"
@@ -980,7 +990,7 @@ generate "love.mouse.setCursor"
 generate "love.mouse.getX"
 generate "love.mouse.getY"
 generate "love.mouse.getPosition"
-bound_by_hand "love.mouse.getGlobalPosition",
+bound_by_hand "love.mouse.getGlobalPosition", ground: :ruby,
   reason: "Mouse::getGlobalPosition leaks SDL_GetDisplays' list and subtracts the origin of every display " \
     "before the pointer's (doc/contributors/upstream/022.md); Lota::Mouse.global_position asks SDL itself, " \
     "frees the list, and subtracts that display's origin alone"
@@ -996,20 +1006,20 @@ generate "love.mouse.setRelativeMode"
 generate "love.mouse.getRelativeMode"
 generate "love.mouse.isCursorSupported"
 generate "love.mouse.getCursor"
-bound_by_hand "love.mouse.newCursor",
+bound_by_hand "love.mouse.newCursor", ground: :cost,
   reason: "reads one image or a table of them, each converted to an ImageData through luax_convobj, and " \
     "releases them in luax_catchexcept's cleanup; Lota::Mouse::Cursor.new makes the ImageData and binds " \
     "the form of an Array of them"
 generate "Cursor:getType"
 
 # love.math
-bound_by_hand "RandomGenerator:_random",
+bound_by_hand "RandomGenerator:_random", ground: :cost,
   reason: "clang-analyzer's security.insecureAPI.rand takes the port's call to a method named random for the C " \
     "library's random(), so Lota binds the method itself, as random"
 bound_from_lua "RandomGenerator:randomNormal"
 generate "RandomGenerator:getState"
 generate "RandomGenerator:setState"
-bound_by_hand "love.math.newTransform",
+bound_by_hand "love.math.newTransform", ground: :cost,
   reason: "reads x and y with a check and the rest with a default, which the generator ports as nine parameters " \
     "of one type that clang-tidy's bugprone-easily-swappable-parameters refuses, since the check of y uses it " \
     "apart from the rest; Lota::Math::Transform.new fills in LÖVE's defaults"
@@ -1025,27 +1035,27 @@ generate "Transform:scale"
 generate "Transform:shear"
 generate "Transform:reset"
 generate "Transform:setTransformation"
-bound_by_hand "Transform:setMatrix",
+bound_by_hand "Transform:setMatrix", ground: :cost,
   reason: "reads its matrix layout and elements at a position it computes (idx) through luax_checkmatrix, as " \
     "love.graphics.setProjection; Lota binds the layout and the sixteen numbers as an Array"
-bound_by_hand "Transform:getMatrix",
+bound_by_hand "Transform:getMatrix", ground: :cost,
   reason: "pushes its sixteen elements in a loop, which the generator does not port; Lota returns them as an " \
     "Array in the same order"
 generate "Transform:transformPoint"
 generate "Transform:inverseTransformPoint"
-bound_by_hand "love.math.newRandomGenerator",
+bound_by_hand "love.math.newRandomGenerator", ground: :cost,
   reason: "reads its seed's two halves at a position it computes; Lota binds the generator's constructor"
-bound_by_hand "love.math._getRandomGenerator",
+bound_by_hand "love.math._getRandomGenerator", ground: :name,
   reason: "no rule names it, as its leading underscore keeps it to wrap_Math.lua, and a name no rule gives is " \
     "the maintainer's to give; Lota::Math draws from it, as wrap_Math.lua does"
-bound_by_hand "RandomGenerator:setSeed",
+bound_by_hand "RandomGenerator:setSeed", ground: :cost,
   reason: "reads its seed's two halves at a position it computes (luax_checkrandomseed); Lota binds the low " \
     "half and an optional high half"
-bound_by_hand "RandomGenerator:getSeed",
+bound_by_hand "RandomGenerator:getSeed", ground: :cost,
   reason: "pushes the halves of its seed's union (s.b32.low and high), whose fields the headers do not type " \
     "for the generator; Lota binds them as an Array of two Integers"
 generate "love.math.newBezierCurve", list: 1
-bound_by_hand "love.math.triangulate",
+bound_by_hand "love.math.triangulate", ground: :cost,
   reason: "returns a table of tables, which it fills in a loop with six coordinates each; Lota returns an Array " \
     "of Arrays"
 generate "love.math.isConvex", list: 1
@@ -1138,7 +1148,7 @@ generate "Shape:testPoint"
 generate "Shape:getGroupIndex"
 generate "Shape:setGroupIndex"
 generate "Shape:destroy"
-bound_by_hand "Shape:getShape",
+bound_by_hand "Shape:getShape", ground: :cost,
   reason: "is deprecated and returns its own Shape, which needs no binding; Lota::Physics::Shape#shape marks " \
     "the call through Lota::Deprecation and returns self"
 generate "Joint:getType"
@@ -1164,18 +1174,18 @@ generate "love.physics.newRectangleBody"
 generate "love.physics.newPolygonBody", list: 3
 generate "love.physics.newEdgeBody"
 generate "love.physics.newChainBody", list: 4
-bound_by_hand "love.physics.newFixture",
+bound_by_hand "love.physics.newFixture", ground: :ruby,
   reason: "copies the b2Shape of the Shape it is given (Physics::newAttachedShape), which a destroyed Shape no " \
     "longer has, so LÖVE reads through a null pointer (doc/contributors/upstream/020.md); Lota refuses a " \
     "destroyed Shape first, with Shape's own message, and prints the notice from Ruby"
-bound_by_hand "love.physics.newCircleShape",
+bound_by_hand "love.physics.newCircleShape", ground: :cost,
   reason: "reads its numbers at positions that depend on whether a Body comes first (bodyidx) and chooses its " \
     "form by their count; Lota::Physics::CircleShape.new chooses by the count, binds the form with a Body, " \
     "and passes no Body for the deprecated form without one, whose notice it prints"
-bound_by_hand "love.physics.newRectangleShape",
+bound_by_hand "love.physics.newRectangleShape", ground: :cost,
   reason: "reads its numbers at positions that depend on whether a Body comes first, as newCircleShape; " \
     "Lota::Physics::RectangleShape.new chooses its form by their count, and binds the numbers as an Array"
-bound_by_hand "love.physics.newEdgeShape",
+bound_by_hand "love.physics.newEdgeShape", ground: :cost,
   reason: "raises TypeError for a missing vertex, as LÖVE's check does, where Rice raises ArgumentError for a " \
     "missing argument, so Lota binds the numbers as an Array; one binding doesn't repay teaching the generator that"
 generate "love.physics.newPolygonShape", list: 2, assume: { "body" => true },
@@ -1198,7 +1208,7 @@ generate "love.physics.newWeldJoint", assume: { "lua_gettop(L) >= 6" => true },
   reason: "Ruby passes the first Body's anchor again for the form that takes one anchor for both"
 generate "love.physics.newWheelJoint", assume: { "lua_gettop(L) >= 8" => true },
   reason: "Ruby passes the first Body's anchor again for the form that takes one anchor for both"
-bound_by_hand "love.physics.getDistance",
+bound_by_hand "love.physics.getDistance", ground: :cost,
   reason: "passes the lua_State to Physics::getDistance, which Lota's physics patch makes take two Shapes and " \
     "return the distance and points"
 generate "love.physics.getMeter"
@@ -1211,97 +1221,97 @@ generate "Body:getShape"
 generate "Body:getShapes"
 generate "Body:getJoints"
 generate "Body:getContacts"
-bound_by_hand "Body:getFixtures",
+bound_by_hand "Body:getFixtures", ground: :cost,
   reason: "is a deprecated name for getShapes, whose binding Lota::Physics::Body#fixtures calls after it marks " \
     "the call through Lota::Deprecation; a binding that is generated would be a second one of getShapes"
 generate "Body:getMassData"
-bound_by_hand "Body:getWorldPoints",
+bound_by_hand "Body:getWorldPoints", ground: :cost,
   reason: "passes the lua_State to Body::getWorldPoints, which Lota's physics patch makes transform a " \
     "std::vector; Lota binds the points as an Array"
-bound_by_hand "Body:getLocalPoints",
+bound_by_hand "Body:getLocalPoints", ground: :cost,
   reason: "passes the lua_State to Body::getLocalPoints, as Body:getWorldPoints"
-bound_by_hand "Body:setUserData",
+bound_by_hand "Body:setUserData", ground: :ruby,
   reason: "passes the lua_State to Body::setUserData, which held a Lua Reference; Lota's physics patch makes it " \
     "take Reference.h's Reference, which Lota implements for a Ruby value"
-bound_by_hand "Body:getUserData",
+bound_by_hand "Body:getUserData", ground: :ruby,
   reason: "passes the lua_State to Body::getUserData, as Body:setUserData"
-bound_by_hand "Body:applyForce",
+bound_by_hand "Body:applyForce", ground: :cost,
   reason: "chooses its form by lua_gettop and lua_type; Lota binds the numbers and the flag after the force as " \
     "an Array"
-bound_by_hand "Body:applyLinearImpulse",
+bound_by_hand "Body:applyLinearImpulse", ground: :cost,
   reason: "chooses its form by lua_gettop and lua_type, as Body:applyForce"
-bound_by_hand "World:update",
+bound_by_hand "World:update", ground: :ruby,
   reason: "passes the lua_State to World::setCallbacksL, for Lua's coroutines, which Lota's physics patch " \
     "removes"
-bound_by_hand "World:setCallbacks",
+bound_by_hand "World:setCallbacks", ground: :ruby,
   reason: "passes the lua_State to World::setCallbacks, which keeps up to four Lua functions; Lota's physics " \
     "patch makes it take Reference.h's ContactFunctions, which Lota implements for Ruby callables, and " \
     "Lota::Physics::World#callbacks= takes them as one Array"
-bound_by_hand "World:getCallbacks",
+bound_by_hand "World:getCallbacks", ground: :ruby,
   reason: "passes the lua_State to World::getCallbacks, which Lota's physics patch makes give back its four " \
     "ContactFunctions, whose Ruby callables Lota returns"
-bound_by_hand "World:setContactFilter",
+bound_by_hand "World:setContactFilter", ground: :ruby,
   reason: "passes the lua_State to World::setContactFilter, which keeps a Lua function; Lota's physics patch " \
     "makes it take Reference.h's ContactFilterFunction, which Lota implements for a Ruby callable"
-bound_by_hand "World:getContactFilter",
+bound_by_hand "World:getContactFilter", ground: :ruby,
   reason: "passes the lua_State to World::getContactFilter, as World:getCallbacks"
 generate "World:getBodies"
 generate "World:getJoints"
 generate "World:getContacts"
 generate "World:getGravity"
-bound_by_hand "World:getShapesInArea",
+bound_by_hand "World:getShapesInArea", ground: :cost,
   reason: "passes the lua_State to World::getShapesInArea, which Lota's physics patch makes take its numbers " \
     "and return a std::vector"
-bound_by_hand "World:queryShapesInArea",
+bound_by_hand "World:queryShapesInArea", ground: :ruby,
   reason: "passes the lua_State to World::queryShapesInArea, which calls a Lua function; Lota's physics patch " \
     "makes it call Reference.h's QueryFunction, which Lota implements for the block"
-bound_by_hand "World:queryBoundingBox",
+bound_by_hand "World:queryBoundingBox", ground: :cost,
   reason: "is a deprecated name for queryShapesInArea, whose binding Lota::Physics::World#query_bounding_box " \
     "calls after it marks the call through Lota::Deprecation; a binding that is generated would be a " \
     "second one of queryShapesInArea"
-bound_by_hand "World:rayCast",
+bound_by_hand "World:rayCast", ground: :ruby,
   reason: "passes the lua_State to World::rayCast, which calls a Lua function; Lota's physics patch makes it " \
     "call Reference.h's RayCastFunction, which Lota implements for the block"
-bound_by_hand "World:rayCastAny",
+bound_by_hand "World:rayCastAny", ground: :cost,
   reason: "passes the lua_State to World::rayCastAny, which Lota's physics patch makes take its numbers and " \
     "return the Shape it hit"
-bound_by_hand "World:rayCastClosest",
+bound_by_hand "World:rayCastClosest", ground: :cost,
   reason: "passes the lua_State to World::rayCastClosest, as World:rayCastAny"
 generate "Shape:getBody"
 generate "Shape:getFilterData"
-bound_by_hand "Shape:setCategory",
+bound_by_hand "Shape:setCategory", ground: :cost,
   reason: "passes the lua_State to Shape::setCategory, which reads every argument or a table; Lota's physics " \
     "patch makes it take a std::vector, which Lota binds as an Array"
 generate "Shape:getCategory"
-bound_by_hand "Shape:setMask",
+bound_by_hand "Shape:setMask", ground: :cost,
   reason: "passes the lua_State to Shape::setMask, as Shape:setCategory"
 generate "Shape:getMask"
-bound_by_hand "Shape:computeAABB",
+bound_by_hand "Shape:computeAABB", ground: :cost,
   reason: "passes the lua_State to Shape::computeAABB, which Lota's physics patch makes take its numbers and " \
     "fill four floats"
-bound_by_hand "Shape:getBoundingBox",
+bound_by_hand "Shape:getBoundingBox", ground: :cost,
   reason: "passes the lua_State to Shape::getBoundingBox, as Shape:computeAABB"
-bound_by_hand "Shape:computeMass",
+bound_by_hand "Shape:computeMass", ground: :cost,
   reason: "passes the lua_State to Shape::computeMass, as Shape:computeAABB"
 generate "Shape:getMassData"
-bound_by_hand "Shape:rayCast",
+bound_by_hand "Shape:rayCast", ground: :cost,
   reason: "passes the lua_State to Shape::rayCast, which chooses its form by whether argument 7 is given; " \
     "Lota's physics patch makes it take its numbers, which Lota binds as two Arrays"
-bound_by_hand "Shape:setUserData",
+bound_by_hand "Shape:setUserData", ground: :ruby,
   reason: "passes the lua_State to Shape::setUserData, as Body:setUserData"
-bound_by_hand "Shape:getUserData",
+bound_by_hand "Shape:getUserData", ground: :ruby,
   reason: "passes the lua_State to Shape::getUserData, as Body:setUserData"
 generate "Joint:getBodies"
 generate "Joint:getAnchors"
-bound_by_hand "Joint:getReactionForce",
+bound_by_hand "Joint:getReactionForce", ground: :cost,
   reason: "passes the lua_State to Joint::getReactionForce, which Lota's physics patch makes take its step and " \
     "fill two floats"
-bound_by_hand "Joint:setUserData",
+bound_by_hand "Joint:setUserData", ground: :ruby,
   reason: "passes the lua_State to Joint::setUserData, as Body:setUserData"
-bound_by_hand "Joint:getUserData",
+bound_by_hand "Joint:getUserData", ground: :ruby,
   reason: "passes the lua_State to Joint::getUserData, as Body:setUserData"
 generate "Contact:getShapes"
-bound_by_hand "Contact:getFixtures",
+bound_by_hand "Contact:getFixtures", ground: :cost,
   reason: "is a deprecated name for getShapes, whose binding Lota::Physics::Contact#fixtures calls after it " \
     "marks the call through Lota::Deprecation; a binding that is generated would be a second one of " \
     "getShapes"
@@ -1338,7 +1348,7 @@ generate "EdgeShape:getPreviousVertex"
 generate "PolygonShape:validate"
 generate "PolygonShape:getPoints"
 generate "EdgeShape:getPoints"
-bound_by_hand "ChainShape:getPoints",
+bound_by_hand "ChainShape:getPoints", ground: :cost,
   reason: "pushes a computed number of values in a loop, one pair for each vertex; Lota returns them as an Array",
   unraised: {
     "Too many return values" => "raised when Lua's stack has no room for two numbers a vertex (lua_checkstack, " \
@@ -1453,11 +1463,11 @@ generate "love.sensor.getData"
 generate "love.sensor.getName"
 
 # love.sound
-bound_by_hand "love.sound.newDecoder",
+bound_by_hand "love.sound.newDecoder", ground: :cost,
   reason: "chooses among its forms by its argument's kind (luax_cangetfile, luax_istype), where Rice passes " \
     "one C++ type for each argument; Lota binds a filename and a File, each with its stream type, and Data, " \
     "but not another Stream, which no Lota class but File is"
-bound_by_hand "love.sound.newSoundData",
+bound_by_hand "love.sound.newSoundData", ground: :cost,
   reason: "passes the lua_State to w_newDecoder, which the parser does not read; Lota binds the form with " \
     "numbers and the form with a Decoder, which Lota::Sound::SoundData.new makes first from a filename or a " \
     "FileData and the buffer size and stream type after it, through Lota::Sound::Decoder.new, as LÖVE does"
@@ -1476,32 +1486,32 @@ bound_from_lua "SoundData:getSampleCount"
 bound_from_lua "SoundData:getDuration"
 generate "SoundData:copyFrom"
 generate "Data:getSize"
-bound_by_hand "Data:getString",
+bound_by_hand "Data:getString", ground: :cost,
   reason: "pushes its bytes with lua_pushlstring from a pointer it computes with a C-style cast and pointer " \
     "arithmetic, which clang-tidy refuses; Lota reads the same bytes through a std::span"
-bound_by_hand "Data:performAtomic",
+bound_by_hand "Data:performAtomic", ground: :ruby,
   reason: "calls its function with lua_pcall while it holds the Data's mutex; Lota calls the block while " \
     "it holds a lock of its own on the Data, which keeps out every other perform_atomic, but not the " \
     "engine's C++ that takes the mutex, since a thread that waited for that mutex would hold Ruby's GVL " \
     "and could stop the block's thread and the collector for good (ext/lota/native/data.cpp, Holds)"
-bound_by_hand "Data:getFloat",
+bound_by_hand "Data:getFloat", ground: :cost,
   reason: "returns w_Data_getT<float>, a template the parser does not follow, which pushes as many values as " \
     "it is asked for in a loop"
-bound_by_hand "Data:getDouble",
+bound_by_hand "Data:getDouble", ground: :cost,
   reason: "returns w_Data_getT<double>, as Data:getFloat"
-bound_by_hand "Data:getInt8",
+bound_by_hand "Data:getInt8", ground: :cost,
   reason: "returns w_Data_getT<int8>, as Data:getFloat"
-bound_by_hand "Data:getInt16",
+bound_by_hand "Data:getInt16", ground: :cost,
   reason: "returns w_Data_getT<int16>, as Data:getFloat"
-bound_by_hand "Data:getInt32",
+bound_by_hand "Data:getInt32", ground: :cost,
   reason: "returns w_Data_getT<int32>, as Data:getFloat"
-bound_by_hand "Data:getUInt8",
+bound_by_hand "Data:getUInt8", ground: :cost,
   reason: "returns w_Data_getT<uint8>, as Data:getFloat"
-bound_by_hand "Data:getUInt16",
+bound_by_hand "Data:getUInt16", ground: :cost,
   reason: "returns w_Data_getT<uint16>, as Data:getFloat"
-bound_by_hand "Data:getUInt32",
+bound_by_hand "Data:getUInt32", ground: :cost,
   reason: "returns w_Data_getT<uint32>, as Data:getFloat"
-bound_by_hand "Data:getPointer",
+bound_by_hand "Data:getPointer", ground: :ruby,
   reason: "pushes its bytes' address as a lightuserdata (lua_pushlightuserdata), which Ruby has no kind of; Lota " \
     "gives the address as an Integer, which Lota::Data#pointer makes a Fiddle::Pointer"
 bound_from_lua "Data:getFFIPointer",
@@ -1538,27 +1548,27 @@ no_pointer = "#{love_thread}. It refuses a Fiddle::Pointer, since Fiddle isn't s
 # states, so the engine's source lists leave them out, and
 # ext/lota/native/thread.cpp ports them to hold Ruby values and to keep the
 # state of the Ractor that runs a thread's code (ADR 007).
-bound_by_hand "love.thread.newThread", reason: love_thread
-bound_by_hand "love.thread.newChannel", reason: love_thread
-bound_by_hand "love.thread.getChannel", reason: love_thread
-bound_by_hand "LuaThread:start", reason: no_pointer
-bound_by_hand "LuaThread:wait", reason: love_thread
-bound_by_hand "LuaThread:getError", reason: love_thread
-bound_by_hand "LuaThread:isRunning", reason: love_thread
-bound_by_hand "Channel:push", reason: no_pointer
-bound_by_hand "Channel:supply", reason: no_pointer
-bound_by_hand "Channel:pop", reason: love_thread
-bound_by_hand "Channel:demand", reason: love_thread
-bound_by_hand "Channel:peek", reason: love_thread
-bound_by_hand "Channel:getCount", reason: love_thread
-bound_by_hand "Channel:hasRead", reason: love_thread
-bound_by_hand "Channel:clear", reason: love_thread
-bound_by_hand "Channel:performAtomic", reason: love_thread
+bound_by_hand "love.thread.newThread", ground: :ruby, reason: love_thread
+bound_by_hand "love.thread.newChannel", ground: :ruby, reason: love_thread
+bound_by_hand "love.thread.getChannel", ground: :ruby, reason: love_thread
+bound_by_hand "LuaThread:start", ground: :ruby, reason: no_pointer
+bound_by_hand "LuaThread:wait", ground: :ruby, reason: love_thread
+bound_by_hand "LuaThread:getError", ground: :ruby, reason: love_thread
+bound_by_hand "LuaThread:isRunning", ground: :ruby, reason: love_thread
+bound_by_hand "Channel:push", ground: :ruby, reason: no_pointer
+bound_by_hand "Channel:supply", ground: :ruby, reason: no_pointer
+bound_by_hand "Channel:pop", ground: :ruby, reason: love_thread
+bound_by_hand "Channel:demand", ground: :ruby, reason: love_thread
+bound_by_hand "Channel:peek", ground: :ruby, reason: love_thread
+bound_by_hand "Channel:getCount", ground: :ruby, reason: love_thread
+bound_by_hand "Channel:hasRead", ground: :ruby, reason: love_thread
+bound_by_hand "Channel:clear", ground: :ruby, reason: love_thread
+bound_by_hand "Channel:performAtomic", ground: :ruby, reason: love_thread
 
 # love.timer
 generate "love.timer.step"
 generate "love.timer.getDelta"
-bound_by_hand "love.timer.sleep",
+bound_by_hand "love.timer.sleep", ground: :ruby,
   reason: "sleeps with Ruby's GVL released, as Ruby's own sleep does, so the other threads of its Ractor run " \
     "meanwhile, and so does Ruby's collector, which waits for every Ractor that holds its GVL; the generator " \
     "writes no binding that releases it"
@@ -1567,7 +1577,7 @@ generate "love.timer.getAverageDelta"
 generate "love.timer.getTime"
 
 # love.touch
-bound_by_hand "love.touch.getTouches",
+bound_by_hand "love.touch.getTouches", ground: :ruby,
   reason: "pushes each touch's id as a light userdata, and leaves out the touches of another device type than " \
     "the one it's given; Lota returns the ids as an Array of Integers"
 generate "love.touch.getPosition"
@@ -1576,10 +1586,10 @@ generate "love.touch.getDeviceType"
 generate "love.touch.isMouse"
 
 # love.video
-bound_by_hand "love.video.newVideoStream",
+bound_by_hand "love.video.newVideoStream", ground: :cost,
   reason: "reads a filename or a File through luax_getfile, a helper of wrap_Filesystem.cpp the parser does " \
     "not follow, and opens the File before making the stream; Lota binds the form with each"
-bound_by_hand "VideoStream:setSync",
+bound_by_hand "VideoStream:setSync", ground: :cost,
   reason: "chooses among a Source, a VideoStream, and nil by their Lua types (luax_istype), and makes a " \
     "FrameSync of LÖVE's for each, which the generator does not port; Lota binds each form"
 generate "VideoStream:getFilename"
@@ -1593,11 +1603,11 @@ generate "VideoStream:isPlaying"
 # love.window
 generate "love.window.getSafeArea"
 generate "love.window.getDesktopDimensions"
-bound_by_hand "love.window.getMode",
+bound_by_hand "love.window.getMode", ground: :open,
   reason: "fills in a table it is given or makes with every setting (lua_setfield), which the generator does " \
     "not port; Lota fills a WindowSettings, which Lota::Window.mode makes a frozen Data",
   left_out: { "lua_istable 1" => filled }
-bound_by_hand "love.window.updateMode",
+bound_by_hand "love.window.updateMode", ground: :cost,
   reason: "reads its settings at a position it computes (idx) through readWindowSettings, which the parser " \
     "does not read; Lota reads the window's settings into a WindowSettings, and Lota::Window.update_mode " \
     "reads its keywords into it as set_mode does"
@@ -1632,24 +1642,24 @@ generate "love.window.isMaximized"
 generate "love.window.isMinimized"
 generate "love.window.requestAttention"
 generate "love.window.getSystemTheme"
-bound_by_hand "love.window.getPointer",
+bound_by_hand "love.window.getPointer", ground: :ruby,
   reason: "pushes SDL's window handle as a lightuserdata (lua_pushlightuserdata), as Data:getPointer pushes its " \
     "address; Lota gives the address as an Integer, which Lota::Window.pointer makes a Fiddle::Pointer"
 generate "love.window.getFullscreen"
-bound_by_hand "love.window.getFullscreenModes",
+bound_by_hand "love.window.getFullscreenModes", ground: :open,
   reason: "builds a table of tables with lua_createtable, which the generator does not port; Lota returns an " \
     "Array of Arrays, which Lota::Window.fullscreen_modes makes FullscreenModes"
 generate "love.window.setVSync", assume: { "lua_type(L, 1) == LUA_TBOOLEAN" => false },
   reason: "Lota::Window.vsync= makes a boolean the 1 or 0 LÖVE makes of it"
 generate "love.window.close"
-bound_by_hand "love.window.showMessageBox",
+bound_by_hand "love.window.showMessageBox", ground: :cost,
   reason: "chooses between its forms by whether its third argument is a table, which also holds the " \
     "enterbutton and escapebutton settings; Lota binds each form as a function of its own"
-bound_by_hand "love.window.showFileDialog",
+bound_by_hand "love.window.showFileDialog", ground: :ruby,
   reason: "keeps its function in a Reference that a C++ callback calls from the event pump, and reads its " \
     "filters from a table with lua_next; Lota::Window.show_file_dialog fills a FileDialogData from its " \
     "keywords and keeps the callable as a root of Ruby's collector until the callback calls it"
-bound_by_hand "love.window.setMode",
+bound_by_hand "love.window.setMode", ground: :cost,
   reason: "reads its settings table through readWindowSettings, which Lota::Window.set_mode ports to Ruby"
 generate "Font:getHeight"
 generate "Font:getLineHeight"
@@ -1668,13 +1678,13 @@ generate_forms "Font:getKerning", {
   "text_kerning" => { "lua_type(L, 2) == LUA_TSTRING" => true },
   "glyph_kerning" => { "lua_type(L, 2) == LUA_TSTRING" => false },
 }
-bound_by_hand "Font:hasGlyphs",
+bound_by_hand "Font:hasGlyphs", ground: :cost,
   reason: "reads each of its arguments as a string or a number, at positions it computes; Lota binds each " \
     "form, which Lota::Graphics::Font#glyphs? calls for each argument"
-bound_by_hand "Font:getWrap",
+bound_by_hand "Font:getWrap", ground: :cost,
   reason: "reads colored text through luax_checkcoloredstring and returns its lines as a table it fills in " \
     "a loop"
-bound_by_hand "Font:setFallbacks",
+bound_by_hand "Font:setFallbacks", ground: :cost,
   reason: "reads every argument after the first as a Font, at positions it computes; Lota binds an Array " \
     "of them"
 generate "love.filesystem.openFile"
@@ -1683,20 +1693,20 @@ generate "File:close"
 generate "File:getSize"
 generate "File:open"
 generate "File:isOpen"
-bound_by_hand "File:read",
+bound_by_hand "File:read", ground: :cost,
   reason: "reads its size at a position it computes (startidx), after a container type it reads only when " \
     "given; Lota reads the container type as a parameter that may be nil"
-bound_by_hand "File:write",
+bound_by_hand "File:write", ground: :ruby,
   reason: "reads its argument as a string or a Data (lua_isstring, luax_istype); Lota binds each form, " \
     "and writes no more bytes than the string or Data holds, where LÖVE reads past its end for a larger " \
     "size, since Ruby reads no memory past a String"
-bound_by_hand "File:lines",
+bound_by_hand "File:lines", ground: :ruby,
   reason: "returns an iterator, a C closure over the File (w_File_lines_i), as love.filesystem.lines; " \
     "Lota binds the iterator's class, which reads from the File and restores its position"
 generate "File:flush"
 generate "File:isEOF"
 generate "File:tell"
-bound_by_hand "File:seek",
+bound_by_hand "File:seek", ground: :cost,
   reason: "casts its position to uint64, which File::seek takes as an int64, a conversion clang-tidy's " \
     "bugprone-narrowing-conversions refuses; Lota casts it to int64 once, which gives the same integer for each " \
     "position LÖVE lets through, from 0 to 2^53"
@@ -1707,25 +1717,25 @@ generate "File:getFilename"
 generate "File:getExtension"
 generate "FileData:getFilename"
 generate "FileData:getExtension"
-bound_by_hand "love.graphics.newImageFont",
+bound_by_hand "love.graphics.newImageFont", ground: :cost,
   reason: "converts its arguments to a Rasterizer through luax_convobj, reading the stack at the positions it " \
     "computes; Lota::Graphics::ImageFont.new converts the image to an ImageData and binds the Rasterizer " \
     "made from it, with its glyphs, extra spacing, and DPI scale, or takes a Rasterizer as it is"
-bound_by_hand "love.graphics.newTextBatch",
+bound_by_hand "love.graphics.newTextBatch", ground: :cost,
   reason: "reads its text through luax_checkcoloredstring only when it is given; Lota binds the form with " \
     "the text as an Array and the form without it"
-bound_by_hand "love.graphics.newText",
+bound_by_hand "love.graphics.newText", ground: :cost,
   reason: "is a deprecated name for newTextBatch, whose binding Lota::Graphics::Text.new calls, through " \
     "Lota::Graphics::TextBatch.new, after it marks the call through Lota::Deprecation"
-bound_by_hand "TextBatch:set",
+bound_by_hand "TextBatch:set", ground: :cost,
   reason: "reads its text through luax_checkcoloredstring, which Lota reads as an Array"
-bound_by_hand "TextBatch:setf",
+bound_by_hand "TextBatch:setf", ground: :cost,
   reason: "reads its text through luax_checkcoloredstring, as TextBatch:set, after its wrap limit and " \
     "alignment"
-bound_by_hand "TextBatch:add",
+bound_by_hand "TextBatch:add", ground: :cost,
   reason: "reads its text through luax_checkcoloredstring and its placement as a Transform or nine numbers; " \
     "Lota binds each form, with the numbers as an Array, as love.graphics.draw"
-bound_by_hand "TextBatch:addf",
+bound_by_hand "TextBatch:addf", ground: :cost,
   reason: "reads its text through luax_checkcoloredstring and its placement as TextBatch:add does"
 generate "TextBatch:clear"
 generate "TextBatch:setFont"

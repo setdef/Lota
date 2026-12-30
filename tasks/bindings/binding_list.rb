@@ -36,9 +36,13 @@ module Bindings
       end
     end
 
-    # A LÖVE function bound by hand, with the reason it is not generated.
-    class HandWritten < Data.define(:love_name, :reason)
+    # A LÖVE function bound by hand, with the reason it is not generated, and
+    # which of GROUNDS that is.
+    class HandWritten < Data.define(:love_name, :ground, :reason)
     end
+
+    # Why a function may be bound by hand, which ext/lota/bindings.rb explains.
+    GROUNDS = %i[ruby cost name open].freeze
 
     # A LÖVE function whose wrap_*.lua code replaces its C++, which Lota
     # ports by hand from the Lua (doc/contributors/design/translation.md). The
@@ -98,11 +102,14 @@ module Bindings
       forms.each { |native, assume| @generated << Generated.new(love_name:, arguments: nil, assume:, reason: nil, native:) }
     end
 
-    # Lists +love_name+ as bound by hand, for +reason+.
-    def bound_by_hand(love_name, reason:, unraised: {}, left_out: {})
+    # Lists +love_name+ as bound by hand on +ground+, one of GROUNDS, for
+    # +reason+.
+    def bound_by_hand(love_name, ground:, reason:, unraised: {}, left_out: {})
+      raise Invalid, "#{love_name} is bound by hand on a ground that isn't one: #{ground}" unless GROUNDS.include?(ground)
+
       excuse(love_name, unraised)
       leave_out(love_name, left_out)
-      @hand_written << HandWritten.new(love_name:, reason:)
+      @hand_written << HandWritten.new(love_name:, ground:, reason:)
     end
 
     # Lists +love_name+ as ported by hand from the Lua that replaces its
