@@ -249,7 +249,7 @@ list: object,
     def definition
       @definition ||= begin
         @result_mode = result_mode
-        body = emit(@body, top: true)
+        body = emit(constructed(@body), top: true)
         lua = body.find { |line| line.match?(LUA_LEFT) }
         raise Unsupported, "#{@function.love_name} still reaches Lua after its port: #{lua.strip}" if lua
 
@@ -812,6 +812,27 @@ line: node.line,
     end
 
     # --- Emission.
+
+    # +nodes+, with each value that LÖVE declares and then sets field by field,
+    # as w_setColor does its Colorf (wrap_Graphics.cpp:2512-2536), made by the
+    # constructor that takes them all. clang-tidy's
+    # bugprone-easily-swappable-parameters refuses parameters of one type that
+    # a function uses each in a statement of its own.
+    private def constructed(nodes)
+      nodes.each_with_index do |node, position|
+        type, name = node.text.match(/\A([\w:]+)\s+(\w+)\z/)&.captures
+        fields = type ? @types.constructed_fields(type) : []
+        set = nodes[(position + 1)..].take_while { |later| later.text.match?(/\A#{name}\.\w+\s*=(?!=)/) }
+          .map { |later| later.text.split(/\s*=\s*/, 2) }
+        next if fields.empty? || set.map(&:first) != fields.map { |field| "#{name}.#{field}" }
+
+        rest = nodes[(position + 1 + set.size)..]
+        changed = false
+        walk_texts(rest) { |text, _node| changed ||= text.match?(/(?<![\w.>])#{name}\s*=(?!=)/) }
+        made = node.with(text: "#{'const ' unless changed}#{type} #{name}(#{set.map(&:last).join(', ')})")
+        return [*nodes[0...position], made, *constructed(rest)]
+      end
+    end
 
     private def emit(nodes, top: false)
       lines = []

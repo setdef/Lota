@@ -525,6 +525,15 @@ Texture *w_SpriteBatch_getTexture(const SpriteBatch &t) {
   return t.getTexture();
 }
 
+// SpriteBatch:setColor: w_SpriteBatch_setColor (wrap_SpriteBatch.cpp:154-182).
+void w_SpriteBatch_setColor(SpriteBatch &t, NumberOrText<double> r, NumberOrText<double> g,
+                            NumberOrText<double> b, std::optional<NumberOrText<double>> a) {
+  require_main_thread(MODULE);
+  const Colorf c(static_cast<float>(r.value), static_cast<float>(g.value),
+                 static_cast<float>(b.value), static_cast<float>(value_or(a, 1.0)));
+  t.setColor(c);
+}
+
 // SpriteBatch:getColor: w_SpriteBatch_getColor (wrap_SpriteBatch.cpp:184-194).
 Rice::Array w_SpriteBatch_getColor(const SpriteBatch &t) {
   require_main_thread(MODULE);
@@ -1154,6 +1163,8 @@ void define_generated_graphics_objects(const Rice::Module &native) {
       .method("clear", &w_SpriteBatch_clear)
       .method("flush", &w_SpriteBatch_flush)
       .method("set_texture", &w_SpriteBatch_setTexture, Rice::Arg("tex"))
+      .method("set_color", &w_SpriteBatch_setColor, Rice::Arg("r"), Rice::Arg("g"), Rice::Arg("b"),
+              Rice::Arg("a") = std::optional<NumberOrText<double>>())
       .method("color", &w_SpriteBatch_getColor)
       .method("count", &w_SpriteBatch_getCount)
       .method("buffer_size", &w_SpriteBatch_getBufferSize)

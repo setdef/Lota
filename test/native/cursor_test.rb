@@ -32,7 +32,7 @@ class CursorTest < Minitest::Test
 
   def test_the_mouse_is_open_once_lota_boots
     assert_equal Lota::Mouse, Lota.mouse
-    assert_equal "love::mouse::Cursor", Lota::Native::Mouse::Cursor.cpp_class
+    assert_equal "love::mouse::Cursor", Lota::Native::Cursor.cpp_class
   end
 
   # w_isDown (wrap_Mouse.cpp:203-231) reads its buttons from a table
@@ -49,7 +49,7 @@ class CursorTest < Minitest::Test
 
   def test_a_system_cursor_is_a_cursor_by_symbol_or_string
     assert_instance_of Lota::Mouse::Cursor, Lota::Mouse.system_cursor(:sizewe)
-    assert_instance_of Lota::Native::Mouse::Cursor, Lota::Mouse.system_cursor("hand").__send__(:native)
+    assert_instance_of Lota::Native::Cursor, Lota::Mouse.system_cursor("hand").__send__(:native)
   end
 
   # LÖVE's message names the enum, its system cursor type

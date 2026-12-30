@@ -543,7 +543,7 @@ class GeneratorTest < Minitest::Test
   def test_an_assumed_condition_picks_the_form
     code = port("love.graphics.setColor", arguments: 4, assume: { "lua_istable(L, 1)" => false }).definition
 
-    assert_includes code, "c.r = static_cast<float>(r.value)"
+    assert_includes code, "Colorf c(static_cast<float>(r.value),"
     refute_includes code, "rawgeti"
   end
 
@@ -1196,6 +1196,15 @@ class GeneratorTest < Minitest::Test
 
     assert_equal "def self.native: () -> Array[Source]", port.rbs
     assert_includes port.definition, "for (auto *const element : sources) {"
+  end
+
+  # w_setColor sets its Colorf's fields one by one (wrap_Graphics.cpp:2530-2533).
+  def test_a_value_set_field_by_field_is_made_by_its_constructor
+    port = port("love.graphics.setColor", assume: { "lua_istable(L, 1)" => false })
+
+    assert_includes port.definition, "const Colorf c(static_cast<float>(r.value), static_cast<float>(g.value), " \
+      "static_cast<float>(b.value), static_cast<float>(value_or(a, 1.0)));\ninstance()->setColor(c);"
+    assert_empty BindingsHelper.types.constructed_fields("Rect")
   end
 
   # clang-tidy refuses a number with no name above four. w_File_tell compares

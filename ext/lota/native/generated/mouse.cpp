@@ -17,6 +17,7 @@
 #include "mouse/Mouse.h"
 
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -48,6 +49,24 @@ Mouse *instance() {
 // Ported by the generator from the wrap functions cited below
 // (vendor/love/src/modules/mouse), with each read of the Lua
 // stack made a parameter and each push the result.
+
+// Cursor:getType: w_Cursor_getType (wrap_Cursor.cpp:34-54).
+std::string w_Cursor_getType(const Cursor &cursor) {
+  const Cursor::CursorType ctype = cursor.getType();
+  const char *typestr = nullptr;
+  if (ctype == Cursor::CURSORTYPE_IMAGE) {
+    mouse::Cursor::getConstant(ctype, typestr);
+  } else {
+    if (ctype == Cursor::CURSORTYPE_SYSTEM) {
+      const Cursor::SystemCursor systype = cursor.getSystemType();
+      mouse::Cursor::getConstant(systype, typestr);
+    }
+  }
+  if (typestr == nullptr) {
+    throw love::Exception("Unknown cursor type.");
+  }
+  return typestr;
+}
 
 // love.mouse.getSystemCursor: w_getSystemCursor (wrap_Mouse.cpp:94-107).
 Cursor *w_getSystemCursor(const TextOrNumber &system_cursor) {
@@ -195,6 +214,7 @@ void define_generated_mouse(const Rice::Module &native) {
       .function("relative_mode", &w_getRelativeMode)
       .function("cursor_supported?", &w_isCursorSupported)
       .function("cursor", &w_getCursor);
+  Methods(Rice::define_class_under<Cursor>(native, "Cursor")).method("get_type", &w_Cursor_getType);
 }
 
 } // namespace lota::native

@@ -289,6 +289,14 @@ GraphicsReadback *w_readbackBufferAsync(Buffer *b, std::optional<NumberOrText<lo
   return r;
 }
 
+// love.graphics.setColor: w_setColor (wrap_Graphics.cpp:2512-2536).
+void w_setColor(NumberOrText<double> r, NumberOrText<double> g, NumberOrText<double> b,
+                std::optional<NumberOrText<double>> a) {
+  const Colorf c(static_cast<float>(r.value), static_cast<float>(g.value),
+                 static_cast<float>(b.value), static_cast<float>(value_or(a, 1.0)));
+  instance()->setColor(c);
+}
+
 // love.graphics.getColor: w_getColor (wrap_Graphics.cpp:2538-2546).
 Rice::Array w_getColor() {
   constexpr long most_results = 4;
@@ -299,6 +307,14 @@ Rice::Array w_getColor() {
   results.push(static_cast<double>(c.b), false);
   results.push(static_cast<double>(c.a), false);
   return results;
+}
+
+// love.graphics.setBackgroundColor: w_setBackgroundColor (wrap_Graphics.cpp:2548-2572).
+void w_setBackgroundColor(NumberOrText<double> r, NumberOrText<double> g, NumberOrText<double> b,
+                          std::optional<NumberOrText<double>> a) {
+  const Colorf c(static_cast<float>(r.value), static_cast<float>(g.value),
+                 static_cast<float>(b.value), static_cast<float>(value_or(a, 1.0)));
+  instance()->setBackgroundColor(c);
 }
 
 // love.graphics.getBackgroundColor: w_getBackgroundColor (wrap_Graphics.cpp:2574-2582).
@@ -732,9 +748,7 @@ void w_origin() { instance()->origin(); }
 Rice::Array w_transformPoint(NumberOrText<double> x, NumberOrText<double> y) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
-  Vector2 p{};
-  p.x = static_cast<float>(x.value);
-  p.y = static_cast<float>(y.value);
+  Vector2 p(static_cast<float>(x.value), static_cast<float>(y.value));
   p = instance()->transformPoint(p);
   results.push(static_cast<double>(p.x), false);
   results.push(static_cast<double>(p.y), false);
@@ -745,9 +759,7 @@ Rice::Array w_transformPoint(NumberOrText<double> x, NumberOrText<double> y) {
 Rice::Array w_inverseTransformPoint(NumberOrText<double> x, NumberOrText<double> y) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
-  Vector2 p{};
-  p.x = static_cast<float>(x.value);
-  p.y = static_cast<float>(y.value);
+  Vector2 p(static_cast<float>(x.value), static_cast<float>(y.value));
   p = instance()->inverseTransformPoint(p);
   results.push(static_cast<double>(p.x), false);
   results.push(static_cast<double>(p.y), false);
@@ -798,6 +810,8 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("new_sprite_batch", &w_newSpriteBatch, Rice::Arg("texture"),
                 Rice::Arg("size") = std::optional<NumberOrText<int>>(),
                 Rice::Arg("usage") = std::optional<TextOrNumber>(), Rice::Return().takeOwnership())
+      .function("set_color", &w_setColor, Rice::Arg("r"), Rice::Arg("g"), Rice::Arg("b"),
+                Rice::Arg("a") = std::optional<NumberOrText<double>>())
       .function("font", &w_getFont)
       .function("default_filter", &w_getDefaultFilter)
       .function("set_blend_mode", &w_setBlendMode, Rice::Arg("mode"),
@@ -836,6 +850,8 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("set_wireframe", &w_setWireframe, Rice::Arg("enable"))
       .function("wireframe?", &w_isWireframe)
       .function("renderer_info", &w_getRendererInfo)
+      .function("set_background_color", &w_setBackgroundColor, Rice::Arg("r"), Rice::Arg("g"),
+                Rice::Arg("b"), Rice::Arg("a") = std::optional<NumberOrText<double>>())
       .function("rotate", &w_rotate, Rice::Arg("angle"))
       .function("transform_point", &w_transformPoint, Rice::Arg("x"), Rice::Arg("y"))
       .function("inverse_transform_point", &w_inverseTransformPoint, Rice::Arg("x"), Rice::Arg("y"))

@@ -3,8 +3,8 @@
 
 module Lota
   module Mouse
-    class Cursor < Object[Native::Mouse::Cursor]
-      private def self.from_native: (Native::Mouse::Cursor native) -> Cursor
+    class Cursor < Object[Native::Cursor]
+      private def self.from_native: (Native::Cursor native) -> Cursor
 
       def self.new: (Image::ImageData | Filesystem::FileData | String | Array[Image::ImageData | Filesystem::FileData | String] image, ?number_or_text? hotx, ?number_or_text? hoty) -> Cursor
 

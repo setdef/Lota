@@ -49,25 +49,6 @@ bool is_open() { return love::Module::getInstance<Mouse>(love::Module::M_MOUSE) 
 // Ported from LÖVE's C++, as cited below, and changed to take its
 // arguments from Rice instead of a lua_State.
 
-// w_Cursor_getType (vendor/love/src/modules/mouse/wrap_Cursor.cpp:34-54):
-// an image cursor's kind, or a system cursor's shape.
-std::string cursor_type(const Cursor &cursor) {
-  const Cursor::CursorType ctype = cursor.getType();
-  const char *typestr = nullptr;
-
-  if (ctype == Cursor::CURSORTYPE_IMAGE) {
-    Cursor::getConstant(ctype, typestr);
-  } else if (ctype == Cursor::CURSORTYPE_SYSTEM) {
-    const Cursor::SystemCursor systype = cursor.getSystemType();
-    Cursor::getConstant(systype, typestr);
-  }
-
-  if (typestr == nullptr) {
-    throw love::Exception("Unknown cursor type.");
-  }
-  return typestr;
-}
-
 // w_newCursor (wrap_Mouse.cpp:36-92): a Cursor of +images+, each an
 // ImageData, which Lota::Mouse::Cursor.new reads from an image, a file,
 // or an Array of them, with its hot spot at +hotx+ and +hoty+. The
@@ -132,7 +113,7 @@ Rice::Array global_position() {
 
 void define_mouse(const Rice::Module &native) {
   const Rice::Module mouse = Rice::define_module_under(native, "Mouse");
-  Methods(define_engine_class<Cursor>(mouse, "Cursor")).method("get_type", &cursor_type);
+  define_engine_class<Cursor>(native, "Cursor");
   Methods(mouse)
       .function("open", &open)
       .function("open?", &is_open)

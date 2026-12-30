@@ -422,10 +422,7 @@ generate "love.graphics.setDefaultFilter"
 generate "SpriteBatch:clear"
 generate "SpriteBatch:flush"
 generate "SpriteBatch:setTexture"
-bound_by_hand "SpriteBatch:setColor",
-  reason: "LÖVE assigns each component in a statement of its own, so the port's four numbers fail clang-tidy's " \
-    "bugprone-easily-swappable-parameters, as love.graphics.setColor's do; Lota binds the form with separate " \
-    "numbers in one constructor call"
+generate "SpriteBatch:setColor", assume: { "lua_istable(L, 2)" => false }, reason: "Ruby passes an Array's numbers apart"
 generate "SpriteBatch:getColor"
 generate "SpriteBatch:getCount"
 generate "SpriteBatch:getBufferSize"
@@ -456,9 +453,7 @@ generate "Texture:getPixelDimensions"
 bound_by_hand "Texture:replacePixels",
   reason: "reads an ImageData or a CompressedImageData by its type (luax_istype), and its slice only for a " \
     "texture that is not 2D; Lota binds the ImageData or CompressedImageData, and the arguments after it as an Array"
-bound_by_hand "love.graphics.setColor",
-  reason: "LÖVE assigns each component in a statement of its own, so the port's four numbers fail clang-tidy's " \
-    "bugprone-easily-swappable-parameters; Lota binds the form with separate numbers in one constructor call"
+generate "love.graphics.setColor", assume: { "lua_istable(L, 1)" => false }, reason: "Ruby passes an Array's numbers apart"
 bound_by_hand "love.graphics.present",
   reason: "passes LÖVE's lua_State to Graphics::present for its screenshot callbacks, which Lota replaces " \
     "with deliver_screenshot"
@@ -540,10 +535,7 @@ generate "love.graphics.isGammaCorrect"
 generate "love.graphics.setWireframe"
 generate "love.graphics.isWireframe"
 generate "love.graphics.getRendererInfo"
-bound_by_hand "love.graphics.setBackgroundColor",
-  reason: "reads its color from a table or from numbers, and assigns each component in a statement of its own, " \
-    "so the port's four numbers fail clang-tidy's bugprone-easily-swappable-parameters, as " \
-    "love.graphics.setColor's do; Lota binds the form with separate numbers in one constructor call"
+generate "love.graphics.setBackgroundColor", assume: { "lua_istable(L, 1)" => false }, reason: "Ruby passes an Array's numbers apart"
 bound_by_hand "love.graphics.setScissor",
   reason: "chooses its form by a count of the arguments it keeps in a variable and by whether all four are " \
     "nil, and assigns each side in a statement of its own, as love.graphics.setColor does; Lota binds a " \
@@ -1012,9 +1004,7 @@ bound_by_hand "love.mouse.newCursor",
   reason: "reads one image or a table of them, each converted to an ImageData through luax_convobj, and " \
     "releases them in luax_catchexcept's cleanup; Lota::Mouse::Cursor.new makes the ImageData and binds " \
     "the form of an Array of them"
-bound_by_hand "Cursor:getType",
-  reason: "Lota::Native defines Cursor under its Mouse module, and the generator defines each class it binds " \
-    "directly under Lota::Native"
+generate "Cursor:getType"
 
 # love.math
 bound_by_hand "RandomGenerator:_random",

@@ -382,6 +382,8 @@ module Lota
 
       def self.new_sprite_batch: (Texture texture, ?number_or_text? size, ?text_or_number? usage) -> SpriteBatch
 
+      def self.set_color: (number_or_text r, number_or_text g, number_or_text b, ?number_or_text? a) -> nil
+
       def self.font: () -> Font
 
       def self.default_filter: () -> [String, String, Integer]
@@ -431,6 +433,8 @@ module Lota
       def self.wireframe?: () -> bool
 
       def self.renderer_info: () -> [String, String, String, String]
+
+      def self.set_background_color: (number_or_text r, number_or_text g, number_or_text b, ?number_or_text? a) -> nil
 
       def self.rotate: (number_or_text angle) -> nil
 
@@ -713,6 +717,8 @@ module Lota
       def flush: () -> nil
 
       def set_texture: (Texture tex) -> nil
+
+      def set_color: (number_or_text r, number_or_text g, number_or_text b, ?number_or_text? a) -> nil
 
       def color: () -> [Float, Float, Float, Float]
 
@@ -1065,6 +1071,10 @@ module Lota
       def self.cursor_supported?: () -> bool
 
       def self.cursor: () -> Cursor?
+    end
+
+    class Cursor
+      def get_type: () -> String
     end
 
     module Physics

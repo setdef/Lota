@@ -310,25 +310,6 @@ Rice::Array blend_state() {
   return results;
 }
 
-// w_setColor with three or four numbers (wrap_Graphics.cpp:2512-2536):
-// LÖVE reads each as a float; the renderer clamps them to 0 through 1
-// (metal/Graphics.mm:1838-1846).
-void set_color(NumberOrText<double> red, NumberOrText<double> green, NumberOrText<double> blue,
-               NumberOrText<double> alpha) {
-  graphics().setColor(love::Colorf(static_cast<float>(red.value), static_cast<float>(green.value),
-                                   static_cast<float>(blue.value),
-                                   static_cast<float>(alpha.value)));
-}
-
-// w_setBackgroundColor with three or four numbers
-// (wrap_Graphics.cpp:2548-2572), as set_color binds love.graphics.setColor.
-void set_background_color(NumberOrText<double> red, NumberOrText<double> green,
-                          NumberOrText<double> blue, NumberOrText<double> alpha) {
-  graphics().setBackgroundColor(
-      love::Colorf(static_cast<float>(red.value), static_cast<float>(green.value),
-                   static_cast<float>(blue.value), static_cast<float>(alpha.value)));
-}
-
 // The rectangle w_setScissor and w_intersectScissor read
 // (wrap_Graphics.cpp:591-597 and 607-613): each side as a float, and no
 // negative size.
@@ -593,14 +574,10 @@ void define_graphics(const Rice::Module &native) {
       .function("discard", &discard, Rice::Arg("arguments"))
       .function("set_blend_state", &set_blend_state, Rice::Arg("names"))
       .function("blend_state", &blend_state)
-      .function("set_color", &set_color, Rice::Arg("red"), Rice::Arg("green"), Rice::Arg("blue"),
-                Rice::Arg("alpha"))
       .function("line", &line, Rice::Arg("coordinates"))
       .function("points", &points, Rice::Arg("coordinates"))
       .function("points_with_colors", &points_with_colors, Rice::Arg("rows"))
       .function("polygon", &polygon, Rice::Arg("mode"), Rice::Arg("coordinates"))
-      .function("set_background_color", &set_background_color, Rice::Arg("red"), Rice::Arg("green"),
-                Rice::Arg("blue"), Rice::Arg("alpha"))
       .function("set_scissor", &set_scissor, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("width"),
                 Rice::Arg("height"))
       .function("reset_scissor", &reset_scissor)

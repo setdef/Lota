@@ -384,8 +384,6 @@ module Lota
 
       def set_layer: (number_or_text index, number_or_text layer, Quad? quad, Array[number_or_text] | Transform placement) -> nil
 
-      def set_color: (number_or_text red, number_or_text green, number_or_text blue, number_or_text alpha) -> nil
-
       def attach_attribute: (text_or_number name, Buffer | Mesh source) -> nil
     end
 
@@ -1038,6 +1036,20 @@ module Lota
       def self.open?: () -> bool
     end
 
+    class Cursor
+      def self.cpp_class: () -> String
+
+      def object_type: () -> String
+
+      def type_of?: (text_or_number name) -> bool
+
+      def to_s: () -> String
+
+      def ==: (::Object other) -> bool
+
+      def release: () -> bool
+    end
+
     module Mouse
       def self.open: () -> nil
 
@@ -1046,22 +1058,6 @@ module Lota
       def self.global_position: () -> [Float, Float, Integer]
 
       def self.new_cursor: (Array[ImageData] images, number_or_text hotx, number_or_text hoty) -> Cursor
-
-      class Cursor
-        def self.cpp_class: () -> String
-
-        def object_type: () -> String
-
-        def type_of?: (text_or_number name) -> bool
-
-        def to_s: () -> String
-
-        def ==: (::Object other) -> bool
-
-        def release: () -> bool
-
-        def get_type: () -> String
-      end
     end
 
     module Sensor
@@ -1262,8 +1258,6 @@ module Lota
 
       def self.readback_texture_async: (Texture texture, Array[(number_or_text | ImageData)?] arguments) -> GraphicsReadback
 
-      def self.set_color: (number_or_text red, number_or_text green, number_or_text blue, number_or_text alpha) -> nil
-
       def self.capture_screenshot: (^(ImageData) -> void callable) -> nil
 
       def self.capture_screenshot_to_file: (text_or_number filename) -> nil
@@ -1337,8 +1331,6 @@ module Lota
       def self.points_with_colors: (Array[::Object?] rows) -> nil
 
       def self.polygon: (text_or_number mode, Array[::Object?] coordinates) -> nil
-
-      def self.set_background_color: (number_or_text red, number_or_text green, number_or_text blue, number_or_text alpha) -> nil
 
       def self.set_scissor: (number_or_text x, number_or_text y, number_or_text width, number_or_text height) -> nil
 

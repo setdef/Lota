@@ -292,9 +292,7 @@ Rice::Array w_Transform_transformPoint(const Transform &t, NumberOrText<double> 
                                        NumberOrText<double> y) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
-  love::Vector2 p{};
-  p.x = static_cast<float>(x.value);
-  p.y = static_cast<float>(y.value);
+  love::Vector2 p(static_cast<float>(x.value), static_cast<float>(y.value));
   p = t.transformPoint(p);
   results.push(static_cast<double>(p.x), false);
   results.push(static_cast<double>(p.y), false);
@@ -306,9 +304,7 @@ Rice::Array w_Transform_inverseTransformPoint(Transform &t, NumberOrText<double>
                                               NumberOrText<double> y) {
   constexpr long most_results = 2;
   Rice::Array results(rb_ary_new_capa(most_results));
-  love::Vector2 p{};
-  p.x = static_cast<float>(x.value);
-  p.y = static_cast<float>(y.value);
+  love::Vector2 p(static_cast<float>(x.value), static_cast<float>(y.value));
   p = t.inverseTransformPoint(p);
   results.push(static_cast<double>(p.x), false);
   results.push(static_cast<double>(p.y), false);

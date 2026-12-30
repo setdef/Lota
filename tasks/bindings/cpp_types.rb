@@ -104,6 +104,20 @@ module Bindings
       nil
     end
 
+    # The fields that a constructor of class +name+ sets, each from the
+    # parameter at the field's place, as ColorT(T r_, T g_, T b_, T a_) sets r,
+    # g, b, and a (common/Color.h:36), or none where no constructor does.
+    def constructed_fields(name)
+      base, = resolve(name)
+      each_declaration(name, nil) do |declaration, _argument|
+        declaration.body.scan(/\b#{base}\s*\(([^()]+)\)\s*:\s*((?:\w+\(\w+\)\s*,?\s*)+)/) do |parameters, initializers|
+          fields = initializers.scan(/(\w+)\((\w+)\)/)
+          return fields.map(&:first) if fields.map(&:last) == parameters(parameters).map(&:name)
+        end
+      end
+      []
+    end
+
     # Yields the declaration of +name+, then each of its bases'. A class
     # may share its name with its base in another namespace, as
     # love::physics::box2d::Body does love::physics::Body's, so a base is

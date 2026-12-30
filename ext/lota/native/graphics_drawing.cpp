@@ -8,7 +8,6 @@
 #include "native/graphics_module.hpp"
 #include "native/ruby.hpp"
 
-#include "common/Color.h"
 #include "common/Matrix.h"
 #include "common/Module.h"
 #include "graphics/Buffer.h"
@@ -280,16 +279,6 @@ void sprite_batch_set_layer(love::graphics::SpriteBatch &batch, NumberOrText<int
   }
 }
 
-// SpriteBatch:setColor with numbers (wrap_SpriteBatch.cpp:154-182), as
-// set_color binds love.graphics.setColor.
-void sprite_batch_set_color(love::graphics::SpriteBatch &batch, NumberOrText<double> red,
-                            NumberOrText<double> green, NumberOrText<double> blue,
-                            NumberOrText<double> alpha) {
-  require_main_thread(MODULE);
-  batch.setColor(love::Colorf(static_cast<float>(red.value), static_cast<float>(green.value),
-                              static_cast<float>(blue.value), static_cast<float>(alpha.value)));
-}
-
 // Texture:renderTo (wrap_Texture.cpp:459-514): draws to the texture, or
 // to the slice of it that +slice+ names, counting from 1, for a texture
 // that is not 2D, while +block+ runs, then puts back the render targets
@@ -371,9 +360,7 @@ void define_graphics_drawing(const Rice::Module &native) {
       .method("add_layer", &sprite_batch_add_layer, Rice::Arg("layer"), Rice::Arg("quad"),
               Rice::Arg("placement"))
       .method("set_layer", &sprite_batch_set_layer, Rice::Arg("index"), Rice::Arg("layer"),
-              Rice::Arg("quad"), Rice::Arg("placement"))
-      .method("set_color", &sprite_batch_set_color, Rice::Arg("red"), Rice::Arg("green"),
-              Rice::Arg("blue"), Rice::Arg("alpha"));
+              Rice::Arg("quad"), Rice::Arg("placement"));
   Methods(graphics_module)
       .function("draw", &draw, Rice::Arg("texture"), Rice::Arg("placement"))
       .function("draw_sprite_batch", &draw_sprite_batch, Rice::Arg("batch"), Rice::Arg("placement"))
