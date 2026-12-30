@@ -8,6 +8,9 @@
 require_relative "test_helper"
 require_relative "callback_helper"
 require_relative "replaced_method"
+# Bundler writes variables of its own as it loads, which lota fuse has it do
+# inside a test where nothing loaded it before, as on Windows.
+require "bundler"
 require "digest"
 require "json"
 require "lota/cli"
