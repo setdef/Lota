@@ -189,6 +189,26 @@ Rice::Array w_setPlaybackDevice(const std::optional<TextOrNumber> &device) {
   return results;
 }
 
+// RecordingDevice:start: w_RecordingDevice_start (wrap_RecordingDevice.cpp:35-57).
+bool w_RecordingDevice_start(RecordingDevice &d, std::optional<NumberOrText<int>> argument1,
+                             std::optional<NumberOrText<int>> argument2,
+                             std::optional<NumberOrText<int>> argument3,
+                             std::optional<NumberOrText<int>> argument4) {
+  int samples = d.getMaxSamples();
+  int samplerate = d.getSampleRate();
+  int bitdepth = d.getBitDepth();
+  int channels = d.getChannelCount();
+  if (argument1.has_value()) {
+    samples = required(argument1, "argument1").value;
+    samplerate = value_or(argument2, RecordingDevice::DEFAULT_SAMPLE_RATE);
+    bitdepth = value_or(argument3, RecordingDevice::DEFAULT_BIT_DEPTH);
+    channels = value_or(argument4, RecordingDevice::DEFAULT_CHANNELS);
+  }
+  bool success = false;
+  success = d.start(samples, samplerate, bitdepth, channels);
+  return success;
+}
+
 // RecordingDevice:stop: w_RecordingDevice_stop (wrap_RecordingDevice.cpp:59-77).
 love::sound::SoundData *w_RecordingDevice_stop(RecordingDevice &d) {
   love::sound::SoundData *s = nullptr;
@@ -269,6 +289,26 @@ void w_Source_setVolume(Source &t, NumberOrText<double> p) {
 
 // Source:getVolume: w_Source_getVolume (wrap_Source.cpp:98-103).
 double w_Source_getVolume(const Source &t) { return static_cast<double>(t.getVolume()); }
+
+// Source:tell: w_Source_tell (wrap_Source.cpp:121-132).
+double w_Source_tell(Source &t, const std::optional<TextOrNumber> &argument1) {
+  Source::Unit u = Source::UNIT_SECONDS;
+  const char *unit = !argument1.has_value() ? nullptr : argument1.value().c_str();
+  if (unit != nullptr && !Source::getConstant(unit, u)) {
+    raise_enum_error("time unit", Source::getConstants(u), unit);
+  }
+  return t.tell(u);
+}
+
+// Source:getDuration: w_Source_getDuration (wrap_Source.cpp:134-145).
+double w_Source_getDuration(Source &t, const std::optional<TextOrNumber> &argument1) {
+  Source::Unit u = Source::UNIT_SECONDS;
+  const char *unit = !argument1.has_value() ? nullptr : argument1.value().c_str();
+  if (unit != nullptr && !Source::getConstant(unit, u)) {
+    raise_enum_error("time unit", Source::getConstants(u), unit);
+  }
+  return t.getDuration(u);
+}
 
 // Source:setPosition: w_Source_setPosition (wrap_Source.cpp:147-156).
 void w_Source_setPosition(Source &t, NumberOrText<double> argument1, NumberOrText<double> argument2,
@@ -495,6 +535,11 @@ void define_generated_audio(const Rice::Module &native) {
                 Rice::Arg("filter") = std::optional<TextOrNumber>())
       .function("output_spatialization", &w_getOutputSpatialization);
   Methods(Rice::define_class_under<RecordingDevice>(native, "RecordingDevice"))
+      .method("start", &w_RecordingDevice_start,
+              Rice::Arg("argument1") = std::optional<NumberOrText<int>>(),
+              Rice::Arg("argument2") = std::optional<NumberOrText<int>>(),
+              Rice::Arg("argument3") = std::optional<NumberOrText<int>>(),
+              Rice::Arg("argument4") = std::optional<NumberOrText<int>>())
       .method("stop", &w_RecordingDevice_stop, Rice::Return().takeOwnership())
       .method("data", &w_RecordingDevice_getData, Rice::Return().takeOwnership())
       .method("sample_count", &w_RecordingDevice_getSampleCount)
@@ -517,6 +562,9 @@ void define_generated_audio(const Rice::Module &native) {
       .method("channel_count", &w_Source_getChannelCount)
       .method("get_type", &w_Source_getType)
       .method("clone", &w_Source_clone, Rice::Return().takeOwnership())
+      .method("tell", &w_Source_tell, Rice::Arg("argument1") = std::optional<TextOrNumber>())
+      .method("duration", &w_Source_getDuration,
+              Rice::Arg("argument1") = std::optional<TextOrNumber>())
       .method("set_position", &w_Source_setPosition, Rice::Arg("argument1"), Rice::Arg("argument2"),
               Rice::Arg("argument3") = std::optional<NumberOrText<double>>())
       .method("position", &w_Source_getPosition)

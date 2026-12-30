@@ -135,6 +135,14 @@ object:,
     # A C array LÖVE declares (int v[3]), which the port declares as a
     # std::array, as clang-tidy's modernize-avoid-c-arrays asks.
     C_ARRAY = /\A([\w:]+)\s+(\w+)\s*\[\s*(\d+)\s*\]\z/
+    # A number's C++ type, as LÖVE casts to it.
+    NUMERIC = /(?:unsigned\s+)?(?:int|long|short|char)|float|double|size_t|ptrdiff_t|u?int(?:8|16|32|64)/
+    # A C-style cast to a number, (size_t) offset, or one that looks like a
+    # call, int(size), up to what it casts.
+    CAST = /\(\s*(?<type>#{NUMERIC})\s*\)\s*(?=[\w(])|(?<![\w:<>.])(?<type>#{NUMERIC})(?=\()/
+    # What a cast applies to, once its brackets are found: a name, and any
+    # calls, subscripts, and members after it.
+    OPERAND = /\G(?:[\w:]+(?:<[\w:\s*]+>)?|->|\.)/
     RELEASE = /\A(\w+)\s*->\s*release\s*\(\s*\)\z/
     STRING_READERS = {
 "luaL_checkstring" => :c_str,
@@ -972,6 +980,7 @@ line: node.line,
       text = whole_strings(text)
       text = uncast(text)
       text = array_arguments(text)
+      text = named_casts(text)
       text = text.gsub(COUNT_TEST) do
         index = counted(Regexp.last_match(1), Regexp.last_match(2))
         parameter = parameters.find { |candidate| candidate.index == index }
@@ -985,6 +994,47 @@ line: node.line,
 
         "#{Regexp.last_match(1).empty? ? '!' : ''}#{parameter.name}.has_value()"
       end
+    end
+
+    # +text+ with each of LÖVE's casts to a number written as a
+    # static_cast, as clang-tidy's modernize-avoid-c-style-cast asks, or
+    # left out where what it casts has that type already, as
+    # readability-redundant-casting asks: w_RecordingDevice_start casts its
+    # channels to int twice (wrap_RecordingDevice.cpp:45).
+    private def named_casts(text)
+      start = 0
+      while (match = CAST.match(text, start))
+        finish = operand_end(text, match.end(0))
+        operand = named_casts(text[match.end(0)...finish])
+        operand = operand[1...-1] if operand.start_with?("(") && Statements.matching(operand, 0) == operand.length - 1
+        cast = (number_type_of(operand) == match[:type]) ? operand : cast_to(operand, match[:type])
+        text = "#{match.pre_match}#{cast}#{text[finish..]}"
+        start = match.begin(0) + cast.length
+      end
+      text
+    end
+
+    # The offset in +text+ after the operand that starts at +index+.
+    private def operand_end(text, index)
+      loop do
+        if "([".include?(text[index].to_s) && !text[index].nil?
+          index = Statements.matching(text, index) + 1
+        elsif (match = OPERAND.match(text, index))
+          index = match.end(0)
+        else
+          return index
+        end
+      end
+    end
+
+    # The C++ type of the number a read became, or that a cast makes, or nil
+    # for any other expression.
+    private def number_type_of(expression)
+      name = expression[/\Avalue_or\((\w+),.*\)\z/m, 1] || expression[/\A(\w+)\.value\z/, 1] ||
+        expression[/\Arequired\((\w+), "\w+"\)\.value\z/, 1]
+      return parameters.find { |parameter| parameter.name == name }&.cpp if name
+
+      expression[/\Astatic_cast<([\w:]+)>\(.*\)\z/m, 1]
     end
 
     # +text+ with each C array LÖVE passes whole to a call, which it
@@ -1098,6 +1148,7 @@ line: node.line,
       value = "static_cast<std::intptr_t>(#{value})" if Analysis::READERS[call.base_name] == :touch_id
       # luax_checkfloat and luax_tofloat return the number as a float
       # (common/runtime.h), which the port casts to as they do.
+      cast = "double" if cast == "lua_Number"
       cast ||= "float" if FLOAT_READERS.include?(call.base_name) && parameter.cpp == "double"
       cast = LUA_INTEGER if cast == "lua_Integer"
       cast_to(value, (cast == parameter.cpp) ? nil : cast)
@@ -1163,15 +1214,18 @@ line: node.line,
       out
     end
 
-    # +text+ with each call of a static method of the module's class,
-    # which LÖVE's wrap function makes through instance(), made on the
-    # class, as clang-tidy's readability-static-accessed-through-instance
-    # asks (Timer::getTime).
+    # +text+ with each call of a static method, which LÖVE's wrap function
+    # makes through instance() (Timer::getTime) or through the method's
+    # object (Source::getConstant, wrap_Source.cpp:127), made on the class,
+    # as clang-tidy's readability-static-accessed-through-instance asks.
     private def static_calls(text)
-      text.gsub(/\binstance\(\)\s*->\s*(\w+)\s*\(/) do
-        name = Regexp.last_match(1)
-        methods = @types.methods(@module_class, name, module_dir: @module_dir)
-        (methods.any? && methods.all?(&:static)) ? "#{@module_class}::#{name}(" : Regexp.last_match(0)
+      receivers = { "instance()" => @module_class }
+      receivers[@self_parameter[:name]] = self_type if @self_parameter
+      text.gsub(/(?<![\w.>])(?<receiver>#{Regexp.union(receivers.keys)})\s*(?:->|\.)\s*(?<name>\w+)\s*\(/) do
+        match = Regexp.last_match
+        owner = receivers.fetch(match[:receiver])
+        methods = @types.methods(owner, match[:name], module_dir: @module_dir)
+        (methods.any? && methods.all?(&:static)) ? "#{owner}::#{match[:name]}(" : match[0]
       end
     end
 
@@ -1257,7 +1311,7 @@ line: node.line,
     private def convert(value, call, type)
       return "static_cast<long long>(#{value})" if call.base_name == "lua_pushinteger" && floating?(call.arguments[1])
       return "static_cast<int>(#{value})" if byte?(call.arguments[1])
-      return value.sub(/\A\(\s*double\s*\)\s*/, "") if type.delete_prefix("love::").match?(INTEGRAL)
+      return value[/\Astatic_cast<double>\((.*)\)\z/m, 1] || value if type.delete_prefix("love::").match?(INTEGRAL)
       return value unless call.base_name == "lua_pushnumber" && type == "double"
 
       source = expression_type(call.arguments[1]).to_s.sub(/\Aconst\s+/, "").delete("&").strip

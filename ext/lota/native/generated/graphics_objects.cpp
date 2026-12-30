@@ -54,6 +54,24 @@ constexpr const char *MODULE = "Lota::Graphics";
 // (vendor/love/src/modules/graphics), with each read of the Lua
 // stack made a parameter and each push the result.
 
+// Buffer:clear: w_Buffer_clear (wrap_Buffer.cpp:345-361).
+void w_Buffer_clear(Buffer &t, std::optional<NumberOrText<double>> offsetp,
+                    std::optional<NumberOrText<double>> sizep) {
+  require_main_thread(MODULE);
+  size_t offset = 0;
+  size_t size = t.getSize();
+  if (offsetp.has_value()) {
+    const double offsetp_value = required(offsetp, "offsetp").value;
+    const double sizep_value = required(sizep, "sizep").value;
+    if (offsetp_value < 0 || sizep_value < 0) {
+      throw love::Exception("Offset and size parameters cannot be negative.");
+    }
+    offset = static_cast<size_t>(offsetp_value);
+    size = static_cast<size_t>(sizep_value);
+  }
+  t.clear(offset, size);
+}
+
 // Buffer:getElementCount: w_Buffer_getElementCount (wrap_Buffer.cpp:363-368).
 size_t w_Buffer_getElementCount(const Buffer &t) {
   require_main_thread(MODULE);
@@ -868,6 +886,9 @@ Rice::Array w_Video_getFilter(const Video &video) {
 
 void define_generated_graphics_objects(const Rice::Module &native) {
   Methods(Rice::define_class_under<Buffer>(native, "Buffer"))
+      .method("clear", &w_Buffer_clear,
+              Rice::Arg("offsetp") = std::optional<NumberOrText<double>>(),
+              Rice::Arg("sizep") = std::optional<NumberOrText<double>>())
       .method("element_count", &w_Buffer_getElementCount)
       .method("element_stride", &w_Buffer_getElementStride)
       .method("size", &w_Buffer_getSize)

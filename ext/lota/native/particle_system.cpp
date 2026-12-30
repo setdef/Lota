@@ -9,25 +9,18 @@
 
 #include "common/Color.h"
 #include "common/Exception.h"
-#include "common/Module.h"
 #include "common/Vector.h"
-#include "common/int.h"
-#include "graphics/Graphics.h"
 #include "graphics/ParticleSystem.h"
 #include "graphics/Quad.h"
-#include "graphics/Texture.h"
 
 #include <cstddef>
-#include <optional>
 #include <utility>
 #include <vector>
 
 namespace lota::native {
 
-using love::graphics::Graphics;
 using love::graphics::ParticleSystem;
 using love::graphics::Quad;
-using love::graphics::Texture;
 
 namespace {
 
@@ -60,52 +53,14 @@ double check_number(const Rice::Object &value) {
   return ruby::read<NumberOrText<double>>(value);
 }
 
-// The particles a system holds when a game says no size
-// (wrap_Graphics.cpp:1485).
-constexpr double DEFAULT_SIZE = 1000.0;
-
-Graphics &graphics() {
-  require_main_thread(MODULE);
-  auto *instance = love::Module::getInstance<Graphics>(love::Module::M_GRAPHICS);
-  if (instance == nullptr) {
-    throw love::Exception("%s is not open.", MODULE);
-  }
-  return *instance;
-}
-
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
 // SPDX-License-Identifier: Zlib
 //
-// Ported from w_newParticleSystem (vendor/love/src/modules/graphics/
-// wrap_Graphics.cpp:1483-1500) and the functions of
+// Ported from the functions of vendor/love/src/modules/graphics/
 // wrap_ParticleSystem.cpp that read or push a number of values that
 // varies, and changed to read and return Arrays where LÖVE reads and
 // pushes Lua's stack.
-
-// w_newParticleSystem (wrap_Graphics.cpp:1483-1500): a system of +size+
-// particles, 1000 unless given, that shows +texture+. Its one reference
-// goes to the Ruby wrapper.
-ParticleSystem *new_particle_system(Texture *texture, std::optional<NumberOrText<double>> size) {
-  Graphics &instance = graphics();
-  if (!instance.isCreated()) {
-    throw love::Exception("%s cannot function without a window.", MODULE);
-  }
-  const double count = value_or(size, DEFAULT_SIZE);
-  if (count < 1.0 || count > ParticleSystem::MAX_PARTICLES) {
-    throw love::Exception("Invalid ParticleSystem size");
-  }
-  return instance.newParticleSystem(texture, static_cast<int>(count));
-}
-
-// w_ParticleSystem_setBufferSize (wrap_ParticleSystem.cpp:68-77).
-void particle_system_set_buffer_size(ParticleSystem &t, NumberOrText<double> size) {
-  require_main_thread(MODULE);
-  if (size.value < 1.0 || size.value > ParticleSystem::MAX_PARTICLES) {
-    throw love::Exception("Invalid buffer size");
-  }
-  t.setBufferSize(static_cast<love::uint32>(size.value));
-}
 
 // w_ParticleSystem_getPosition (wrap_ParticleSystem.cpp:171-178).
 Rice::Array particle_system_position(const ParticleSystem &t) {
@@ -251,7 +206,6 @@ void define_particle_system(const Rice::Module &native) {
   // Its other methods are generated
   // (ext/lota/native/generated/graphics_particle_system.cpp).
   Methods(define_engine_class<ParticleSystem>(native, "ParticleSystem"))
-      .method("set_buffer_size", &particle_system_set_buffer_size, Rice::Arg("size"))
       .method("position", &particle_system_position)
       .method("set_sizes", &particle_system_set_sizes, Rice::Arg("sizes"))
       .method("sizes", &particle_system_sizes)
@@ -259,11 +213,6 @@ void define_particle_system(const Rice::Module &native) {
       .method("colors", &particle_system_colors)
       .method("set_quads", &particle_system_set_quads, Rice::Arg("quads"))
       .method("quads", &particle_system_quads);
-
-  Methods(Rice::define_module_under(native, "Graphics"))
-      .function("new_particle_system", &new_particle_system, Rice::Arg("texture"),
-                Rice::Arg("size") = std::optional<NumberOrText<double>>(),
-                Rice::Return().takeOwnership());
 }
 
 } // namespace lota::native

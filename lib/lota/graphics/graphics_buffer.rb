@@ -266,7 +266,7 @@ module Lota
       #   buffer.clear
       #   buffer.clear(8, 8)
       def clear(offset = nil, size = nil)
-        @native.clear([offset, size])
+        @native.clear(offset, size)
       end
 
       # The Integer number of elements the buffer holds, matching

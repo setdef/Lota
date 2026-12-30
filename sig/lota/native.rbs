@@ -132,8 +132,6 @@ module Lota
 
       def self.new_byte_data_of_size: (number_or_text size) -> ByteData
 
-      def self.new_data_view: (Data data, number_or_text offset, ?number_or_text? size) -> DataView
-
       def self.compress: (text_or_number format, number_or_text level, text_or_number container, (text_or_number | Data)? source) -> (String | CompressedData)
 
       def self.decompress_compressed_data: (text_or_number container, CompressedData data) -> (String | Data)
@@ -494,8 +492,6 @@ module Lota
 
       def set_array_data: (Array[::Object?] arguments) -> nil
 
-      def clear: (Array[::Object?] range) -> nil
-
       def buffer_type?: (text_or_number usage) -> bool
 
       def format: () -> Array[[String, String, Integer, Integer, Integer, Integer]]
@@ -559,8 +555,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def set_buffer_size: (number_or_text size) -> nil
 
       def position: () -> Array[Float]
 
@@ -756,10 +750,6 @@ module Lota
 
       def seek: (number_or_text offset, ?text_or_number? unit) -> nil
 
-      def tell: (?text_or_number? unit) -> Float
-
-      def duration: (?text_or_number? unit) -> Float
-
       def set_filter: (Array[[String, number_or_text | bool | String]]? settings) -> bool
 
       def filter: () -> Array[[String, Float | String]]?
@@ -787,8 +777,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def start: (?number_or_text? samples, ?number_or_text? samplerate, ?number_or_text? bitdepth, ?number_or_text? channels) -> bool
     end
 
     class Decoder
@@ -1281,8 +1269,6 @@ module Lota
       def self.new_standard_mesh: (::Object? content, text_or_number mode, ?text_or_number? usage) -> Mesh
 
       def self.new_custom_mesh: (Array[::Object?] arguments) -> Mesh
-
-      def self.new_particle_system: (Texture texture, ?(number_or_text)? size) -> ParticleSystem
 
       def self.new_mesh_from_buffers: (Array[[Buffer, ::Object?, text_or_number?, text_or_number?, ::Object?, text_or_number?, ::Object?]] attributes, text_or_number mode) -> Mesh
 

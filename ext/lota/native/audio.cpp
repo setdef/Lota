@@ -181,25 +181,6 @@ void source_seek(Source &t, NumberOrText<double> offset, const std::optional<Tex
   t.seek(offset.value, u);
 }
 
-// Source:tell and Source:getDuration (wrap_Source.cpp:121-145): where
-// the Source plays, and how long its sound is, in seconds or in the unit
-// named.
-Source::Unit unit_of(const std::optional<std::string> &unit) {
-  Source::Unit u = Source::UNIT_SECONDS;
-  if (unit.has_value() && !Source::getConstant(unit->c_str(), u)) {
-    raise_enum_error("time unit", Source::getConstants(u), *unit);
-  }
-  return u;
-}
-
-double source_tell(Source &t, const std::optional<TextOrNumber> &unit) {
-  return t.tell(unit_of(unit));
-}
-
-double source_duration(Source &t, const std::optional<TextOrNumber> &unit) {
-  return t.getDuration(unit_of(unit));
-}
-
 // The listener's orientation (wrap_Audio.cpp:244-268): the forward
 // vector's x, y, and z, then the up vector's, six numbers each read as a
 // float.
@@ -749,28 +730,6 @@ bool source_queue_pointer(Source &source, NumberOnly<std::uintptr_t> address,
                       bitdepth.value, channels.value);
 }
 
-// w_RecordingDevice_start (wrap_RecordingDevice.cpp:35-57): starts
-// recording, with the device's own settings when +samples+ is not given,
-// and LÖVE's defaults for each setting after it left out, and returns
-// whether it started.
-bool recording_start(RecordingDevice &d, std::optional<NumberOrText<int>> samples,
-                     std::optional<NumberOrText<int>> samplerate,
-                     std::optional<NumberOrText<int>> bitdepth,
-                     std::optional<NumberOrText<int>> channels) {
-  if (!samples.has_value()) {
-    return d.start(d.getMaxSamples(), d.getSampleRate(), d.getBitDepth(), d.getChannelCount());
-  }
-  // RecordingDevice declares its defaults in its class and defines them
-  // nowhere, so they are copied here, as luaL_optinteger copies them,
-  // rather than bound to value_or's reference, which would need a
-  // definition to link against where the compiler does not inline them.
-  constexpr int default_rate = RecordingDevice::DEFAULT_SAMPLE_RATE;
-  constexpr int default_depth = RecordingDevice::DEFAULT_BIT_DEPTH;
-  constexpr int default_channels = RecordingDevice::DEFAULT_CHANNELS;
-  return d.start(samples->value, value_or(samplerate, default_rate),
-                 value_or(bitdepth, default_depth), value_or(channels, default_channels));
-}
-
 // SPDX-SnippetEnd
 
 } // namespace
@@ -779,8 +738,6 @@ void define_audio(const Rice::Module &native) {
   Methods(define_engine_class<Source>(native, "Source"))
       .method("seek", &source_seek, Rice::Arg("offset"),
               Rice::Arg("unit") = std::optional<TextOrNumber>())
-      .method("tell", &source_tell, Rice::Arg("unit") = std::optional<TextOrNumber>())
-      .method("duration", &source_duration, Rice::Arg("unit") = std::optional<TextOrNumber>())
       .method("set_filter", &source_set_filter, Rice::Arg("settings"))
       .method("filter", &source_filter)
       .method("set_effect", &source_set_effect, Rice::Arg("name"), Rice::Arg("enabled"),
@@ -793,11 +750,7 @@ void define_audio(const Rice::Module &native) {
               Rice::Arg("length"), Rice::Arg("samplerate"), Rice::Arg("bitdepth"),
               Rice::Arg("channels"));
 
-  Methods(define_engine_class<RecordingDevice>(native, "RecordingDevice"))
-      .method("start", &recording_start, Rice::Arg("samples") = std::optional<NumberOrText<int>>(),
-              Rice::Arg("samplerate") = std::optional<NumberOrText<int>>(),
-              Rice::Arg("bitdepth") = std::optional<NumberOrText<int>>(),
-              Rice::Arg("channels") = std::optional<NumberOrText<int>>());
+  define_engine_class<RecordingDevice>(native, "RecordingDevice");
 
   Methods(Rice::define_module_under(native, "Audio"))
       .function("set_request_recording_permission", &set_request_recording_permission,

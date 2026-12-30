@@ -51,6 +51,37 @@ class GeneratorTest < Minitest::Test
     assert_includes port("love.timer.getFPS").definition, "return instance()->getFPS();"
   end
 
+  # Source::getConstant is static too, and w_Source_tell calls it through
+  # the Source it is called on (wrap_Source.cpp:127).
+  def test_a_static_method_called_through_the_methods_object_is_called_on_its_class
+    code = port("Source:tell").definition
+
+    assert_includes code, "!Source::getConstant(unit, u)"
+    assert_includes code, "return t.tell(u);"
+  end
+
+  # LÖVE casts with (size_t) offset, (uint32) arg1, and int(size), and
+  # clang-tidy's modernize-avoid-c-style-cast refuses each, so the port
+  # writes a static_cast to the same type.
+  def test_a_c_style_cast_is_a_static_cast
+    assert_includes port("love.data.newDataView").definition, "newDataView(data, static_cast<size_t>(offset.value), " \
+      "static_cast<size_t>(value_or(size, data->getSize() - offset.value)))"
+    assert_includes port("ParticleSystem:setBufferSize").definition,
+      "t.setBufferSize(static_cast<love::uint32>(arg1.value));"
+    assert_includes port("love.graphics.newParticleSystem").definition,
+      "newParticleSystem(texture, static_cast<int>(value_or(size, W_NEWPARTICLESYSTEM_SIZE)))"
+  end
+
+  # w_RecordingDevice_start casts its channels to int twice
+  # (wrap_RecordingDevice.cpp:45), and w_ParticleSystem_setBufferSize its
+  # size, a double, to a lua_Number, which is one. clang-tidy's
+  # readability-redundant-casting refuses a cast to the type a value has.
+  def test_a_cast_to_the_type_a_value_has_is_left_out
+    assert_includes port("RecordingDevice:start").definition,
+      "channels = value_or(argument4, RecordingDevice::DEFAULT_CHANNELS);"
+    assert_includes port("ParticleSystem:setBufferSize").definition, "if (arg1.value < 1.0 ||"
+  end
+
   # w_vibrate reads its seconds with luaL_optnumber(L, 1, 0.5), and
   # clang-tidy's readability-magic-numbers refuses 0.5 in the binding, so
   # the port names it, while a default of 0 or 1 stays as it is.
@@ -289,14 +320,14 @@ class GeneratorTest < Minitest::Test
   end
 
   # w_Buffer_clear reads its offset and size into a lua_Number, hoisted into
-  # a local of its own; the local is a double, as every lua_Number is, in
-  # the cast that reads it too.
-  def test_a_hoisted_lua_number_is_a_double_in_its_cast
+  # a local of its own; the local is a double, as every lua_Number is, and
+  # so is what it reads, which no cast needs to make one.
+  def test_a_hoisted_lua_number_is_a_double
     list = Bindings::BindingList.new
     list.generate("Buffer:clear")
     code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics_objects.cpp")
 
-    assert_includes code, "const double offsetp_value = static_cast<double>(required(offsetp, \"offsetp\").value);"
+    assert_includes code, %(const double offsetp_value = required(offsetp, "offsetp").value;)
     refute_includes code, "lua_Number"
   end
 

@@ -373,19 +373,6 @@ ByteData *new_byte_data_of_size(NumberOrText<love::int64> size) {
   return instance()->newByteData(static_cast<std::size_t>(size.value));
 }
 
-// w_newDataView (wrap_DataModule.cpp:55-71): a view of +size+ of
-// +data+'s bytes from +offset+, every byte from +offset+ on by default.
-DataView *new_data_view(love::Data *data, NumberOrText<love::int64> offset,
-                        std::optional<NumberOrText<love::int64>> size_given) {
-  const love::int64 size =
-      value_or(size_given, static_cast<love::int64>(data->getSize()) - offset.value);
-  if (offset.value < 0 || size < 0) {
-    throw love::Exception("DataView offset and size must not be negative.");
-  }
-  return instance()->newDataView(data, static_cast<std::size_t>(offset.value),
-                                 static_cast<std::size_t>(size));
-}
-
 // w_compress (wrap_DataModule.cpp:116-149): +source+, a String or a Data,
 // compressed at +level+, -1 for the format's default, as a CompressedData
 // or its bytes as a String.
@@ -571,9 +558,6 @@ void define_data(const Rice::Module &native) {
       .function("new_byte_data_of_string", &new_byte_data_of_string, Rice::Arg("bytes"),
                 Rice::Return().takeOwnership())
       .function("new_byte_data_of_size", &new_byte_data_of_size, Rice::Arg("size"),
-                Rice::Return().takeOwnership())
-      .function("new_data_view", &new_data_view, Rice::Arg("data"), Rice::Arg("offset"),
-                Rice::Arg("size") = std::optional<NumberOrText<love::int64>>(),
                 Rice::Return().takeOwnership())
       .function("compress", &compress, Rice::Arg("format"), Rice::Arg("level"),
                 Rice::Arg("container"), Rice::Arg("source"))

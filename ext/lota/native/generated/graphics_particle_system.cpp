@@ -58,6 +58,15 @@ Texture *w_ParticleSystem_getTexture(const ParticleSystem &t) {
   return t.getTexture();
 }
 
+// ParticleSystem:setBufferSize: w_ParticleSystem_setBufferSize (wrap_ParticleSystem.cpp:68-77).
+void w_ParticleSystem_setBufferSize(ParticleSystem &t, NumberOrText<double> arg1) {
+  require_main_thread(MODULE);
+  if (arg1.value < 1.0 || arg1.value > ParticleSystem::MAX_PARTICLES) {
+    throw love::Exception("Invalid buffer size");
+  }
+  t.setBufferSize(static_cast<love::uint32>(arg1.value));
+}
+
 // ParticleSystem:getBufferSize: w_ParticleSystem_getBufferSize (wrap_ParticleSystem.cpp:79-84).
 love::uint32 w_ParticleSystem_getBufferSize(const ParticleSystem &t) {
   require_main_thread(MODULE);
@@ -518,6 +527,7 @@ void w_ParticleSystem_update(ParticleSystem &t, NumberOrText<double> dt) {
 
 void define_generated_graphics_particle_system(const Rice::Module &native) {
   Methods(Rice::define_class_under<ParticleSystem>(native, "ParticleSystem"))
+      .method("set_buffer_size", &w_ParticleSystem_setBufferSize, Rice::Arg("arg1"))
       .method("clone", &w_ParticleSystem_clone, Rice::Return().takeOwnership())
       .method("set_texture", &w_ParticleSystem_setTexture, Rice::Arg("tex"))
       .method("texture", &w_ParticleSystem_getTexture)

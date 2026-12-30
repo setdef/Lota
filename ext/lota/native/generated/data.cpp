@@ -11,12 +11,16 @@
 #include "native/errors.hpp"
 
 #include "common/Data.h"
+#include "common/Exception.h"
+#include "common/Module.h"
 #include "data/ByteData.h"
 #include "data/CompressedData.h"
 #include "data/Compressor.h"
+#include "data/DataModule.h"
 #include "data/DataView.h"
 
 #include <cstddef>
+#include <optional>
 #include <string>
 
 namespace lota::native {
@@ -27,6 +31,18 @@ namespace {
 // does inside namespace love::data.
 using namespace love;
 using namespace love::data;
+
+constexpr const char *MODULE = "Lota::Data";
+
+// The data module, as LÖVE's instance() macro reaches it
+// (wrap_DataModule.cpp:44), on any thread.
+DataModule *instance() {
+  auto *instance = love::Module::getInstance<DataModule>(love::Module::M_DATA);
+  if (instance == nullptr) {
+    throw love::Exception("%s is not open.", MODULE);
+  }
+  return instance;
+}
 
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -63,6 +79,18 @@ std::string w_CompressedData_getFormat(const CompressedData &t) {
 // Data:getSize: w_Data_getSize (wrap_Data.cpp:75-80).
 size_t w_Data_getSize(const Data &t) { return t.getSize(); }
 
+// love.data.newDataView: w_newDataView (wrap_DataModule.cpp:55-71).
+DataView *w_newDataView(Data *data, NumberOrText<long long> offset,
+                        std::optional<NumberOrText<long long>> size) {
+  if (offset.value < 0 || value_or(size, data->getSize() - offset.value) < 0) {
+    throw love::Exception("DataView offset and size must not be negative.");
+  }
+  DataView *d = nullptr;
+  d = instance()->newDataView(data, static_cast<size_t>(offset.value),
+                              static_cast<size_t>(value_or(size, data->getSize() - offset.value)));
+  return d;
+}
+
 // DataView:clone: w_DataView_clone (wrap_DataView.cpp:34-42).
 DataView *w_DataView_clone(const DataView &t) {
   DataView *c = nullptr;
@@ -75,6 +103,10 @@ DataView *w_DataView_clone(const DataView &t) {
 } // namespace
 
 void define_generated_data(const Rice::Module &native) {
+  Methods(Rice::define_module_under(native, "Data"))
+      .function("new_data_view", &w_newDataView, Rice::Arg("data"), Rice::Arg("offset"),
+                Rice::Arg("size") = std::optional<NumberOrText<long long>>(),
+                Rice::Return().takeOwnership());
   Methods(Rice::define_class_under<ByteData>(native, "ByteData"))
       .method("clone", &w_ByteData_clone, Rice::Return().takeOwnership());
   Methods(Rice::define_class_under<CompressedData>(native, "CompressedData"))

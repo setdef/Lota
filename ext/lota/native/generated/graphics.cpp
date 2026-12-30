@@ -21,6 +21,7 @@
 #include "graphics/Font.h"
 #include "graphics/Graphics.h"
 #include "graphics/GraphicsReadback.h"
+#include "graphics/ParticleSystem.h"
 #include "graphics/Shader.h"
 #include "graphics/SpriteBatch.h"
 #include "graphics/Texture.h"
@@ -44,6 +45,7 @@ using namespace love::graphics;
 constexpr const char *MODULE = "Lota::Graphics";
 
 constexpr int W_NEWSPRITEBATCH_SIZE = 1000;
+constexpr double W_NEWPARTICLESYSTEM_SIZE = 1000.0;
 
 // The graphics module, as LÖVE's instance() macro reaches it
 // (wrap_Graphics.cpp:54), on the main thread only (ADR 007).
@@ -235,6 +237,21 @@ SpriteBatch *w_newSpriteBatch(Texture *texture, std::optional<NumberOrText<int>>
   }
   SpriteBatch *t = nullptr;
   t = instance()->newSpriteBatch(texture, value_or(size, W_NEWSPRITEBATCH_SIZE), usage_value);
+  return t;
+}
+
+// love.graphics.newParticleSystem: w_newParticleSystem (wrap_Graphics.cpp:1483-1500).
+ParticleSystem *w_newParticleSystem(Texture *texture, std::optional<NumberOrText<double>> size) {
+  if (!instance()->isCreated()) {
+    throw love::Exception("love.graphics cannot function without a window.");
+  }
+  ParticleSystem *t = nullptr;
+  if (value_or(size, W_NEWPARTICLESYSTEM_SIZE) < 1.0 ||
+      value_or(size, W_NEWPARTICLESYSTEM_SIZE) > ParticleSystem::MAX_PARTICLES) {
+    throw love::Exception("Invalid ParticleSystem size");
+  }
+  t = instance()->newParticleSystem(texture,
+                                    static_cast<int>(value_or(size, W_NEWPARTICLESYSTEM_SIZE)));
   return t;
 }
 
@@ -847,6 +864,9 @@ void define_generated_graphics(const Rice::Module &native) {
                 Rice::Arg("size") = std::optional<NumberOrText<long long>>(),
                 Rice::Arg("argument4") = std::optional<data::ByteData *>(),
                 Rice::Arg("argument5") = std::optional<NumberOrText<size_t>>(),
+                Rice::Return().takeOwnership())
+      .function("new_particle_system", &w_newParticleSystem, Rice::Arg("texture"),
+                Rice::Arg("size") = std::optional<NumberOrText<double>>(),
                 Rice::Return().takeOwnership())
       .function("quad_index_buffer", &w_getQuadIndexBuffer)
       .function("set_stencil_mode", &w_setStencilMode,

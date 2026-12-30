@@ -363,7 +363,7 @@ void define_graphics_drawing(const Rice::Module &native) {
   Methods(define_engine_class<Texture>(native, "Texture"))
       .method("render_to", &texture_render_to, Rice::Arg("slice"), Rice::Arg("block"));
   // Their other methods are generated too.
-  Methods(define_engine_class<love::graphics::Quad>(native, "Quad"));
+  define_engine_class<love::graphics::Quad>(native, "Quad");
   Methods(define_engine_class<love::graphics::SpriteBatch>(native, "SpriteBatch"))
       .method("add", &sprite_batch_add, Rice::Arg("quad"), Rice::Arg("placement"))
       .method("set", &sprite_batch_set, Rice::Arg("index"), Rice::Arg("quad"),

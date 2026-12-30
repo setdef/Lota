@@ -60,11 +60,8 @@ generate "Source:getType"
 generate "Source:clone"
 bound_by_hand "Source:seek",
   reason: "raises luaL_argerror for a negative offset, which the port does not write; Lota raises ArgumentError"
-bound_by_hand "Source:tell",
-  reason: "calls the static getConstant through its Source, which clang-tidy's " \
-    "readability-static-accessed-through-instance refuses; Lota calls Source::getConstant"
-bound_by_hand "Source:getDuration",
-  reason: "calls the static getConstant through its Source, as Source:tell"
+generate "Source:tell"
+generate "Source:getDuration"
 bound_by_hand "love.audio.setOrientation",
   reason: "reads six numbers into a C array, whose indices past four clang-tidy's readability-magic-numbers " \
     "refuses; Lota binds them as an Array"
@@ -143,9 +140,7 @@ bound_by_hand "Source:queue",
   reason: "reads a SoundData or a light userdata, and its offset and length by how many arguments it is " \
     "given (lua_gettop); Lota binds each form, and Lota::Audio::Source#queue counts the arguments and takes a " \
     "Fiddle::Pointer for the light userdata"
-bound_by_hand "RecordingDevice:start",
-  reason: "casts its channel count to int twice with C-style casts ((int) (int) luaL_optinteger), which " \
-    "clang-tidy's modernize-avoid-c-style-cast refuses"
+generate "RecordingDevice:start"
 generate "RecordingDevice:stop"
 generate "RecordingDevice:getData"
 generate "RecordingDevice:getSampleCount"
@@ -156,9 +151,7 @@ generate "RecordingDevice:getName"
 generate "RecordingDevice:isRecording"
 
 # love.data
-bound_by_hand "love.data.newDataView",
-  reason: "casts its offset and size to size_t with C-style casts, which clang-tidy's " \
-    "modernize-avoid-c-style-cast refuses"
+generate "love.data.newDataView"
 bound_by_hand "love.data.newByteData",
   reason: "chooses among its forms by its first argument's kind (luax_istype, lua_type), where Rice passes one " \
     "C++ type for each argument; Lota binds the forms with a Data, a string, and a size"
@@ -733,16 +726,11 @@ bound_by_hand "ParticleSystem:getQuads",
   reason: "pushes a table of objects built with lua_createtable"
 bound_by_hand "Shader:getBufferFormat",
   reason: "fills in a table with a table for each member (lua_createtable, lua_setfield), as Buffer:getFormat"
-bound_by_hand "love.graphics.newParticleSystem",
-  reason: "reads its size as a lua_Number and casts it twice, which the port writes as redundant and C-style " \
-    "casts that clang-tidy's readability-redundant-casting and modernize-avoid-c-style-cast refuse"
-bound_by_hand "Buffer:clear",
-  reason: "casts a lua_Number to size_t with C-style casts, which clang-tidy's modernize-avoid-c-style-cast " \
-    "refuses; Lota binds the offset and size as one Array"
+generate "love.graphics.newParticleSystem"
+generate "Buffer:clear"
 bound_by_hand "Buffer:isBufferType",
   reason: "shifts a signed 1 by the buffer usage, which clang-tidy's bugprone-signed-bitwise refuses"
-bound_by_hand "ParticleSystem:setBufferSize",
-  reason: "reads its size as a lua_Number and casts it to uint32 with a C-style cast, as love.graphics.newParticleSystem"
+generate "ParticleSystem:setBufferSize"
 bound_by_hand "ParticleSystem:getPosition",
   reason: "copies the Vector2 the engine returns by reference, which clang-tidy's " \
     "performance-unnecessary-copy-initialization refuses, and the port does not include Vector's header"

@@ -577,26 +577,6 @@ Rice::Array buffer_format(const Buffer &t) {
   return members;
 }
 
-// w_Buffer_clear (wrap_Buffer.cpp:345-361): the bytes from the offset of
-// +range+ for its size, or the whole buffer when it is empty.
-void buffer_clear(Buffer &t, Rice::Array list) {
-  require_main_thread(MODULE);
-  const Rice::Array range = std::move(list);
-  const Values given = ruby::elements(range);
-  std::size_t offset = 0;
-  std::size_t size = t.getSize();
-  if (!ruby::is_nil(at(given, 0))) {
-    const double offsetp = check_number(at(given, 0));
-    const double sizep = check_number(at(given, 1));
-    if (offsetp < 0 || sizep < 0) {
-      throw love::Exception("Offset and size parameters cannot be negative.");
-    }
-    offset = static_cast<std::size_t>(offsetp);
-    size = static_cast<std::size_t>(sizep);
-  }
-  t.clear(offset, size);
-}
-
 // w_Buffer_isBufferType (lines 423-432).
 bool buffer_is_buffer_type(const Buffer &t, const TextOrNumber &type) {
   require_main_thread(MODULE);
@@ -1258,7 +1238,6 @@ void define_buffer(const Rice::Module &native) {
   // Their other methods are generated (ext/lota/native/generated/graphics_objects.cpp).
   Methods(define_engine_class<Buffer>(native, "Buffer"))
       .method("set_array_data", &buffer_set_array_data, Rice::Arg("arguments"))
-      .method("clear", &buffer_clear, Rice::Arg("range"))
       .method("buffer_type?", &buffer_is_buffer_type, Rice::Arg("usage"))
       .method("format", &buffer_format)
       .method("legacy_vertex_bindings?", &buffer_legacy_vertex_bindings);

@@ -48,6 +48,8 @@ module Lota
     end
 
     class RecordingDevice
+      def start: (?number_or_text? argument1, ?number_or_text? argument2, ?number_or_text? argument3, ?number_or_text? argument4) -> bool
+
       def stop: () -> SoundData?
 
       def data: () -> SoundData?
@@ -92,6 +94,10 @@ module Lota
 
       def clone: () -> Source
 
+      def tell: (?text_or_number? argument1) -> Float
+
+      def duration: (?text_or_number? argument1) -> Float
+
       def set_position: (number_or_text argument1, number_or_text argument2, ?number_or_text? argument3) -> nil
 
       def position: () -> [Float, Float, Float]
@@ -129,6 +135,10 @@ module Lota
       def air_absorption: () -> Float
 
       def free_buffer_count: () -> Integer
+    end
+
+    module Data
+      def self.new_data_view: (Data data, number_or_text offset, ?number_or_text? size) -> DataView
     end
 
     class ByteData
@@ -406,6 +416,8 @@ module Lota
 
       def self.readback_buffer_async: (Buffer b, ?number_or_text? offset, ?number_or_text? size, ?ByteData? argument4, ?number_or_text? argument5) -> GraphicsReadback
 
+      def self.new_particle_system: (Texture texture, ?number_or_text? size) -> ParticleSystem
+
       def self.quad_index_buffer: () -> Buffer
 
       def self.set_stencil_mode: (?text_or_number? mode, ?number_or_text? value) -> nil
@@ -420,6 +432,8 @@ module Lota
     end
 
     class Buffer
+      def clear: (?number_or_text? offsetp, ?number_or_text? sizep) -> nil
+
       def element_count: () -> Integer
 
       def element_stride: () -> Integer
@@ -488,6 +502,8 @@ module Lota
     end
 
     class ParticleSystem
+      def set_buffer_size: (number_or_text arg1) -> nil
+
       def clone: () -> ParticleSystem
 
       def set_texture: (Texture tex) -> nil
