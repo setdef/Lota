@@ -9,36 +9,16 @@ require_relative "test_helper"
 require "lota/app"
 
 # What Lota's app does around the lota program, short of running a game:
-# the environment it gives one, where games' gems go, and the command that
-# lota-exec becomes. test/app_bundle_test.rb runs games.
+# the environment it gives one, and what it makes of the answer of the
+# developer's Ruby. test/app_bundle_test.rb runs games.
 class AppTest < Minitest::Test
   RUBY = Lota::App::OwnRuby.new(folder: "/app/gems")
 
-  # Notes the command it is asked to become, or raises +error+.
-  class Becoming
-    attr_reader :command, :env
-
-    def initialize(error = nil)
-      @error = error
+  # A program that answers each question with +answer+, or raises it.
+  Answering = Struct.new(:reply) do
+    def answer(_question)
+      reply.is_a?(Exception) ? raise(reply) : reply
     end
-
-    def exec(command, *arguments)
-      raise @error if @error
-
-      @env = ENV.to_h
-      @command = [command, *arguments]
-      0
-    end
-  end
-
-  def setup
-    super
-    @env = ENV.to_h
-  end
-
-  def teardown
-    ENV.replace(@env)
-    super
   end
 
   def test_another_rubys_variables_are_left_out_and_bundlers_settings_stay
@@ -49,58 +29,71 @@ class AppTest < Minitest::Test
     assert_equal(
       kept.merge(
         "GEM_HOME" => "/games",
-        "GEM_PATH" => "/games#{separator}/app/gems",
+        "GEM_PATH" => "/app/gems#{separator}/games#{separator}/yours",
         "PATH" => "#{RbConfig::CONFIG.fetch('bindir')}#{separator}/bin"
       ),
-      RUBY.environment({ **others, **kept, "PATH" => "/bin" }, ["/games", "/app/gems"])
+      RUBY.environment({ **others, **kept, "PATH" => "/bin" }, ["/games", "/yours"])
     )
   end
 
-  def test_games_gems_go_in_the_cache_apart_for_each_ruby_and_platform
-    platform = Lota::Fuse.platform_name(Lota::Fuse.this_platform) || RUBY_PLATFORM
-
-    assert_equal "/cache/lota/gems/#{Gem.ruby_api_version}-#{platform}", RUBY.gems({ "XDG_CACHE_HOME" => "/cache" })
-    assert_equal File.join(Dir.home, ".cache", "lota", "fledge"), Lota::CacheFolder.of("fledge", { "XDG_CACHE_HOME" => "" })
+  def test_without_other_gems_rubygems_has_lotas_folder_alone
+    assert_equal %w[/app/gems /app/gems], RUBY.environment({}).values_at("GEM_HOME", "GEM_PATH")
   end
 
-  # Runs lota-exec with +words+, and returns what it printed, what it
-  # returned, and the kernel it was given.
-  def lota_exec(*words, error: nil)
-    kernel = Becoming.new(error)
-    status = nil
-    out, err = capture_io { status = Lota::App::Exec.call(words, commands: "/app", ruby: RUBY, kernel:) }
-    [out, err, status, kernel]
+  def test_the_shells_environment_is_without_what_fledges_launcher_put_on_the_path
+    ours = RbConfig::CONFIG.fetch("bindir")
+    path = lambda { |*folders| folders.join(File::PATH_SEPARATOR) }
+
+    assert_equal({ "PATH" => path["/shims", ours] }, RUBY.shell_environment({ "PATH" => path[ours, "/shims", ours] }))
+    assert_equal({ "PATH" => "/shims", "A" => "b" }, RUBY.shell_environment({ "Path" => path[ours, "/shims"], "A" => "b" }))
+    assert_equal({ "PATH" => "/shims" }, RUBY.shell_environment({ "PATH" => "/shims" }))
+    assert_equal({}, RUBY.shell_environment({}))
   end
 
-  def test_lota_exec_becomes_the_command_with_the_apps_commands_first_on_the_path
-    ENV["RUBYOPT"] = "#{ENV.fetch('RUBYOPT', '')} -W1".strip
-    _, _, _, kernel = lota_exec("bundle", "exec", "rake test")
-
-    assert_equal [%w[bundle bundle], "exec", "rake test"], kernel.command
-    path = kernel.env.fetch("PATH").split(File::PATH_SEPARATOR)
-
-    assert_equal ["/app", File.join(RUBY.gems, "bin"), RbConfig::CONFIG.fetch("bindir")], path.first(3)
-    assert_equal [RUBY.gems, "/app/gems"], kernel.env.fetch("GEM_PATH").split(File::PATH_SEPARATOR)
-    assert_equal File.expand_path("../lib", __dir__), kernel.env.fetch("RUBYLIB")
-    refute kernel.env.key?("RUBYOPT")
-    assert_equal "system", kernel.env.fetch("BUNDLE_VERSION"), "Bundler stays the one Lota's Ruby has"
+  # The ShellRuby of a game in /game whose ruby prints +lines+.
+  def shell_ruby(*lines)
+    Lota::App::ShellRuby.new("/game", Answering.new(lines.map { |line| "#{line}\n" }.join))
   end
 
-  def test_lota_exec_says_why_a_command_cannot_run_and_returns_the_status_env_does
-    _, err, status, = lota_exec("rsepc", error: Errno::ENOENT.new("rsepc"))
-
-    assert_equal ["lota-exec: can't run the command: No such file or directory - rsepc\n", 127], [err, status]
-
-    _, err, status, = lota_exec("notes.txt", error: Errno::EACCES.new("notes.txt"))
-
-    assert_equal ["lota-exec: can't run the command: Permission denied - notes.txt\n", 126], [err, status]
+  def report(facts: Lota::App::RubyBuild.facts, description: RUBY_DESCRIPTION)
+    [Lota::App::RubyBuild::HEADING, description, facts, "/home/gems", "/yours", "/home/gems"]
   end
 
-  def test_lota_exec_prints_its_usage
-    out, _, status, kernel = lota_exec("--help")
+  def test_a_ruby_of_the_same_build_gives_its_gems
+    ruby = shell_ruby(*report)
 
-    assert_includes out, "Usage: lota-exec COMMAND"
-    assert_equal [0, nil], [status, kernel.command]
-    assert_equal 2, lota_exec.fetch(2)
+    assert_equal ["/home/gems", "/yours", "/home/gems"], ruby.gems
+    assert_equal "To install the game's gems, run bundle install in /game.", ruby.advice
+  end
+
+  def test_this_ruby_reports_itself_as_the_same_build
+    ruby = shell_ruby(*Lota::App::RubyBuild.report)
+
+    assert_equal [Gem.dir, *Gem.path], ruby.gems
+  end
+
+  # An extension of a Ruby whose lengths are of another width crashes this one.
+  def test_another_build_gives_no_gems_and_is_named
+    width = RbConfig::SIZEOF.fetch("rb_len_t")
+    ruby = shell_ruby(*report(facts: Lota::App::RubyBuild.facts.sub(/#{width}\z/, "4"), description: "ruby 4.1.0 [mine]"))
+
+    assert_empty ruby.gems
+    assert_equal "In /game, the command ruby runs ruby 4.1.0 [mine]. A game's gems have to be installed with Ruby #{RUBY_VERSION} from " \
+      "https://github.com/outfit-rb/builds: install that Ruby, and run bundle install with it there.", ruby.advice
+  end
+
+  def test_an_answer_to_another_question_gives_no_gems
+    ruby = shell_ruby("hello", *report)
+
+    assert_empty ruby.gems
+    assert_includes ruby.advice, "the command ruby printed something else than Lota asked it for."
+  end
+
+  def test_a_ruby_that_gives_no_answer_gives_no_gems_and_says_why
+    failure = Lota::App::BriefProgram::Failure.new("didn't answer in 10 seconds")
+    ruby = Lota::App::ShellRuby.new("/game", Answering.new(failure))
+
+    assert_empty ruby.gems
+    assert_includes ruby.advice, "In /game, the command ruby didn't answer in 10 seconds. "
   end
 end

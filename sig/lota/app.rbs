@@ -5,6 +5,6 @@ module Lota
   module App
     def self.call: (Array[String] argv, ?ruby: OwnRuby, ?gemfile: String) -> Integer
 
-    def self.game_bundle: (String? folder, OwnRuby ruby) -> Bundle?
+    def self.game_bundle: (String? folder, OwnRuby ruby, Hash[String, String] env) -> Bundle?
   end
 end

@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module App
+    class ShellRuby
+      # What gives an answer to a question, as BriefProgram does.
+      interface _Program
+        def answer: (String question) -> String
+      end
+
+      QUESTION: String
+
+      @folder: String
+
+      @program: _Program
+
+      @report: Array[String]?
+
+      @failure: String
+
+      def self.in: (String folder, Hash[String, String] env) -> ShellRuby
+
+      def initialize: (String folder, _Program program) -> void
+
+      def gems: () -> Array[String]
+
+      def advice: () -> String
+
+      private def finding: () -> String
+
+      private def report: () -> Array[String]
+    end
+  end
+end

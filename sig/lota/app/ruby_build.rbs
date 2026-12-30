@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module App
+    module RubyBuild
+      HEADING: String
+
+      def self.facts: () -> String
+
+      def self.report: () -> Array[String]
+    end
+  end
+end
+
+module Gem
+  def self.extension_api_version: () -> String
+end
+
+module RbConfig
+  SIZEOF: Hash[String, Integer]
+end

@@ -4,9 +4,37 @@
 
 Keep rules, scoring, layout math, and state machines in plain Ruby classes that
 never call Lota, and test them with Minitest, which goes in the game's
-`Gemfile`. Run the tests on the Ruby that the game runs on, with
-`lota-exec bundle exec rake test`. That is most of a game, and it needs no
-display. A test may `require "lota"` there without the `Gemfile` listing it.
+`Gemfile`. Run the tests with `bundle exec`, on the Ruby that installs the
+game's gems, which is the same build as Lota's. That is most of a game, and it
+needs no display. `require "lota"` fails there: Lota exists only in a game
+that `lota` runs.
+
+## What calls Lota
+
+Test the few classes that call Lota inside Lota, with a second game whose
+`Lota.load` runs the tests. It opens no window unless they draw, so it runs
+where there is no display. In `test/engine`, put a `Gemfile` that says
+`eval_gemfile "../../Gemfile"`, a `conf.rb` that sets `t.modules.window` and
+`t.modules.graphics` to `false`, the tests, and this `main.rb`:
+
+```ruby
+require "minitest" # not minitest/autorun, which runs tests after the window has closed
+
+GAME = File.expand_path("../..", __dir__)
+$LOAD_PATH.unshift(GAME)                   # the game's Ruby files
+Lota::Filesystem.mount_full_path(GAME, "") # and its assets
+Dir[File.join(__dir__, "*_test.rb")].each { |file| require file }
+
+def Lota.load(arguments) # frozen, and Minitest changes the array it is given
+  Lota::Event.quit(Minitest.run(arguments.dup) ? 0 : 1)
+end
+```
+
+`lota test/engine` prints Minitest's report, and exits with status 0 when every
+test passes, and 1 otherwise. Stub what a test needs from Lota, as in
+`Lota::Keyboard.stub(:down?, true) { ... }`, with the gem `minitest-mock`.
+[Testing a game](https://github.com/setdef/Lota/blob/trunk/doc/guide/testing.md)
+has whole examples, with a script that plays the game.
 
 ## What needs a window
 

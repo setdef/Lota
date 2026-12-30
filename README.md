@@ -34,7 +34,7 @@ The name comes from the Lota Bowl, a classic Indian magic trick: the magician em
 | Windows 11 on ARM64 | `aarch64-mingw-ucrt` | Released |
 | iPhone and iPad with iOS or iPadOS 15 or newer, and Android 14 or newer | none | Experimental, built from source |
 
-- Lota has a Ruby in it, 4.1.0, and your game runs on that one. It is the Ruby in the apps you make with Lota.
+- Lota has a Ruby in it, 4.1.0, and your game runs on that one. It is the Ruby in the apps you make with Lota. A game that uses gems [needs a copy of it](#gems-tests-and-irb) to install them.
 - To install Lota you need a Ruby of any version whose RubyGems is 3.2.3 or newer; `gem --version` prints it. The Ruby that comes with macOS has an older one. On Linux, a game with `gem "lota"` in its `Gemfile` needs RubyGems 3.3.21 or newer.
 - On Linux, a game needs an X11 or Wayland desktop with OpenGL, as a LÖVE game does.
 - On any other computer, such as an Intel Mac or one with Alpine Linux, `gem install` stops and lists the platforms Lota has.
@@ -184,24 +184,28 @@ group :test do
 end
 ```
 
-Then install them for Lota's Ruby, and run the game as before:
+Install them with Ruby 4.1.0 from release 1.3.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds), the same build as the Ruby in Lota. [Outfit's guide](https://github.com/outfit-rb/.github/blob/trunk/docs/how-to/install-with-mise.md) installs it with [mise](https://mise.jdx.dev), for one project or for your whole computer. Write `version = "1.3.0"` where the guide has `"latest"`. Then, in the game's folder:
 
 ```sh
-lota-exec bundle install
+bundle install
 lota .
 ```
 
-`lota-exec` runs a command on Lota's Ruby instead of yours. Use it for whatever has to run on the same Ruby as your game:
+If another Ruby wrote your `Gemfile.lock`, run `bundle _4.1.4_ update --bundler` first. Otherwise, Bundler switches to the version that `Gemfile.lock` lists, and an older one can fail on Ruby 4.1. Bundler 4.1.4 comes with Ruby 4.1.0.
+
+`lota` asks the `ruby` that your shell finds in the game's folder where its gems are, so run `lota` in the same shell as `bundle install`. When a gem is missing, `lota` says which, and what to run. A game without a `Gemfile` has Lota and Ruby's standard library, and doesn't need another Ruby.
+
+That Ruby also runs your tests and `irb`:
 
 ```sh
-lota-exec bundle exec ruby test/player_test.rb   # a test, which may require "lota"
-lota-exec bundle add chunky_png                  # another gem for the game
-lota-exec irb                                    # try something out
+bundle exec ruby test/player_test.rb   # a test
+bundle add chunky_png                  # another gem for the game
+irb                                    # try something out
 ```
 
-The gems go into `~/.cache/lota/gems`, apart from your Ruby's. When one is missing, `lota` says which, and what to run. A game without a `Gemfile` has Lota and Ruby's standard library.
+Lota's modules exist only in a game that `lota` runs, and `require "lota"` fails anywhere else, so test the rules of your game as plain Ruby, and the classes that call Lota inside Lota. [Testing a game](doc/guide/testing.md) shows how to do both, and how to have a script play the whole game.
 
-You don't list Lota itself, since Lota is what runs the game. To say which version of Lota your game is for, add `gem "lota", "VERSION"` to the `Gemfile`, and run `bundle exec lota .`, which runs that version.
+You don't list Lota itself, since Lota is what runs the game. To say which version of Lota your game is for, add `gem "lota", "VERSION"` to the `Gemfile`, install that version of Lota with the Ruby you run `bundle` with, and run `bundle exec lota .`, which runs that version.
 
 ## Coming from LÖVE
 
@@ -264,6 +268,7 @@ To build every platform's app at once, on a CI service, [the fuser's program mak
 | [`lib/`](lib) | The API reference in the source, for reading on GitHub. Most entries name the LÖVE function they translate |
 | [Translating LÖVE code](doc/guide/translating.md) | Every naming rule, and how Lota differs from Lua where Ruby has no equivalent |
 | [Sharing a game](doc/guide/sharing.md) | What `lota fuse` writes for each platform, what it needs, signing and notarizing, leaving files out, how it ships your gems, and making every platform's app in CI |
+| [Testing a game](doc/guide/testing.md) | Tests of your game's rules in plain Ruby, tests that run inside Lota, and a run of the whole game by a script |
 | [Making a game on Windows](doc/guide/windows.md) | Installing Lota on Windows, and the gems of a game that compile there |
 | [Building a game for iPhone, iPad, and Android](doc/guide/phones.md) | The experimental phone build: the iOS kit your game's CI can call, the build by hand for iOS and Android, devices, the App Store and Google Play, the notices an app carries, and what has run |
 | [Performance](doc/guide/performance.md) | What a frame of a published game costs in Lota and in LÖVE, how much of it is Ruby, what YJIT and ZJIT change, and how long the garbage collector pauses, from Lota's own benchmark |

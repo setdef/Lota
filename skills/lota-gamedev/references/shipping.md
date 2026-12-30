@@ -15,8 +15,8 @@ Things a game author should know:
   group of the game's `Gemfile`, at the versions its `Gemfile.lock` locks. To
   ship another group too, name it in Bundler's `with` for the game's folder
   (`bundle config set --local with GROUP`). `lota fuse` refuses a Gemfile with no `Gemfile.lock` beside it
-  (run `lota-exec bundle install`), a lockfile that does not lock the platform
-  being built (run `lota-exec bundle lock --add-platform PLATFORM`, with that
+  (run `bundle install`), a lockfile that does not lock the platform
+  being built (run `bundle lock --add-platform PLATFORM`, with that
   platform's `.gem` in `vendor/cache` for a gem only `vendor/cache` holds), and a lockfile that locks another version of Lota than the one
   running `lota fuse`. The game's Gemfile need not ask for Lota; `lota fuse`
   adds the library, without the Ruby inside the installed gem.

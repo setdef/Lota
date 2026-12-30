@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module App
+    class BriefProgram
+      class Failure < StandardError
+      end
+
+      LIMIT: Integer
+
+      @env: Hash[String, String]
+
+      @command: Array[String]
+
+      @folder: String
+
+      @limit: Integer | Float
+
+      def initialize: (Hash[String, String] env, Array[String] command, String folder, ?limit: Integer | Float) -> void
+
+      def answer: (String question) -> String
+
+      private def start: (String question, IO output) -> Process::Waiter
+
+      private def finish: (Process::Waiter waiter) -> void
+    end
+  end
+end

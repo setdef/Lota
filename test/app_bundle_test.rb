@@ -11,15 +11,17 @@ require "open3"
 require "tmpdir"
 
 # The gems a game runs with in Lota's app. Each game here runs in a process
-# of its own, which Bundler sets up for a Gemfile of the app's first, as
-# Fledge's launcher does, with the variables of a developer's Ruby. Nothing
-# here is a Fledge app: rake package:app:check runs one. No game opens a
-# window, and no gem server is asked for anything.
+# of its own, which Bundler sets up for a Gemfile of the app's first, with
+# the variables of a developer's Ruby, and the app's Ruby first on the PATH,
+# all as Fledge's launcher does. Nothing here is a Fledge app, which
+# .github/app_gem.sh runs. No game opens a window, and no gem server is asked
+# for anything.
 class AppBundleTest < Minitest::Test
   ROOT = File.expand_path("..", __dir__)
 
-  # The app's program.
-  PROGRAM = 'require "lota/app"; exit Lota::App.call(ARGV)'
+  # The app's program. Fledge's launcher hides GEM_HOME from the app's Ruby
+  # as it starts, and nothing does here, so the Ruby's folder is named.
+  PROGRAM = 'require "lota/app"; exit Lota::App.call(ARGV, ruby: Lota::App::OwnRuby.new(folder: Gem.default_dir))'
 
   # What each game prints: the gem it asks for, whether it finds the
   # variables of the developer's Ruby, and its arguments.
@@ -65,25 +67,39 @@ class AppBundleTest < Minitest::Test
       "PLATFORMS\n  ruby\n\nDEPENDENCIES\n#{"  lota\n" if lota}  sample_dice\n")
   end
 
-  # Installs sample_dice where lota-exec bundle install puts a gem.
-  def install_gem(version = "1.2.0")
-    gems = Lota::App::OwnRuby.new.gems({ "XDG_CACHE_HOME" => File.join(@root, "cache") }).delete_prefix("#{@root}/")
-    write("#{gems}/gems/sample_dice-#{version}/lib/sample_dice.rb", "SAMPLE_DICE = #{version.dump}\n")
-    spec = Gem::Specification.new("sample_dice", version) do |gem|
-      gem.summary = "Rolls dice in Lota's tests"
+  # Installs a gem in the folder +gems+, where bundle install puts one on
+  # the developer's Ruby, whose GEM_HOME that is. Its file is +text+.
+  def install_gem(version = "1.2.0", gems: "gems", name: "sample_dice", text: "SAMPLE_DICE = #{version.dump}\n")
+    write("#{gems}/gems/#{name}-#{version}/lib/#{name}.rb", text)
+    spec = Gem::Specification.new(name, version) do |gem|
+      gem.summary = "A gem of Lota's tests"
       gem.authors = ["Lota's tests"]
-      gem.files = ["lib/sample_dice.rb"]
+      gem.files = ["lib/#{name}.rb"]
     end
-    write("#{gems}/specifications/sample_dice-#{version}.gemspec", spec.to_ruby)
+    write("#{gems}/specifications/#{name}-#{version}.gemspec", spec.to_ruby)
   end
 
-  # Runs the app's program with +arguments+ from the test's folder, and
-  # returns its standard output, standard error, and exit status.
-  def lota(*)
+  # Puts a program named ruby in a folder of its own, which prints +text+,
+  # and returns the folder.
+  def another_ruby(text)
+    if Gem.win_platform?
+      write("bin/ruby.bat", "@echo off\r\necho #{text}\r\n")
+    else
+      write("bin/ruby", "#!/bin/sh\necho '#{text}'\n")
+      File.chmod(0o755, File.join(@root, "bin/ruby"))
+    end
+    File.join(@root, "bin")
+  end
+
+  # Runs the app's program with +arguments+ from the test's folder, for a
+  # developer whose shell finds the +ruby+ in the folder +path+, and returns
+  # its standard output, standard error, and exit status.
+  def lota(*, path: RbConfig::CONFIG.fetch("bindir"))
     native = File.dirname($LOADED_FEATURES.find { |feature| feature.end_with?("/lota/native.#{RbConfig::CONFIG['DLEXT']}") }, 2)
     env = ENV.keys.grep(/\ABUNDLER?_/).to_h { |name| [name, nil] }.merge(
-      "BUNDLE_GEMFILE" => File.join(@root, "app/Gemfile"), "XDG_CACHE_HOME" => File.join(@root, "cache"),
-      "RUBYOPT" => CoverageRecorder.rubyopt("-I/developer"), "GEM_PATH" => [Gem.dir, "/developer"].join(File::PATH_SEPARATOR)
+      "BUNDLE_GEMFILE" => File.join(@root, "app/Gemfile"), "PATH" => [RbConfig::CONFIG.fetch("bindir"), path, ENV.fetch("PATH")].join(File::PATH_SEPARATOR),
+      "RUBYOPT" => CoverageRecorder.rubyopt("-I/developer"), "GEM_HOME" => File.join(@root, "gems"),
+      "GEM_PATH" => [Gem.dir, "/developer"].join(File::PATH_SEPARATOR)
     )
     out, err, status = Open3.capture3(env, RbConfig.ruby, "-I", native, "-I", File.join(ROOT, "lib"), "-rbundler/setup",
       "-e", PROGRAM, *, chdir: @root)
@@ -127,9 +143,19 @@ class AppBundleTest < Minitest::Test
     assert_equal <<~ERROR, err
       lota: Bundler can't set up the gems of #{@root}/game/Gemfile on Lota's Ruby, #{RUBY_VERSION}:
       Could not find sample_dice-1.2.0 in locally installed gems
-      To install the game's gems for Lota's Ruby, run lota-exec bundle install in #{@root}/game.
+      To install the game's gems, run bundle install in #{@root}/game.
     ERROR
-    refute_path_exists File.join(@root, "cache"), "lota installs no gem"
+    refute_path_exists File.join(@root, "gems"), "lota installs no gem"
+  end
+
+  def test_the_gems_of_another_ruby_never_reach_a_game
+    write_bundle
+    install_gem
+    out, err, status = lota("game", path: another_ruby("ruby 3.4.13"))
+
+    assert_equal ["", 1], [out, status]
+    assert_includes err, "Could not find sample_dice-1.2.0"
+    assert_includes err, "In #{@root}/game, the command ruby printed something else than Lota asked it for. A game's gems have to be"
   end
 
   def test_a_gemfile_for_another_ruby_is_refused_in_bundlers_words
@@ -147,7 +173,7 @@ class AppBundleTest < Minitest::Test
 
     assert_equal 1, status
     assert_equal "lota: #{@root}/game/Gemfile.lock locks Lota 0.0.9, and this is Lota #{Lota::VERSION}. To run the game on the one it " \
-      "locks, run bundle exec lota . in #{@root}/game. To move the game to this one, run lota-exec bundle update lota there.\n", err
+      "locks, run bundle exec lota . in #{@root}/game. To move the game to this one, run bundle update lota there.\n", err
   end
 
   # A game in one file has Lota and the standard library alone.

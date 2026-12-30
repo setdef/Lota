@@ -11,13 +11,15 @@ module Lota
 
       @environment: Hash[String, String]
 
-      def initialize: (String gemfile, Hash[String, String] environment) -> void
+      @advice: String
+
+      def initialize: (String gemfile, Hash[String, String] environment, ?advice: String) -> void
 
       def set_up: () -> void
 
       private def check_lota: () -> void
 
-      private def advice: (Exception error) -> String
+      private def missing?: (Exception error) -> bool
 
       private def folder: () -> String
     end

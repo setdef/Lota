@@ -10,9 +10,9 @@ module Lota
 
       def initialize: (?folder: String) -> void
 
-      def gems: (?Hash[String, String] env) -> String
+      def shell_environment: (Hash[String, String] env) -> Hash[String, String]
 
-      def environment: (Hash[String, String] env, Array[String] folders) -> Hash[String, String]
+      def environment: (Hash[String, String] env, ?Array[String] gems) -> Hash[String, String]
     end
   end
 end

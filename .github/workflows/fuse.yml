@@ -883,8 +883,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # That gem on a runner that Ruby 4.1 was never installed on, as on the
-  # computer of a developer who has another Ruby.
+  # That gem on a runner whose PATH has no Ruby 4.1, as on the computer of
+  # a developer who has another Ruby. The ruby that installs a game's gems is
+  # beside it, off the PATH, until the script gets to a game with gems.
   installed-app-gem:
     name: Install the app's gem with Ruby 3.4 (${{ matrix.target.platform }})
     needs: app-gem
@@ -930,6 +931,30 @@ jobs:
           name: mesa-${{ matrix.target.platform }}
           path: ${{ runner.temp }}/mesa
 
+      # The ruby that developers install their games' gems with, from the
+      # release that mise.toml pins, by the URL and SHA-256 that mise.lock has.
+      - name: Unpack Outfit's ruby, off the PATH
+        timeout-minutes: 20
+        run: |
+          sum() { if command -v sha256sum > /dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+          case "$PLATFORM" in
+            arm64-darwin) system=macos-arm64 ;;
+            x86_64-linux-gnu) system=linux-x64 ;;
+            aarch64-linux-gnu) system=linux-arm64 ;;
+            x64-mingw-ucrt) system=windows-x64 ;;
+            aarch64-mingw-ucrt) system=windows-arm64 ;;
+          esac
+          pin=$(grep -A 2 -F "outfit-rb/builds\".\"platforms.$system\"" mise.lock)
+          url=$(sed -n 's/^url = "\(.*\)"$/\1/p' <<< "$pin")
+          checksum=$(sed -n 's/^checksum = "sha256:\(.*\)"$/\1/p' <<< "$pin")
+          mkdir -p "$RUNNER_TEMP/outfit"
+          cd "$RUNNER_TEMP/outfit"
+          "$GITHUB_WORKSPACE/bin/retry" curl --fail --silent --show-error --location --output ruby.tar.gz "$url"
+          echo "$checksum  ruby.tar.gz" > ruby.sha256
+          sum --check ruby.sha256
+          tar -xzf ruby.tar.gz --strip-components 1
+          rm ruby.tar.gz ruby.sha256
+
       # Vulkan can't present on Xvfb, so its drivers are hidden, and
       # llvmpipe's linear rasterizer, from Mesa 25, reads the wrong uniform
       # array and matrix elements.
@@ -944,10 +969,10 @@ jobs:
             Windows)
               variables=(LP_PERF=no_rast_linear GALLIUM_DRIVER=llvmpipe)
               MESA=$(cygpath -u "$RUNNER_TEMP")/mesa
-              export MESA
+              export MESA NO_COMPILER=1
               ;;
           esac
-          bash .github/app_gem.sh "$(ls "$RUNNER_TEMP"/gem/lota-*-"$PLATFORM".gem)" ${variables[@]+"${variables[@]}"}
+          bash .github/app_gem.sh "$(ls "$RUNNER_TEMP"/gem/lota-*-"$PLATFORM".gem)" "$RUNNER_TEMP/outfit" ${variables[@]+"${variables[@]}"}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

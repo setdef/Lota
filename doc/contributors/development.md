@@ -46,7 +46,7 @@ bin/apt-packages lock 20261220T000000Z build display
 
 ## Moving Ruby's pin
 
-`mise.toml` pins one release of outfit-rb/builds, the one that Fledge's `runtime/sources.yml` names at `Lota::Fuse::FLEDGE_REF`, so move the two together. Then write the lockfile again, rather than edit it by hand, on macOS or Linux, and commit it with `mise.toml` and `.mise/locks/`:
+`mise.toml` pins one release of outfit-rb/builds, the one that Fledge's `runtime/sources.yml` names at `Lota::Fuse::FLEDGE_REF`, so move the two together. Move with them the release that the README, `README.rdoc`, the Windows guide, the `lota-gamedev` skill, and the changelog's Unreleased section tell developers to install a game's gems with, and the version of its Bundler, which the README, the changelog, the sharing guide, and `.github/app_gem.sh` have. Then write the lockfile again, rather than edit it by hand, on macOS or Linux, and commit it with `mise.toml` and `.mise/locks/`:
 
 ```sh
 mise install uv
@@ -330,7 +330,7 @@ CrossLint has no build for Windows or Linux on ARM64 or for macOS on Intel, its 
 - `rake engine:sources` regenerates the list of LÖVE sources the engine compiles on this platform, after a bump of `vendor/love`; `engine:sources:check` fails until you do.
 - `rake ios:sdl3`, `rake android:deps`, and `rake android:sources` build for phones, as [the phone guide](../guide/phones.md) describes. The gate runs none of them.
 - `rake package:native` builds the precompiled gem for this platform, and `package:check` and `package:install` check it, as [ci.md](ci.md) describes.
-- `rake "package:app[pkg/lota-VERSION-PLATFORM.gem]"` builds, from that gem, the one that developers install, Lota's app with its Ruby in it, into `dist/gem` ([packaging.md](design/packaging.md), "Lota is an app"). `bash .github/app_gem.sh dist/gem/lota-VERSION-PLATFORM.gem` installs it with the Ruby on your `PATH`, which has to be another than 4.1, and runs games from it, one of them in a window.
+- `rake "package:app[pkg/lota-VERSION-PLATFORM.gem]"` builds, from that gem, the one that developers install, Lota's app with its Ruby in it, into `dist/gem` ([packaging.md](design/packaging.md), "Lota is an app"). `bash .github/app_gem.sh dist/gem/lota-VERSION-PLATFORM.gem "$(mise where github:outfit-rb/builds)"` installs it with the Ruby on your `PATH`, which has to be another than 4.1, and runs games from it, one of them in a window, and one with gems that a copy of the second argument's ruby installs.
 - `rake "fuser[pkg/lota-VERSION-PLATFORM.gem]"` builds the fuser app for this platform into `dist/fuser`, or into the folder a second argument names: the app that makes a `.lota` dropped on it, or given to its program, into an app of its own ([packaging.md](design/packaging.md), "A game in one file"). It builds as `lota fuse` builds a game, so it needs the network, and its app ships the gem it is given, the Fledge `lota fuse` builds with, and what that Fledge would download. The fuser's program given `--build GAME.lota` makes the app beside the `.lota` without opening a window, which is how its window does it.
 - `rake cpp` runs clang-format and clang-tidy over Lota's C++, and `rake cpp:format:fix` fixes the layout. clang-tidy reads only the sources your system compiles, so a change to Objective-C++ is checked only on macOS, and the sources only Windows compiles, such as `dialogs_windows.cpp`, only by the Windows checks on x64 ([windows.md](windows.md)).
 - `rake lint:workflows` checks `.github/workflows` with actionlint and shellcheck.

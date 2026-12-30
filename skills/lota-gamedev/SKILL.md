@@ -28,9 +28,9 @@ truth below; do not guess a name.
   gem too). Every function in LÖVE's API is in Lota, so a `NoMethodError` on
   one usually means that its Ruby name is another: look it up by the rules.
 - **Install and versions:** [README](https://github.com/setdef/Lota/blob/trunk/README.md).
-  `gem install --local` of a release's gem is the whole install. Do not
-  install a Ruby for Lota: the gem has one in it, and `lota` runs every game
-  on that one.
+  `gem install --local` of a release's gem is the whole install. The gem has
+  a Ruby in it, and `lota` runs every game on that one. Only a game that uses
+  gems needs another Ruby.
 
 ## A game is a folder
 
@@ -54,12 +54,15 @@ receives only as many of LÖVE's arguments as it declares. `lota` is a private
 alias of `Lota` (`lota.graphics`), as `love` is in LÖVE. The game's folder is
 on `$LOAD_PATH`, and files are read relative to it.
 
-The game runs on Lota's Ruby, not on the one in your shell. `lota-exec`
-runs a command on Lota's Ruby. A game that uses gems has a `Gemfile` in its
-folder; install them with `lota-exec bundle install`, never with a plain
-`gem install`, which puts them where the game can't find them. When a gem is
-missing, `lota .` names it and the command to run. The `Gemfile` need not
-list Lota. A `.lota` and a single Ruby file never use a `Gemfile`.
+The game runs on Lota's Ruby, not on the one in your shell. A game that uses
+gems lists them in a `Gemfile` in its folder. Install them with
+`bundle install` on Ruby 4.1.0 from release 1.3.0 of
+[outfit-rb/builds](https://github.com/outfit-rb/builds), the same build as
+Lota's; [the README](https://github.com/setdef/Lota/blob/trunk/README.md#gems-tests-and-irb)
+says how to get it. `lota .` then finds them through the `ruby` on the `PATH`
+in the game's folder, and never uses the gems of another build of Ruby. When a
+gem is missing, `lota .` names it, and says what to run. The `Gemfile` need
+not list Lota. A `.lota` and a single Ruby file never use a `Gemfile`.
 
 ## The rules in one breath
 

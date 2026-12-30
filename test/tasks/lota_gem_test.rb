@@ -6,6 +6,7 @@
 #++
 
 require_relative "../test_helper"
+require "bundler" # before a build loads it, since loading it changes ENV, which a test has to leave as it was
 require "rubygems/package"
 require "tmpdir"
 require "rake"
@@ -62,21 +63,19 @@ class LotaGemTest < Minitest::Test
     refute GemKind.app?(gem("lib/lota.rb", "notices.json"))
   end
 
-  def test_the_app_is_a_console_app_of_two_programs_whose_gem_is_lota
+  def test_the_app_is_a_console_app_of_one_program_whose_gem_is_lota
     nodes = app.__send__(:fledge_nodes, LotaGem::NAME, LotaGem::IDENTITY, LotaGem::IDENTITY).map(&:to_s)
 
     assert_includes nodes, 'name "lota"'
     assert_includes nodes, %(version "#{Lota::VERSION}")
-    assert_equal ['program "main.rb" name="lota"', 'program "exec.rb" name="lota-exec"'], nodes.grep(/\Aprogram /)
+    assert_equal ['program "main.rb" name="lota"'], nodes.grep(/\Aprogram /)
     assert_includes nodes, "packages {\n    rubygems \"lota\"\n}"
     assert_includes nodes, 'license "AGPL-3.0-or-later"'
     assert_empty nodes.grep(/\A(?:kind|identifier) /), "a program node has these, and a console app needs neither"
   end
 
-  def test_each_programs_script_is_ruby
-    LotaGem::PROGRAMS.each_value { |script| RubyVM::InstructionSequence.compile(script) }
-
-    assert_equal %w[main.rb exec.rb], LotaGem::PROGRAMS.keys
+  def test_the_programs_script_is_ruby
+    assert RubyVM::InstructionSequence.compile(LotaGem::SCRIPT)
   end
 
   # Fledge, here, writes an app's archive and its two gems.
@@ -107,7 +106,7 @@ class LotaGemTest < Minitest::Test
     assert_equal File.join(@out, "#{FULL_NAME}.gem"), built
     refute_path_exists File.join(@out, "lota-#{Lota::VERSION}.gem")
     refute_path_exists File.join(@out, "lota-#{Lota::VERSION}.gem.sha256")
-    LotaGem::PROGRAMS.each { |file, script| assert_equal script, File.read(File.join(lota.project, file)) }
+    assert_equal LotaGem::SCRIPT, File.read(File.join(lota.project, "main.rb"))
     lockfile = File.read(File.join(lota.project, "Gemfile.lock"))
 
     refute_match(/bundler|BUNDLED/, lockfile)

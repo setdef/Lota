@@ -5,7 +5,7 @@
 
 # Making a Game on Windows
 
-Lota is a gem with a Ruby in it, the one that the apps you make with Lota run on, so a game runs on one Ruby from your first `lota` to your player's computer. You need another Ruby only to install the gem.
+Lota is a gem with a Ruby in it, the one that the apps you make with Lota run on, so a game runs on one Ruby from your first `lota` to your player's computer. You need another Ruby to install the gem, and, if your game uses gems, a copy of Lota's to install those.
 
 This page goes from a fresh Windows 11 computer to a game that runs, and then to an app you can share.
 
@@ -27,14 +27,14 @@ lota --version
 lota path\to\game
 ```
 
-A game with no `Gemfile` runs now. For one that has a `Gemfile`, install its gems first, in the game's folder:
+A game with no `Gemfile` runs now. One that has a `Gemfile` needs its gems first, and you install those with a copy of the Ruby in Lota: Ruby 4.1.0 from release 1.3.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds). Lota never uses the gems of another build of Ruby. Install it by [Outfit's guide](https://github.com/outfit-rb/.github/blob/trunk/docs/how-to/install-with-mise.md), with `version = "1.3.0"` where the guide has `"latest"`. When `ruby -v` prints `ruby 4.1.0` in the game's folder, run:
 
 ```powershell
-lota-exec bundle install
+bundle install
 lota .
 ```
 
-`lota-exec` runs a command on Lota's Ruby instead of yours. [The README](../../README.md#gems-tests-and-irb) shows what else it's for, such as a game's tests.
+If PowerShell no longer finds `lota` there, install Lota's gem again, with this Ruby. [The README](../../README.md#gems-tests-and-irb) shows what else this Ruby is for, such as a game's tests.
 
 ## Gems that compile
 
@@ -61,13 +61,13 @@ To compile them, install a compiler from [MSYS2](https://www.msys2.org/):
 Then lock the platform you work on, and install:
 
 ```powershell
-lota-exec bundle lock --add-platform x64-mingw-ucrt
-lota-exec bundle install
+bundle lock --add-platform x64-mingw-ucrt
+bundle install
 ```
 
 Both the compiler and the platform matter even for gems your game uses only to develop or test.
 
-If your game keeps its gems in `vendor/cache` and installs with `lota-exec bundle install --local`, keep there the gem file the lockfile names. For a gem the lockfile locks without a platform, that is the source gem, such as `ffi-1.17.4.gem`, not `ffi-1.17.4-x64-mingw-ucrt.gem`; `bundle install --local` stops when the file the lockfile names is missing.
+If your game keeps its gems in `vendor/cache` and installs with `bundle install --local`, keep there the gem file the lockfile names. For a gem the lockfile locks without a platform, that is the source gem, such as `ffi-1.17.4.gem`, not `ffi-1.17.4-x64-mingw-ucrt.gem`; `bundle install --local` stops when the file the lockfile names is missing.
 
 ## Share the game
 

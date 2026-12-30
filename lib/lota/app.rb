@@ -8,6 +8,7 @@
 require "bundler"
 require_relative "app/bundle"
 require_relative "app/own_ruby"
+require_relative "app/shell_ruby"
 require_relative "cli"
 
 module Lota
@@ -20,8 +21,8 @@ module Lota
   #
   # App is what that app does around the program that Lota::CLI is. It keeps
   # the developer's Ruby out of the game, and gives a game that has a
-  # Gemfile its gems. Its other program, App::Exec, runs a command on the
-  # same Ruby.
+  # Gemfile its gems, which the developer installed with a copy of the same
+  # Ruby (ShellRuby).
   #
   # === Example
   #
@@ -43,20 +44,23 @@ module Lota
     # [ruby] The OwnRuby the program runs on.
     # [gemfile] String path of the app's +Gemfile+, which has Lota alone.
     def self.call(argv, ruby: OwnRuby.new, gemfile: ::Bundler.default_gemfile.to_s)
-      Bundle.new(gemfile, ruby.environment(::Bundler.original_env, [ruby.folder])).set_up
-      CLI.call(argv) { |boot| game_bundle(boot.folder, ruby)&.set_up }
+      env = ruby.shell_environment(::Bundler.original_env)
+      Bundle.new(gemfile, ruby.environment(env)).set_up
+      CLI.call(argv) { |boot| game_bundle(boot.folder, ruby, env)&.set_up }
     rescue Bundle::Error => e
       warn "lota: #{e.message}"
       1
     end
 
-    # The Bundle of the game in +folder+, or +nil+ for one with no
-    # +Gemfile+, or no folder.
-    def self.game_bundle(folder, ruby)
+    # The Bundle of the game in +folder+, for a developer whose shell has
+    # the environment +env+, or +nil+ for a game with no +Gemfile+, or no
+    # folder.
+    def self.game_bundle(folder, ruby, env)
       gemfile = folder && File.join(folder, "Gemfile")
       return unless gemfile && File.file?(gemfile)
 
-      Bundle.new(gemfile, ruby.environment(::Bundler.original_env, [ruby.gems, ruby.folder]))
+      shell_ruby = ShellRuby.in(folder.to_s, env)
+      Bundle.new(gemfile, ruby.environment(env, shell_ruby.gems), advice: shell_ruby.advice)
     end
   end
 end

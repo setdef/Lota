@@ -74,8 +74,8 @@ A pattern is a glob relative to the game's folder, matched as Ruby's `File.fnmat
 
 If your game has a `Gemfile`, the app ships the gems of its default group, the ones outside every `group`, with what they need, at the versions its `Gemfile.lock` locks. Any other group stays out, whatever its name. To ship one too, name it in Bundler's `with` in the game's folder, as in `bundle config set --local with sound`. When a build leaves a group out, Fledge says so, and gives a command that begins `fledge bundle config set`: run it in your game's folder, as `bundle config set`. `lota fuse` reads `with`, and `without`, as Bundler reads them there: from the game's `.bundle/config`, then `BUNDLE_WITH` and `BUNDLE_WITHOUT`, then your own. It builds from your Gemfile and lockfile, and adds Lota if your Gemfile does not ask for it. Before it builds, it checks that:
 
-- a `Gemfile.lock` is beside the `Gemfile`. Run `lota-exec bundle install` in the game's folder to write one.
-- the lockfile locks the platform you build on. Run `lota-exec bundle lock --add-platform x64-mingw-ucrt` (or your platform) in the game's folder; a gem that only `vendor/cache` holds needs that platform's `.gem` file there first.
+- a `Gemfile.lock` is beside the `Gemfile`. Run `bundle install` in the game's folder, [with the Ruby your game's gems are for](../../README.md#gems-tests-and-irb), to write one.
+- the lockfile locks the platform you build on. Run `bundle lock --add-platform x64-mingw-ucrt` (or your platform) in the game's folder; a gem that only `vendor/cache` holds needs that platform's `.gem` file there first.
 - the lockfile locks this version of Lota, if it locks Lota at all.
 
 Fledge then checks that your Gemfile's `ruby` line, if it has one, admits the Ruby of Fledge's runtime. Fledge 0.37.1, the Fledge `lota fuse` builds with, has Ruby 4.1.0 on every platform. A line that asks for another Ruby, such as a preview of 4.1.0, stops the build. To admit every Ruby 4.1, write:
@@ -87,15 +87,15 @@ ruby "~> 4.1.0"
 
 Gems come from where your lockfile says: RubyGems.org, Git, a folder inside the game, or the game's `vendor/cache`, whose gems for other platforms stay out of the app. A `gem "lota"` in your `Gemfile` changes nothing in the app: it holds Lota once, without the Ruby that the gem you installed has in it. Bundler only locks them; it installs none. Fledge fetches each gem the app ships and checks it against your lockfile's checksum.
 
-Bundler is one of those gems when your lockfile's `BUNDLED WITH` has another version than Lota's Ruby has, since the app runs the Bundler that your lockfile names, as `bundle exec` does. Lock your gems with `lota-exec bundle`, and the two are the same. When they differ, and the lockfile has no checksum for Bundler, Fledge stops with `Gemfile.lock has no checksum for bundler (VERSION)`. Then have Lota's Bundler lock the gems, in the game's folder, and fuse again:
+Bundler is one of those gems when your lockfile's `BUNDLED WITH` has another version than Lota's Ruby has, since the app runs the Bundler that your lockfile names, as `bundle exec` does. Lock your gems with [the Ruby you install them with](../../README.md#gems-tests-and-irb), and the two are the same. When they differ, and the lockfile has no checksum for Bundler, Fledge stops with `Gemfile.lock has no checksum for bundler (VERSION)`. Then lock the gems with the Bundler that Ruby 4.1.0 has, 4.1.4, in the game's folder, and fuse again:
 
 ```console
-$ lota-exec bundle update --bundler
+$ bundle _4.1.4_ update --bundler
 ```
 
 A shipped gem with a C extension and no build for your platform compiles once, on your computer, for the app's Ruby. A gem in a group the app leaves out never compiles. When a gem doesn't compile, `lota fuse` stops after the compiler's output names it. An extension compiles for the computer it compiles on, which is one more reason to build each platform's app on that platform.
 
-Your other gems go into the app whole, with the license files their packages hold, whatever their licenses. What those licenses ask of you when you give the app to people is yours to honor, as with any Ruby program you ship: `lota-exec bundle licenses` lists the license each gem declares, and a gem whose package leaves out its license text, which a license such as MIT asks you to keep with every copy, needs it added to the notices you ship.
+Your other gems go into the app whole, with the license files their packages hold, whatever their licenses. What those licenses ask of you when you give the app to people is yours to honor, as with any Ruby program you ship: `bundle licenses` lists the license each gem declares, and a gem whose package leaves out its license text, which a license such as MIT asks you to keep with every copy, needs it added to the notices you ship.
 
 ## Notices
 

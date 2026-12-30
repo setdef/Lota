@@ -32,9 +32,18 @@ What a game can `require` is what it can `require` in its players' app:
 - A game in a folder with a `Gemfile` has the gems of its bundle. `Lota::App::Bundle` has Bundler set them up in the same process. Starting Ruby again under `bundle exec` would take longer, and on Windows leave one more process between the shell and the game. Unlike the players' app, it has every group, as `bundle exec` has, since a game may load its developer's tools while it's made.
 - Any other game has Lota and the standard library. The gems that come with Ruby, such as `rake`, are in the runtime, but the app's bundle hides them, as a game's app does. A game in one file has no gems beside it or in it, so no `Gemfile` is read for one.
 
-A game's gems go in a folder of the developer's cache, `lota/gems`, with a folder in it for each ABI and platform. An app that installed gems into itself would lose them at the next upgrade.
+### Where a game's gems are
 
-`lota` takes only what `love` takes, so running Bundler, tests, or `irb` on the same Ruby is a second program's, `lota-exec` (`Lota::App::Exec`). It has Bundler ignore the version in a lockfile's `BUNDLED WITH`: a Bundler that came with an older Ruby may fail on Ruby 4.1.
+Lota never installs a game's gems. A developer does, with a ruby of Outfit's that is the same build as the app's, and only that ruby knows where they went: the folder depends on where the ruby is, on `GEM_HOME`, and, where a version manager's shim stands in for `ruby`, on the folder it is run in. So each time a game with a `Gemfile` starts, `Lota::App::ShellRuby` asks the `ruby` on the developer's `PATH`, in the game's folder. Bundler does the rest, and reads for itself a path that the game's own settings have.
+
+Each way to find the gems without asking fails for some developer:
+
+- The folder that Lota's gem is in has them only when the same ruby installed Lota, and any Ruby may.
+- A folder of Lota's, or `vendor/bundle`, has them only after a developer points Bundler there, one step more than `bundle install`.
+- mise's folder of installs has them only for those who use mise.
+- The `ruby` on the `PATH`, followed to its folder, is a shim for many.
+
+The answer decides nothing but where to look. The game runs on the app's Ruby, and a `ruby` that is another build, hangs, or fails counts as none: the game starts without its gems, and the error for a missing one says what that `ruby` was. The cost is that Ruby's start, tens of milliseconds, for a game with a `Gemfile` alone.
 
 ### One name, two gems
 

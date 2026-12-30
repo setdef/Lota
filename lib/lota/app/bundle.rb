@@ -8,7 +8,6 @@
 require "bundler"
 require_relative "../fuse/lockfile"
 require_relative "../version"
-require_relative "exec"
 
 module Lota
   module App
@@ -27,9 +26,12 @@ module Lota
 
       # Prepares the bundle of the +Gemfile+ at +gemfile+, for a process
       # that is to have +environment+, one of OwnRuby#environment's.
-      def initialize(gemfile, environment)
+      #
+      # [advice] What a developer can do about a missing gem.
+      def initialize(gemfile, environment, advice: "")
         @gemfile = gemfile
         @environment = environment
+        @advice = advice
       end
 
       # Sets the bundle up in this process, and gives it the environment.
@@ -43,7 +45,7 @@ module Lota
         ::Bundler.reset!
         ::Bundler.ui.silence { ::Bundler.setup }
       rescue ::Bundler::BundlerError => e
-        raise Error, "Bundler can't set up the gems of #{@gemfile} on Lota's Ruby, #{RUBY_VERSION}:\n#{e.message}\n#{advice(e)}"
+        raise Error, "Bundler can't set up the gems of #{@gemfile} on Lota's Ruby, #{RUBY_VERSION}:\n#{e.message}\n#{@advice if missing?(e)}"
       end
 
       # Bundler would say only that the locked Lota isn't installed, and
@@ -56,13 +58,11 @@ module Lota
         return if locked.empty?
 
         raise Error, "#{lockfile} locks Lota #{locked.join(', ')}, and this is Lota #{VERSION}. To run the game on the one it " \
-          "locks, run bundle exec lota . in #{folder}. To move the game to this one, run #{Exec::NAME} bundle update lota there."
+          "locks, run bundle exec lota . in #{folder}. To move the game to this one, run bundle update lota there."
       end
 
-      private def advice(error)
-        return "" unless error.is_a?(::Bundler::GemNotFound) || error.is_a?(::Bundler::GitError)
-
-        "To install the game's gems for Lota's Ruby, run #{Exec::NAME} bundle install in #{folder}."
+      private def missing?(error)
+        error.is_a?(::Bundler::GemNotFound) || error.is_a?(::Bundler::GitError)
       end
 
       private def folder

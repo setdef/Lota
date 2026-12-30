@@ -13,7 +13,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `lota-exec`, a command that the gem installs beside `lota`. It runs a command on Lota's Ruby, as `lota-exec bundle install`, `lota-exec bundle exec rake test`, and `lota-exec irb` do.
 - On a computer that Lota has no build for, `gem install` lists the platforms that it has builds for.
 - `Lota::Boot#folder`, the folder of a game that isn't in one file.
 - `Lota::Fuse.fledge_version`, the number of the release of Fledge that `lota fuse` builds with.
@@ -21,11 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking:** The gem `lota` is an app with Ruby 4.1.0 in it, and `lota` runs every game on that Ruby, with YJIT on. Any Ruby whose RubyGems is 3.2.3 or later can install it, so you don't need Ruby 4.1, or [Outfit](https://github.com/outfit-rb/builds)'s build of it, for Lota. To move a game:
+- **Breaking:** The gem `lota` is an app with Ruby 4.1.0 in it, and `lota` runs every game on that Ruby, with YJIT on. Any Ruby whose RubyGems is 3.2.3 or later can install it, so you don't need Ruby 4.1, or [Outfit](https://github.com/outfit-rb/builds)'s build of it, for Lota, unless your game uses gems. To move a game:
   - Uninstall the old gem with `gem uninstall lota`, and install the new one with `gem install --local`, as before.
-  - If your game has a `Gemfile`, keep it in the game's folder, the one with `main.rb`, and run `lota-exec bundle install` there once. `lota .` then runs the game with its gems, and so does `bundle exec lota .`. Lota itself needn't be in the `Gemfile`. If it is, delete the old `lota` gem from `vendor/cache`, and run `lota-exec bundle update lota`.
-  - If your game uses gems and has no `Gemfile`, write one. A gem that you installed with `gem install` isn't on Lota's Ruby, and neither are the gems that come with Ruby, such as `rake`.
-  - Run your tests, `irb`, and RuboCop with Lota's cops through `lota-exec`. `require "lota"` works on Lota's Ruby alone.
+  - If your game has a `Gemfile`, keep it in the game's folder, the one with `main.rb`. Install Ruby 4.1.0 from release 1.3.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds), [with mise](https://github.com/outfit-rb/.github/blob/trunk/docs/how-to/install-with-mise.md) for one, and in that folder run `bundle _4.1.4_ update --bundler`, with that Ruby's Bundler, and then `bundle install`. `lota .` then runs the game with its gems. Lota never uses the gems of another build of Ruby.
+  - Lota itself needn't be in the `Gemfile`. If it is, delete the old `lota` gem from `vendor/cache`, install the new one with that Ruby too, and run `bundle update lota`. `bundle exec lota .` then runs the version that `Gemfile.lock` has.
+  - If your game uses gems and has no `Gemfile`, write one. Without one, a game has Lota and Ruby's standard library alone: not a gem that you installed with `gem install`, nor one that comes with Ruby, such as `rake`.
+  - Run your tests and `irb` with that Ruby. `require "lota"` fails there, since Lota is only in a game that `lota` runs. [Testing a game](doc/guide/testing.md) shows how to test the classes that call Lota inside Lota.
 - **Breaking:** On Linux for ARM64, Lota needs glibc 2.39 or later, where it needed 2.35. Ubuntu 24.04 and Debian 13 have it.
 - **Breaking:** `lota` runs a `.lota` and a single Ruby file with Lota and Ruby's standard library alone, whatever gems your Ruby has.
 - `lota fuse` ships the Lota that you run it with, never a gem of Lota's from the game's `vendor/cache`.

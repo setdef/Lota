@@ -7,7 +7,6 @@
 
 require "fileutils"
 require_relative "no_game_app"
-require "lota/app/exec"
 
 # Builds the gem that developers install: Lota as a console app, which
 # Fledge packs with its Ruby and writes as a gem
@@ -15,9 +14,8 @@ require "lota/app/exec"
 # library gem that NativeGem builds, and has its name, version, and
 # platform, and so its file name. GemKind tells the two apart.
 #
-# Its programs are lota and Lota::App::Exec::NAME, each with a script at
-# the top of the project (PROGRAMS). gem install gives the developer a
-# command for each.
+# Its one program is lota, whose script is SCRIPT. gem install gives the
+# developer a command for it.
 class LotaGem < NoGameApp
   # The name of the app, and of its gem.
   NAME = "lota"
@@ -32,26 +30,16 @@ class LotaGem < NoGameApp
   # and who made it.
   SPECIFICATION = File.expand_path("../lota.gemspec", __dir__)
 
-  # The script of each program, by its file.
-  PROGRAMS = {
-    "main.rb" => <<~RUBY,
-      # frozen_string_literal: true
+  # The script of the program lota.
+  SCRIPT = <<~RUBY
+    # frozen_string_literal: true
 
-      # Written by LotaGem (tasks/lota_gem.rb): the lota program, on Lota's
-      # Ruby (Lota::App).
-      RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
-      require "lota/app"
-      exit Lota::App.call(ARGV)
-    RUBY
-    "exec.rb" => <<~RUBY,
-      # frozen_string_literal: true
-
-      # Written by LotaGem (tasks/lota_gem.rb): runs a command on Lota's Ruby
-      # (Lota::App::Exec).
-      require "lota/app/exec"
-      exit Lota::App::Exec.call(ARGV, commands: File.dirname(__dir__))
-    RUBY
-  }.freeze
+    # Written by LotaGem (tasks/lota_gem.rb): the lota program, on Lota's
+    # Ruby (Lota::App).
+    RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
+    require "lota/app"
+    exit Lota::App.call(ARGV)
+  RUBY
 
   # Prepares to build the gem into the folder +out+, as NoGameApp does.
   def initialize(gem_file, out, platform: Lota::Fuse.this_platform)
@@ -69,10 +57,10 @@ class LotaGem < NoGameApp
     gem.fetch(0)
   end
 
-  # Writes the project of a game, and the second program's script.
+  # Writes the project of a game, with SCRIPT in place of the game's.
   private def write_project(settings, gem, locked)
     super
-    PROGRAMS.each { |file, script| File.write(File.join(project, file), script) }
+    File.write(File.join(project, "main.rb"), SCRIPT)
   end
 
   # Pins Lota, and takes out of the lockfile the Bundler that this computer
@@ -83,15 +71,13 @@ class LotaGem < NoGameApp
     File.write(lockfile, text.sub(/^  bundler \([^)]+\).*\n/, "").sub(/\nBUNDLED WITH\n.*\n/, ""))
   end
 
-  # The nodes of a console app with two programs, of which Fledge writes a
-  # gem.
+  # The nodes of a console app, of which Fledge writes a gem.
   private def fledge_nodes(name, identity, folder)
     spec = Gem::Specification.load(SPECIFICATION)
     kept = super.reject { |node| %w[kind identifier].include?(node.name) }
     [
       *kept,
       Node.build("program", "main.rb", properties: { "name" => NAME }),
-      Node.build("program", "exec.rb", properties: { "name" => Lota::App::Exec::NAME }),
       *page(spec),
       Node.build("packages", children: [Node.build("rubygems", NAME)]),
     ]

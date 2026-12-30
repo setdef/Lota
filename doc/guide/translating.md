@@ -114,13 +114,17 @@ contents, message = Lota::Filesystem.read("missing.dat")   # contents is nil
 saved = Lota::Filesystem.write("save.dat", data).first      # if love.filesystem.write(...) then
 ```
 
-Ruby will not warn you that `if Lota::Mouse.position` is always true, so Lota ships a RuboCop cop that does. Add it to your game's `.rubocop.yml`:
+Ruby will not warn you that `if Lota::Mouse.position` is always true, so Lota ships a RuboCop cop that does. RuboCop can't find it by name, since it is inside the app that the gem `lota` holds. So install Lota [with the Ruby that installs your game's gems](../../README.md#gems-tests-and-irb), put `gem "rubocop"` in your game's `Gemfile`, and have `gem` print where the cop is:
 
-```yaml
-require: lota/rubocop
+```console
+$ gem contents lota | grep lota/rubocop.rb
 ```
 
-The cop comes with Lota, so run RuboCop on Lota's Ruby, with `gem "rubocop"` in your game's `Gemfile`: `lota-exec bundle exec rubocop`.
+In PowerShell, write `findstr` for `grep`. Then give RuboCop the path it prints:
+
+```sh
+bundle exec rubocop --require PATH
+```
 
 `Lota/RuleFourCondition` is then on by default. It flags a module function that returns several values when it is used directly as a condition: the test of `if`, `unless`, `while`, `until`, or a ternary, an operand of `&&` or `||` that decides one, or the operand of `!`. It knows the module functions called on a Lota module, `Lota::Mouse.position`, or through `lota`, `lota.mouse.position`. RuboCop reads source without running it and cannot know what type a variable holds, so the cop never flags an instance method, such as `source.position`, or a module function called through a variable. Lota's `rake bindings:generate` writes the list of functions from the translation rules, so the cop follows them.
 
