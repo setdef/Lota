@@ -9,6 +9,7 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/graphics_module.hpp"
 
 #include "common/Color.h"
 #include "common/Exception.h"
@@ -21,6 +22,7 @@
 #include "graphics/Font.h"
 #include "graphics/Graphics.h"
 #include "graphics/GraphicsReadback.h"
+#include "graphics/Mesh.h"
 #include "graphics/ParticleSystem.h"
 #include "graphics/Shader.h"
 #include "graphics/SpriteBatch.h"
@@ -32,6 +34,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <utility>
 
 namespace lota::native {
 
@@ -635,6 +638,20 @@ Rice::Array w_getRendererInfo() {
   return results;
 }
 
+// love.graphics.drawInstanced: w_drawInstanced (wrap_Graphics.cpp:3334-3345).
+void w_drawInstanced(Mesh *t, NumberOrText<int> instancecount, Rice::Object placement_given) {
+  const Rice::Object placement = std::move(placement_given);
+  instance()->drawInstanced(t, graphics_module::standard_transform(placement), instancecount.value);
+}
+
+// love.graphics.drawIndirect: w_drawIndirect (wrap_Graphics.cpp:3347-3359).
+void w_drawIndirect(Mesh *t, Buffer *argsbuffer, NumberOrText<int> argsindex,
+                    Rice::Object placement_given) {
+  const Rice::Object placement = std::move(placement_given);
+  instance()->drawIndirect(t, graphics_module::standard_transform(placement), argsbuffer,
+                           (argsindex.value - 1));
+}
+
 // love.graphics.rectangle: w_rectangle (wrap_Graphics.cpp:3649-3679).
 void w_rectangle(const TextOrNumber &mode, NumberOrText<double> x, NumberOrText<double> y,
                  NumberOrText<double> w, NumberOrText<double> h,
@@ -743,6 +760,18 @@ void w_shear(NumberOrText<double> kx, NumberOrText<double> ky) {
 
 // love.graphics.origin: w_origin (wrap_Graphics.cpp:3986-3990).
 void w_origin() { instance()->origin(); }
+
+// love.graphics.applyTransform: w_applyTransform (wrap_Graphics.cpp:3992-3999).
+void w_applyTransform(Rice::Object placement_given) {
+  const Rice::Object placement = std::move(placement_given);
+  instance()->applyTransform(graphics_module::standard_transform(placement));
+}
+
+// love.graphics.replaceTransform: w_replaceTransform (wrap_Graphics.cpp:4001-4008).
+void w_replaceTransform(Rice::Object placement_given) {
+  const Rice::Object placement = std::move(placement_given);
+  instance()->replaceTransform(graphics_module::standard_transform(placement));
+}
 
 // love.graphics.transformPoint: w_transformPoint (wrap_Graphics.cpp:4010-4019).
 Rice::Array w_transformPoint(NumberOrText<double> x, NumberOrText<double> y) {
@@ -853,6 +882,8 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("set_background_color", &w_setBackgroundColor, Rice::Arg("r"), Rice::Arg("g"),
                 Rice::Arg("b"), Rice::Arg("a") = std::optional<NumberOrText<double>>())
       .function("rotate", &w_rotate, Rice::Arg("angle"))
+      .function("apply_transform", &w_applyTransform, Rice::Arg("placement"))
+      .function("replace_transform", &w_replaceTransform, Rice::Arg("placement"))
       .function("transform_point", &w_transformPoint, Rice::Arg("x"), Rice::Arg("y"))
       .function("inverse_transform_point", &w_inverseTransformPoint, Rice::Arg("x"), Rice::Arg("y"))
       .function("reset_projection", &w_resetProjection)
@@ -863,6 +894,10 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("flush_batch", &w_flushBatch)
       .function("set_shader", &w_setShader, Rice::Arg("shader") = std::optional<Shader *>())
       .function("shader", &w_getShader)
+      .function("draw_instanced", &w_drawInstanced, Rice::Arg("t"), Rice::Arg("instancecount"),
+                Rice::Arg("placement"))
+      .function("draw_indirect", &w_drawIndirect, Rice::Arg("t"), Rice::Arg("argsbuffer"),
+                Rice::Arg("argsindex"), Rice::Arg("placement"))
       .function("dispatch_threadgroups", &w_dispatchThreadgroups, Rice::Arg("shader"),
                 Rice::Arg("x"), Rice::Arg("y") = std::optional<NumberOrText<int>>(),
                 Rice::Arg("z") = std::optional<NumberOrText<int>>())

@@ -55,6 +55,9 @@ module Bindings
     # the pointer or reference marks before it and an initializer after.
     DECLARATION = /\A(?<type>(?:const\s+)?[\w:]+)\s*(?<declarators>[*&]*\s*[A-Za-z_]\w*\s*(?:=.*)?,.*)\z/m
     DECLARATOR = /\A[*&]*\s*[A-Za-z_]\w*\s*(?:=.+)?\z/m
+    # A call that hands the matrix of a Transform, or of the nine numbers in
+    # its place, to a lambda.
+    PLACE = /\Aluax_checkstandardtransform\s*\(\s*L\s*,\s*(?<index>\w+)\s*,\s*\[&\]\s*\(\s*const\s+Matrix4\s*&\s*(?<name>\w+)\s*\)\s*\{/
     CATCH = /\Aluax_catchexcept\s*\(\s*L\s*,\s*\[[^\]]*\]\s*\(\s*\)\s*(?:->\s*[\w:]+\s*)?\{/
 
     # The statements of +text+, which starts at +offset+ in +source+ (a
@@ -241,12 +244,19 @@ module Bindings
       private def expression(index, finish)
         stop = statement_end(index, finish)
         text = @text[index...stop].strip
-        match = CATCH.match(text)
+        match = CATCH.match(text) || PLACE.match(text)
         return [node(:expression, text, index, []), stop + 1] unless match
 
         open = index + match.end(0) - 1
-        close = Statements.matching(@text, open)
-        [node(:catch, text, index, statements(open + 1, close)), stop + 1]
+        body = statements(open + 1, Statements.matching(@text, open))
+        [match.names.empty? ? node(:catch, text, index, body) : placed(match, index, body), stop + 1]
+      end
+
+      # The statements of the lambda of PLACE, after one that reads the matrix
+      # into the lambda's parameter.
+      private def placed(match, index, body)
+        read = "const Matrix4 #{match[:name]} = luax_checkstandardtransform(L, #{match[:index]})"
+        node(:block, "", index, [node(:expression, read, index, []), *body])
       end
 
       # The text inside the parentheses that open at or after +index+,

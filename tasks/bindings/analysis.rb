@@ -110,6 +110,7 @@ module Bindings
       "luax_convobj" => :converted,
       "luax_pconvobj" => :converted,
       "luax_checktouchid" => :touch_id,
+      "luax_checkstandardtransform" => :placement,
     }.freeze
     TESTS = %w[
       lua_isnoneornil

@@ -10,7 +10,6 @@
 
 #include "common/Matrix.h"
 #include "common/Module.h"
-#include "graphics/Buffer.h"
 #include "graphics/Graphics.h"
 #include "graphics/Mesh.h"
 #include "graphics/ParticleSystem.h"
@@ -33,6 +32,7 @@ using graphics_module::elements;
 using graphics_module::graphics;
 using graphics_module::MODULE;
 using graphics_module::placement_of;
+using graphics_module::standard_transform;
 using love::graphics::Graphics;
 using love::graphics::Texture;
 
@@ -44,16 +44,6 @@ namespace {
 //
 // Ported from LÖVE's C++, as cited below, and changed to take its
 // arguments from Rice instead of a lua_State.
-
-// luax_checkstandardtransform (wrap_SpriteBatch.h:32-64): the matrix of a
-// Transform, or the placement placement_of builds from the nine numbers
-// Lota::Graphics passes in its place.
-love::Matrix4 standard_transform(const Rice::Object &placement) {
-  if (ruby::is_kind_of(placement, Rice::Data_Type<love::math::Transform>::klass())) {
-    return ruby::read<love::math::Transform *>(placement)->getMatrix();
-  }
-  return placement_of(Rice::Array(placement));
-}
 
 // w_draw of a Drawable with numbers (wrap_Graphics.cpp:3266-3300): the
 // drawable, placed by luax_checkstandardtransform's nine numbers. Lota
@@ -101,33 +91,6 @@ void draw_video(love::graphics::Video *video, Rice::Array placement) {
 void draw_video_with_transform(love::graphics::Video *video,
                                const love::math::Transform *transform) {
   graphics().draw(video, transform->getMatrix());
-}
-
-// w_drawInstanced (wrap_Graphics.cpp:3334-3345): +instancecount+ copies
-// of a Mesh, placed by the nine numbers or a Transform.
-void draw_instanced(love::graphics::Mesh *mesh, NumberOrText<int> instancecount,
-                    Rice::Array placement) {
-  const Rice::Array numbers = std::move(placement);
-  graphics().drawInstanced(mesh, placement_of(numbers), instancecount.value);
-}
-
-void draw_instanced_with_transform(love::graphics::Mesh *mesh, NumberOrText<int> instancecount,
-                                   const love::math::Transform *transform) {
-  graphics().drawInstanced(mesh, transform->getMatrix(), instancecount.value);
-}
-
-// w_drawIndirect (wrap_Graphics.cpp:3347-3357): a Mesh drawn as the
-// element +argsindex+, counting from 1, of +argsbuffer+ says.
-void draw_indirect(love::graphics::Mesh *mesh, love::graphics::Buffer *argsbuffer,
-                   NumberOrText<int> argsindex, Rice::Array placement) {
-  const Rice::Array numbers = std::move(placement);
-  graphics().drawIndirect(mesh, placement_of(numbers), argsbuffer, argsindex.value - 1);
-}
-
-void draw_indirect_with_transform(love::graphics::Mesh *mesh, love::graphics::Buffer *argsbuffer,
-                                  NumberOrText<int> argsindex,
-                                  const love::math::Transform *transform) {
-  graphics().drawIndirect(mesh, transform->getMatrix(), argsbuffer, argsindex.value - 1);
 }
 
 // w_draw of a Texture through a Quad (wrap_Graphics.cpp:3266-3300): the
@@ -374,14 +337,6 @@ void define_graphics_drawing(const Rice::Module &native) {
       .function("draw_video", &draw_video, Rice::Arg("video"), Rice::Arg("placement"))
       .function("draw_video_with_transform", &draw_video_with_transform, Rice::Arg("video"),
                 Rice::Arg("transform"))
-      .function("draw_instanced", &draw_instanced, Rice::Arg("mesh"), Rice::Arg("instancecount"),
-                Rice::Arg("placement"))
-      .function("draw_instanced_with_transform", &draw_instanced_with_transform, Rice::Arg("mesh"),
-                Rice::Arg("instancecount"), Rice::Arg("transform"))
-      .function("draw_indirect", &draw_indirect, Rice::Arg("mesh"), Rice::Arg("argsbuffer"),
-                Rice::Arg("argsindex"), Rice::Arg("placement"))
-      .function("draw_indirect_with_transform", &draw_indirect_with_transform, Rice::Arg("mesh"),
-                Rice::Arg("argsbuffer"), Rice::Arg("argsindex"), Rice::Arg("transform"))
       .function("draw_quad", &draw_quad, Rice::Arg("texture"), Rice::Arg("quad"),
                 Rice::Arg("placement"))
       .function("draw_with_transform", &draw_with_transform, Rice::Arg("texture"),

@@ -1163,14 +1163,6 @@ module Lota
 
       def self.draw_video_with_transform: (Video video, Transform transform) -> nil
 
-      def self.draw_instanced: (Mesh mesh, number_or_text instancecount, Array[number_or_text] placement) -> nil
-
-      def self.draw_instanced_with_transform: (Mesh mesh, number_or_text instancecount, Transform transform) -> nil
-
-      def self.draw_indirect: (Mesh mesh, Buffer argsbuffer, number_or_text argsindex, Array[number_or_text] placement) -> nil
-
-      def self.draw_indirect_with_transform: (Mesh mesh, Buffer argsbuffer, number_or_text argsindex, Transform transform) -> nil
-
       def self.copy_buffer: (Buffer source, Buffer dest, Array[number_or_text?] arguments) -> nil
 
       def self.copy_buffer_to_texture: (Buffer source, Texture dest, Array[number_or_text?] arguments) -> nil
@@ -1204,14 +1196,6 @@ module Lota
       def self.set_renderers: (Array[String] names) -> nil
 
       def self.push: (?text_or_number? stack, ?Transform? transform) -> nil
-
-      def self.apply_transform: (Transform transform) -> nil
-
-      def self.apply_placement: (Array[number_or_text] placement) -> nil
-
-      def self.replace_transform: (Transform transform) -> nil
-
-      def self.replace_placement: (Array[number_or_text] placement) -> nil
 
       def self.set_projection: (Transform transform) -> nil
 

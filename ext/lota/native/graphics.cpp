@@ -32,7 +32,6 @@ namespace lota::native {
 using graphics_module::elements;
 using graphics_module::graphics;
 using graphics_module::MODULE;
-using graphics_module::placement_of;
 using graphics_module::to_float;
 using love::graphics::Graphics;
 
@@ -351,30 +350,6 @@ void push(const std::optional<TextOrNumber> &stack, const love::math::Transform 
   }
 }
 
-// w_applyTransform with a Transform (wrap_Graphics.cpp:3992-3999, through
-// luax_checkstandardtransform, wrap_SpriteBatch.h:33-64).
-void apply_transform(const love::math::Transform *transform) {
-  graphics().applyTransform(transform->getMatrix());
-}
-
-// w_applyTransform with numbers: the placement luax_checkstandardtransform
-// builds from them.
-void apply_placement(Rice::Array placement) {
-  const Rice::Array numbers = std::move(placement);
-  graphics().applyTransform(placement_of(numbers));
-}
-
-// w_replaceTransform with a Transform (wrap_Graphics.cpp:4001-4008).
-void replace_transform(const love::math::Transform *transform) {
-  graphics().replaceTransform(transform->getMatrix());
-}
-
-// w_replaceTransform with numbers, as apply_placement.
-void replace_placement(Rice::Array placement) {
-  const Rice::Array numbers = std::move(placement);
-  graphics().replaceTransform(placement_of(numbers));
-}
-
 // w_setProjection with a Transform (wrap_Graphics.cpp:4032-4058).
 void set_projection(const love::math::Transform *transform) {
   graphics().setProjection(transform->getMatrix());
@@ -560,10 +535,6 @@ void define_graphics(const Rice::Module &native) {
       .function("set_renderers", &set_renderers, Rice::Arg("names"))
       .function("push", &push, Rice::Arg("stack") = std::optional<TextOrNumber>(),
                 Rice::Arg("transform") = static_cast<const love::math::Transform *>(nullptr))
-      .function("apply_transform", &apply_transform, Rice::Arg("transform"))
-      .function("apply_placement", &apply_placement, Rice::Arg("placement"))
-      .function("replace_transform", &replace_transform, Rice::Arg("transform"))
-      .function("replace_placement", &replace_placement, Rice::Arg("placement"))
       .function("set_projection", &set_projection, Rice::Arg("transform"))
       .function("set_projection_matrix", &set_projection_matrix, Rice::Arg("layout"),
                 Rice::Arg("elements"))

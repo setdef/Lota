@@ -971,12 +971,12 @@ class GeneratorTest < Minitest::Test
     assert_includes code, "std::array<int, 3> v{};\nt.getFilterData(v.data());\nresults.push(v.at(0), false);"
   end
 
-  # A statement the port leaves calling Lua, such as w_print's
+  # A statement the port leaves calling Lua, such as w_TextBatch_set's
   # luax_checkcoloredstring, would not compile, so the port refuses it.
   def test_a_port_that_still_reaches_lua_is_refused
-    error = assert_raises(Bindings::Port::Unsupported) { port("love.graphics.print").definition }
+    error = assert_raises(Bindings::Port::Unsupported) { port("TextBatch:set").definition }
 
-    assert_match(/\Alove\.graphics\.print still reaches Lua after its port: /, error.message)
+    assert_match(/\ATextBatch:set still reaches Lua after its port: /, error.message)
   end
 
   # A class named as another of LÖVE's modules, as Font is named as
@@ -1231,6 +1231,19 @@ class GeneratorTest < Minitest::Test
   # (wrap_Mouse.cpp).
   def test_a_variable_that_is_used_before_the_read_stays_where_it_is
     assert_includes port("love.mouse.setX").definition, "instance()->getPosition(x, y);\nx = argument1.value;"
+  end
+
+  # luax_checkstandardtransform hands a lambda the matrix of a Transform, or of
+  # the numbers in its place (wrap_SpriteBatch.h:32-64), which Ruby passes as
+  # one Array.
+  def test_a_placement_is_a_transform_or_an_array
+    port = port("love.graphics.drawInstanced")
+
+    assert_equal "def self.native: (Mesh t, number_or_text instancecount, (Array[number_or_text] | Transform) placement) -> nil", port.rbs
+    assert_includes port.definition, <<~CPP
+      const Rice::Object placement = std::move(placement_given);
+      instance()->drawInstanced(t, graphics_module::standard_transform(placement), instancecount.value);
+    CPP
   end
 
   # w_isConvex pushes a point's two coordinates, then reads the first from

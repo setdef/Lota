@@ -779,7 +779,7 @@ module Lota
         return Native::Graphics.apply_transform(transform.__send__(:native))
       end
 
-      Native::Graphics.apply_placement(standard_placement(transform, *placement))
+      Native::Graphics.apply_transform(standard_placement(transform, *placement))
     end
 
     # Replaces the current transformation with a Transform, or with a
@@ -800,7 +800,7 @@ module Lota
         return Native::Graphics.replace_transform(transform.__send__(:native))
       end
 
-      Native::Graphics.replace_placement(standard_placement(transform, *placement))
+      Native::Graphics.replace_transform(standard_placement(transform, *placement))
     end
 
     # Moves a point from where it would be drawn to where it appears on
@@ -1405,7 +1405,7 @@ module Lota
 
       if x.is_a?(Math::Transform)
         ArgumentCount.refuse_after(3) unless no_y
-        return Native::Graphics.draw_instanced_with_transform(mesh.__send__(:native), instancecount, x.__send__(:native))
+        return Native::Graphics.draw_instanced(mesh.__send__(:native), instancecount, x.__send__(:native))
       end
 
       Native::Graphics.draw_instanced(mesh.__send__(:native), instancecount, standard_placement(x, y, r, sx, sy, ox, oy, kx, ky))
@@ -1441,7 +1441,7 @@ module Lota
 
       if x.is_a?(Math::Transform)
         ArgumentCount.refuse_after(4) unless no_y
-        return Native::Graphics.draw_indirect_with_transform(mesh.__send__(:native), argsbuffer.__send__(:native), argsindex, x.__send__(:native))
+        return Native::Graphics.draw_indirect(mesh.__send__(:native), argsbuffer.__send__(:native), argsindex, x.__send__(:native))
       end
 
       Native::Graphics.draw_indirect(mesh.__send__(:native), argsbuffer.__send__(:native), argsindex,

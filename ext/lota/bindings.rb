@@ -552,12 +552,8 @@ bound_by_hand "love.graphics.polygon",
   reason: "reads its coordinates in a loop over every argument after the draw mode, or from a table; " \
     "Lota::Graphics.polygon passes them as one Array, as line"
 generate "love.graphics.rotate"
-bound_by_hand "love.graphics.applyTransform",
-  reason: "reads a Transform or nine numbers through luax_checkstandardtransform, a template that hands the " \
-    "matrix it builds to a lambda, which the parser does not read; Lota binds a Transform, and the nine " \
-    "numbers as an Array, as draw"
-bound_by_hand "love.graphics.replaceTransform",
-  reason: "reads a Transform or nine numbers through luax_checkstandardtransform, as love.graphics.applyTransform"
+generate "love.graphics.applyTransform"
+generate "love.graphics.replaceTransform"
 generate "love.graphics.transformPoint"
 generate "love.graphics.inverseTransformPoint"
 bound_by_hand "love.graphics.setProjection",
@@ -638,11 +634,8 @@ bound_by_hand "love.graphics.newMesh",
   reason: "chooses among three forms by the types of its arguments and reads vertices from Lua tables " \
     "(newStandardMesh, newCustomMesh, newMeshFromBuffers); Lota::Graphics::Mesh.new chooses the form and " \
     "Lota binds each"
-bound_by_hand "love.graphics.drawInstanced",
-  reason: "reads a Transform or nine numbers through luax_checkstandardtransform, a template that hands the " \
-    "matrix to a callback, as love.graphics.applyTransform"
-bound_by_hand "love.graphics.drawIndirect",
-  reason: "reads a Transform or nine numbers through luax_checkstandardtransform, as love.graphics.drawInstanced"
+generate "love.graphics.drawInstanced"
+generate "love.graphics.drawIndirect"
 generate "love.graphics.dispatchThreadgroups"
 generate "love.graphics.dispatchIndirect"
 generate "love.graphics.readbackBuffer"

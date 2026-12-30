@@ -438,6 +438,10 @@ module Lota
 
       def self.rotate: (number_or_text angle) -> nil
 
+      def self.apply_transform: ((Array[number_or_text] | Transform) placement) -> nil
+
+      def self.replace_transform: ((Array[number_or_text] | Transform) placement) -> nil
+
       def self.transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
       def self.inverse_transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
@@ -457,6 +461,10 @@ module Lota
       def self.set_shader: (?Shader? shader) -> nil
 
       def self.shader: () -> Shader?
+
+      def self.draw_instanced: (Mesh t, number_or_text instancecount, (Array[number_or_text] | Transform) placement) -> nil
+
+      def self.draw_indirect: (Mesh t, Buffer argsbuffer, number_or_text argsindex, (Array[number_or_text] | Transform) placement) -> nil
 
       def self.dispatch_threadgroups: (Shader shader, number_or_text x, ?number_or_text? y, ?number_or_text? z) -> nil
 

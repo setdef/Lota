@@ -17,6 +17,7 @@
 #include "common/Matrix.h"
 #include "common/Module.h"
 #include "graphics/Graphics.h"
+#include "math/Transform.h"
 
 #include <array>
 #include <cstddef>
@@ -91,6 +92,16 @@ inline love::Matrix4 placement_of(const Rice::Array &numbers) {
     values.at(index) = to_float(given.at(index));
   }
   return std::apply([](auto... value) { return love::Matrix4(value...); }, values);
+}
+
+// luax_checkstandardtransform (wrap_SpriteBatch.h:32-64): the matrix of a
+// Transform, or the placement placement_of builds from the nine numbers
+// Lota::Graphics passes in its place.
+inline love::Matrix4 standard_transform(const Rice::Object &placement) {
+  if (ruby::is_kind_of(placement, Rice::Data_Type<love::math::Transform>::klass())) {
+    return ruby::read<love::math::Transform *>(placement)->getMatrix();
+  }
+  return placement_of(Rice::Array(placement));
 }
 
 // SPDX-SnippetEnd

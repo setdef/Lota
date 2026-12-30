@@ -61,7 +61,7 @@ module Bindings
         return "const std::optional<#{base}> &#{name}" if optional && cpp.end_with?("&")
         return "std::optional<#{base}> #{name}" if optional
         return "const #{base} &#{name}" if kind == :string
-        return "#{cpp} #{name}_given" if kind == :list
+        return "#{cpp} #{name}_given" if moved?
 
         cpp.end_with?("*") ? "#{cpp}#{name}" : "#{base} #{name}"
       end
@@ -96,8 +96,9 @@ truthy: "bool",
 touch_id: "Integer",
 object:,
 list: object,
+placement: "Array[number_or_text] | Transform",
 }.fetch(kind) { raise Unsupported, "no Ruby type for a #{kind} argument" }
-        type = "(#{type})" if type.include?("|") && (optional || default)
+        type = "(#{type})" if type.include?("|")
         # luax_optboolean takes nil, as it takes anything, for its default.
         return "#{type}? #{name}" if nullable
         return "?#{type}? #{name}" if optional || (kind == :boolean && default)
@@ -116,6 +117,12 @@ list: object,
         when :string then "TextOrNumber"
         else cpp.sub(/\Aconst\s+/, "").delete("&").strip
         end
+      end
+
+      # Whether it's a Ruby value that the port takes by value, as Rice hands
+      # it over, and moves into a const one.
+      def moved?
+        kind in :list | :placement
       end
 
       # Whether it's a number, whose C++ type holds it as its value.
@@ -266,7 +273,7 @@ list: object,
           body.unshift("constexpr long most_results = #{returns(@body).max};",
             "Rice::Array results(rb_ary_new_capa(most_results));")
         end
-        body.unshift("const Rice::Array #{TableArgument::NAME} = std::move(#{TableArgument::NAME}_given);") if @table
+        body.unshift(*parameters.select(&:moved?).map { |given| "const #{given.cpp} #{given.name} = std::move(#{given.name}_given);" })
         body.unshift("require_main_thread(MODULE);") if @main_thread && !singleton?
         params = ([@self_parameter && "#{self_const? ? 'const ' : ''}#{@self_parameter[:type]} &#{@self_parameter[:name]}"] +
           parameters.map(&:declaration)).compact
@@ -719,8 +726,7 @@ line: node.line,
         checked: false, nullable:)
     end
 
-    # The Array Ruby passes for the table, which the port takes by value, as
-    # Rice hands it over, and moves into a const one.
+    # The Array Ruby passes for the table.
     private def list_parameter
       Parameter.new(index: @table_index, name: TableArgument::NAME, kind: :list, cpp: "Rice::Array", object: @table.rbs,
         optional: false, default: nil, checked: false)
@@ -740,6 +746,7 @@ line: node.line,
       # A touch's id, which LÖVE reads from a light userdata and Lota's
       # event module gives Ruby as the Integer its pointer holds.
       when :touch_id then "std::uintptr_t"
+      when :placement then "Rice::Object"
       when :object
         type = helper_type(read[:call])
         spelled = read[:call].qualified_template&.then { |name| (name.split("::").last == type) ? name : nil } || type
@@ -789,6 +796,8 @@ line: node.line,
     # field it assigns, the enum it checks it as, or the engine
     # parameter it passes it to.
     private def parameter_name(index, read)
+      return "placement" if read[:call].base_name == "luax_checkstandardtransform"
+
       if read[:variable] && (enum = enum_variable(read[:variable]))
         @renames[enum] = "#{Rules.snake_case(enum)}_value"
         return Rules.snake_case(enum)
@@ -1327,6 +1336,7 @@ line: node.line,
 
       parameter = parameters.find { |candidate| candidate.index == index }
       return boolean_value(call, parameter) if Analysis::READERS[call.base_name] == :boolean
+      return "graphics_module::standard_transform(#{parameter.name})" if parameter.kind == :placement
 
       value = if parameter.checked || (parameter.optional && call.base_name.match?(/check/))
         %(required(#{parameter.name}, "#{parameter.name}"))

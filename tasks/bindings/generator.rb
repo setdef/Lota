@@ -338,6 +338,7 @@ module Bindings
       code = ports.map(&:definition).join("\n")
       lota = ['"native/binding.hpp"']
       lota << '"native/errors.hpp"' if code.match?(/\braise_\w+_error\(/)
+      lota << '"native/graphics_module.hpp"' if code.include?("graphics_module::")
       lota << '"native/ruby.hpp"' if code.match?(/\bruby::/)
       love = []
       love << '"common/Exception.h"' if code.include?("love::Exception") || code.include?("instance()")
