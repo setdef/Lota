@@ -143,6 +143,8 @@ object:,
     # What a cast applies to, once its brackets are found: a name, and any
     # calls, subscripts, and members after it.
     OPERAND = /\G(?:[\w:]+(?:<[\w:\s*]+>)?|->|\.)/
+    # A call that raises an error, where nothing returns its result.
+    RAISES = /\A(?:luax_enumerror|luaL_error)\s*\(/
     RELEASE = /\A(\w+)\s*->\s*release\s*\(\s*\)\z/
     STRING_READERS = {
 "luaL_checkstring" => :c_str,
@@ -739,9 +741,11 @@ line: node.line,
       # Ruby that calls the binding marks it with Lota::Deprecation.mark
       # (test/tasks/bindings/generator_test.rb checks that it does).
       return [] if Calls.in(text).first&.base_name == "luax_markdeprecated" && text.start_with?("luax_markdeprecated")
-      # luax_enumerror raises whether or not its caller returns what it
-      # returns, as Joystick:hasSensor calls it (wrap_Joystick.cpp:390-391).
-      return emit_return(text, last: false) if Calls.in(text).first&.base_name == "luax_enumerror" && text.start_with?("luax_enumerror")
+      # luax_enumerror and luaL_error raise whether or not their caller
+      # returns what they return, as Joystick:hasSensor calls the one
+      # (wrap_Joystick.cpp:390-391) and w_getFullscreen the other
+      # (wrap_Window.cpp:340).
+      return emit_return(text, last: false) if text.match?(RAISES)
 
       ["#{declaration(rewrite(text))};"]
     end
@@ -971,7 +975,7 @@ line: node.line,
     # readability-uppercase-literal-suffix asks.
     private def rewrite(text)
       text = replace_reads(text)
-      text = replace_identifiers(text)
+      text = Statements.rename(text, @renames.merge(@aliases))
       text = text.gsub(/\blua_Number\b/, "double")
       text = text.gsub(/(?<![\w.])(\d+\.\d*|\.\d+)f\b/, '\1F')
       text = self_reference(text) if @self_parameter
@@ -1005,7 +1009,7 @@ line: node.line,
       start = 0
       while (match = CAST.match(text, start))
         finish = operand_end(text, match.end(0))
-        operand = named_casts(text[match.end(0)...finish])
+        operand = named_casts(text[(match.end(0))...finish])
         operand = operand[1...-1] if operand.start_with?("(") && Statements.matching(operand, 0) == operand.length - 1
         cast = (number_type_of(operand) == match[:type]) ? operand : cast_to(operand, match[:type])
         text = "#{match.pre_match}#{cast}#{text[finish..]}"
@@ -1189,29 +1193,6 @@ line: node.line,
 
       cast = LUA_INTEGER if cast == "lua_Integer"
       "static_cast<#{cast.match?(/\Au?int(?:8|16|32|64)\z/) ? "love::#{cast}" : cast}>(#{value})"
-    end
-
-    private def replace_identifiers(text)
-      map = @renames.merge(@aliases)
-      return text if map.empty?
-
-      out = +""
-      index = 0
-      while index < text.length
-        if ['"', "'"].include?(text[index])
-          finish = Statements.skip_literal(text, index)
-          out << text[index...finish]
-          index = finish
-        elsif (word = text[index..][/\A[A-Za-z_]\w*/])
-          before = out[/(?:\.|->|::)\s*\z/]
-          out << ((before.nil? && map.key?(word)) ? map.fetch(word) : word)
-          index += word.length
-        else
-          out << text[index]
-          index += 1
-        end
-      end
-      out
     end
 
     # +text+ with each call of a static method, which LÖVE's wrap function

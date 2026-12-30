@@ -96,6 +96,23 @@ bool w_setFullscreen(BooleanArgument fullscreen, const std::optional<TextOrNumbe
   return success;
 }
 
+// love.window.getFullscreen: w_getFullscreen (wrap_Window.cpp:332-345).
+Rice::Array w_getFullscreen() {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  int w{};
+  int h{};
+  WindowSettings settings{};
+  instance()->getWindow(w, h, settings);
+  const char *typestr = nullptr;
+  if (!Window::getConstant(settings.fstype, typestr)) {
+    throw love::Exception("Unknown fullscreen type.");
+  }
+  results.push(settings.fullscreen, false);
+  results.push(std::string(typestr), false);
+  return results;
+}
+
 // love.window.isOpen: w_isOpen (wrap_Window.cpp:347-351).
 bool w_isOpen() { return instance()->isOpen(); }
 
@@ -322,6 +339,7 @@ void define_generated_window(const Rice::Module &native) {
       .function("request_attention", &w_requestAttention,
                 Rice::Arg("continuous") = BooleanArgument())
       .function("system_theme", &w_getSystemTheme)
+      .function("fullscreen", &w_getFullscreen)
       .function("close", &w_close);
 }
 

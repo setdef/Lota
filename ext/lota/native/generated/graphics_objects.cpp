@@ -549,6 +549,62 @@ std::string w_Texture_getTextureType(const Texture &t) {
   return tstr;
 }
 
+// Texture:getWidth: w_Texture_getWidth (wrap_Texture.cpp:59-64).
+int w_Texture_getWidth(const Texture &t, std::optional<NumberOrText<int>> argument1) {
+  require_main_thread(MODULE);
+  int mipmap = 0;
+  if (argument1.has_value()) {
+    mipmap = required(argument1, "argument1").value - 1;
+    if (mipmap < 0 || mipmap >= t.getMipmapCount()) {
+      throw love::Exception("Invalid mipmap index: %d", mipmap + 1);
+    }
+  }
+  return t.getWidth(mipmap);
+}
+
+// Texture:getHeight: w_Texture_getHeight (wrap_Texture.cpp:66-71).
+int w_Texture_getHeight(const Texture &t, std::optional<NumberOrText<int>> argument1) {
+  require_main_thread(MODULE);
+  int mipmap = 0;
+  if (argument1.has_value()) {
+    mipmap = required(argument1, "argument1").value - 1;
+    if (mipmap < 0 || mipmap >= t.getMipmapCount()) {
+      throw love::Exception("Invalid mipmap index: %d", mipmap + 1);
+    }
+  }
+  return t.getHeight(mipmap);
+}
+
+// Texture:getDimensions: w_Texture_getDimensions (wrap_Texture.cpp:73-80).
+Rice::Array w_Texture_getDimensions(const Texture &t, std::optional<NumberOrText<int>> argument1) {
+  require_main_thread(MODULE);
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  int mipmap = 0;
+  if (argument1.has_value()) {
+    mipmap = required(argument1, "argument1").value - 1;
+    if (mipmap < 0 || mipmap >= t.getMipmapCount()) {
+      throw love::Exception("Invalid mipmap index: %d", mipmap + 1);
+    }
+  }
+  results.push(t.getWidth(mipmap), false);
+  results.push(t.getHeight(mipmap), false);
+  return results;
+}
+
+// Texture:getDepth: w_Texture_getDepth (wrap_Texture.cpp:82-87).
+int w_Texture_getDepth(const Texture &t, std::optional<NumberOrText<int>> argument1) {
+  require_main_thread(MODULE);
+  int mipmap = 0;
+  if (argument1.has_value()) {
+    mipmap = required(argument1, "argument1").value - 1;
+    if (mipmap < 0 || mipmap >= t.getMipmapCount()) {
+      throw love::Exception("Invalid mipmap index: %d", mipmap + 1);
+    }
+  }
+  return t.getDepth(mipmap);
+}
+
 // Texture:getLayerCount: w_Texture_getLayerCount (wrap_Texture.cpp:89-94).
 int w_Texture_getLayerCount(const Texture &t) {
   require_main_thread(MODULE);
@@ -559,6 +615,50 @@ int w_Texture_getLayerCount(const Texture &t) {
 int w_Texture_getMipmapCount(const Texture &t) {
   require_main_thread(MODULE);
   return t.getMipmapCount();
+}
+
+// Texture:getPixelWidth: w_Texture_getPixelWidth (wrap_Texture.cpp:103-108).
+int w_Texture_getPixelWidth(const Texture &t, std::optional<NumberOrText<int>> argument1) {
+  require_main_thread(MODULE);
+  int mipmap = 0;
+  if (argument1.has_value()) {
+    mipmap = required(argument1, "argument1").value - 1;
+    if (mipmap < 0 || mipmap >= t.getMipmapCount()) {
+      throw love::Exception("Invalid mipmap index: %d", mipmap + 1);
+    }
+  }
+  return t.getPixelWidth(mipmap);
+}
+
+// Texture:getPixelHeight: w_Texture_getPixelHeight (wrap_Texture.cpp:110-115).
+int w_Texture_getPixelHeight(const Texture &t, std::optional<NumberOrText<int>> argument1) {
+  require_main_thread(MODULE);
+  int mipmap = 0;
+  if (argument1.has_value()) {
+    mipmap = required(argument1, "argument1").value - 1;
+    if (mipmap < 0 || mipmap >= t.getMipmapCount()) {
+      throw love::Exception("Invalid mipmap index: %d", mipmap + 1);
+    }
+  }
+  return t.getPixelHeight(mipmap);
+}
+
+// Texture:getPixelDimensions: w_Texture_getPixelDimensions (wrap_Texture.cpp:117-124).
+Rice::Array w_Texture_getPixelDimensions(const Texture &t,
+                                         std::optional<NumberOrText<int>> argument1) {
+  require_main_thread(MODULE);
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  int mipmap = 0;
+  if (argument1.has_value()) {
+    mipmap = required(argument1, "argument1").value - 1;
+    if (mipmap < 0 || mipmap >= t.getMipmapCount()) {
+      throw love::Exception("Invalid mipmap index: %d", mipmap + 1);
+    }
+  }
+  results.push(t.getPixelWidth(mipmap), false);
+  results.push(t.getPixelHeight(mipmap), false);
+  return results;
 }
 
 // Texture:getDPIScale: w_Texture_getDPIScale (wrap_Texture.cpp:126-131).
@@ -991,7 +1091,21 @@ void define_generated_graphics_objects(const Rice::Module &native) {
       .method("set_depth_sample_mode", &w_Texture_setDepthSampleMode,
               Rice::Arg("str") = std::optional<TextOrNumber>())
       .method("generate_mipmaps", &w_Texture_generateMipmaps)
-      .method("debug_name", &w_Texture_getDebugName);
+      .method("debug_name", &w_Texture_getDebugName)
+      .method("width", &w_Texture_getWidth,
+              Rice::Arg("argument1") = std::optional<NumberOrText<int>>())
+      .method("height", &w_Texture_getHeight,
+              Rice::Arg("argument1") = std::optional<NumberOrText<int>>())
+      .method("dimensions", &w_Texture_getDimensions,
+              Rice::Arg("argument1") = std::optional<NumberOrText<int>>())
+      .method("depth", &w_Texture_getDepth,
+              Rice::Arg("argument1") = std::optional<NumberOrText<int>>())
+      .method("pixel_width", &w_Texture_getPixelWidth,
+              Rice::Arg("argument1") = std::optional<NumberOrText<int>>())
+      .method("pixel_height", &w_Texture_getPixelHeight,
+              Rice::Arg("argument1") = std::optional<NumberOrText<int>>())
+      .method("pixel_dimensions", &w_Texture_getPixelDimensions,
+              Rice::Arg("argument1") = std::optional<NumberOrText<int>>());
   Methods(Rice::define_class_under<Video>(Rice::define_module_under(native, "Graphics"), "Video"))
       .method("stream", &w_Video_getStream)
       .method("source", &w_Video_getSource)

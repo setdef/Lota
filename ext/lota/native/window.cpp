@@ -106,27 +106,6 @@ Rice::Array fullscreen_types() {
   return names;
 }
 
-// w_getFullscreen (wrap_Window.cpp:332-345): whether the window is
-// fullscreen and the name of its fullscreen type, as an Array (rule 4 of
-// doc/contributors/design/translation.md). Unlike w_getMode, it raises for a
-// type Window has no name for.
-Rice::Array get_fullscreen() {
-  int width = 0;
-  int height = 0;
-  WindowSettings settings;
-  window().getWindow(width, height, settings);
-
-  const char *typestr = nullptr;
-  if (!Window::getConstant(settings.fstype, typestr)) {
-    throw love::Exception("Unknown fullscreen type.");
-  }
-
-  Rice::Array results;
-  results.push(settings.fullscreen, false);
-  results.push(std::string(typestr), false);
-  return results;
-}
-
 // w_getFullscreenModes (wrap_Window.cpp:272-309): the modes of a display,
 // each as an Array of its width, height, and refresh rate, which
 // Lota::Window.fullscreen_modes makes frozen FullscreenModes (rule 28). The
@@ -339,7 +318,6 @@ void define_window(const Rice::Module &native) {
                 Rice::Arg("settings"))
       .function("get_window", &get_window, Rice::Arg("settings"))
       .function("fullscreen_types", &fullscreen_types)
-      .function("fullscreen", &get_fullscreen)
       .function("fullscreen_modes", &get_fullscreen_modes,
                 Rice::Arg("display") = std::optional<NumberOrText<int>>())
       .function("set_vsync", &set_vsync, Rice::Arg("vsync"))

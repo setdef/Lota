@@ -23,6 +23,7 @@ set(LOTA_GENERATED_SOURCES
 	generated/physics.cpp
 	generated/physics_body.cpp
 	generated/physics_joints.cpp
+	generated/sensor.cpp
 	generated/sound.cpp
 	generated/system.cpp
 	generated/timer.cpp

@@ -441,22 +441,13 @@ bound_by_hand "SpriteBatch:set",
   reason: "reads its Quad and placement as SpriteBatch:add does"
 generate "SpriteBatch:getTexture"
 generate "SpriteBatch:getDrawRange"
-bound_by_hand "Texture:getWidth",
-  reason: "reads its mipmap through w__optMipmap, which the generator does not port"
-bound_by_hand "Texture:getHeight",
-  reason: "reads its mipmap through w__optMipmap, as Texture:getWidth"
-bound_by_hand "Texture:getDimensions",
-  reason: "reads its mipmap through w__optMipmap, as Texture:getWidth; Lota::Graphics::Texture#dimensions " \
-    "calls the bound width and height"
-bound_by_hand "Texture:getDepth",
-  reason: "reads its mipmap through w__optMipmap, as Texture:getWidth"
-bound_by_hand "Texture:getPixelWidth",
-  reason: "reads its mipmap through w__optMipmap, as Texture:getWidth"
-bound_by_hand "Texture:getPixelHeight",
-  reason: "reads its mipmap through w__optMipmap, as Texture:getWidth"
-bound_by_hand "Texture:getPixelDimensions",
-  reason: "reads its mipmap through w__optMipmap, as Texture:getWidth; Lota::Graphics::Texture#pixel_dimensions " \
-    "calls the bound pixel_width and pixel_height"
+generate "Texture:getWidth"
+generate "Texture:getHeight"
+generate "Texture:getDimensions"
+generate "Texture:getDepth"
+generate "Texture:getPixelWidth"
+generate "Texture:getPixelHeight"
+generate "Texture:getPixelDimensions"
 bound_by_hand "Texture:replacePixels",
   reason: "reads an ImageData or a CompressedImageData by its type (luax_istype), and its slice only for a " \
     "texture that is not 2D; Lota binds the ImageData or CompressedImageData, and the arguments after it as an Array"
@@ -829,9 +820,9 @@ bound_by_hand "Texture:getViewFormats",
   reason: "fills a table with the formats' names in a loop (lua_createtable), which the generator does not " \
     "port; Lota returns them as an Array"
 bound_by_hand "love.graphics.setBlendState",
-  reason: "chooses its long or short form by lua_gettop, which counts an argument given as nil, which Rice " \
-    "passes as none, and reads each name through luax_checkblendop and luax_checkblendfactor, helpers the " \
-    "parser does not follow; Lota binds the names as an Array, of three or six"
+  reason: "calls luax_checkblendop and luax_checkblendfactor nine times, which the generator writes out each time, " \
+    "past the complexity clang-tidy's readability-function-cognitive-complexity allows; a C++ function for each " \
+    "helper would take the generator more code than this one binding saves; Lota binds the names as an Array"
 bound_by_hand "love.graphics.getBlendState",
   reason: "pushes each name through luax_pushblendop and luax_pushblendfactor, helpers the parser does not " \
     "follow, and six nils while blending is off; Lota returns the six as an Array"
@@ -1527,21 +1518,13 @@ generate "MouseJoint:setDamping"
 generate "MouseJoint:getDamping"
 
 # love.sensor
-bound_by_hand "love.sensor.hasSensor",
-  reason: "reads its sensor type through luax_checksensortype, an inline helper of wrap_Sensor.cpp that checks " \
-    "the name with luax_enumerror, which the parser does not follow"
-bound_by_hand "love.sensor.isEnabled",
-  reason: "reads its sensor type through luax_checksensortype, an inline helper of wrap_Sensor.cpp that checks " \
-    "the name with luax_enumerror, which the parser does not follow"
-bound_by_hand "love.sensor.setEnabled",
-  reason: "reads its sensor type through luax_checksensortype, an inline helper of wrap_Sensor.cpp that checks " \
-    "the name with luax_enumerror, which the parser does not follow"
+generate "love.sensor.hasSensor"
+generate "love.sensor.isEnabled"
+generate "love.sensor.setEnabled"
 bound_by_hand "love.sensor.getData",
   reason: "returns a computed number of values, one for each the sensor reads, and reads its type as " \
     "love.sensor.hasSensor does; Lota returns them as an Array"
-bound_by_hand "love.sensor.getName",
-  reason: "reads its sensor type through luax_checksensortype, an inline helper of wrap_Sensor.cpp that checks " \
-    "the name with luax_enumerror, which the parser does not follow"
+generate "love.sensor.getName"
 
 # love.sound
 bound_by_hand "love.sound.newDecoder",
@@ -1732,9 +1715,7 @@ generate "love.window.getSystemTheme"
 bound_by_hand "love.window.getPointer",
   reason: "pushes SDL's window handle as a lightuserdata (lua_pushlightuserdata), as Data:getPointer pushes its " \
     "address; Lota gives the address as an Integer, which Lota::Window.pointer makes a Fiddle::Pointer"
-bound_by_hand "love.window.getFullscreen",
-  reason: "raises with luaL_error after it has read the window's settings, which the generator does not port; " \
-    "Lota returns the Array (rule 4) and raises love::Exception"
+generate "love.window.getFullscreen"
 bound_by_hand "love.window.getFullscreenModes",
   reason: "builds a table of tables with lua_createtable, which the generator does not port; Lota returns an " \
     "Array of Arrays, which Lota::Window.fullscreen_modes makes FullscreenModes"

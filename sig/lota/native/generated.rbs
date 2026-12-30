@@ -711,6 +711,20 @@ module Lota
       def generate_mipmaps: () -> nil
 
       def debug_name: () -> String?
+
+      def width: (?number_or_text? argument1) -> Integer
+
+      def height: (?number_or_text? argument1) -> Integer
+
+      def dimensions: (?number_or_text? argument1) -> [Integer, Integer]
+
+      def depth: (?number_or_text? argument1) -> Integer
+
+      def pixel_width: (?number_or_text? argument1) -> Integer
+
+      def pixel_height: (?number_or_text? argument1) -> Integer
+
+      def pixel_dimensions: (?number_or_text? argument1) -> [Integer, Integer]
     end
 
     module Graphics
@@ -1441,6 +1455,16 @@ module Lota
       def destroy: () -> nil
     end
 
+    module Sensor
+      def self.sensor?: (text_or_number type) -> bool
+
+      def self.enabled?: (text_or_number type) -> bool
+
+      def self.set_enabled: (text_or_number type, bool enabled) -> nil
+
+      def self.name: (text_or_number type) -> String
+    end
+
     class Decoder
       def clone: () -> Decoder
 
@@ -1585,6 +1609,8 @@ module Lota
       def self.request_attention: (?bool? continuous) -> nil
 
       def self.system_theme: () -> String
+
+      def self.fullscreen: () -> [bool, String]
 
       def self.close: () -> nil
     end

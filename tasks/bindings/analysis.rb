@@ -6,6 +6,7 @@
 #++
 
 require_relative "calls"
+require_relative "helper_calls"
 require_relative "statements"
 
 module Bindings
@@ -251,7 +252,8 @@ module Bindings
     end
 
     private def analyze
-      @statements = Statements.parse(@function.body, @function.body_offset, @source)
+      @statements = HelperCalls.new(@siblings, @source, known: @helpers.keys)
+        .written_out(Statements.parse(@function.body, @function.body_offset, @source))
       @tables_read = @function.body.match?(/\b(?:#{TABLE_READS.join('|')})\s*\(/o)
       walk(@statements, [])
       @problems << "returns no literal count of values" if counts.empty? && delegate.nil? && @problems.empty?

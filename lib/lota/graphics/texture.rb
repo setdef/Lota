@@ -163,7 +163,7 @@ module Lota
       #
       #   width, height = Lota::Graphics::Canvas.new(64, 32).dimensions # => [64, 32]
       def dimensions(mipmap = nil)
-        [@native.width(mipmap), @native.height(mipmap)]
+        @native.dimensions(mipmap)
       end
 
       # The Integer depth of a volume texture, in layers, at +mipmap+, as
@@ -231,7 +231,7 @@ module Lota
       #
       #   Lota::Graphics::Canvas.new(64, 32).pixel_dimensions # => [64, 32]
       def pixel_dimensions(mipmap = nil)
-        [@native.pixel_width(mipmap), @native.pixel_height(mipmap)]
+        @native.pixel_dimensions(mipmap)
       end
 
       # The Float DPI scale the texture was made with, matching

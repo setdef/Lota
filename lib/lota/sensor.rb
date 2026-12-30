@@ -113,7 +113,7 @@ module Lota
       sensor_type, = arguments
       raise ArgumentError, "wrong number of arguments (given #{arguments.size}, expected 0..1)" if arguments.size > 1
 
-      Native::Sensor.sensor_name(EnumName.of(sensor_type))
+      Native::Sensor.name(EnumName.of(sensor_type))
     end
   end
 end

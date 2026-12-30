@@ -32,6 +32,7 @@ void define_generated_mouse(const Rice::Module &native);
 void define_generated_physics(const Rice::Module &native);
 void define_generated_physics_body(const Rice::Module &native);
 void define_generated_physics_joints(const Rice::Module &native);
+void define_generated_sensor(const Rice::Module &native);
 void define_generated_sound(const Rice::Module &native);
 void define_generated_system(const Rice::Module &native);
 void define_generated_timer(const Rice::Module &native);
@@ -56,6 +57,7 @@ inline void define_generated(const Rice::Module &native) {
   define_generated_physics(native);
   define_generated_physics_body(native);
   define_generated_physics_joints(native);
+  define_generated_sensor(native);
   define_generated_sound(native);
   define_generated_system(native);
   define_generated_timer(native);

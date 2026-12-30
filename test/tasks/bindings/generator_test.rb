@@ -113,6 +113,45 @@ class GeneratorTest < Minitest::Test
       "#include <cstdint>"
   end
 
+  # w__optMipmap reads a mipmap for each size of a Texture and raises for
+  # one it lacks (wrap_Texture.cpp:44-57), so the port has the helper's
+  # statements where the wrap function calls it, and its result there.
+  def test_a_helper_that_returns_a_value_is_written_out_where_it_is_called
+    code = port("Texture:getWidth").definition
+
+    assert_operator code.index(%(throw love::Exception("Invalid mipmap index: %d", mipmap + 1);)), :<,
+      code.index("return t.getWidth(mipmap);")
+    refute_includes code, "w__optMipmap"
+  end
+
+  # luax_checksensortype calls its result type and takes its argument's
+  # position as i, and w_hasSensor passes it 1 and declares a type of its
+  # own to hold the result (wrap_Sensor.cpp:32-48).
+  def test_a_variable_that_holds_a_helpers_result_is_the_helpers_own
+    code = port("love.sensor.hasSensor").definition
+
+    assert_includes code, "bool w_hasSensor(const TextOrNumber &type)"
+    assert_equal 1, code.scan("Sensor::SensorType type_value").size
+    assert_includes code, %(raise_enum_error("sensor mode", Sensor::getConstants(type_value), type);)
+  end
+
+  # w_setBlendState calls luax_checkblendop and luax_checkblendfactor
+  # nine times, and each call declares a str of its own.
+  def test_a_helper_called_again_has_variables_of_its_own
+    code = port("love.graphics.setBlendState").definition
+
+    declared = code.scan(/const char \*const (\w+) =/).flatten
+
+    assert_equal 9, declared.size
+    assert_equal declared.uniq, declared
+  end
+
+  # w_getFullscreen calls luaL_error without returning what it returns
+  # (wrap_Window.cpp:340), which raises all the same.
+  def test_an_error_raised_without_return_still_raises
+    assert_includes port("love.window.getFullscreen").definition, %(throw love::Exception("Unknown fullscreen type.");)
+  end
+
   # Joystick:hasSensor calls luax_enumerror without returning what it
   # returns (wrap_Joystick.cpp:390-391), which raises all the same, so the
   # port raises there too.

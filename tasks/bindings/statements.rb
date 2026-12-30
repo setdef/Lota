@@ -37,6 +37,13 @@ module Bindings
         yield self
         (body + alternative).each { |node| node.each_node(&) }
       end
+
+      # This statement with what the block makes of its text, and of the
+      # text of every statement inside it.
+      def map_text(&)
+        with(text: yield(text), body: body.map { |node| node.map_text(&) },
+          alternative: alternative.map { |node| node.map_text(&) })
+      end
     end
 
     # Raised when a body has a shape this parser does not read, such as an
@@ -102,6 +109,13 @@ module Bindings
       index = start + 1
       index += (text[index] == "\\") ? 2 : 1 while index < text.length && text[index] != quote
       index + 1
+    end
+
+    # +text+ with each variable or parameter +names+ has the new name of
+    # renamed, and what is a member, belongs to a class, or stands in a
+    # literal left alone.
+    def self.rename(text, names)
+      text.gsub(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|(?:(?:\.|->|::)\s*)?[A-Za-z_]\w*/) { |piece| names.fetch(piece, piece) }
     end
 
     # Reads statements from a span of text.

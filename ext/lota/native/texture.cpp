@@ -28,7 +28,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdlib>
-#include <optional>
 #include <span>
 #include <string>
 #include <utility>
@@ -478,47 +477,6 @@ int integer_at(const std::vector<Rice::Object> &arguments, std::size_t index) {
 int optional_integer_at(const std::vector<Rice::Object> &arguments, std::size_t index,
                         int fallback) {
   return none_or_nil(arguments, index) ? fallback : integer_at(arguments, index);
-}
-
-// w__optMipmap (wrap_Texture.cpp:38-51): the mipmap +mipmap+ names,
-// counting from 1 as Lua does, or the first when nil.
-int mipmap_of(const Texture &texture, std::optional<int> mipmap) {
-  if (!mipmap.has_value()) {
-    return 0;
-  }
-  const int index = *mipmap - 1;
-  if (index < 0 || index >= texture.getMipmapCount()) {
-    throw love::Exception("Invalid mipmap index: %d", index + 1);
-  }
-  return index;
-}
-
-// Texture:getWidth, getHeight, getDepth, getPixelWidth, and
-// getPixelHeight (wrap_Texture.cpp:53-124), of the first mipmap or the one
-// given.
-int texture_width(const Texture &texture, std::optional<NumberOrText<int>> mipmap) {
-  require_main_thread(MODULE);
-  return texture.getWidth(mipmap_of(texture, held(mipmap)));
-}
-
-int texture_height(const Texture &texture, std::optional<NumberOrText<int>> mipmap) {
-  require_main_thread(MODULE);
-  return texture.getHeight(mipmap_of(texture, held(mipmap)));
-}
-
-int texture_depth(const Texture &texture, std::optional<NumberOrText<int>> mipmap) {
-  require_main_thread(MODULE);
-  return texture.getDepth(mipmap_of(texture, held(mipmap)));
-}
-
-int texture_pixel_width(const Texture &texture, std::optional<NumberOrText<int>> mipmap) {
-  require_main_thread(MODULE);
-  return texture.getPixelWidth(mipmap_of(texture, held(mipmap)));
-}
-
-int texture_pixel_height(const Texture &texture, std::optional<NumberOrText<int>> mipmap) {
-  require_main_thread(MODULE);
-  return texture.getPixelHeight(mipmap_of(texture, held(mipmap)));
 }
 
 // Graphics::readbackTexture (Graphics.cpp:506-517) into +dest+, an
@@ -1189,13 +1147,6 @@ void define_texture(const Rice::Module &native) {
       .method("add_view_format", &add_view_format, Rice::Arg("str"));
 
   Methods(Rice::define_class_under<Texture>(native, "Texture"))
-      .method("width", &texture_width, Rice::Arg("mipmap") = std::optional<NumberOrText<int>>())
-      .method("height", &texture_height, Rice::Arg("mipmap") = std::optional<NumberOrText<int>>())
-      .method("depth", &texture_depth, Rice::Arg("mipmap") = std::optional<NumberOrText<int>>())
-      .method("pixel_width", &texture_pixel_width,
-              Rice::Arg("mipmap") = std::optional<NumberOrText<int>>())
-      .method("pixel_height", &texture_pixel_height,
-              Rice::Arg("mipmap") = std::optional<NumberOrText<int>>())
       .method("replace_pixels", &texture_replace_pixels, Rice::Arg("imagedata"),
               Rice::Arg("arguments"))
       .method("view_formats", &texture_view_formats)

@@ -340,16 +340,6 @@ module Lota
 
       def release: () -> bool
 
-      def width: (?number_or_text? mipmap) -> Integer
-
-      def height: (?number_or_text? mipmap) -> Integer
-
-      def depth: (?number_or_text? mipmap) -> Integer
-
-      def pixel_width: (?Integer? mipmap) -> Integer
-
-      def pixel_height: (?Integer? mipmap) -> Integer
-
       def replace_pixels: (ImageData | CompressedImageData imagedata, Array[(Float | Integer | bool)?] arguments) -> nil
 
       def view_formats: () -> Array[String]
@@ -1172,15 +1162,7 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.sensor?: (text_or_number sensor_type) -> bool
-
-      def self.enabled?: (text_or_number sensor_type) -> bool
-
-      def self.set_enabled: (text_or_number sensor_type, bool enabled) -> nil
-
       def self.data: (text_or_number sensor_type) -> Array[Float]
-
-      def self.sensor_name: (text_or_number sensor_type) -> String
     end
 
     module System
@@ -1241,8 +1223,6 @@ module Lota
       def self.get_window: (WindowSettings settings) -> [Integer, Integer]
 
       def self.fullscreen_types: () -> Array[String]
-
-      def self.fullscreen: () -> [bool, String]
 
       def self.fullscreen_modes: (?number_or_text? display) -> Array[[Integer, Integer, Float]]
 

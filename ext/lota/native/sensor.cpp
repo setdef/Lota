@@ -5,7 +5,6 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
-#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Module.h"
@@ -13,7 +12,6 @@
 #include "sensor/sdl/Sensor.h"
 
 #include <string>
-#include <utility>
 
 namespace lota::native {
 
@@ -57,31 +55,6 @@ Sensor::SensorType sensor_type(const std::string &name) {
   return type;
 }
 
-// w_hasSensor (lines 42-48): whether the device has a sensor of the type.
-bool has_sensor(const TextOrNumber &name) {
-  const Sensor::SensorType type = sensor_type(name);
-  return module().hasSensor(type);
-}
-
-// w_isEnabled (lines 50-56): whether the sensor of the type is on.
-bool is_enabled(const TextOrNumber &name) {
-  const Sensor::SensorType type = sensor_type(name);
-  return module().isEnabled(type);
-}
-
-// w_setEnabled (lines 58-65): turns the sensor of the type on or off,
-// after it reads the type, with +enabled+ only true or false
-// (luax_checkboolean), rather than any value's truthiness.
-void set_enabled(const TextOrNumber &name, Rice::Object given) {
-  const Rice::Object enabled = std::move(given);
-  const Sensor::SensorType type = sensor_type(name);
-  if (!ruby::is_boolean(enabled)) {
-    ruby::raise_type_error("wrong argument type " + ruby::class_name(enabled) +
-                           " (expected true or false)");
-  }
-  module().setEnabled(type, ruby::is_true(enabled));
-}
-
 // w_getData (lines 67-79): what the sensor of the type reads.
 Rice::Array data(const TextOrNumber &name) {
   const Sensor::SensorType type = sensor_type(name);
@@ -92,12 +65,6 @@ Rice::Array data(const TextOrNumber &name) {
   return values;
 }
 
-// w_getName (lines 81-89): the name SDL gives the sensor of the type.
-std::string sensor_name(const TextOrNumber &name) {
-  const Sensor::SensorType type = sensor_type(name);
-  return module().getSensorName(type);
-}
-
 // SPDX-SnippetEnd
 
 } // namespace
@@ -106,11 +73,7 @@ void define_sensor(const Rice::Module &native) {
   Methods(Rice::define_module_under(native, "Sensor"))
       .function("open", &open)
       .function("open?", &is_open)
-      .function("sensor?", &has_sensor, Rice::Arg("sensor_type"))
-      .function("enabled?", &is_enabled, Rice::Arg("sensor_type"))
-      .function("set_enabled", &set_enabled, Rice::Arg("sensor_type"), Rice::Arg("enabled"))
-      .function("data", &data, Rice::Arg("sensor_type"))
-      .function("sensor_name", &sensor_name, Rice::Arg("sensor_type"));
+      .function("data", &data, Rice::Arg("sensor_type"));
 }
 
 } // namespace lota::native
