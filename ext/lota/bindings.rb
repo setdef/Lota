@@ -1050,8 +1050,8 @@ bound_by_hand "RandomGenerator:getSeed",
     "for the generator; Lota binds them as an Array of two Integers"
 generate "love.math.newBezierCurve", list: 1
 bound_by_hand "love.math.triangulate",
-  reason: "reads its vertices as love.math.newBezierCurve reads its points, and returns a table of tables it " \
-    "fills in a loop; Lota returns an Array of Arrays"
+  reason: "returns a table of tables, which it fills in a loop with six coordinates each; Lota returns an Array " \
+    "of Arrays"
 generate "love.math.isConvex", list: 1
 bound_from_lua "love.math.gammaToLinear"
 bound_from_lua "love.math.linearToGamma"
@@ -1143,8 +1143,8 @@ generate "Shape:getGroupIndex"
 generate "Shape:setGroupIndex"
 generate "Shape:destroy"
 bound_by_hand "Shape:getShape",
-  reason: "marks itself deprecated with luax_markdeprecated, which the generator does not port, and returns its " \
-    "own Shape; Lota::Physics::Shape#shape marks it through Lota::Deprecation and returns self"
+  reason: "is deprecated and returns its own Shape, which needs no binding; Lota::Physics::Shape#shape marks " \
+    "the call through Lota::Deprecation and returns self"
 generate "Joint:getType"
 generate "Joint:isDestroyed"
 generate "Joint:getReactionTorque"
@@ -1225,8 +1225,8 @@ bound_by_hand "Body:getJoints",
 bound_by_hand "Body:getContacts",
   reason: "passes the lua_State to Body::getContacts, as Body:getShapes"
 bound_by_hand "Body:getFixtures",
-  reason: "marks itself deprecated with luax_markdeprecated, which the generator does not port, and returns what " \
-    "w_Body_getShapes returns; Lota::Physics::Body#fixtures marks it through Lota::Deprecation and calls #shapes"
+  reason: "is a deprecated name for getShapes, whose binding Lota::Physics::Body#fixtures calls after it marks " \
+    "the call through Lota::Deprecation; a binding that is generated would be a second one of getShapes"
 bound_by_hand "Body:getMassData",
   reason: "passes the lua_State to Body::getMassData, which Lota's physics patch makes fill four floats"
 bound_by_hand "Body:getWorldPoints",
@@ -1274,9 +1274,9 @@ bound_by_hand "World:queryShapesInArea",
   reason: "passes the lua_State to World::queryShapesInArea, which calls a Lua function; Lota's physics patch " \
     "makes it call Reference.h's QueryFunction, which Lota implements for the block"
 bound_by_hand "World:queryBoundingBox",
-  reason: "marks itself deprecated with luax_markdeprecated, which the generator does not port, and returns what " \
-    "w_World_queryShapesInArea returns; Lota::Physics::World#query_bounding_box marks it through " \
-    "Lota::Deprecation and calls #query_shapes_in_area"
+  reason: "is a deprecated name for queryShapesInArea, whose binding Lota::Physics::World#query_bounding_box " \
+    "calls after it marks the call through Lota::Deprecation; a binding that is generated would be a " \
+    "second one of queryShapesInArea"
 bound_by_hand "World:rayCast",
   reason: "passes the lua_State to World::rayCast, which calls a Lua function; Lota's physics patch makes it " \
     "call Reference.h's RayCastFunction, which Lota implements for the block"
@@ -1324,9 +1324,9 @@ bound_by_hand "Joint:getUserData",
   reason: "passes the lua_State to Joint::getUserData, as Body:setUserData"
 generate "Contact:getShapes"
 bound_by_hand "Contact:getFixtures",
-  reason: "marks itself deprecated with luax_markdeprecated, which the generator does not port, and returns what " \
-    "w_Contact_getShapes returns; Lota::Physics::Contact#fixtures marks it through Lota::Deprecation and calls " \
-    "#shapes"
+  reason: "is a deprecated name for getShapes, whose binding Lota::Physics::Contact#fixtures calls after it " \
+    "marks the call through Lota::Deprecation; a binding that is generated would be a second one of " \
+    "getShapes"
 bound_by_hand "Contact:getNormal",
   reason: "passes the lua_State to Contact::getNormal, which Lota's physics patch makes fill two floats"
 bound_by_hand "Contact:getPositions",
@@ -1601,8 +1601,8 @@ generate "love.timer.getTime"
 
 # love.touch
 bound_by_hand "love.touch.getTouches",
-  reason: "builds a table of light userdata with lua_createtable and lua_rawseti in a loop, which the generator " \
-    "does not port; Lota returns the ids as an Array of Integers"
+  reason: "pushes each touch's id as a light userdata, and leaves out the touches of another device type than " \
+    "the one it's given; Lota returns the ids as an Array of Integers"
 generate "love.touch.getPosition"
 generate "love.touch.getPressure"
 generate "love.touch.getDeviceType"
@@ -1748,9 +1748,8 @@ bound_by_hand "love.graphics.newTextBatch",
   reason: "reads its text through luax_checkcoloredstring only when it is given; Lota binds the form with " \
     "the text as an Array and the form without it"
 bound_by_hand "love.graphics.newText",
-  reason: "marks itself deprecated with luax_markdeprecated, which the generator does not port, and returns what " \
-    "w_newTextBatch returns; Lota::Graphics::Text.new marks it through Lota::Deprecation and calls " \
-    "Lota::Graphics::TextBatch.new"
+  reason: "is a deprecated name for newTextBatch, whose binding Lota::Graphics::Text.new calls, through " \
+    "Lota::Graphics::TextBatch.new, after it marks the call through Lota::Deprecation"
 bound_by_hand "TextBatch:set",
   reason: "reads its text through luax_checkcoloredstring, which Lota reads as an Array"
 bound_by_hand "TextBatch:setf",
