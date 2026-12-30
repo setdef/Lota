@@ -22,7 +22,7 @@ class RbsParityTest < Minitest::Test
   end
 
   def teardown
-    %i[RbsParityModuleWithNew RbsParityModuleWithoutNew RbsParityClassWithInitialize RbsParityWrapped RbsParityInherited].each do |name|
+    %i[RbsParityModuleWithNew RbsParityModuleWithoutNew RbsParityClassWithInitialize RbsParityWrapped RbsParityInherited RbsParityModuleWithName].each do |name|
       Object.__send__(:remove_const, name) if Object.const_defined?(name, false)
     end
     FileUtils.rm_rf(@root)
@@ -101,6 +101,24 @@ class RbsParityTest < Minitest::Test
     RBS
 
     assert_equal ["RbsParityModuleWithoutNew.new: declared in sig/ but not defined in lib/"], found
+  end
+
+  # Lota::Native::Sensor.name takes the sensor type to name, as LÖVE's
+  # sensor:getName does.
+  def test_a_module_whose_own_name_takes_an_argument_is_compared_by_its_constant
+    found = violations(<<~RUBY, <<~RBS)
+      module RbsParityModuleWithName
+        def self.name(sensor) = sensor
+      end
+    RUBY
+      module RbsParityModuleWithName
+        def self.name: (String sensor) -> String
+
+        def self.missing: () -> Integer
+      end
+    RBS
+
+    assert_equal ["RbsParityModuleWithName.missing: declared in sig/ but not defined in lib/"], found
   end
 
   def test_a_class_whose_initialize_implements_new_matches_its_signature

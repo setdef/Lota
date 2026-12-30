@@ -75,7 +75,7 @@ class RbsParity
 
   private def check_declared(target, kind, name, visibility)
     owner = (kind == :singleton) ? target.singleton_class : target
-    label = key(target.name, kind, name)
+    label = key(name_of(target), kind, name)
     return check_new(target, label) if kind == :singleton && name == :new && target.is_a?(Class)
 
     actual = visibility_of(owner, name)
@@ -165,9 +165,10 @@ class RbsParity
     false
   end
 
-  # Module#name, called unbound, since a gem loaded beside lib/ may define a
-  # +name+ of its own on a module (RuboCop::AST::NodePattern::Sets.name takes
-  # an argument).
+  # Module#name, called unbound, since a module may define a +name+ of its
+  # own: Lota::Native::Sensor.name takes the sensor type to name, and
+  # RuboCop::AST::NodePattern::Sets.name, in a gem loaded beside lib/, an
+  # argument too.
   private def name_of(mod)
     Module.instance_method(:name).bind_call(mod)
   end
