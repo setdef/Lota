@@ -73,4 +73,5 @@ class ToolBuild
     "aarch64-linux" => "Linux on ARM64",
     "x86_64-darwin" => "macOS on Intel",
   })
+  SHELLCHECK = new(name: "ShellCheck", glibc: {}, unbuilt: { "aarch64-mingw" => "Windows on ARM64" })
 end

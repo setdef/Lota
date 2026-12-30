@@ -8,6 +8,7 @@
 require "rubocop/rake_task"
 require "rubycritic/rake_task"
 require "inch/rake"
+require_relative "executable"
 require_relative "push_check"
 require_relative "reuse_lint"
 require_relative "ruby_header"
@@ -129,11 +130,12 @@ namespace :lint do
   # fails here instead.
   desc "Check the GitHub Actions workflows with actionlint, and their scripts with shellcheck"
   task :workflows do
-    shellcheck = ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).map { |dir| File.join(dir, "shellcheck") }
-      .find { |path| File.executable?(path) }
-    abort "❌ lint:workflows needs shellcheck on PATH; mise install puts it there" unless shellcheck
+    ToolBuild::SHELLCHECK.check("lint:workflows") do
+      shellcheck = Executable.find("shellcheck") or
+        abort "❌ lint:workflows needs shellcheck on PATH; mise install puts it there"
 
-    sh "actionlint", "-shellcheck=#{shellcheck}"
+      sh "actionlint", "-shellcheck=#{shellcheck}"
+    end
   end
 
   # A heading Cutter doesn't read, or a job that doesn't check out Cutter's

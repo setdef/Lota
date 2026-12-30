@@ -326,6 +326,17 @@ class PushCheckTest < Minitest::Test
     refute_includes names(%w[ext/lota/engine/dependencies_linux.cmake]), "engine:sources:check"
   end
 
+  def test_a_change_to_a_workflow_checks_the_workflows
+    assert_includes names(%w[.github/workflows/ci.yml]), "lint:workflows"
+    assert_includes names(%w[.github/actionlint.yaml]), "lint:workflows"
+    refute_includes names(%w[lib/lota.rb .github/windows_checks.rb]), "lint:workflows"
+  end
+
+  def test_a_change_to_the_ruby_that_rubycritic_reads_is_critiqued
+    %w[lib/lota.rb sig/lota.rbs Gemfile.lock].each { |path| assert_includes names([path]), "rubycritic", path }
+    refute_includes names(%w[tasks/gate.rake test/version_test.rb]), "rubycritic"
+  end
+
   CPP = %w[cpp:format].freeze
 
   # clang-format refuses what the push brings to

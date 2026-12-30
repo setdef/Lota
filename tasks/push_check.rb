@@ -19,26 +19,22 @@ require_relative "locked_gems"
 # First it builds what the tests load, which takes seconds on a computer
 # that has built Lota and many minutes on one that hasn't, so it has a
 # limit of its own. The checks that load nothing the build makes start with
-# it, and the tests that do (TESTS) once it has passed, so that the checks
-# take as little as they can beyond the build. They all run at once, each in
-# a process of its own: RuboCop over the files the commits change (or over
+# it, and those that do once it has passed, so that the checks take as
+# little as they can beyond the build. They all run at once, each in a
+# process of its own: RuboCop over the files the commits change (or over
 # every file git knows, when they change RuboCop's settings or its gems),
 # the unit tests, every other test a push waits for (rake test:at_once), the
 # licensing of the files they change (or of every file git knows, when they
 # change the licenses or their settings), Alibi's check of the places where
-# a check is switched off, CrossLint's check of how files relate, Steep when
-# they change typed code or its signatures, Cutter's check of the changelog,
-# the workflows, and the files that state the version, api:check when they
-# change sig/ or the changelog, release:ruby when they change the version or
-# the Ruby that a release ships on, the check of a generated file when they change it or
-# what writes it, and the gate's C++ check that needs no build, when they
-# change Lota's C++ or what writes or checks it. clang-tidy takes minutes
-# and is CI's to run (rake cpp). red_before_green, over the unit tests they
-# add or change, puts other commits' code in the checkout it runs in, so it
-# has one of its own. The tests, the licensing, Alibi, CrossLint, and
-# Cutter's check always run: nobody has to say which tests a change can affect. Once every check
-# has passed, coverage:check reads what the tests recorded. The checks have
-# their limit from when the build ends.
+# a check is switched off, CrossLint's check of how files relate, Cutter's
+# check of the changelog, the workflows, and the files that state the
+# version, and those of TRIGGERS whose paths they change. clang-tidy takes
+# minutes and is CI's to run (rake cpp). red_before_green, over the unit
+# tests they add or change, puts other commits' code in the checkout it
+# runs in, so it has one of its own. The tests, the licensing, Alibi,
+# CrossLint, and Cutter's check always run: nobody has to say which tests a
+# change can affect. Once every check has passed, coverage:check reads what
+# the tests recorded. The checks have their limit from when the build ends.
 #
 # When the checks run out of time, either one of them has become slow, or
 # the computer was busy with other work. The first stops the push, and the
@@ -127,6 +123,14 @@ class PushCheck
   # A change that can put 1.0.0 or later on a Ruby that isn't released.
   RUBY = %r{\A(?:lib/lota/version\.rb|mise\.lock)\z}
 
+  # A change that can change what RubyCritic finds: the Ruby and the
+  # signatures it reads, its settings, or its gems.
+  CRITIQUED = %r{\A(?:lib/|sig/|\.rubycritic\.yml\z|Gemfile\.lock\z)}
+
+  # A change that can change what actionlint finds: a workflow, or an action
+  # of Lota's that one passes inputs to.
+  WORKFLOWS = %r{\A\.github/(?:workflows/|actions/|actionlint\.ya?ml\z)}
+
   # A change to what the tests may leave unrun.
   FLOORS = %r{\A\.config/coverage/}
 
@@ -145,6 +149,8 @@ class PushCheck
   # The checks that only a push that changes what they read gets.
   TRIGGERS = [
     Trigger.new(paths: TYPED, name: "steep"),
+    Trigger.new(paths: CRITIQUED, name: "rubycritic"),
+    Trigger.new(paths: WORKFLOWS, name: "lint:workflows"),
     Trigger.new(paths: FLOORS, name: "coverage:floors[%<range>s]"),
     Trigger.new(paths: API, name: "api:check[%<tip>s]"),
     Trigger.new(paths: RUBY, name: "release:ruby[%<tip>s]"),

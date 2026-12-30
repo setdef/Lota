@@ -49,10 +49,11 @@ uv = "0.14.0"
 # Python, detects file encodings without libmagic, which python-magic needs.
 "pipx:reuse" = { version = "6.3.0", extras = "charset-normalizer" }
 # actionlint checks .github/workflows in the gate (rake lint:workflows), with
-# shellcheck checking each step's script; ccache lets CI reuse compiled
-# objects between runs (.github/workflows/ci.yml).
-actionlint = { version = "1.7.12", os = ["linux", "macos"] }
-shellcheck = { version = "0.12.0", os = ["linux", "macos"] }
+# shellcheck checking each step's script; the pre-push hook runs both, on
+# Windows too, where ShellCheck has a build for x64 alone. ccache lets CI
+# reuse compiled objects between runs (.github/workflows/ci.yml).
+actionlint = { version = "1.7.12", os = ["linux", "macos", "windows/x64"] }
+shellcheck = { version = "0.12.0", os = ["linux", "macos", "windows/x64"] }
 ccache = { version = "4.14.4", os = ["linux", "macos"] }
 # patchelf points the Linux gem's libraries at each other
 # (tasks/native_format.rb), as LÖVE's AppImage build does; macOS's

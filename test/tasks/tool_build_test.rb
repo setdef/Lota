@@ -79,6 +79,14 @@ class ToolBuildTest < Minitest::Test
     assert_nil cutter("x64-mingw-ucrt")
   end
 
+  def test_shellcheck_runs_everywhere_but_on_windows_on_arm64
+    %w[x86_64-linux aarch64-linux arm64-darwin25 x64-mingw-ucrt].each do |arch|
+      assert_nil ToolBuild::SHELLCHECK.missing(arch:, glibc: "2.28", release: "20.0.0"), arch
+    end
+    assert_equal "ShellCheck has no build for Windows on ARM64",
+      ToolBuild::SHELLCHECK.missing(arch: "aarch64-mingw-ucrt", glibc: nil, release: "10")
+  end
+
   def test_glibcs_version_is_read_where_there_is_a_glibc
     assert_equal "2.35", ToolBuild.glibc(WithGlibc)
     assert_nil ToolBuild.glibc(Module.new)

@@ -183,6 +183,8 @@ It runs these checks at once. Every one but `rake test:at_once`, which loads wha
 - `rake lint:crosslint`, which fails files that no longer relate as `.config/crosslint/` says ([below](#how-files-relate));
 - `rake lint:cutter`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over `CHANGELOG.md`, `.config/cutter.yml`, the files that state Lota's version, and the workflows, by the rules that Cutter releases by ([releasing.md](releasing.md));
 - Steep, when they change `lib/`, `sig/`, `Steepfile`, or `Gemfile.lock`;
+- RubyCritic, `rake rubycritic`, when they change `lib/`, `sig/`, its settings, or `Gemfile.lock`;
+- `rake lint:workflows`, when they change `.github/workflows/` or `.github/actions/`, which runs actionlint and ShellCheck;
 - `rake api:check`, when they change `sig/` or `CHANGELOG.md`, which fails a break of the public API that the changelog doesn't mark ([releasing.md](releasing.md)). In a clone that lacks the tags of the last two releases, it fetches the releases' tags from GitHub first;
 - `rake release:ruby`, when they change `lib/lota/version.rb` or `mise.lock`, which keeps 1.0.0 off a preview of Ruby ([releasing.md](releasing.md#100));
 - `rake bindings:check` and `rake engine:sources:check`, when they change a file that `rake bindings:generate` or `rake engine:sources` writes, or what either writes from. Each says which of the two puts it right;

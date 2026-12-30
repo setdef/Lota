@@ -47,6 +47,7 @@ class PrePushHookTest < Minitest::Test
       task(:lint) { stand_in("reuse:lint") }
     end
     task(:steep) { stand_in("steep") }
+    task(:rubycritic) { stand_in("rubycritic") }
     namespace(:lint) do
       task(:alibi) { stand_in("lint:alibi") }
       task(:crosslint) { stand_in("lint:crosslint") }
@@ -133,6 +134,7 @@ class PrePushHookTest < Minitest::Test
       "lint:cutter",
       "red_before_green:apart[#{@base}..#{tip}]",
       "reuse:changed",
+      "rubycritic",
       "sources:fetch",
       "steep",
       "test:at_once",
