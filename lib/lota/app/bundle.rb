@@ -34,13 +34,14 @@ module Lota
 
       # Sets the bundle up in this process, and gives it the environment.
       # Raises Error, saying which gem is missing and what to run, or
-      # that the game locks another version of Lota.
+      # that the game locks another version of Lota. It prints nothing, so
+      # all that a run prints is the game's.
       def set_up
         check_lota
         ENV.replace(@environment.except("BUNDLE_LOCKFILE").merge("BUNDLE_GEMFILE" => @gemfile))
         Gem.clear_paths
         ::Bundler.reset!
-        ::Bundler.setup
+        ::Bundler.ui.silence { ::Bundler.setup }
       rescue ::Bundler::BundlerError => e
         raise Error, "Bundler can't set up the gems of #{@gemfile} on Lota's Ruby, #{RUBY_VERSION}:\n#{e.message}\n#{advice(e)}"
       end

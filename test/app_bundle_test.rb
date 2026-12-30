@@ -107,6 +107,18 @@ class AppBundleTest < Minitest::Test
     assert_equal ["dice 1.2.0", 3], [out.lines(chomp: true).first, status], err
   end
 
+  # Bundler says that it resolves a game's gems when the lockfile lacks this
+  # computer's platform, and a game's output is read by other programs.
+  def test_bundler_prints_nothing_in_a_games_output
+    write_bundle
+    install_gem
+    FileUtils.rm(File.join(@root, "game/Gemfile.lock"))
+    out, err, = lota("game")
+
+    assert_equal "dice 1.2.0", out.lines(chomp: true).first, err
+    refute_includes out + err, "Resolving"
+  end
+
   def test_a_missing_gem_is_named_with_the_command_that_installs_it
     write_bundle
     out, err, status = lota("game")
