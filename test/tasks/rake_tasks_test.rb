@@ -613,7 +613,7 @@ class RakeTasksTest < Minitest::Test
       system("git", "-C", root, "add", "ext/bad.cpp", exception: true)
 
       _, err = capture_io do
-        error = assert_raises(SystemExit) { cpp_gate!("cpp:format", cpp_format(CppGates::Files.new(root:)).check) }
+        error = assert_raises(SystemExit) { cpp_format(CppGates::Files.new(root:)).check.conclude("cpp:format") }
         refute_predicate error, :success?
       end
       assert_includes err, "❌ cpp:format failed:\n"
@@ -640,7 +640,7 @@ class RakeTasksTest < Minitest::Test
     result = CppGates::Result.new(checked: 1, problems: ["ext/bad.cpp:1: error"])
 
     _, err = capture_io do
-      error = assert_raises(SystemExit) { cpp_gate!("cpp:probe", result) }
+      error = assert_raises(SystemExit) { result.conclude("cpp:probe") }
       refute_predicate error, :success?
     end
     assert_includes err, "❌ cpp:probe failed:\next/bad.cpp:1: error"

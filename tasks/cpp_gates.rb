@@ -39,6 +39,14 @@ module CppGates
     def ok?
       problems.empty?
     end
+
+    # Prints that the gate +name+ passed, or aborts the run with its problems
+    # and +hint+, the command that puts them right, where there is one.
+    def conclude(name, hint: nil)
+      abort ["❌ #{name} failed:", *problems, *hint].join("\n") unless ok?
+
+      puts "✅ #{name}: #{checked} files, no problems"
+    end
   end
 
   # Lota's own C and C++ files: those git tracks under ext/, so a new

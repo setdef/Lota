@@ -33,30 +33,22 @@ def cpp_tidy_platform(files = CPP_FILES)
   cpp_tidy(files, sources: files.own_sources)
 end
 
-# Prints a gate's Result, and aborts the run if it failed, with +hint+, the
-# command that puts it right, where there is one.
-def cpp_gate!(name, result, hint: nil)
-  abort "❌ #{name} failed:\n#{result.problems.join("\n")}#{"\n#{hint}" if hint}" unless result.ok?
-
-  puts "✅ #{name}: #{result.checked} files, no problems"
-end
-
 namespace :cpp do
   desc "Check Lota's own C++ layout with clang-format"
   task :format do
-    cpp_gate!("cpp:format", cpp_format.check, hint: "bundle exec rake cpp:format:fix rewrites the layout")
+    cpp_format.check.conclude("cpp:format", hint: "bundle exec rake cpp:format:fix rewrites the layout")
   end
 
   namespace :format do
     desc "Rewrite Lota's own C++ with clang-format"
     task :fix do
-      cpp_gate!("cpp:format:fix", cpp_format.fix)
+      cpp_format.fix.conclude("cpp:format:fix")
     end
   end
 
   desc "Check Lota's own C++ with clang-tidy, every warning an error"
   task tidy: "engine:configure" do
-    cpp_gate!("cpp:tidy", cpp_tidy.check)
+    cpp_tidy.check.conclude("cpp:tidy")
   end
 
   namespace :tidy do
@@ -78,7 +70,7 @@ namespace :cpp do
     # Linux's gate leaves to macOS's.
     desc "Check with clang-tidy the C++ only this platform compiles"
     task platform: "engine:configure" do
-      cpp_gate!("cpp:tidy:platform", cpp_tidy_platform.check)
+      cpp_tidy_platform.check.conclude("cpp:tidy:platform")
     end
   end
 end
