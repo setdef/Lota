@@ -50,7 +50,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `Lota.restart` and `Lota::Event.restart` for `Lota::Restart`.
   - `Fiddle::Pointer.new` for `Lota::Pointer`.
   - `Lota::Boot` for `Lota::Arg`, `Lota::Archive`, and `Lota::NoGame`, which it uses to start a game.
-  - Lota's methods themselves for `Lota::ArgumentCount`, `Lota::EngineClasses`, `Lota::EnumName`, `Lota::ListArgument`, `Lota::Lua`, and `Lota::Variant`, which read what a game passes to them.
+  - Lota's methods themselves for `Lota::ArgumentCount`, `Lota::EngineClasses`, `Lota::EnumName`, `Lota::ListArgument`, `Lota::Lua`, `Lota::Variant`, `Lota::Data::Packing`, `Lota::Graphics::RenderTargets`, `Lota::Graphics::TextureSettings`, and `Lota::Settings::UnknownSettings`, which read what a game passes to them.
+  - `Lota::Audio::Effect.members` for `Lota::Audio::EFFECT_SETTINGS`.
+  - Nothing for `Lota::Filesystem::BINARY_MAGIC`, `Lota::Filesystem::WRONG_MODE`, `Lota::Graphics::SCREENSHOT_TARGETS`, `Lota::Thread::CHANNEL_EXPECTED`, `Lota::Thread::START_EXPECTED`, and `Lota::Thread::NO_POINTER`, which hold parts of Lota's error messages and a mark that compiled Ruby starts with.
 - **Breaking:** `Lota::Fuse::FLEDGE_GIT`, `Lota::Fuse::LEFT_OUT_GROUPS`, and `Lota::Fuser.app_folder`.
 - **Breaking:** Lota's app no longer holds the tools with which `fledge build --from` made an app of a copy of it, since Fledge no longer has `--from`. The fuser makes an app of a `.lota`.
 

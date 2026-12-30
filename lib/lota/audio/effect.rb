@@ -54,6 +54,7 @@ module Lota
       highmidfrequency
       highmidbandwidth
 ].freeze
+    private_constant :EFFECT_SETTINGS
 
     # The settings of an effect, as Lota::Audio.effect returns them,
     # matching the table love.audio.getEffect returns

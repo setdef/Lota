@@ -82,6 +82,7 @@ module Lota
         WRITER.match?(name) || @unknown_settings&.key?(name.to_sym) || super
       end
     end
+    private_constant :UnknownSettings
 
     include UnknownSettings
 

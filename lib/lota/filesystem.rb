@@ -302,8 +302,9 @@ module Lota
 
     # The first bytes of a RubyVM::InstructionSequence#to_binary string,
     # which tell a binary file from text as the first byte of LuaJIT's
-    # bytecode does. :nodoc:
+    # bytecode does.
     BINARY_MAGIC = "YARB".b
+    private_constant :BINARY_MAGIC
 
     # +source+ compiled as the file +name+, or LÖVE's SyntaxError
     # (wrap_Filesystem.cpp:796-797) with Ruby's message. Ruby reads a file
@@ -345,8 +346,9 @@ module Lota
     # SPDX-License-Identifier: MIT
 
     # LuaJIT's message for a chunk its load mode refuses (v2.1,
-    # src/lj_errmsg.h:115, raised by cpparser in src/lj_load.c:36-48). :nodoc:
+    # src/lj_errmsg.h:115, raised by cpparser in src/lj_load.c:36-48).
     WRONG_MODE = "attempt to load chunk with wrong mode"
+    private_constant :WRONG_MODE
 
     # SPDX-SnippetEnd
 

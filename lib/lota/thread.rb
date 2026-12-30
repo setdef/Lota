@@ -64,11 +64,12 @@ module Lota
     # SPDX-License-Identifier: Zlib
 
     # What LÖVE's Channel says it carries when it is given something else
-    # (src/modules/thread/wrap_Channel.cpp:39 and 53). :nodoc:
+    # (src/modules/thread/wrap_Channel.cpp:39 and 53).
     CHANNEL_EXPECTED = "boolean, number, string, love type, or table expected"
 
     # What LÖVE's Thread:start says it passes (wrap_LuaThread.cpp:48).
-    START_EXPECTED = "boolean, number, string, love type, or flat table expected" # :nodoc:
+    START_EXPECTED = "boolean, number, string, love type, or flat table expected"
+    private_constant :CHANNEL_EXPECTED, :START_EXPECTED
 
     # SPDX-SnippetEnd
 
@@ -96,7 +97,8 @@ module Lota
     # What a thread is given in place of a Fiddle::Pointer, which LÖVE's
     # light userdata is in Lota: Fiddle isn't safe outside the main Ractor, so
     # one can't be made there.
-    NO_POINTER = "a Fiddle::Pointer works on the main thread alone, so pass the Lota::Data that it points into" # :nodoc:
+    NO_POINTER = "a Fiddle::Pointer works on the main thread alone, so pass the Lota::Data that it points into"
+    private_constant :NO_POINTER
 
     # An engine object a message holds: the class of Lota's that wrapped
     # it, and the engine's Carried, which keeps the object for whichever

@@ -103,5 +103,6 @@ module Lota
         target.is_a?(Texture) ? target.__send__(:native) : target
       end
     end
+    private_constant :RenderTargets
   end
 end

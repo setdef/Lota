@@ -2934,8 +2934,9 @@ module Lota
     end
 
     # What Lota::Graphics.capture_screenshot's TypeError says it takes, as
-    # w_captureScreenshot's says "function, string, or Channel". :nodoc:
+    # w_captureScreenshot's says "function, string, or Channel".
     SCREENSHOT_TARGETS = "expected String, Lota::Thread::Channel, or an object that answers call"
+    private_constant :SCREENSHOT_TARGETS
 
     # Captures the next frame the window shows, matching
     # love.graphics.captureScreenshot

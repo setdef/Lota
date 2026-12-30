@@ -329,5 +329,6 @@ module Lota
 
       # SPDX-SnippetEnd
     end
+    private_constant :Packing
   end
 end

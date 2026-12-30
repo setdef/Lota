@@ -179,6 +179,7 @@ module Lota
         value.is_a?(Integer) || value.is_a?(Float)
       end
     end
+    private_constant :TextureSettings
     # SPDX-SnippetEnd
   end
 end
