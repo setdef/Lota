@@ -63,7 +63,7 @@ cutter lint --places
 The first prints the version that the commit states and whether its Ruby may ship in it. The second lists each place that states the version, and each has to say 1.0.0. Neither tags or pushes anything, so you can mend the commit and check it again.
 
 > [!WARNING]
-> GitHub refuses to move or delete a version's tag in this repository, by the ruleset **Release tags**, and Cutter releases nothing else from trunk while `v1.0.0` is there without its release. So the steps for [taking 1.0.0 back](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/release-1.0.md#if-100-doesnt-come-out) work here only once an admin has let `v1.0.0` out of that ruleset.
+> GitHub refuses to move or delete `v1.0.0` in this repository, by two rulesets, **Release tags** and **Release 1.0.0**, and Cutter releases nothing else from trunk while `v1.0.0` is there without its release. So the steps for [taking 1.0.0 back](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/release-1.0.md#if-100-doesnt-come-out) work here only once an admin has let `v1.0.0` out of both.
 
 ## What a release carries
 
