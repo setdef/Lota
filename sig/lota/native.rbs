@@ -383,8 +383,6 @@ module Lota
       def add_layer: (number_or_text layer, Quad? quad, Array[number_or_text] | Transform placement) -> Integer
 
       def set_layer: (number_or_text index, number_or_text layer, Quad? quad, Array[number_or_text] | Transform placement) -> nil
-
-      def attach_attribute: (text_or_number name, Buffer | Mesh source) -> nil
     end
 
     type colored_text = [String, Float | Integer, Float | Integer, Float | Integer, Float | Integer]
@@ -1168,10 +1166,6 @@ module Lota
       def self.copy_buffer_to_texture: (Buffer source, Texture dest, Array[number_or_text?] arguments) -> nil
 
       def self.copy_texture_to_buffer: (Texture source, Buffer dest, Array[number_or_text?] arguments) -> nil
-
-      def self.draw_from_shader_indexed: (Buffer indexbuffer, Array[::Object?] counts, ::Object? texture) -> nil
-
-      def self.draw_from_shader_primitive: (text_or_number primitive, Array[::Object?] counts, ::Object? texture) -> nil
 
       def self.draw_from_shader_indirect_indexed: (Buffer indexbuffer, Buffer argsbuffer, number_or_text? argsindex, ::Object? texture) -> nil
 

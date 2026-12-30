@@ -474,6 +474,10 @@ module Lota
 
       def self.readback_buffer_async: (Buffer b, ?number_or_text? offset, ?number_or_text? size, ?ByteData? argument4, ?number_or_text? argument5) -> GraphicsReadback
 
+      def self.draw_from_shader_indexed: (Buffer t, number_or_text indexcount, ?number_or_text? instancecount, ?number_or_text? indexstart, ?Texture? argument5) -> nil
+
+      def self.draw_from_shader_primitive: (text_or_number primtype, number_or_text vertexcount, ?number_or_text? instancecount, ?Texture? argument4) -> nil
+
       def self.new_particle_system: (Texture texture, ?number_or_text? size) -> ParticleSystem
 
       def self.quad_index_buffer: () -> Buffer
@@ -739,6 +743,10 @@ module Lota
       def texture: () -> Texture
 
       def draw_range: () -> Array[Integer]
+
+      def attach_buffer: (text_or_number name, Buffer argument2) -> nil
+
+      def attach_mesh: (text_or_number name, Mesh argument2) -> nil
     end
 
     class TextBatch

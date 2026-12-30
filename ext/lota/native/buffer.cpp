@@ -15,7 +15,6 @@
 #include "graphics/Buffer.h"
 #include "graphics/Graphics.h"
 #include "graphics/Mesh.h"
-#include "graphics/SpriteBatch.h"
 #include "graphics/vertex.h"
 
 #include <algorithm>
@@ -37,7 +36,6 @@ using love::graphics::Buffer;
 using love::graphics::DataFormat;
 using love::graphics::Graphics;
 using love::graphics::Mesh;
-using love::graphics::SpriteBatch;
 
 namespace {
 
@@ -900,8 +898,7 @@ std::string name_of(const Rice::Object &attribute) { return ruby::read<TextOrNum
 
 // What an attribute is taken from: a Buffer, or a Mesh with a vertex buffer
 // of its own, which is then the Buffer and also the Mesh that keeps it alive
-// (w_Mesh_attachAttribute, lines 329-341, and w_SpriteBatch_attachAttribute,
-// wrap_SpriteBatch.cpp:210-230).
+// (w_Mesh_attachAttribute, lines 329-341).
 struct AttachedSource {
   Buffer *buffer = nullptr;
   Mesh *mesh = nullptr;
@@ -922,16 +919,6 @@ AttachedSource attached_source(const Rice::Object &source) {
     throw love::Exception("Mesh does not have its own vertex buffer.");
   }
   return attached;
-}
-
-// w_SpriteBatch_attachAttribute (wrap_SpriteBatch.cpp:210-230): the
-// attribute +name+ of this SpriteBatch, from the attribute of that name in
-// +source+, a Buffer or a Mesh with a vertex buffer of its own.
-void sprite_batch_attach_attribute(SpriteBatch &t, const TextOrNumber &name, Rice::Object from) {
-  require_main_thread(MODULE);
-  const Rice::Object source = std::move(from);
-  const AttachedSource attached = attached_source(source);
-  t.attachAttribute(name, attached.buffer, attached.mesh);
 }
 
 // w_Mesh_attachAttribute (lines 318-362): the attribute +attribute+ of
@@ -1239,10 +1226,6 @@ void define_buffer(const Rice::Module &native) {
       .method("vertex_map", &mesh_vertex_map)
       .method("attached_attributes", &mesh_attached_attributes)
       .method("legacy_vertex_bindings?", &mesh_legacy_vertex_bindings);
-
-  Methods(Rice::Data_Type<SpriteBatch>())
-      .method("attach_attribute", &sprite_batch_attach_attribute, Rice::Arg("name"),
-              Rice::Arg("source"));
 
   Methods(Rice::define_module_under(native, "Graphics"))
       .function("new_buffer", &new_buffer, Rice::Arg("arguments"), Rice::Return().takeOwnership())

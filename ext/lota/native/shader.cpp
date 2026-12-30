@@ -718,48 +718,6 @@ love::graphics::PrimitiveType primitive_type(const std::string &name) {
   return type;
 }
 
-// The integer at +index+ of +counts+, or nothing when it is nil or past
-// the end, as luaL_optinteger reads an argument.
-std::optional<int> optional_count(const Rice::Array &counts, long index) {
-  if (index >= ruby::length(counts)) {
-    return std::nullopt;
-  }
-  const Rice::Object value = ruby::entry(counts, index);
-  if (ruby::is_nil(value)) {
-    return std::nullopt;
-  }
-  return ruby::read<NumberOrText<int>>(value);
-}
-
-// w_drawFromShader with an index Buffer (wrap_Graphics.cpp:3363-3377):
-// +counts+ holds the number of indices, which it needs, the number of
-// instances (1 by default), and the first index, counting from 1 (1 by
-// default).
-void draw_from_shader_indexed(Buffer *indexbuffer, Rice::Array counts, Texture *texture) {
-  constexpr long instancecount_index = 1;
-  constexpr long indexstart_index = 2;
-  const Rice::Array given = std::move(counts);
-  Graphics &instance = graphics();
-  const int indexcount = ruby::read<NumberOrText<int>>(ruby::entry(given, 0));
-  const int instancecount = optional_count(given, instancecount_index).value_or(1);
-  const int indexstart = optional_count(given, indexstart_index).value_or(1) - 1;
-  instance.drawFromShader(indexbuffer, indexcount, instancecount, indexstart, texture);
-}
-
-// w_drawFromShader with a primitive type (wrap_Graphics.cpp:3379-3393):
-// +counts+ holds the number of vertices, which it needs, and the number of
-// instances (1 by default).
-void draw_from_shader_primitive(const TextOrNumber &primitive, Rice::Array counts,
-                                Texture *texture) {
-  constexpr long instancecount_index = 1;
-  const Rice::Array given = std::move(counts);
-  Graphics &instance = graphics();
-  const love::graphics::PrimitiveType type = primitive_type(primitive);
-  const int vertexcount = ruby::read<NumberOrText<int>>(ruby::entry(given, 0));
-  const int instancecount = optional_count(given, instancecount_index).value_or(1);
-  instance.drawFromShader(type, vertexcount, instancecount, texture);
-}
-
 // w_drawFromShaderIndirect with an index Buffer (wrap_Graphics.cpp:
 // 3399-3412): the draw arguments are the element +argsindex+, counting from
 // 1, of +argsbuffer+.
@@ -806,10 +764,6 @@ void define_shader(const Rice::Module &native) {
 
   Methods(Rice::define_module_under(native, "Graphics"))
       .function("check_created", &check_graphics_created)
-      .function("draw_from_shader_indexed", &draw_from_shader_indexed, Rice::Arg("indexbuffer"),
-                Rice::Arg("counts"), Rice::Arg("texture"))
-      .function("draw_from_shader_primitive", &draw_from_shader_primitive, Rice::Arg("primitive"),
-                Rice::Arg("counts"), Rice::Arg("texture"))
       .function("draw_from_shader_indirect_indexed", &draw_from_shader_indirect_indexed,
                 Rice::Arg("indexbuffer"), Rice::Arg("argsbuffer"), Rice::Arg("argsindex"),
                 Rice::Arg("texture"))

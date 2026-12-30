@@ -376,8 +376,11 @@ module Lota
       #
       #   batch.attach_attribute("Tint", tints)
       def attach_attribute(name, source)
-        native_source = (source.is_a?(GraphicsBuffer) || source.is_a?(Mesh)) ? source.native : source
-        @native.attach_attribute(name, native_source)
+        return @native.attach_buffer(name, source.native) if source.is_a?(GraphicsBuffer)
+
+        raise TypeError, "wrong argument type #{source.class} (expected Lota::Graphics::Mesh)" unless source.is_a?(Mesh)
+
+        @native.attach_mesh(name, source.native)
       end
     end
   end

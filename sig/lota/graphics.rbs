@@ -171,7 +171,7 @@ module Lota
 
     def self.draw_from_shader_indirect: (GraphicsBuffer | Symbol | String source, GraphicsBuffer argsbuffer, ?number_or_text? argsindex, ?Texture? texture) -> nil
 
-    private def self.drawn_texture: (::Object? texture) -> ::Object?
+    private def self.drawn_texture: (::Object? texture) -> Native::Texture?
 
     def self.quad_index_buffer: () -> GraphicsBuffer?
 

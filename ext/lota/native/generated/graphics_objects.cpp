@@ -559,6 +559,30 @@ int w_SpriteBatch_getBufferSize(const SpriteBatch &t) {
   return t.getBufferSize();
 }
 
+// SpriteBatch:attachAttribute: w_SpriteBatch_attachAttribute (wrap_SpriteBatch.cpp:210-231).
+void w_SpriteBatch_attachAttribute_attach_buffer(SpriteBatch &t, const TextOrNumber &name,
+                                                 Buffer *argument2) {
+  require_main_thread(MODULE);
+  Buffer *buffer = nullptr;
+  Mesh *mesh = nullptr;
+  buffer = argument2;
+  t.attachAttribute(name, buffer, mesh);
+}
+
+// SpriteBatch:attachAttribute: w_SpriteBatch_attachAttribute (wrap_SpriteBatch.cpp:210-231).
+void w_SpriteBatch_attachAttribute_attach_mesh(SpriteBatch &t, const TextOrNumber &name,
+                                               Mesh *argument2) {
+  require_main_thread(MODULE);
+  Buffer *buffer = nullptr;
+  Mesh *mesh = nullptr;
+  mesh = argument2;
+  buffer = mesh->getVertexBuffer();
+  if (buffer == nullptr) {
+    throw love::Exception("Mesh does not have its own vertex buffer.");
+  }
+  t.attachAttribute(name, buffer, mesh);
+}
+
 // SpriteBatch:setDrawRange: w_SpriteBatch_setDrawRange (wrap_SpriteBatch.cpp:233-247).
 void w_SpriteBatch_setDrawRange(SpriteBatch &t, std::optional<NumberOrText<int>> start,
                                 std::optional<NumberOrText<int>> count) {
@@ -1172,7 +1196,11 @@ void define_generated_graphics_objects(const Rice::Module &native) {
               Rice::Arg("start") = std::optional<NumberOrText<int>>(),
               Rice::Arg("count") = std::optional<NumberOrText<int>>())
       .method("texture", &w_SpriteBatch_getTexture)
-      .method("draw_range", &w_SpriteBatch_getDrawRange);
+      .method("draw_range", &w_SpriteBatch_getDrawRange)
+      .method("attach_buffer", &w_SpriteBatch_attachAttribute_attach_buffer, Rice::Arg("name"),
+              Rice::Arg("argument2"))
+      .method("attach_mesh", &w_SpriteBatch_attachAttribute_attach_mesh, Rice::Arg("name"),
+              Rice::Arg("argument2"));
   Methods(Rice::define_class_under<TextBatch>(native, "TextBatch"))
       .method("clear", &w_TextBatch_clear)
       .method("set_font", &w_TextBatch_setFont, Rice::Arg("f"))

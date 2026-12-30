@@ -652,6 +652,35 @@ void w_drawIndirect(Mesh *t, Buffer *argsbuffer, NumberOrText<int> argsindex,
                            (argsindex.value - 1));
 }
 
+// love.graphics.drawFromShader: w_drawFromShader (wrap_Graphics.cpp:3361-3395).
+void w_drawFromShader_draw_from_shader_indexed(Buffer *t, NumberOrText<int> indexcount,
+                                               std::optional<NumberOrText<int>> instancecount,
+                                               std::optional<NumberOrText<int>> indexstart,
+                                               std::optional<Texture *> argument5) {
+  Texture *tex = nullptr;
+  if (argument5.has_value()) {
+    tex = required(argument5, "argument5");
+  }
+  instance()->drawFromShader(t, indexcount.value, value_or(instancecount, 1),
+                             (value_or(indexstart, 1) - 1), tex);
+}
+
+// love.graphics.drawFromShader: w_drawFromShader (wrap_Graphics.cpp:3361-3395).
+void w_drawFromShader_draw_from_shader_primitive(const TextOrNumber &primtype,
+                                                 NumberOrText<int> vertexcount,
+                                                 std::optional<NumberOrText<int>> instancecount,
+                                                 std::optional<Texture *> argument4) {
+  PrimitiveType primtype_value = PRIMITIVE_TRIANGLES;
+  if (!getConstant(primtype.c_str(), primtype_value)) {
+    raise_enum_error("primitive type", getConstants(primtype_value), primtype);
+  }
+  Texture *tex = nullptr;
+  if (argument4.has_value()) {
+    tex = required(argument4, "argument4");
+  }
+  instance()->drawFromShader(primtype_value, vertexcount.value, value_or(instancecount, 1), tex);
+}
+
 // love.graphics.rectangle: w_rectangle (wrap_Graphics.cpp:3649-3679).
 void w_rectangle(const TextOrNumber &mode, NumberOrText<double> x, NumberOrText<double> y,
                  NumberOrText<double> w, NumberOrText<double> h,
@@ -916,6 +945,15 @@ void define_generated_graphics(const Rice::Module &native) {
                 Rice::Arg("argument4") = std::optional<data::ByteData *>(),
                 Rice::Arg("argument5") = std::optional<NumberOrText<size_t>>(),
                 Rice::Return().takeOwnership())
+      .function("draw_from_shader_indexed", &w_drawFromShader_draw_from_shader_indexed,
+                Rice::Arg("t"), Rice::Arg("indexcount"),
+                Rice::Arg("instancecount") = std::optional<NumberOrText<int>>(),
+                Rice::Arg("indexstart") = std::optional<NumberOrText<int>>(),
+                Rice::Arg("argument5") = std::optional<Texture *>())
+      .function("draw_from_shader_primitive", &w_drawFromShader_draw_from_shader_primitive,
+                Rice::Arg("primtype"), Rice::Arg("vertexcount"),
+                Rice::Arg("instancecount") = std::optional<NumberOrText<int>>(),
+                Rice::Arg("argument4") = std::optional<Texture *>())
       .function("new_particle_system", &w_newParticleSystem, Rice::Arg("texture"),
                 Rice::Arg("size") = std::optional<NumberOrText<double>>(),
                 Rice::Return().takeOwnership())

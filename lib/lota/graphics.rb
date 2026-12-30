@@ -1526,11 +1526,11 @@ module Lota
       if source.is_a?(GraphicsBuffer)
         ArgumentCount.check(rest.size + 3, 2..5) if rest.size > 2
         indexstart, texture = rest
-        Native::Graphics.draw_from_shader_indexed(source.__send__(:native), [count, instancecount, indexstart],
-          drawn_texture(texture))
+        Native::Graphics.draw_from_shader_indexed(source.__send__(:native), count, instancecount,
+          indexstart.nil? ? nil : Lua.check_number(indexstart), drawn_texture(texture))
       else
         ArgumentCount.check(rest.size + 3, 2..4) if rest.size > 1
-        Native::Graphics.draw_from_shader_primitive(EnumName.of(source), [count, instancecount], drawn_texture(rest.first))
+        Native::Graphics.draw_from_shader_primitive(EnumName.of(source), count, instancecount, drawn_texture(rest.first))
       end
     end
 
@@ -1564,10 +1564,12 @@ module Lota
       end
     end
 
-    # The engine's Texture of +texture+ when it is one, and +texture+ itself
-    # otherwise, nil or a value the engine refuses with TypeError.
+    # The engine's Texture of +texture+, or +nil+ for none.
     private_class_method def self.drawn_texture(texture)
-      texture.is_a?(Texture) ? texture.__send__(:native) : texture
+      return if texture.nil?
+      raise TypeError, "wrong argument type #{texture.class} (expected Lota::Graphics::Texture)" unless texture.is_a?(Texture)
+
+      texture.__send__(:native)
     end
 
     # The Lota::Graphics::GraphicsBuffer of indices that draws quads from four

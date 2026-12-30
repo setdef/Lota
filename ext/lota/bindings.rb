@@ -650,11 +650,13 @@ bound_by_hand "love.graphics.copyBufferToTexture",
 bound_by_hand "love.graphics.copyTextureToBuffer",
   reason: "reads its slice only for a texture that is not 2D and its rectangle only when given, as " \
     "love.graphics.copyBufferToTexture; Lota binds the arguments after the texture and the buffer as an Array"
-bound_by_hand "love.graphics.drawFromShader",
-  reason: "chooses its form by the type of argument 1, an index Buffer or a primitive type (luax_istype), and " \
-    "reads the arguments after it at positions that depend on the form; Lota binds each form"
+generate_forms "love.graphics.drawFromShader", {
+  "draw_from_shader_indexed" => { "luax_istype(L, 1, Buffer::type)" => true },
+  "draw_from_shader_primitive" => { "luax_istype(L, 1, Buffer::type)" => false },
+}
 bound_by_hand "love.graphics.drawFromShaderIndirect",
-  reason: "chooses its form by the type of argument 1, as love.graphics.drawFromShader; Lota binds each form"
+  reason: "refuses the name of a primitive type before it reads the Buffer after it, where Rice reads every argument " \
+    "first; Lota binds each form, and one that checks the name first"
 bound_by_hand "Buffer:setArrayData",
   reason: "writes from Lua tables or a Data into mapped memory through luax_writebufferdata, reading the stack " \
     "at positions it computes; Lota reads the Arrays Lota::Graphics::Buffer passes"
@@ -686,9 +688,10 @@ generate_forms "Mesh:isAttributeEnabled", {
   "attribute_enabled?" => { "lua_type(L, 2) == LUA_TSTRING" => true },
   "attribute_enabled_at?" => { "lua_type(L, 2) == LUA_TSTRING" => false },
 }
-bound_by_hand "SpriteBatch:attachAttribute",
-  reason: "chooses its form by the type of argument 3, a Buffer or a Mesh (luax_istype), and keeps the Mesh as " \
-    "well as its vertex buffer; Lota binds both, as Mesh:attachAttribute"
+generate_forms "SpriteBatch:attachAttribute", {
+  "attach_buffer" => { "luax_istype(L, 3, Buffer::type)" => true },
+  "attach_mesh" => { "luax_istype(L, 3, Buffer::type)" => false },
+}
 bound_by_hand "Mesh:attachAttribute",
   reason: "chooses its form by the type of argument 2 and of argument 3, a Buffer or a Mesh, and reads " \
     "optional arguments at positions that depend on the form"
