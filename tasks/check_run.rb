@@ -7,86 +7,77 @@
 
 # The checks of one push as they run (PushCheck), each in a process of its
 # own, in the order a Plan gives. It writes what it starts and how each
-# ends, and one that fails ends the others.
+# ends, and one that fails ends the others. Each runs to its end, however
+# slow the computer is, unless it hangs.
 class CheckRun
-  # How a check ended that found no fault but ran out of time: sysexits.h's
-  # EX_TEMPFAIL.
-  UNFINISHED = 75
-
   # Seconds between two looks at the checks that are running.
   POLL = 0.05
 
-  # What runs, in what order, and for how long. +build+ starts first, with
-  # the checks +beside+ it, and has +build_limit+ seconds. The checks
-  # +after+ it start once it has passed, and from then every check has
-  # +limit+ seconds. +last+ starts once every other has passed.
+  # What runs, and in what order. +build+ starts first, with the checks
+  # +beside+ it. The checks +after+ it start once it has passed, and +last+
+  # once every other has. The build may take +build_limit+ seconds, and the
+  # checks +limit+ seconds after it, which only one that hangs does.
   Plan = Data.define(:build, :beside, :after, :last, :build_limit, :limit)
 
   # [out] Where it says what it does.
   # [clock] Has the time in seconds as +now+.
   # [pause] Waits the seconds it is given.
-  # [start] Takes a Step and the time its time is up, and answers a
-  #         Gate::Child.
+  # [start] Takes a Step, and answers a Gate::Child.
   def initialize(out:, clock:, pause:, &start)
     @out = out
     @clock = clock
     @pause = pause
     @start = start
     @running = {}
-    @late = []
+    @seconds = {}
     @failed = false
   end
 
-  # Runs +plan+. Answers the Steps that ran out of time, in the order they
-  # did, with +last+ among them when it could not run, or nil when a check
-  # failed or the build hung.
+  # Runs +plan+. Answers the seconds that each Step took, in the order they
+  # ended, or nil when one failed or hung.
   def run(plan)
-    return unless build(plan)
-
-    check(plan)
-    @late unless @failed
+    build(plan)
+    check(plan) unless @failed
+    @seconds unless @failed
   ensure
     stop
   end
 
   # Builds, beside the checks that need no build. A check that fails stops
   # the rest, but not the build, which one cut short could leave with
-  # half-written files. Answers whether it built and no check has failed.
+  # half-written files.
   private def build(plan)
-    start([plan.build, *plan.beside], @clock.now + plan.build_limit)
-    wait(@clock.now + plan.build_limit, awaited: plan.build)
-    return !@failed unless @late.include?(plan.build)
-
-    @out.puts "push_check: ended #{plan.build.name}, still running after #{plan.build_limit} seconds, the most allowed."
-    false
+    start([plan.build, *plan.beside])
+    wait(plan.build_limit, awaited: plan.build)
   end
 
   # Runs what waited for the build, and +last+ once all of them have passed.
   private def check(plan)
-    ends = @clock.now + plan.limit
-    start(plan.after, ends)
-    wait(ends)
+    start(plan.after)
+    wait(plan.limit)
     return if @failed
-    return @late << plan.last unless @late.empty?
 
-    start([plan.last], ends)
-    wait(ends)
+    start([plan.last])
+    wait(plan.limit)
   end
 
-  private def start(steps, ends)
+  private def start(steps)
     @out.puts "push_check: running #{steps.map(&:name).join(', ')}"
-    steps.each { |step| @running[step] = [@start.call(step, ends), @clock.now] }
+    steps.each { |step| @running[step] = [@start.call(step), @clock.now] }
   end
 
   # Waits until +awaited+, or every check that is running when it is nil,
-  # has ended, ending those still running at +ends+. A check that fails ends
-  # every other but +awaited+.
-  private def wait(ends, awaited: nil)
+  # has ended, for +limit+ seconds at most. A check that fails ends every
+  # other but +awaited+.
+  private def wait(limit, awaited: nil)
+    ends = @clock.now + limit
     while awaited ? @running.key?(awaited) : !@running.empty?
       ended = @running.select { |_step, (child, _started)| child.status && !child.open? }
       ended.each { |step, (child, started)| take(step, child, started, awaited) }
-      end_late(@clock.now - ends)
-      @pause.call(POLL) if ended.empty?
+      next unless ended.empty?
+      return hung(limit) if @clock.now >= ends
+
+      @pause.call(POLL)
     end
   end
 
@@ -102,29 +93,24 @@ class CheckRun
     # A check that another's failure ended has nothing left to say.
     return unless @running.delete(step)
 
-    how = outcome(child.status)
-    @out.puts "\n#{child.output.chomp}", "push_check: #{step.name} #{how} in #{format('%.1f', @clock.now - started)}s"
-    @late << step if how == "ran out of time"
-    return unless how == "failed"
+    @seconds[step] = @clock.now - started
+    passed = child.status.success?
+    @out.puts "\n#{child.output.chomp}",
+      "push_check: #{step.name} #{passed ? 'passed' : 'failed'} in #{format('%.1f', @seconds[step])}s"
+    return if passed
 
     @failed = true
     stop(except: awaited)
   end
 
-  private def outcome(status)
-    return "passed" if status.success?
-
-    (status.exitstatus == UNFINISHED) ? "ran out of time" : "failed"
-  end
-
-  # Ends the checks whose time, and grace, was up +over+ seconds ago. Writes
-  # what each printed, whose last lines can say what it was doing.
-  private def end_late(over)
-    @running.select { |step, _| over >= step.grace }.each do |step, (child, _started)|
-      @out.puts "\n#{child.output.chomp}", "push_check: #{step.name} was still running"
-      child.end_group
-      @running.delete(step)
-      @late << step
+  # Ends the checks still running after +limit+ seconds. Writes what each
+  # printed, whose last lines can say what it was doing.
+  private def hung(limit)
+    @running.each do |step, (child, _started)|
+      @out.puts "\n#{child.output.chomp}",
+        "push_check: ended #{step.name}, still running after #{limit} seconds, the most allowed."
     end
+    @failed = true
+    stop
   end
 end

@@ -175,9 +175,6 @@ tasks/headless.rake:
 tasks/headless.rb:
   lines: 220
   branches: 79
-tasks/headroom.rb:
-  lines: 5
-  branches: 6
 tasks/ios.rake:
   lines: 18
   branches: 2

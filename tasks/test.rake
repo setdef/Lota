@@ -65,7 +65,6 @@ UNIT_TESTS = %w[
   test/tasks/changelog_test.rb
   test/tasks/coverage_floors_test.rb
   test/tasks/executable_test.rb
-  test/tasks/headroom_test.rb
   test/tasks/ios_build_test.rb
   test/tasks/ios_kit_test.rb
   test/tasks/jobs_test.rb
@@ -273,19 +272,17 @@ namespace :test do
   task at_once: %w[compile test:at_once:built]
 
   namespace :at_once do
-    # The same, for rake push_check, which has built what they load, and
-    # says when it has to stop.
+    # The same, for rake push_check, which has built what they load.
     task :built do
       displays = ENV.fetch("LOTA_GATE_DISPLAYS", "").split
       workers = displays.empty? ? TestPool.workers : displays.size
       # Nothing the tests do then asks the person at the computer to step away.
       environment = TestFiles.environment.merge("DESKTOP_INPUT_QUIET" => "1")
-      result = TestPool.new(
+      passed = TestPool.new(
         parts: TestPool.parts(at_once_files, slices: AT_ONCE_SLICES, workers:), workers:, displays:, environment:,
         options: AT_ONCE_EXCLUDE ? ["--exclude", AT_ONCE_EXCLUDE] : []
-      ).run(ends: ENV.fetch(PushCheck::ENDS, nil)&.to_f)
-      exit PushCheck::UNFINISHED if result == :unfinished
-      abort "❌ test:at_once failed" if result == :failed
+      ).run
+      abort "❌ test:at_once failed" unless passed
     end
   end
 

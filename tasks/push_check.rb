@@ -7,7 +7,6 @@
 
 require "open3"
 require_relative "check_run"
-require_relative "headroom"
 require_relative "locked_gems"
 
 # The checks the pre-push hook runs over the commits it pushes (rake
@@ -36,16 +35,13 @@ require_relative "locked_gems"
 # change can affect. Once every check has passed, coverage:check reads what
 # the tests recorded. The checks have their limit from when the build ends.
 #
-# When the checks run out of time, either one of them has become slow, or
-# the computer was busy with other work. The first stops the push, and the
-# second doesn't, or nobody could push from a busy computer. Headroom tells
-# them apart.
+# They should take no longer than TARGET. A slower push still goes out, once
+# each check has run to its end, and the last lines say which were slow.
 class PushCheck
-  # One check: the rake task by +name+, how many seconds it has, once the
-  # time is up, to end by itself and say what it didn't finish, and whether
-  # it +loads_build+, what the build makes, and so waits for it.
-  Step = Data.define(:name, :grace, :loads_build) do
-    def initialize(name:, grace: 0, loads_build: false) = super
+  # One check: the rake task by +name+, and whether it +loads_build+,
+  # what the build makes, and so waits for it.
+  Step = Data.define(:name, :loads_build) do
+    def initialize(name:, loads_build: false) = super
   end
 
   # A check that a push gets when its commits change one of +paths+, which a
@@ -61,16 +57,8 @@ class PushCheck
     def step(range:, tip:) = Step.new(name: format(name, range:, tip:), loads_build:)
   end
 
-  # The exit status of a check, and of rake push_check, that found no
-  # fault but ran out of time.
-  UNFINISHED = CheckRun::UNFINISHED
-
-  # The variable that has the time, on the monotonic clock, when a check
-  # that has a grace has to stop.
-  ENDS = "LOTA_PUSH_CHECK_ENDS"
-
-  # Every test but the unit tests, which names those it didn't finish.
-  TESTS = Step.new(name: "test:at_once:built", grace: 10, loads_build: true)
+  # Every test but the unit tests.
+  TESTS = Step.new(name: "test:at_once:built", loads_build: true)
 
   # The check of what the tests ran, which starts once they have ended.
   COVERAGE = Step.new(name: "coverage:check")
@@ -81,8 +69,14 @@ class PushCheck
   # The seconds the build may take, which only a hang does.
   BUILD_LIMIT = 60 * 60
 
-  # The seconds the checks may take, since a push waits for them.
-  LIMIT = 60
+  # The seconds the checks may take after the build, which only a hang does:
+  # five times what they took on a slow and busy computer.
+  LIMIT = 30 * 60
+
+  # The seconds the checks should take after the build, since whoever pushes
+  # waits for them. One that takes longer has become slow, or the computer
+  # is busy.
+  TARGET = 60
 
   # A change that can change what Steep finds.
   TYPED = %r{\A(?:lib/|sig/|Steepfile\z|Gemfile\.lock\z)}
@@ -232,36 +226,29 @@ class PushCheck
   end
 
   # Builds what the tests load and runs every check, as plan orders them,
-  # each started with +start+, which takes the check and the time its time
-  # is up, and answers a Gate::Child. Writes to +out+ what each printed and
-  # how long it took as it ends. When one fails, ends those running, but
-  # lets the build finish, and answers :failed. Answers :passed when all
-  # passed, and when some ran out of time, :unfinished if +headroom+, a
-  # callable that answers a Headroom, finds the computer too busy for them,
-  # else :failed. +clock+ has the time in seconds as +now+, and +pause+
-  # waits the seconds it is given.
-  def run(out:, clock:, pause: Kernel.method(:sleep), headroom: Headroom.method(:measure), &)
-    late = CheckRun.new(out:, clock:, pause:, &).run(plan)
-    return :failed unless late
+  # each started with +start+, which takes the check and answers a
+  # Gate::Child. Writes to +out+ what each printed and how long it took as
+  # it ends, and at the end which were slow. When one fails, ends those
+  # running, but lets the build finish. Answers whether all passed. +clock+
+  # has the time in seconds as +now+, and +pause+ waits the seconds it is
+  # given.
+  def run(out:, clock:, pause: Kernel.method(:sleep), &)
+    seconds = CheckRun.new(out:, clock:, pause:, &).run(plan) or return false
 
-    late.empty? ? :passed : out_of_time(late, headroom.call, out)
+    report(seconds, out)
+    true
   end
 
-  # Says what +late+, the checks that ran out of time, mean for the push,
-  # by what +headroom+ the computer has with the checks ended.
-  private def out_of_time(late, headroom, out)
-    names = late.map(&:name).join(", ")
-    out.puts "\npush_check: #{LIMIT} seconds were too few for #{names}. With the checks ended, this computer's other work " \
-      "#{headroom}."
-    unless headroom.enough?
-      out.puts "push_check: so the computer was too busy, and no check that finished found a fault. " \
-        "NOT CHECKED: #{names}. CI checks it after the push."
-      return :unfinished
-    end
+  # Says how long each check took, by +seconds+, the slowest first, and
+  # which took longer than TARGET.
+  private def report(seconds, out)
+    out.puts "", "push_check: how long each took:"
+    seconds.sort_by { |_step, took| -took }.each { |step, took| out.puts format("  %7.1fs  %s", took, step.name) }
+    slow = seconds.filter_map { |step, took| step.name if step != BUILD && took > TARGET }
+    return if slow.empty?
 
-    out.puts "push_check: so a check has become slow, and needs fixing like a failing test: make #{names} faster. " \
-      "If other work ended a moment ago, push again."
-    :failed
+    out.puts "push_check: #{slow.join(', ')} took more than #{TARGET} seconds, the most a push should wait. " \
+      "Unless this computer is busy with other work, that needs fixing, as work of its own."
   end
 
   # The commit the range ends at.

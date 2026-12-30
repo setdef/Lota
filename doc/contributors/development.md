@@ -196,10 +196,9 @@ Once these pass, `rake coverage:check` reads what the tests recorded, and fails 
 
 `rake push_check` prints what the build and each check printed and how long each took as it ends. When one fails, it ends the rest. A build still running is left to finish first, since one cut short can leave half-written files behind. The tests, the licensing check, Alibi, CrossLint, and Cutter's check run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
 
-Once the build has ended, the checks may take 60 seconds. When the time is up, `rake push_check` ends those still running, prints what they had printed, and lists them, and `rake test:at_once` lists the test files it didn't finish. A check or a test that had failed by then stops the push. Otherwise, `rake push_check` measures for about a second how much of the computer is left with the checks ended (`tasks/headroom.rb`), to tell two causes apart:
+Every check runs to its end, on a busy computer too, so a push that goes out has been checked in full. Once the build has ended, the checks should take 60 seconds at most. The last lines list how long each took, the slowest first, and name those that took longer than that. A slow check never stops a push. When the computer isn't busy with other work, fix the slow check, as work of its own.
 
-- **The computer is busy with other work.** It gives less than three quarters of its processor time, or its free memory or `LOTA_JOBS` allows less than half of the test processes that its cores can run. The push goes through. A line with `NOT CHECKED` lists the checks that didn't finish, which CI runs after the push. When you run `rake push_check` by hand, it exits with status 75.
-- **A check has become slow.** The push stops. Make the check faster, as you would fix a failing test. If other work ended just before the measurement, push again.
+`rake push_check` takes a check for hung when it still runs 30 minutes after the build, ends it, and fails with what the check had printed. While `rake test:at_once` runs, it prints the files it is running every ten seconds, so the last of those lines has the file that hangs.
 
 ### CI's first verdict: `rake quick_gate`
 
@@ -280,7 +279,7 @@ Red-before-green: none (refactor)
 
 ### The pre-push hook
 
-`bin/setup` installs a hook that runs `rake push_check` (above) over exactly the commits you push, before git sends anything. It runs it here, in the clone you push from, and the same on every system, so a push is checked alike wherever it is made. It prints each check and how long it took, and refuses the push if one fails (`.githooks/pre-push` and `tasks/prepush.rb`). On a computer busy with other work, a push can go through with checks that didn't finish, and the hook says which.
+`bin/setup` installs a hook that runs `rake push_check` (above) over exactly the commits you push, before git sends anything. It runs it here, in the clone you push from, and the same on every system, so a push is checked alike wherever it is made. It prints each check and how long it took, and refuses the push if one fails (`.githooks/pre-push` and `tasks/prepush.rb`).
 
 The checks read your working tree, so the hook refuses the push unless the tree holds exactly the commit you push, before the checks run and after: that commit checked out, with no edit and no file git neither tracks nor ignores. Over HTTPS, git reads the branch again once the hook ends, so a commit you make while the checks run would otherwise go out unchecked. When the hook refuses such a push, push again, and it checks the newer commit.
 

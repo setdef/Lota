@@ -13,14 +13,10 @@ task :push_check, [:range] do |_task, args|
   check = PushCheck.of(Dir.pwd, args[:range] || red_before_green_range)
   rake = [RbConfig.ruby, Gem.bin_path("rake", "rake")]
   record_coverage
-  result = check.run(out: $stdout, clock: Gate) do |step, ends|
-    Gate::Child.new([*rake, step.name], environment: { PushCheck::ENDS => ends.to_s })
-  end
-  case result
-  when :passed then puts "push_check: every check passed"
-  when :unfinished then exit PushCheck::UNFINISHED
-  else abort "❌ push_check failed; the check that failed says why"
-  end
+  passed = check.run(out: $stdout, clock: Gate) { |step| Gate::Child.new([*rake, step.name]) }
+  abort "❌ push_check failed; the check that failed says why" unless passed
+
+  puts "push_check: every check passed"
 end
 
 namespace :push_check do

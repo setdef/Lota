@@ -14,12 +14,11 @@ require_relative "push_check"
 # line each) it runs rake push_check over the commits the push adds
 # (tasks/push_check.rb), and fails the push, with the reason, when a
 # check fails, or when the working tree, which the checks read, holds
-# anything but the commit pushed, before they run or after. Checks that ran
-# out of time because the computer is busy with other work don't fail it.
+# anything but the commit pushed, before they run or after.
 #
 # The checks run here, in the clone that pushes, and are the same on
-# Linux, macOS, and Windows: they build what the tests load, and then have
-# a minute. CI's quick gate (rake quick_gate) and the gate check the rest
+# Linux, macOS, and Windows: they build what the tests load, and then should
+# take a minute. CI's quick gate (rake quick_gate) and the gate check the rest
 # after the push.
 # Pushing a tag, deleting a ref, and LOTA_PREPUSH=skip run nothing; the
 # last is for emergencies. git push --no-verify skips the hook itself, as
@@ -30,9 +29,6 @@ class PrePush
 
   # Whether the checks run, by LOTA_PREPUSH's value.
   MODES = { "" => :here, "skip" => :skip }.freeze
-
-  # What rake push_check's exit status says of a push that may go through.
-  RESULTS = { 0 => "passed", PushCheck::UNFINISHED => "ran out of time" }.freeze
 
   # One line of the hook's standard input.
   Push = Data.define(:local_ref, :local_sha, :remote_ref, :remote_sha) do
@@ -215,12 +211,10 @@ class PrePush
     say "#{name} (here)"
     started = @clock.next
     status = @local.run(args)
-    say "#{name} #{RESULTS.fetch(status, 'failed')} in #{format('%.1f', @clock.next - started)}s"
-    return refuse("#{name} failed") && false unless RESULTS.key?(status)
-    return false unless holds?(push, "it changed while the checks ran")
+    say "#{name} #{status.zero? ? 'passed' : 'failed'} in #{format('%.1f', @clock.next - started)}s"
+    return refuse("#{name} failed") && false unless status.zero?
 
-    status.zero? || say("the push goes through, though this computer was too busy for every check. " \
-      "The line with NOT CHECKED lists the rest, which CI checks after the push.")
+    holds?(push, "it changed while the checks ran")
   end
 
   # Whether the working tree holds the commit +push+ pushes; refuses the

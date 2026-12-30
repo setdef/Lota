@@ -115,16 +115,13 @@ class PushCheckTest < Minitest::Test
 
   Clock = Data.define(:now)
 
-  QUIET = Headroom.new(processor: 0.97, processes: 8, most: 8)
-  BUSY = Headroom.new(processor: 0.41, processes: 8, most: 8)
-
   # Runs the checks a change to a task gets, each as the child +children+
-  # holds for its name; answers the result, what was printed, and the names
+  # holds for its name; answers whether all passed, what was printed, and the names
   # of those started, in order.
-  def run_checks(clock: Clock.new(now: 1.5), headroom: QUIET, **children)
+  def run_checks(clock: Clock.new(now: 1.5), **children)
     out = StringIO.new
     started = []
-    result = check(%w[tasks/gate.rake]).run(out:, clock:, pause: -> (_) {}, headroom: -> { headroom }) do |step, _ends|
+    result = check(%w[tasks/gate.rake]).run(out:, clock:, pause: -> (_) {}) do |step|
       started << step.name
       children.fetch(step.name) { FakeChild.new }
     end
@@ -137,7 +134,7 @@ class PushCheckTest < Minitest::Test
   def test_every_check_runs_and_says_what_it_printed_and_how_long_it_took
     result, out, started = run_checks("test:unit" => FakeChild.new(looks: 1, output: "433 runs\n"))
 
-    assert_equal :passed, result
+    assert_same true, result
     assert_equal [*BESIDE_BUILD, "test:at_once:built", "coverage:check"], started
     assert_includes out, "433 runs\npush_check: test:unit passed in 0.0s\n"
   end
@@ -146,7 +143,7 @@ class PushCheckTest < Minitest::Test
     unit, red = Array.new(2) { FakeChild.new(looks: 1000) }
     result, out, = run_checks(LICENSING => FakeChild.new(exits: 1), "test:unit" => unit, RED => red)
 
-    assert_equal :failed, result
+    assert_same false, result
     assert_predicate unit, :ended?
     assert_predicate red, :ended?
     assert_includes out, "push_check: #{LICENSING} failed"
@@ -156,31 +153,22 @@ class PushCheckTest < Minitest::Test
   def test_the_coverage_is_checked_only_once_every_test_has_passed
     result, _, started = run_checks("test:unit" => FakeChild.new(exits: 1))
 
-    assert_equal :failed, result
+    assert_same false, result
     refute_includes started, "coverage:check"
   end
 
   def test_code_that_no_test_runs_fails
     result, out, = run_checks("coverage:check" => FakeChild.new(exits: 1, output: "lib/lota/lua.rb misses lines 5 (0 allowed)\n"))
 
-    assert_equal :failed, result
+    assert_same false, result
     assert_includes out, "lib/lota/lua.rb misses lines 5 (0 allowed)\npush_check: coverage:check failed"
-  end
-
-  def test_the_coverage_check_shares_the_limit_of_the_rest
-    coverage = FakeChild.new(looks: 1000)
-    result, out, = run_checks(:clock => Ticking.new, :headroom => BUSY, "coverage:check" => coverage)
-
-    assert_equal :unfinished, result
-    assert_predicate coverage, :ended?
-    assert_includes out, "NOT CHECKED: coverage:check."
   end
 
   # A check that takes long then costs the push no time beyond the build's.
   def test_the_checks_that_load_nothing_the_build_makes_start_beside_it
     result, out, started = run_checks("push_check:build" => FakeChild.new(looks: 3))
 
-    assert_equal :passed, result, out
+    assert_same true, result, out
     assert_operator out.index("test:unit passed"), :<, out.index("push_check:build passed"), out
     assert_equal "test:at_once:built", started[BESIDE_BUILD.size]
   end
@@ -189,7 +177,7 @@ class PushCheckTest < Minitest::Test
     unit = FakeChild.new(looks: 1000)
     result, out, started = run_checks("push_check:build" => FakeChild.new(exits: 1, output: "no compiler\n"), "test:unit" => unit)
 
-    assert_equal :failed, result
+    assert_same false, result
     assert_equal BESIDE_BUILD, started
     assert_predicate unit, :ended?
     assert_includes out, "no compiler\npush_check: push_check:build failed"
@@ -201,7 +189,7 @@ class PushCheckTest < Minitest::Test
     unit = FakeChild.new(looks: 1000)
     result, out, started = run_checks("push_check:build" => build, LICENSING => FakeChild.new(exits: 1), "test:unit" => unit)
 
-    assert_equal :failed, result
+    assert_same false, result
     refute_predicate build, :ended?
     assert_predicate unit, :ended?
     assert_includes out, "push_check: push_check:build passed"
@@ -212,7 +200,7 @@ class PushCheckTest < Minitest::Test
   def test_the_build_has_a_limit_of_its_own_and_the_checks_time_starts_after_it
     result, out, = run_checks(:clock => SlowClock.new, "push_check:build" => FakeChild.new(looks: 20))
 
-    assert_equal :passed, result, out
+    assert_same true, result, out
     assert_match(/push_check: push_check:build passed in \d{3}\.0s/, out)
   end
 
@@ -220,7 +208,7 @@ class PushCheckTest < Minitest::Test
     build = FakeChild.new(looks: 10_000)
     result, out, started = run_checks(:clock => SlowClock.new, "push_check:build" => build)
 
-    assert_equal :failed, result
+    assert_same false, result
     assert_predicate build, :ended?
     assert_equal BESIDE_BUILD, started
     assert_includes out, "push_check: ended push_check:build, still running after #{PushCheck::BUILD_LIMIT} seconds"
@@ -231,33 +219,32 @@ class PushCheckTest < Minitest::Test
     def now = @now = (@now || -10) + 10
   end
 
-  def test_checks_that_run_past_the_limit_are_ended_and_named_with_what_they_printed_and_fail
-    unit = FakeChild.new(looks: 1000, output: "running font_test.rb\n")
-    result, out, = run_checks(clock: SlowClock.new, **{ "test:unit" => unit })
+  def test_a_check_that_hangs_is_ended_and_fails_with_what_it_printed
+    unit = FakeChild.new(looks: 10_000, output: "running font_test.rb\n")
+    result, out, started = run_checks(clock: SlowClock.new, **{ "test:unit" => unit })
 
-    assert_equal :failed, result
+    assert_same false, result
     assert_predicate unit, :ended?
-    assert_includes out, "running font_test.rb\npush_check: test:unit was still running"
-    assert_includes out, "push_check: 60 seconds were too few for test:unit, coverage:check. With the checks ended, this computer's other work " \
-      "left the checks 97% of its processor time.\npush_check: so a check has become slow"
+    refute_includes started, "coverage:check"
+    assert_includes out, "running font_test.rb\npush_check: ended test:unit, still running after #{PushCheck::LIMIT} seconds"
   end
 
-  # A contributor whose computer is busy can push a change that has nothing
-  # wrong, and learns what wasn't checked.
-  def test_checks_that_run_past_the_limit_on_a_busy_computer_are_named_as_unchecked_and_dont_fail
-    unit = FakeChild.new(looks: 1000)
-    result, out, = run_checks(clock: SlowClock.new, headroom: BUSY, **{ "test:unit" => unit })
+  # On a busy computer every check takes longer, and the push is as good.
+  def test_a_slow_check_runs_to_its_end_and_the_push_goes_out
+    result, out, started = run_checks(clock: Ticking.new, **{ "test:unit" => FakeChild.new(looks: 70) })
 
-    assert_equal :unfinished, result
-    assert_predicate unit, :ended?
-    assert_includes out, "left the checks 41% of its processor time"
-    assert_includes out, "NOT CHECKED: test:unit, coverage:check. CI checks it after the push."
+    assert_same true, result, out
+    assert_equal "coverage:check", started.last
+    assert_match(/^push_check: test:unit took more than 60 seconds, the most a push should wait\./, out)
   end
 
-  def test_a_check_that_fails_on_a_busy_computer_fails
-    result, = run_checks(clock: SlowClock.new, headroom: BUSY, **{ RED => FakeChild.new(exits: 1), "test:unit" => FakeChild.new(looks: 1000) })
+  def test_the_last_lines_say_how_long_each_check_took_the_slowest_first
+    _, out, = run_checks(clock: Ticking.new, **{ "test:unit" => FakeChild.new(looks: 20) })
+    times = out[/how long each took:\n(.*)\z/m, 1].lines
 
-    assert_equal :failed, result
+    assert_equal BESIDE_BUILD.size + 2, times.size, out
+    assert_match(/\A +\d+\.0s  test:unit\n\z/, times.first)
+    assert_equal times.map(&:to_f).sort.reverse, times.map(&:to_f)
   end
 
   # A clock a second later at each look.
@@ -265,23 +252,12 @@ class PushCheckTest < Minitest::Test
     def now = @now = (@now || -1) + 1
   end
 
-  # The tests end themselves when their time is up, and name the files they
-  # didn't finish or a test that failed, so they get a moment to say it.
-  def test_the_tests_get_a_moment_to_say_what_they_didnt_finish
-    tests = FakeChild.new(looks: PushCheck::LIMIT + 2, exits: PushCheck::UNFINISHED, output: "didn't finish: test/a_test.rb\n")
-    result, out, = run_checks(clock: Ticking.new, headroom: BUSY, **{ "test:at_once:built" => tests })
+  # A computer that builds much takes long, and no check is slow for it.
+  def test_a_slow_build_is_not_called_a_slow_check
+    _, out, = run_checks(:clock => SlowClock.new, "push_check:build" => FakeChild.new(looks: 20))
 
-    assert_equal :unfinished, result
-    refute_predicate tests, :ended?
-    assert_includes out, "didn't finish: test/a_test.rb\npush_check: test:at_once:built ran out of time"
-    assert_includes out, "NOT CHECKED: test:at_once:built, coverage:check."
-  end
-
-  def test_a_test_that_had_failed_when_the_time_was_up_fails
-    result, = run_checks(clock: Ticking.new, headroom: BUSY,
-      **{ "test:unit" => FakeChild.new(looks: 1000), "test:at_once:built" => FakeChild.new(looks: PushCheck::LIMIT + 2, exits: 1) })
-
-    assert_equal :failed, result
+    assert_match(/^ +\d+\.0s  push_check:build$/, out)
+    refute_match(/push_check:build.* took more than/, out)
   end
 
   # The API is what sig/ declares, and CHANGELOG.md marks what breaks it, at
