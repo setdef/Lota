@@ -41,7 +41,9 @@ TOOL_STAMP = ToolStamp.new(tmp: File.expand_path("../tmp", __dir__),
   tools: ToolStamp.describe(ruby: RbConfig.ruby, which: Executable.method(:find)))
 TOOL_STAMP.refresh
 file(TOOL_STAMP.path) { TOOL_STAMP.refresh }
-file NATIVE_MAKEFILE => TOOL_STAMP.path
+# A change to what extconf.rb writes the Makefile with (cmake_*.rb)
+# configures it again too.
+file NATIVE_MAKEFILE => [TOOL_STAMP.path, *FileList["ext/lota/cmake_*.rb"]]
 
 # rake-compiler rebuilds the bundle only when a file it knows of changes,
 # and it knows only C files directly under ext/lota. CMake knows every
@@ -55,7 +57,7 @@ file "#{NATIVE_TMP}/#{NATIVE.binary(NATIVE.platform)}" => "compile:cmake"
 SANITIZED = SanitizedBuild.new(build: "tmp/sanitize/build")
 SANITIZED_EXT = "tmp/sanitize/ext"
 directory SANITIZED_EXT
-file "#{SANITIZED_EXT}/Makefile" => [SANITIZED_EXT, "ext/lota/extconf.rb", *DEPENDENCIES, TOOL_STAMP.path] do
+file "#{SANITIZED_EXT}/Makefile" => [SANITIZED_EXT, "ext/lota/extconf.rb", *FileList["ext/lota/cmake_*.rb"], *DEPENDENCIES, TOOL_STAMP.path] do
   ruby File.expand_path("ext/lota/extconf.rb"), "--with-cmake-build-dir=#{File.expand_path('tmp/sanitize/build')}",
     "--enable-native-test", "--enable-sanitizers", chdir: SANITIZED_EXT
 end

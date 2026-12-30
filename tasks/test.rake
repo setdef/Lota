@@ -63,6 +63,8 @@ UNIT_TESTS = %w[
   test/tasks/binding_source_files_test.rb
   test/tasks/ccache_test.rb
   test/tasks/changelog_test.rb
+  test/tasks/cmake_command_test.rb
+  test/tasks/cmake_makefile_test.rb
   test/tasks/coverage_floors_test.rb
   test/tasks/cpp_result_test.rb
   test/tasks/executable_test.rb

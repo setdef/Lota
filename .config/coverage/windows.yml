@@ -26,8 +26,8 @@ ext/lota/bindings.rb:
   lines: 1091
   branches: 0
 ext/lota/extconf.rb:
-  lines: 37
-  branches: 20
+  lines: 27
+  branches: 10
 ext/lota/licenses.rb:
   lines: 80
   branches: 0

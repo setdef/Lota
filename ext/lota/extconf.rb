@@ -40,7 +40,6 @@ ROOT = File.expand_path("../..", __dir__)
 Lota::NoBuild.stop(ROOT) unless PHONE_TARGET || File.exist?(File.join(ROOT, "vendor/love/src/common/Object.h"))
 
 require "mkmf"
-require "shellwords"
 
 if PHONE_TARGET
   require_relative "phone/#{PHONE_TARGET[/\A[a-z]+/]}"
@@ -57,86 +56,23 @@ build = File.expand_path(with_config("cmake-build-dir", "build"))
 gem "rice", RICE_VERSION
 rice = Gem.loaded_specs.fetch("rice").full_gem_path
 
-configure = [cmake, "-S", __dir__, "-B", build]
-# The ninja on PATH now, by its path. CMake keeps the generator's program
-# in its cache, CMAKE_MAKE_PROGRAM, which find_program fills once and never
-# searches for again while it is set (CMakeNinjaFindMake.cmake), so a tree
-# configured before a version manager moved or upgraded ninja otherwise
-# fails in project(), running a ninja that is gone. Naming it changes no
-# compile command, so nothing is rebuilt for it.
-ninja = find_executable("ninja")
-configure += ["-G", "Ninja", "-DCMAKE_MAKE_PROGRAM:FILEPATH=#{ninja}"] if ninja
-# The compiler launchers the environment names (ccache), for the same
-# reason: CMake takes CMAKE_<language>_COMPILER_LAUNCHER from the
-# environment only when it makes a tree, so a tree configured before a
-# version manager moved ccache went on compiling through the one that is
-# gone, every compile command failing with "not found". A language the
-# environment names none for is cleared. Objective-C's are named only
-# where the environment or the tree knows them, since a tree that never
-# enabled those languages would warn of an unused variable.
+require_relative "cmake_command"
 cache = File.join(build, "CMakeCache.txt")
-known = File.exist?(cache) ? File.read(cache) : ""
-%w[C CXX OBJC OBJCXX].each do |language|
-  variable = "CMAKE_#{language}_COMPILER_LAUNCHER"
-  next unless %w[C CXX].include?(language) || ENV.key?(variable) || known.include?("#{variable}:")
-
-  configure << "-D#{variable}:STRING=#{ENV.fetch(variable, '')}"
-end
-configure += [
-  "-DRuby_EXECUTABLE:FILEPATH=#{RbConfig.ruby}",
-  "-DRICE_DIR:PATH=#{rice}",
-  "-DLOTA_NATIVE_TEST=#{enable_config('native-test', false) ? 'ON' : 'OFF'}",
-  "-DLOTA_SANITIZE=#{enable_config('sanitizers', false) ? 'ON' : 'OFF'}",
-]
+command = Lota::CMakeCommand.new(cmake:, source: __dir__, build:, ninja: find_executable("ninja"),
+  cache: File.exist?(cache) ? File.read(cache) : "", env: ENV)
+configure = command.to_a(
+  "Ruby_EXECUTABLE:FILEPATH" => RbConfig.ruby,
+  "RICE_DIR:PATH" => rice,
+  "LOTA_NATIVE_TEST:BOOL" => enable_config("native-test", false) ? "ON" : "OFF",
+  "LOTA_SANITIZE:BOOL" => enable_config("sanitizers", false) ? "ON" : "OFF"
+)
 # From this directory, so a version manager's shim (mise.toml) resolves
 # cmake as it does in the repository, whatever directory runs this script.
 system(*configure, chdir: __dir__) or abort "CMake could not configure #{__dir__} into #{build} (its output is above)."
 
-# make runs in other directories, so the Makefile names the cmake binary
-# itself, which CMake records, rather than whatever is first on PATH.
-cmake = File.read(File.join(build, "CMakeCache.txt"))[/^CMAKE_COMMAND:INTERNAL=(.+)$/, 1]
-
 # rake-compiler and RubyGems run make install with sitearchdir set to where
-# the bundle belongs, and target_prefix to its directory under it. The
-# bundle replaces the one there, rather than being written over it, since
-# a process may have the old one loaded, as rake test's has when it builds
-# the sanitized tree: Linux maps a library from its file, and a process
-# that reads a page of one written over while it runs dies with SIGBUS.
-bundle = "native.#{RbConfig::CONFIG['DLEXT']}"
-# On Windows the preloader goes beside the bundle, and the DLLs it loads in
-# libraries/ beside them (ext/lota/preload).
-preload = "preload.#{RbConfig::CONFIG['DLEXT']}"
-windows = RbConfig::CONFIG["host_os"].include?("mingw")
-build_preload = windows ? <<~MAKE : ""
-  \tcp $(BUILD)/lib/lota/#{preload} #{preload}
-  \trm -rf libraries
-  \tcp -R $(BUILD)/lib/lota/libraries libraries
-MAKE
-install_preload = windows ? <<~MAKE : ""
-  \tcp #{preload} $(DESTDIR)$(sitearchdir)$(target_prefix)/#{preload}
-  \tcp -R libraries $(DESTDIR)$(sitearchdir)$(target_prefix)/
-MAKE
-File.write("Makefile", <<~MAKEFILE)
-  # Written by ext/lota/extconf.rb. Do not edit.
-  CMAKE = #{cmake.shellescape}
-  BUILD = #{build.shellescape}
-  BUNDLE = #{bundle}
-  sitearchdir = #{RbConfig::CONFIG['sitearchdir'].shellescape}
-  target_prefix = /lota
-  DESTDIR =
-
-  all:
-  \t$(CMAKE) --build $(BUILD)
-  \tcp $(BUILD)/lib/lota/$(BUNDLE) $(BUNDLE)
-  #{build_preload}
-  install: all
-  \tmkdir -p $(DESTDIR)$(sitearchdir)$(target_prefix)
-  \tcp $(BUNDLE) $(DESTDIR)$(sitearchdir)$(target_prefix)/$(BUNDLE).new
-  \tmv -f $(DESTDIR)$(sitearchdir)$(target_prefix)/$(BUNDLE).new $(DESTDIR)$(sitearchdir)$(target_prefix)/$(BUNDLE)
-  #{install_preload}
-
-  clean:
-  \trm -f $(BUNDLE)
-
-  .PHONY: all install clean
-MAKEFILE
+# the bundle belongs, and target_prefix to its directory under it.
+require_relative "cmake_makefile"
+File.write("Makefile", Lota::CMakeMakefile.new(cmake: File.read(cache)[/^CMAKE_COMMAND:INTERNAL=(.+)$/, 1], build:,
+  sitearchdir: RbConfig::CONFIG["sitearchdir"], dlext: RbConfig::CONFIG["DLEXT"],
+  windows: RbConfig::CONFIG["host_os"].include?("mingw")))
