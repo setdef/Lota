@@ -42,6 +42,7 @@ class PushCheckTest < Minitest::Test
 
   def test_a_change_to_rubocops_settings_or_lotas_cops_lints_every_file_git_knows
     assert_equal KNOWN, check(%w[.rubocop.yml]).linted
+    assert_equal KNOWN, check(%w[ext/lota/.rubocop.yml]).linted
     assert_equal KNOWN, check(%w[lib/lota/rubocop.rb]).linted
     assert_equal KNOWN, check(%w[lib/lota/rubocop/cop.rb]).linted
     assert_equal KNOWN, check(%w[vendor/goodcop/base.yml]).linted

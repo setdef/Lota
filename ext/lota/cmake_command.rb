@@ -13,7 +13,7 @@ module Lota
   # names again what may have moved since: the ninja on PATH now, +ninja+,
   # and the compiler launchers that +env+ names. +cache+ is the text of the
   # tree's CMakeCache.txt, empty for a new tree.
-  class CMakeCommand < Data.define(:cmake, :source, :build, :ninja, :cache, :env)
+  class CMakeCommand < ::Data.define(:cmake, :source, :build, :ninja, :cache, :env)
     # The languages whose launcher every command names, empty where +env+
     # names none.
     LANGUAGES = %w[C CXX].freeze

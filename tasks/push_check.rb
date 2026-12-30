@@ -85,7 +85,7 @@ class PushCheck
   # A change that can change what RuboCop finds in a file that did not
   # change: its settings and those they inherit, or Lota's own cops. Its
   # gems can too (linter).
-  LINT_SETTINGS = %r{\A(?:\.rubocop\.yml\z|vendor/goodcop/|lib/lota/rubocop(?:/|\.rb\z))}
+  LINT_SETTINGS = %r{\A(?:(?:.+/)?\.rubocop\.yml\z|vendor/goodcop/|lib/lota/rubocop(?:/|\.rb\z))}
 
   # A change that can change what the gate finds in Lota's C++: the C++
   # itself under ext/, written or generated, the generator that writes the

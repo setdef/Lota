@@ -18,7 +18,7 @@ module Lota
   #
   # On +windows+ the preloader goes beside the bundle, and the DLLs it loads
   # in libraries/ beside them (ext/lota/preload).
-  class CMakeMakefile < Data.define(:cmake, :build, :sitearchdir, :dlext, :windows)
+  class CMakeMakefile < ::Data.define(:cmake, :build, :sitearchdir, :dlext, :windows)
     # The Makefile's text. The bundle replaces the one there, rather than
     # being written over it, since a process may have the old one loaded, as
     # rake test's has when it builds the sanitized tree: Linux maps a library

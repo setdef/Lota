@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+inherit_from: ../../.rubocop.yml
+
+# These files open module Lota and run both without lib/ and, in Lota's
+# tests, beside it. There Lota has classes and modules of its own by these
+# names, so Ruby's need the leading colons.
+Lint/ConstantResolution:
+  Enabled: true
+  Only:
+    - Data
+    - Math
+    - Object
+    - Thread
