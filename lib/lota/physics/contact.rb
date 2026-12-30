@@ -19,7 +19,7 @@ module Lota
     #   world.contacts.select(&:touching?)
     class Contact < Object
       # The Contact that wraps +native+, one for each engine Contact while
-      # it lives. :nodoc:
+      # it lives.
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found

@@ -27,7 +27,7 @@ module Lota
     #   text.addf([[1, 0.5, 0], "Deal 6 damage."], 120, :center, 8, 40)
     #   Lota::Graphics.draw(text, 100, 100)
     class TextBatch < Object
-      # Wraps a TextBatch the engine made. :nodoc:
+      # Wraps a TextBatch the engine made.
       private_class_method def self.from_native(native)
         batch = allocate
         batch.instance_variable_set(:@native, native)

@@ -74,7 +74,7 @@ module Lota
     end
 
     # The tokens of +value+, which holds no engine object: raises TypeError for an
-    # engine object, in a table or not. :nodoc:
+    # engine object, in a table or not.
     private_class_method def self.copyable(value)
       tokens = tokens(value)
       return tokens if tokens.none? { |token| token.respond_to?(:object_type) }
@@ -117,7 +117,7 @@ module Lota
     end
 
     # Appends the tokens of +value+ to +tokens+, inside the tables
-    # +outer+. :nodoc:
+    # +outer+.
     private_class_method def self.write(value, tokens, outer)
       case value
       when nil, true, false, String then tokens << value
@@ -132,7 +132,7 @@ module Lota
     end
 
     # The address the Fiddle::Pointer +value+ holds. Raises TypeError for
-    # any other value. :nodoc:
+    # any other value.
     private_class_method def self.address(value)
       raise TypeError, "wrong argument type #{value.class} (expected #{EXPECTED})" unless Pointer.pointer?(value)
 
@@ -140,7 +140,7 @@ module Lota
       pointer.to_i
     end
 
-    # The Float of the number +value+, which must be real. :nodoc:
+    # The Float of the number +value+, which must be real.
     private_class_method def self.number(value)
       number = Float(value, exception: false) if value.real?
       raise TypeError, "wrong argument type #{value.class} (expected #{EXPECTED})" unless number
@@ -151,7 +151,7 @@ module Lota
     # Appends the tokens of the table +value+, whose +pairs+ are its keys
     # and values, inside the tables +outer+, as luax_checkvariant reads a
     # table (runtime.cpp:768-818): it keeps the tables it is inside of,
-    # and makes one with a pair of unknown type one itself. :nodoc:
+    # and makes one with a pair of unknown type one itself.
     private_class_method def self.table(pairs, value, tokens, outer)
       raise "Cycle detected in table" if outer.key?(value)
 
@@ -170,7 +170,7 @@ module Lota
 
     # Appends the tokens of a table's +key+ and +element+, and answers
     # whether both are of a known type. LÖVE reads both before it looks
-    # (runtime.cpp:794-808). :nodoc:
+    # (runtime.cpp:794-808).
     private_class_method def self.pair(key, element, tokens, outer)
       key_at = tokens.size
       write(key, tokens, outer)
@@ -180,7 +180,7 @@ module Lota
     end
 
     # The value whose tokens start at +index+ of +tokens+, and the index
-    # after them. :nodoc:
+    # after them.
     private_class_method def self.at(tokens, index)
       raise ArgumentError, "not the tokens of one value" unless index < tokens.size
 
@@ -197,7 +197,7 @@ module Lota
     end
 
     # The table of +count+ pairs whose tokens start at +index+ of
-    # +tokens+, and the index after them. :nodoc:
+    # +tokens+, and the index after them.
     private_class_method def self.table_at(tokens, index, count)
       raise ArgumentError, "not the tokens of one value" unless count.is_a?(Integer)
 
@@ -209,7 +209,7 @@ module Lota
       [sequence?(hash) ? Array.new(hash.size) { |key| hash.fetch((key + 1).to_f) } : hash, index]
     end
 
-    # Whether the keys of +hash+ are 1 to its size, in any order. :nodoc:
+    # Whether the keys of +hash+ are 1 to its size, in any order.
     private_class_method def self.sequence?(hash)
       hash.each_key.all? do |key|
         key.is_a?(Float) && key.finite? && key == key.to_i && key.between?(1, hash.size)

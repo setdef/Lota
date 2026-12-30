@@ -26,7 +26,7 @@ module Lota
     #   Lota::Physics::CircleShape.new(ball, 20)
     class Body < Object
       # The Body that wraps +native+, one for each engine Body while it
-      # lives. :nodoc:
+      # lives.
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found

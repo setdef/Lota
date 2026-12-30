@@ -46,7 +46,7 @@ module Lota
         include Record
       end
 
-      # Wraps a Mesh the engine made. :nodoc:
+      # Wraps a Mesh the engine made.
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found
@@ -129,7 +129,7 @@ module Lota
         value.is_a?(Array) || value.is_a?(Numeric) || value.is_a?(Lota::Data)
       end
 
-      # A mode's name, which LÖVE requires to be a string. :nodoc:
+      # A mode's name, which LÖVE requires to be a string.
       private_class_method def self.name_of(mode)
         return EnumName.of(mode) if mode.is_a?(Symbol) || Lua.text?(mode)
 

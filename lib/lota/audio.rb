@@ -82,13 +82,13 @@ module Lota
       Native::Audio.stop_sources(natives_of(list))
     end
 
-    # The engine's Sources of +sources+, each checked. :nodoc:
+    # The engine's Sources of +sources+, each checked.
     private_class_method def self.natives_of(sources)
       sources.map { |source| native_of(source) }
     end
 
     # The engine's Source of +source+, or TypeError, as luax_checksource
-    # reads one. :nodoc:
+    # reads one.
     private_class_method def self.native_of(source)
       raise TypeError, "wrong argument type #{source.class} (expected Lota::Audio::Source)" unless source.is_a?(Source)
 
@@ -487,7 +487,7 @@ module Lota
 
     # The [name, value] pairs the engine reads an effect's or a filter's
     # keywords as, each Symbol value a name, or +nil+ for none, as LÖVE
-    # reads no table. :nodoc:
+    # reads no table.
     private_class_method def self.setting_pairs(settings)
       return nil if settings.empty?
 

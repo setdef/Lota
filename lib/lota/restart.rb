@@ -91,13 +91,13 @@ module Lota
       # cross: anything but nil, booleans, numbers, Strings, Symbols,
       # Fiddle::Pointers, and tables of them, a table that holds itself (<tt>"Cycle detected in
       # table"</tt>, as luax_checkvariant raises, src/common/runtime.cpp:778-784),
-      # and tables nested deeper than MAXIMUM_DEPTH. :nodoc:
+      # and tables nested deeper than MAXIMUM_DEPTH.
       private def keep(value)
         @kept = [Text.parse(Text.write(value))]
       end
 
       # Where the run in progress keeps the exit procs +ractor+ registers,
-      # or +nil+ when none is caught: only the main Ractor's are. :nodoc:
+      # or +nil+ when none is caught: only the main Ractor's are.
       private def exit_procs(ractor)
         @exit_procs if ractor.equal?(Ractor.main)
       end
@@ -110,7 +110,7 @@ module Lota
       # (Lota::Native.close_modules), and hands the next run the value.
       # +directory+ is asked after each run, since a run that started with
       # no game has no folder, and the next can start the game a player
-      # dropped on it (Lota::NoGame). Returns the last run's status. :nodoc:
+      # dropped on it (Lota::NoGame). Returns the last run's status.
       private def in_process(directory)
         snapshot = Snapshot.new
         Kernel.prepend(ExitProcs) unless Kernel.ancestors.include?(ExitProcs)

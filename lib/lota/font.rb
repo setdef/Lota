@@ -42,7 +42,7 @@ module Lota
     # (src/modules/font/wrap_Font.cpp:152-156), through
     # love.image.newImageData: a file name, a Lota::Filesystem::File, or a
     # Lota::Filesystem::FileData is decoded, and an ImageData is used as
-    # it is. :nodoc:
+    # it is.
     private_class_method def self.image_data(image)
       case image
       when Image::ImageData then image.__send__(:native)

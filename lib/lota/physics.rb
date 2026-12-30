@@ -282,7 +282,7 @@ module Lota
     end
 
     # The Lota::Physics::Shape that wraps +native+, of its own class, or
-    # +nil+. :nodoc:
+    # +nil+.
     private_class_method def self.shape(native)
       case native
       when Native::CircleShape then CircleShape.__send__(:from_native, native)
@@ -295,7 +295,7 @@ module Lota
     end
 
     # The Lota::Physics::Joint that wraps +native+, of its own
-    # class. :nodoc:
+    # class.
     private_class_method def self.joint(native)
       case native
       when Native::DistanceJoint then DistanceJoint.__send__(:from_native, native)

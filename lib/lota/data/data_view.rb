@@ -20,7 +20,7 @@ module Lota
     #   bytes = Lota::Data::ByteData.new("helloworld")
     #   Lota::Data::DataView.new(bytes, 5, 5).string # => "world"
     class DataView < Data
-      # Wraps a DataView the engine made. :nodoc:
+      # Wraps a DataView the engine made.
       private_class_method def self.from_native(native)
         view = allocate
         view.instance_variable_set(:@native, native)

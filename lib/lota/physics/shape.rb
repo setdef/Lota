@@ -22,7 +22,7 @@ module Lota
     #   shape.friction = 0.5
     class Shape < Object
       # The Shape that wraps +native+, one for each engine Shape while it
-      # lives. :nodoc:
+      # lives.
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found
@@ -42,7 +42,7 @@ module Lota
       # wrap_Physics.cpp:298-305) when the factory's first argument is
       # neither +nil+ nor one of LÖVE's objects, and prints its notice once,
       # naming the caller's line, which +locations+ gives. Each factory
-      # reads a Body first otherwise, which must then be a Body. :nodoc:
+      # reads a Body first otherwise, which must then be a Body.
       private_class_method def self.mark_without_body(name, locations)
         Deprecation.mark(name, :functionvariant, :replaced, "variant with Body parameter",
           where: Deprecation.where(locations))
@@ -52,7 +52,7 @@ module Lota
 
       # The engine's Body of +first+, a factory's Body argument, which
       # luax_checkbody refuses when it is nil (wrap_Physics.cpp:298-305).
-      private_class_method def self.body_of(first) # :nodoc:
+      private_class_method def self.body_of(first)
         raise TypeError, "wrong argument type NilClass (expected Lota::Physics::Body)" if first.nil?
 
         first.__send__(:native)

@@ -21,7 +21,7 @@ module Lota
     #   grass = Lota::Graphics::Quad.new(0, 0, 16, 16, sheet)
     #   Lota::Graphics.draw(sheet, grass, 100, 100)
     class Quad < Object
-      # Wraps a Quad the engine made. :nodoc:
+      # Wraps a Quad the engine made.
       private_class_method def self.from_native(native)
         quad = allocate
         quad.instance_variable_set(:@native, native)

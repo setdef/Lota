@@ -25,7 +25,7 @@ module Lota
     #
     #   Lota::Mouse.cursor = Lota::Mouse::Cursor.new("pointer.png", 4, 2)
     class Cursor < Object
-      # Wraps a Cursor the engine made. :nodoc:
+      # Wraps a Cursor the engine made.
       private_class_method def self.from_native(native)
         cursor = allocate
         cursor.instance_variable_set(:@native, native)

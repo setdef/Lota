@@ -26,7 +26,7 @@ module Lota
     #   file.open(:r)
     #   file.read # => ["ada 120\n", 8]
     class File < Object
-      # Wraps a File the engine opened. :nodoc:
+      # Wraps a File the engine opened.
       private_class_method def self.from_native(native)
         file = allocate
         file.instance_variable_set(:@native, native)
@@ -160,7 +160,7 @@ module Lota
         end
       end
 
-      # Reads +size+ bytes into the container type +container+ names. :nodoc:
+      # Reads +size+ bytes into the container type +container+ names.
       private def read_into(container, size)
         @native.read(container, size || -1).map do |value|
           value.is_a?(Native::FileData) ? FileData.__send__(:from_native, value) : value

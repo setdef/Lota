@@ -31,7 +31,7 @@ module Lota
     #   Lota::Filesystem.new_file_data(png, "anything.png")
     class FileData < Data
       # Wraps a FileData the engine made, such as one
-      # Lota::Image::ImageData#encode returns. :nodoc:
+      # Lota::Image::ImageData#encode returns.
       private_class_method def self.from_native(native)
         file_data = allocate
         file_data.instance_variable_set(:@native, native)

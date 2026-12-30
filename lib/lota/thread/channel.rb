@@ -37,7 +37,7 @@ module Lota
     #   worker.start(results)
     #   result = results.demand(1.0)
     class Channel < Object
-      # Wraps a Channel the engine made. :nodoc:
+      # Wraps a Channel the engine made.
       private_class_method def self.from_native(native)
         channel = allocate
         channel.instance_variable_set(:@native, native)

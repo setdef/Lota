@@ -29,7 +29,7 @@ module Lota
     #   dungeon.state = saved
     class RandomGenerator < Object
       # Wraps a RandomGenerator the engine made, such as the one
-      # Lota::Math draws from. :nodoc:
+      # Lota::Math draws from.
       private_class_method def self.from_native(native)
         generator = allocate
         generator.instance_variable_set(:@native, native)
@@ -188,7 +188,7 @@ module Lota
       end
 
       # A bound or a seed, which must be a number, as getrandom and
-      # randomNormal check. :nodoc:
+      # randomNormal check.
       private_class_method def self.number(value)
         case value
         when Integer, Float then value

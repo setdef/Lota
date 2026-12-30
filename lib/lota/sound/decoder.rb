@@ -26,7 +26,7 @@ module Lota
       # LÖVE's Decoder::DEFAULT_BUFFER_SIZE (src/modules/sound/Decoder.h).
       DEFAULT_BUFFER_SIZE = 16_384
 
-      # Wraps a Decoder the engine made. :nodoc:
+      # Wraps a Decoder the engine made.
       private_class_method def self.from_native(native)
         decoder = allocate
         decoder.instance_variable_set(:@native, native)

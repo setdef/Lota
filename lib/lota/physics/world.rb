@@ -27,7 +27,7 @@ module Lota
     #   world.update(1 / 60.0)
     class World < Object
       # The World that wraps +native+, one for each engine World while it
-      # lives, as LÖVE pushes one Lua value for each. :nodoc:
+      # lives, as LÖVE pushes one Lua value for each.
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found

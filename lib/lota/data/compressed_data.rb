@@ -21,7 +21,7 @@ module Lota
     #   compressed.format                        # => :zlib
     #   Lota::Data.decompress(:string, compressed) # => "helloworld"
     class CompressedData < Data
-      # Wraps a CompressedData the engine made. :nodoc:
+      # Wraps a CompressedData the engine made.
       private_class_method def self.from_native(native)
         data = allocate
         data.instance_variable_set(:@native, native)

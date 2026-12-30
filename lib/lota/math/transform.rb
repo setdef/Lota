@@ -26,7 +26,7 @@ module Lota
     #   camera.translate(400, 300).rotate(0.5).scale(2)
     #   Lota::Graphics.push { Lota::Graphics.apply_transform(camera) }
     class Transform < Object
-      # Wraps a Transform the engine made. :nodoc:
+      # Wraps a Transform the engine made.
       private_class_method def self.from_native(native)
         transform = allocate
         transform.instance_variable_set(:@native, native)
@@ -314,7 +314,7 @@ module Lota
       end
 
       # The engine's Transform of +transform+, which must be a Transform,
-      # as luax_checktransform checks. :nodoc:
+      # as luax_checktransform checks.
       private_class_method def self.native_of(transform)
         raise TypeError, "wrong argument type #{transform.class} (expected Lota::Math::Transform)" unless transform.is_a?(Transform)
 
@@ -326,7 +326,7 @@ module Lota
       # Lota::Graphics.projection= take them: the layout first, if given,
       # then the elements in turn, in one Array, or in four Arrays of
       # four. A table of tables in LÖVE holds the same elements in the
-      # same order (luax_checkmatrix, wrap_Transform.cpp:33-124). :nodoc:
+      # same order (luax_checkmatrix, wrap_Transform.cpp:33-124).
       private_class_method def self.layout_and_elements(matrix)
         values = matrix.is_a?(Array) ? matrix : [matrix]
         layout = values.first if values.first.is_a?(Symbol) || values.first.is_a?(String)

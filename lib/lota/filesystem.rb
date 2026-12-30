@@ -227,7 +227,7 @@ module Lota
     end
 
     # The results of the engine's read of +filename+ in +container+ (+nil+
-    # for a String), with the engine's FileData wrapped. :nodoc:
+    # for a String), with the engine's FileData wrapped.
     private_class_method def self.read_into(container, filename, size)
       case Native::Filesystem.read(filename, size || -1, container)
       in [Native::FileData => data, Integer => bytes] then [FileData.__send__(:from_native, data), bytes]
@@ -307,7 +307,7 @@ module Lota
 
     # +source+ compiled as the file +name+, or LÖVE's SyntaxError
     # (wrap_Filesystem.cpp:796-797) with Ruby's message. Ruby reads a file
-    # of code as UTF-8 unless a magic comment says otherwise. :nodoc:
+    # of code as UTF-8 unless a magic comment says otherwise.
     private_class_method def self.compile(source, name)
       RubyVM::InstructionSequence.compile(source.force_encoding(Encoding::UTF_8), name)
     rescue SyntaxError => e
@@ -317,7 +317,7 @@ module Lota
     # +source+, the bytes RubyVM::InstructionSequence#to_binary wrote, loaded
     # as LuaJIT loads bytecode, or LÖVE's SyntaxError with Ruby's message for
     # bytes this Ruby cannot load, such as an instruction sequence another
-    # version compiled. :nodoc:
+    # version compiled.
     private_class_method def self.load_binary(source)
       RubyVM::InstructionSequence.load_from_binary(source.b)
     rescue ArgumentError, TypeError, RuntimeError => e
@@ -327,7 +327,7 @@ module Lota
     # SPDX-SnippetEnd
 
     # A Proc that runs +code+ at the top level with ARGV holding the
-    # Proc's arguments, and gives the program's ARGV back after. :nodoc:
+    # Proc's arguments, and gives the program's ARGV back after.
     private_class_method def self.chunk(code)
       lambda do |*arguments|
         argv = ARGV.dup
@@ -461,7 +461,7 @@ module Lota
 
     # The FileData of +source+, a filename, a File, or a FileData, as
     # luax_getfiledata reads it when asked for an I/O error, in an Array
-    # with nil and a message in its place when the file cannot be read. :nodoc:
+    # with nil and a message in its place when the file cannot be read.
     private_class_method def self.file_data_of(source)
       case source
       when String, Integer, Float
@@ -488,7 +488,7 @@ module Lota
     # function that takes a file or any Data, such as love.image's and
     # love.graphics's images: a String names a file in the game's folder or
     # its save directory, a Lota::Filesystem::File is read, and a Lota::Data
-    # is used as it is. :nodoc:
+    # is used as it is.
     private_class_method def self.native_data(source)
       case source
       when String, Integer, Float then Native::Filesystem.file_data(source)
@@ -502,7 +502,7 @@ module Lota
     # not asked for an I/O error (lines 332-379), for every function that
     # takes a file, such as love.font's and love.graphics.newShader's: a
     # String names a file, a Lota::Filesystem::File is read, and a
-    # Lota::Filesystem::FileData is used as it is. :nodoc:
+    # Lota::Filesystem::FileData is used as it is.
     private_class_method def self.native_file_data(source)
       case source
       when String, Integer, Float then Native::Filesystem.file_data(source)
@@ -515,7 +515,7 @@ module Lota
     # The engine's FileData of what +file+ reads from where it is to its
     # end, as File::read reads it (src/modules/filesystem/File.cpp:39-75),
     # or LÖVE's message, as luaL_error raises it (wrap_Filesystem.cpp:
-    # 353-366 and 402-407), when it reads none. :nodoc:
+    # 353-366 and 402-407), when it reads none.
     private_class_method def self.native_read(file)
       data, message = file.read(:data)
       raise message.to_s unless data.is_a?(FileData)
@@ -527,7 +527,7 @@ module Lota
 
     # +results+, as Native::Filesystem.open_file and open_native_file give
     # them, as their Ruby methods return them: the Lota::Filesystem::File,
-    # or +nil+ and LÖVE's message. :nodoc:
+    # or +nil+ and LÖVE's message.
     private_class_method def self.opened(results)
       native = results.first
       native.is_a?(Native::File) ? [File.__send__(:from_native, native)] : [nil, results.last.to_s]
@@ -599,7 +599,7 @@ module Lota
     end
 
     # The lines +reader+ reads, as an Enumerator, or each given to the
-    # block, after which it returns +nil+. :nodoc:
+    # block, after which it returns +nil+.
     private_class_method def self.enumerate_lines(reader)
       lines = Enumerator.new do |yielder|
         while (line = reader.next_line)
@@ -743,26 +743,26 @@ module Lota
     end
 
     # Mounts the archive named by +archive+, a String or a NativeFile's
-    # filename, at +mountpoint+. :nodoc:
+    # filename, at +mountpoint+.
     private_class_method def self.mount_archive(archive, mountpoint, append)
       path = (Native::Filesystem.native_file_name(archive.__send__(:native)) if archive.is_a?(File)) || string!(archive)
       Native::Filesystem.mount_archive(path, string!(mountpoint), optboolean(append))
     end
 
-    # Mounts +data+ as the archive +archivename+ at +mountpoint+. :nodoc:
+    # Mounts +data+ as the archive +archivename+ at +mountpoint+.
     private_class_method def self.mount_data(data, archivename, mountpoint, append)
       Native::Filesystem.mount_data(data.__send__(:native), archivename, string!(mountpoint), optboolean(append))
     end
 
     # +value+, a String, or a TypeError, as luaL_checkstring raises for
-    # anything else. :nodoc:
+    # anything else.
     private_class_method def self.string!(value)
       Lua.check_text(value)
     end
 
     # +value+ when it is true or false, and +false+ for anything else, as
     # luax_optboolean (src/common/runtime.cpp:270-275) reads it with a
-    # default of false. :nodoc:
+    # default of false.
     private_class_method def self.optboolean(value)
       value == true
     end

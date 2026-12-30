@@ -53,7 +53,7 @@ module Lota
         include Record
       end
 
-      # Wraps a Buffer the engine made. :nodoc:
+      # Wraps a Buffer the engine made.
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found
@@ -163,7 +163,7 @@ module Lota
       end
 
       # One member of the format table (lines 1743-1793), the +index+th,
-      # counting from 1. :nodoc:
+      # counting from 1.
       private_class_method def self.declaration(entry, index, location)
         fields = case entry
         when Hash then entry
@@ -202,14 +202,14 @@ module Lota
       # SPDX-SnippetEnd
 
       # What the engine reads of the content: a Lota::Data's engine object,
-      # and anything else as it is. :nodoc:
+      # and anything else as it is.
       private_class_method def self.native_content(content)
         content.is_a?(Lota::Data) ? content.__send__(:native) : content
       end
 
       # luax_validatebuffervertexbindings (wrap_Graphics.cpp:1845-1864): the
       # notice for a vertex format that names its attributes but gives no
-      # location. :nodoc:
+      # location.
       private_class_method def self.mark_deprecated_bindings(native, where)
         return unless native.legacy_vertex_bindings?
 

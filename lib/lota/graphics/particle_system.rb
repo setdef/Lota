@@ -34,7 +34,7 @@ module Lota
     #   def Lota.update(dt) = fire.update(dt)
     #   def Lota.draw = Lota::Graphics.draw(fire, 400, 500)
     class ParticleSystem < Object
-      # Wraps a ParticleSystem the engine made. :nodoc:
+      # Wraps a ParticleSystem the engine made.
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found
@@ -873,7 +873,7 @@ module Lota
       end
 
       # The least and the most a writer of a range takes, as two values or
-      # an Array; one value is both. :nodoc:
+      # an Array; one value is both.
       private def range(value)
         values = value.is_a?(Array) ? value : [value]
         raise ArgumentError, "wrong number of arguments (given #{values.size}, expected 1..2)" unless values.size.between?(1, 2)
@@ -882,7 +882,7 @@ module Lota
       end
 
       # The two numbers of a writer that takes exactly two, as two values or
-      # an Array. :nodoc:
+      # an Array.
       private def pair(value)
         values = value.is_a?(Array) ? value : [value]
         raise ArgumentError, "wrong number of arguments (given #{values.size}, expected 2)" unless values.size == 2

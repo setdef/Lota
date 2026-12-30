@@ -11,7 +11,7 @@ module Lota
   # name LÖVE gives the type (rule 18 of
   # doc/contributors/design/translation.md), so the name finds it. :nodoc:
   module EngineClasses
-    # +parent+'s subclasses, theirs, and so on. :nodoc:
+    # +parent+'s subclasses, theirs, and so on.
     private_class_method def self.under(parent)
       parent.subclasses.flat_map { |subclass| [subclass, *under(subclass)] }
     end

@@ -238,7 +238,7 @@ module Lota
     # wrap_Graphics.cpp, w_clear, lines 80-113 and 129-147): the colors
     # run until the first number or boolean, which is the stencil, and the
     # depth follows it. A color is nil, or empty, for none, and its
-    # components are numbers, with alpha 1 when left out. :nodoc:
+    # components are numbers, with alpha 1 when left out.
     private_class_method def self.clear_canvases(arguments)
       count = arguments.index { |argument| !argument.nil? && !argument.is_a?(Array) } || arguments.size
       raise ArgumentError, "wrong number of arguments (given #{arguments.size}, expected at most #{count + 2})" if arguments.size > count + 2
@@ -428,7 +428,7 @@ module Lota
     end
 
     # +buffer+, which must be a GraphicsBuffer, or TypeError, as
-    # luax_checkbuffer reads one. :nodoc:
+    # luax_checkbuffer reads one.
     private_class_method def self.check_buffer(buffer, name)
       return if buffer.is_a?(GraphicsBuffer)
 
@@ -546,7 +546,7 @@ module Lota
     # Raises ArgumentError for a number +slice+, argument +position+, of the
     # 2D +texture+ with none of +after+, its mipmap and its rectangle's x:
     # LÖVE ignores the slice, and it stands before neither. Another kind of
-    # value is left for LÖVE to refuse. :nodoc:
+    # value is left for LÖVE to refuse.
     private_class_method def self.check_slice(position, texture, slice, after)
       return unless slice.is_a?(Numeric) && texture.texture_type == :"2d"
 
@@ -554,14 +554,14 @@ module Lota
     end
 
     # Raises ArgumentError for the +rest+ of a rectangle without its +x+,
-    # argument +position+, which LÖVE ignores then. :nodoc:
+    # argument +position+, which LÖVE ignores then.
     private_class_method def self.check_rectangle(position, x, rest)
       ArgumentCount.none_after(position - 1, rest.all?(&:nil?)) if x.nil?
     end
 
     # Raises what readback_texture and its async form do for a rectangle
     # without its +x+, for the position +at+ without +dest+, and for a +dest+
-    # that isn't an ImageData. :nodoc:
+    # that isn't an ImageData.
     private_class_method def self.check_readback_rectangle(x, rest, dest, at)
       check_rectangle(4, x, rest)
       ArgumentCount.none_after(7, at.all?(&:nil?)) if dest.nil?
@@ -571,7 +571,7 @@ module Lota
     end
 
     # The engine's Texture of +texture+, which must be a Texture, or
-    # TypeError, as luax_checktexture reads one. :nodoc:
+    # TypeError, as luax_checktexture reads one.
     private_class_method def self.texture_argument(texture, name)
       return texture.__send__(:native) if texture.is_a?(Texture)
 
@@ -958,7 +958,7 @@ module Lota
     # +nil+. +function+ is Lota's name for the function whose argument it
     # is, for the error. It yields the four to the block and returns what
     # the block returns, so a setter called every frame passes them on
-    # without an Array of its own. :nodoc:
+    # without an Array of its own.
     private_class_method def self.color_components(color, function)
       elements = color.is_a?(::Array) ? color : [color]
       red = color_element(elements, 0, function)
@@ -972,7 +972,7 @@ module Lota
     # <tt>luaL_checknumber</tt> raises for it at the stack slot
     # +lua_rawgeti+ pushed it to, which counts from the top: LÖVE's
     # message names the function by Lota's name (rule 23 of
-    # doc/contributors/design/translation.md). :nodoc:
+    # doc/contributors/design/translation.md).
     private_class_method def self.color_element(elements, index, function)
       value = elements[index]
       return value if value.is_a?(Numeric)
@@ -1565,7 +1565,7 @@ module Lota
     end
 
     # The engine's Texture of +texture+ when it is one, and +texture+ itself
-    # otherwise, nil or a value the engine refuses with TypeError. :nodoc:
+    # otherwise, nil or a value the engine refuses with TypeError.
     private_class_method def self.drawn_texture(texture)
       texture.is_a?(Texture) ? texture.__send__(:native) : texture
     end
@@ -1881,7 +1881,7 @@ module Lota
     # color comes before it, with alpha 1 when left out.
     # Lota::Graphics::Font#wrap reads text as print does. A color is read
     # as a table is for w_setColor, with +function+, Lota's name for the
-    # function whose argument +text+ is, in the error. :nodoc:
+    # function whose argument +text+ is, in the error.
     private_class_method def self.colored_text(text, function)
       # The String a game prints every frame needs no Arrays but the engine's.
       return [[text, 1.0, 1.0, 1.0, 1.0]] if text.is_a?(String)
@@ -1925,7 +1925,7 @@ module Lota
     # number after it, is a missing quad, which LÖVE reports as a type
     # error; without a quad there are nine numbers, so +ky+ is one too many
     # unless +no_ky+, whether it was left out. The position is 0 when +nil+
-    # or left out. :nodoc:
+    # or left out.
     private_class_method def self.placement_after(quad, x, y, r, sx, sy, ox, oy, kx, ky, no_ky)
       return placement(x || 0, y || 0, r, sx, sy, ox, oy, kx, ky) if quad.is_a?(Quad)
 
@@ -2899,7 +2899,7 @@ module Lota
 
     # luax_checkboolflag and luax_checkboolean (src/common/runtime.cpp):
     # +value+ must be +true+ or +false+, where luax_boolflag would take
-    # any value's truthiness. :nodoc:
+    # any value's truthiness.
     private_class_method def self.boolean!(name, value)
       return if [true, false].include?(value)
 
@@ -3033,7 +3033,7 @@ module Lota
 
     # The coordinates in +values+, given as numbers or as one Array of
     # them, as w_points and w_polygon read a single table argument in
-    # place of the numbers. :nodoc:
+    # place of the numbers.
     private_class_method def self.coordinates(values)
       first = values.first
       return first if values.size == 1 && first.is_a?(Array)

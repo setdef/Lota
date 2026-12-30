@@ -46,7 +46,7 @@ module Lota
       public_class_method :new
 
       # Wraps an ImageData the engine made, such as one read back from a
-      # canvas. :nodoc:
+      # canvas.
       private_class_method def self.from_native(native)
         image_data = allocate
         image_data.instance_variable_set(:@native, native)

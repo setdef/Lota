@@ -35,7 +35,7 @@ module Lota
       public_class_method :new
 
       # Wraps a Font the engine made, such as the default font
-      # Lota::Graphics.font returns. :nodoc:
+      # Lota::Graphics.font returns.
       private_class_method def self.from_native(native)
         font = allocate
         font.instance_variable_set(:@native, native)

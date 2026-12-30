@@ -346,7 +346,7 @@ module Lota
     end
 
     # The components of a color given as an Array, +r+, or one by one. An
-    # Array comes +alone+, with nothing after it. :nodoc:
+    # Array comes +alone+, with nothing after it.
     private_class_method def self.components(r, g, b, a, alone)
       return [r, g, b, a] unless r.is_a?(Array)
 

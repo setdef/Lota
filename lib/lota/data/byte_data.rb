@@ -23,7 +23,7 @@ module Lota
     #   data.uint32(0, 2) # => [7, 9]
     class ByteData < Data
       # Wraps a ByteData the engine made, such as one
-      # Lota::Data.decompress returns. :nodoc:
+      # Lota::Data.decompress returns.
       private_class_method def self.from_native(native)
         data = allocate
         data.instance_variable_set(:@native, native)
@@ -207,7 +207,7 @@ module Lota
 
       # The offset and the values a writer of numbers is given, as LÖVE
       # reads them: the values are a table when the first is one, and
-      # otherwise every argument after the offset. :nodoc:
+      # otherwise every argument after the offset.
       private_class_method def self.offset_and_values(arguments)
         offset, *rest = arguments
         [offset, ListArgument.values(rest, 1)] #: [Float | Integer, Array[Float | Integer]]

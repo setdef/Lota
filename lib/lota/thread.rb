@@ -126,7 +126,7 @@ module Lota
     end
 
     # Whether +value+ is a Fiddle::Pointer, or an Array or a Hash with one in
-    # it, as far down as an Array or a Hash that holds itself. :nodoc:
+    # it, as far down as an Array or a Hash that holds itself.
     private_class_method def self.pointer_in?(value, outer = [])
       return false if outer.any? { |table| table.equal?(value) }
 

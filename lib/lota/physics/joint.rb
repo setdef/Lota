@@ -22,7 +22,7 @@ module Lota
     #   joint.anchors # => [10.0, 10.0, 20.0, 20.0]
     class Joint < Object
       # The Joint that wraps +native+, one for each engine Joint while it
-      # lives. :nodoc:
+      # lives.
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found
@@ -1304,7 +1304,7 @@ module Lota
       # collide, and a reference angle, which comes only after both
       # anchors, and which LÖVE reads with luaL_checknumber wherever
       # lua_gettop reaches it, so an explicit nil there is refused; a
-      # factory with no reference angle reads nothing there. :nodoc:
+      # factory with no reference angle reads nothing there.
       private_class_method def self.anchored(arguments, short, reference: false)
         long = short + 2
         ArgumentCount.check(arguments.size + 2, (short + 2)..(long + (reference ? 4 : 3)))
@@ -1313,7 +1313,7 @@ module Lota
         [arguments.first(count).map { |value| number(value) }, arguments[count], angle]
       end
 
-      # A number a joint factory reads with luaL_checknumber. :nodoc:
+      # A number a joint factory reads with luaL_checknumber.
       private_class_method def self.number(value)
         Lua.check_number(value)
       end

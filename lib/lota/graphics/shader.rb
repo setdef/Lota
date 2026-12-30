@@ -51,7 +51,7 @@ module Lota
 
       # Wraps a Shader the engine made. The same engine shader always comes
       # back as the same Ruby object, so the one Lota::Graphics.shader
-      # returns is the one that was set. :nodoc:
+      # returns is the one that was set.
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found
@@ -113,7 +113,7 @@ module Lota
       # Compiles a compute shader for ComputeShader.new, matching
       # love.graphics.newComputeShader
       # (src/modules/graphics/wrap_Graphics.cpp, w_newComputeShader), as new
-      # does a shader; +where+ is where a notice says it was made. :nodoc:
+      # does a shader; +where+ is where a notice says it was made.
       private_class_method def self.compute(first, second, where, defines: nil, debugname: nil, write: nil)
         stages, pairs, name = source(first, second, defines, debugname)
         native = begin
@@ -133,7 +133,7 @@ module Lota
       # 1502-1628), for Shader.new and Lota::Graphics.validate_shader: the
       # sources of +first+ and +second+, each read from its file or its
       # FileData, +defines+ as pairs of Strings, and +debugname+, empty
-      # when nil. :nodoc:
+      # when nil.
       private_class_method def self.source(first, second, defines, debugname)
         Native::Graphics.check_created
         stages = [first, second].filter_map { |argument| source_of(argument) }

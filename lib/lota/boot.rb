@@ -109,7 +109,7 @@ module Lota
     end
 
     # Takes no game from the arguments, which are then all the game's
-    # that a player drops. :nodoc:
+    # that a player drops.
     private def without_game
       @no_game = true
       arguments, given = @start

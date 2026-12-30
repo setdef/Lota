@@ -30,7 +30,7 @@ module Lota
       # leaves private.
       public_class_method :new
 
-      # Wraps a GlyphData the engine made. :nodoc:
+      # Wraps a GlyphData the engine made.
       private_class_method def self.from_native(native)
         glyph_data = allocate
         glyph_data.instance_variable_set(:@native, native)

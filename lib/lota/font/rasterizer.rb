@@ -34,7 +34,7 @@ module Lota
       # leaves private.
       public_class_method :new
 
-      # Wraps a Rasterizer the engine made. :nodoc:
+      # Wraps a Rasterizer the engine made.
       private_class_method def self.from_native(native)
         rasterizer = allocate
         rasterizer.instance_variable_set(:@native, native)

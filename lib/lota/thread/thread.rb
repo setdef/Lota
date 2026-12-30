@@ -41,7 +41,7 @@ module Lota
     #   thread.wait
     #   Lota::Thread.channel("sums").pop # => 5050
     class Thread < Object
-      # Wraps a Thread the engine made. :nodoc:
+      # Wraps a Thread the engine made.
       private_class_method def self.from_native(native)
         thread = allocate
         thread.instance_variable_set(:@native, native)
@@ -74,7 +74,7 @@ module Lota
       end
 
       # The name, as LÖVE gives a thread, and code, as a String, of the
-      # thread +code+ makes (new). :nodoc:
+      # thread +code+ makes (new).
       private_class_method def self.source(code)
         case code
         when Integer, Float then source(Lua.text(code))
@@ -99,7 +99,7 @@ module Lota
       # directory holds the file at, or, for a file in an archive, the
       # path of its copy in the folder Lota::Archive unpacked the archive
       # into, or the name alone for one in any other archive, which has
-      # none. :nodoc:
+      # none.
       private_class_method def self.chunk_name(filename)
         directory, = Filesystem.real_directory(filename)
         directory = Archive.unpacked(directory) || directory if directory
@@ -188,7 +188,7 @@ module Lota
         # that Ractor's own objects; once the Ractor ends, the next
         # collection marks them, freed, and Ruby stops with "[BUG] try to
         # mark T_NONE object". Loaded once, they fire no autoload in any
-        # Ractor, whenever $LOAD_PATH changes. :nodoc:
+        # Ractor, whenever $LOAD_PATH changes.
         private_class_method def self.load_decorations(main: Ractor.main?)
           return unless main
 
@@ -200,7 +200,7 @@ module Lota
         # the main Ractor makes a program's first Ractor, that Ractors are
         # experimental (ractor.rb, Ractor.new); a LÖVE game's
         # threads print nothing of the kind. Another Ractor makes no first
-        # one, and may not change the setting. :nodoc:
+        # one, and may not change the setting.
         private_class_method def self.quietly(main: Ractor.main?)
           return yield unless main
 
@@ -214,7 +214,7 @@ module Lota
         end
 
         # The Ractor itself, which receives +thread+ as its own wrapper of
-        # the same engine object (Lota::Thread.carry). :nodoc:
+        # the same engine object (Lota::Thread.carry).
         private_class_method def self.ractor(thread, arguments)
           carried = Ractor.make_shareable(Lota::Thread.carry(thread))
           # One line, since Ruby counts nothing another Ractor runs.

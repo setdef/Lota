@@ -76,7 +76,7 @@ module Lota
       # The engine's Rasterizer for +arguments+ and the settings, made as
       # w_newTrueTypeRasterizer chooses: LÖVE's default font when the
       # first is a number or there is none, and the font in the first
-      # otherwise. :nodoc:
+      # otherwise.
       private_class_method def self.native(arguments, hinting, dpiscale, sdf)
         source = arguments.first unless arguments.first.is_a?(Numeric)
         raise TypeError, "wrong argument type NilClass (expected filename, File, or FileData)" if source.nil? && !arguments.empty? && !arguments.first.is_a?(Numeric)
@@ -98,7 +98,7 @@ module Lota
 
       # Raises ArgumentError when a font file with no size has settings, the
       # arguments +after+ the size or the keywords, which LÖVE ignores then
-      # (w_newRasterizer, src/modules/font/wrap_Font.cpp:42-61). :nodoc:
+      # (w_newRasterizer, src/modules/font/wrap_Font.cpp:42-61).
       private_class_method def self.need_size(after, hinting, dpiscale, sdf)
         return if after.empty? && hinting.nil? && dpiscale.nil? && !sdf
 

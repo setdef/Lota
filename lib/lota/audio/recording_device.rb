@@ -23,7 +23,7 @@ module Lota
     #   # ... frames later
     #   sound = mic.stop # => a Lota::Sound::SoundData, or nil
     class RecordingDevice < Object
-      # Wraps a RecordingDevice the engine made. :nodoc:
+      # Wraps a RecordingDevice the engine made.
       private_class_method def self.from_native(native)
         device = allocate
         device.instance_variable_set(:@native, native)
@@ -151,7 +151,7 @@ module Lota
         @native.recording?
       end
 
-      # The SoundData wrapping +native+, or +nil+. :nodoc:
+      # The SoundData wrapping +native+, or +nil+.
       private def sound(native)
         native && Sound::SoundData.__send__(:from_native, native)
       end

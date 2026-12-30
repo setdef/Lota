@@ -25,7 +25,7 @@ module Lota
     #   def Lota.draw = Lota::Graphics.draw(intro, 0, 0)
     class Video < Object
       # Wraps a Video the engine made, in the one Ruby object it has while
-      # that lives. :nodoc:
+      # that lives.
       private_class_method def self.from_native(native)
         found = native.instance_variable_get(:@lota)
         return found if found

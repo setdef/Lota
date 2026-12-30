@@ -29,7 +29,7 @@ module Lota
     #     @readback = nil
     #   end
     class GraphicsReadback < Object
-      # Wraps a GraphicsReadback the engine made. :nodoc:
+      # Wraps a GraphicsReadback the engine made.
       private_class_method def self.from_native(native)
         readback = allocate
         readback.instance_variable_set(:@native, native)

@@ -31,7 +31,7 @@ module Lota
     #   compressed.mipmap_count # => 7
     #   ship = Lota::Graphics::Image.new(compressed)
     class CompressedImageData < Data
-      # Wraps a CompressedImageData the engine made. :nodoc:
+      # Wraps a CompressedImageData the engine made.
       private_class_method def self.from_native(native)
         data = allocate
         data.instance_variable_set(:@native, native)

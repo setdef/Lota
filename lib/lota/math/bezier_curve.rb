@@ -27,7 +27,7 @@ module Lota
     #   x, y = curve.evaluate(0.5) # => [100.0, 100.0]
     #   Lota::Graphics.line(*curve.render)
     class BezierCurve < Object
-      # Wraps a BezierCurve the engine made. :nodoc:
+      # Wraps a BezierCurve the engine made.
       private_class_method def self.from_native(native)
         curve = allocate
         curve.instance_variable_set(:@native, native)

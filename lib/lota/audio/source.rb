@@ -22,7 +22,7 @@ module Lota
     #   music.looping = true
     #   music.play
     class Source < Object
-      # Wraps a Source the engine made. :nodoc:
+      # Wraps a Source the engine made.
       private_class_method def self.from_native(native)
         source = allocate
         source.instance_variable_set(:@native, native)
@@ -601,7 +601,7 @@ module Lota
       end
 
       # Queues the bytes +region+ describes, from the Fiddle::Pointer
-      # +pointer+. :nodoc:
+      # +pointer+.
       private def queue_pointer(pointer, region)
         ArgumentCount.check(region.size + 1, 6)
         offset, length, samplerate, bitdepth, channels = region
@@ -707,13 +707,13 @@ module Lota
 
       # The numbers of a writer of several values (rule 6 of
       # doc/contributors/design/translation.md), one value or an Array, of which
-      # it reads +expected+. :nodoc:
+      # it reads +expected+.
       private_class_method def self.numbers(value, expected)
         ArgumentCount.written(value, expected)
       end
 
       # One of those numbers, as luaL_checknumber reads it, or as
-      # luaL_optnumber reads it with +default+ when it is nil. :nodoc:
+      # luaL_optnumber reads it with +default+ when it is nil.
       private_class_method def self.number(value, default = nil)
         value = default if value.nil?
         Lua.check_number(value)

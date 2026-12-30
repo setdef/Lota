@@ -28,7 +28,7 @@ module Lota
     #
     #   def Lota.draw = Lota::Graphics.draw(map)
     class SpriteBatch < Object
-      # Wraps a SpriteBatch the engine made. :nodoc:
+      # Wraps a SpriteBatch the engine made.
       private_class_method def self.from_native(native)
         batch = allocate
         batch.instance_variable_set(:@native, native)

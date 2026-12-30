@@ -26,7 +26,7 @@ module Lota
     #     beep.sample = i, Math.sin(i * 2 * Math::PI * 440 / 44_100) * 0.5
     #   end
     class SoundData < Data
-      # Wraps a SoundData the engine made. :nodoc:
+      # Wraps a SoundData the engine made.
       private_class_method def self.from_native(native)
         sound_data = allocate
         sound_data.instance_variable_set(:@native, native)
