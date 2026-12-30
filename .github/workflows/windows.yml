@@ -159,6 +159,17 @@ jobs:
           [ -n "$version" ] || { echo "::error::mise.toml pins no version of the REUSE tool"; exit 1; }
           bin/retry python -m pip install --disable-pip-version-check "reuse[charset-normalizer]==$version"
 
+      # The binding generator lays its C++ out with clang-format, so its
+      # tests run it, at the version mise.toml pins, from LLVM's PyPI wheel,
+      # which is built for x64 and ARM64 both.
+      - name: Install clang-format
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          version=$(sed -n 's/^"pipx:clang-format" *= *{ *version *= *"\([^"]*\)".*/\1/p' mise.toml)
+          [ -n "$version" ] || { echo "::error::mise.toml pins no version of clang-format"; exit 1; }
+          bin/retry python -m pip install --disable-pip-version-check "clang-format==$version"
+
       - name: Report the toolchain and Ruby
         timeout-minutes: 5
         id: toolchain
@@ -393,7 +404,9 @@ jobs:
       # the gemspec the version test loads lists its files with git, and,
       # last, MSYS2's, for the compiler and the tools some tests run.
       # Lota loads its DLLs from its own directory, so none on the PATH
-      # answers for one of them ("Load Lota's DLLs" above). GALLIUM_DRIVER
+      # answers for one of them ("Load Lota's DLLs" above). After them all
+      # comes the folder pip installs programs in, which has clang-format
+      # and the REUSE tool. GALLIUM_DRIVER
       # chooses llvmpipe, as Fledge's Windows trial drew with it. The
       # runner's desktop is the job's alone, so it runs every test, those
       # that need the desktop to themselves among them, which the checks
@@ -407,7 +420,8 @@ jobs:
           LOTA_FOREGROUND_HELD: ${{ inputs.foreground_held }}
         run: |
           clean="$(cygpath -u "$(dirname "$(which ruby)")"):/c/Windows/system32:/c/Windows:/c/Windows/System32/WindowsPowerShell/v1.0:/c/Program Files/Git/cmd"
-          PATH="$clean:$MINGW_PREFIX/bin" ruby .github/windows_checks.rb tests tmp/windows-tests
+          python_scripts="$(dirname "$(which clang-format)")"
+          PATH="$clean:$MINGW_PREFIX/bin:$python_scripts" ruby .github/windows_checks.rb tests tmp/windows-tests
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

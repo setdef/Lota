@@ -9,7 +9,7 @@ require_relative "mac_desktop"
 require_relative "push_check"
 require_relative "test_files"
 require_relative "test_pool"
-require_relative "windows_desktop"
+require_relative "windows_excluded"
 
 # Clear the default test task created by Minitest::TestTask if it exists
 Rake::Task["test"].clear if Rake::Task.task_defined?("test")
@@ -98,6 +98,7 @@ UNIT_TESTS = %w[
   test/tasks/tool_build_test.rb
   test/tasks/tool_stamp_test.rb
   test/tasks/windows_desktop_test.rb
+  test/tasks/windows_excluded_test.rb
   test/tasks/windows_test_run_test.rb
   test/tasks/workflow_checkouts_test.rb
   test/tasks/workflow_limits_test.rb
@@ -221,20 +222,10 @@ QUICK_SANITIZED = %w[
   test/lovetest/graphics_test.rb
 ].freeze
 
-# The tests rake test runs that Windows leaves out, a file or a folder each,
-# with why (.github/windows_checks.rb, tests). The unit tests among them run
-# there all the same.
-WINDOWS_EXCLUDED = {
-  "test/tasks/" => "it tests the gate's Rake tasks and the builds they drive, which run on macOS and Linux " \
-    "with those systems' tools and paths; on Windows the build job's steps and its checks build and check",
-  "test/native/bundle_test.rb" => "it reads rpaths and dynamic symbols, which Windows has none of; " \
-    "the closure and load checks read the extension's DLLs instead",
-}.freeze
-
 # The tests a push waits for (rake test:at_once, tasks/push_check.rb): every
 # test of test:ruby but the unit tests, which are a check of their own, and
 # those named here and in MacDesktop and WindowsDesktop, which CI runs after
-# the push. test/tasks/rake_tasks_test.rb runs Lota's Rake tasks, the
+# the push, and, on Windows, in WindowsExcluded, which don't run there. test/tasks/rake_tasks_test.rb runs Lota's Rake tasks, the
 # sanitized suite among them, for minutes.
 AT_ONCE_LEAVES_OUT = %w[test/tasks/rake_tasks_test.rb].freeze
 
@@ -251,15 +242,17 @@ AT_ONCE_SLICES = {
 # The files rake test:at_once runs on this system.
 def at_once_files
   files = TestFiles.of(TEST_SUITES.fetch(:ruby)) - UNIT_TESTS - AT_ONCE_LEAVES_OUT
-  files.reject! { |file| WINDOWS_EXCLUDED.keys.any? { |left| file.start_with?(left) } } if Gem.win_platform?
+  files -= WindowsExcluded::FILES.keys if Gem.win_platform?
   raise ArgumentError, "test:at_once runs none of the files TEST names" if files.empty?
 
   files
 end
 
-# The tests that need the desktop to themselves, which rake test:at_once
-# leaves to CI, or nil on Linux, where each process has a display.
-AT_ONCE_DESKTOP = { /darwin/ => MacDesktop, /mingw/ => WindowsDesktop }.find { |system, _| RUBY_PLATFORM.match?(system) }&.last
+# Minitest's --exclude pattern for rake test:at_once: the tests that need the
+# desktop to themselves, which it leaves to CI, and on Windows those that
+# don't run there. nil on Linux, where each process has a display.
+AT_ONCE_EXCLUDE = { /darwin/ => MacDesktop.leave_out, /mingw/ => WindowsExcluded.at_once }
+  .find { |system, _| RUBY_PLATFORM.match?(system) }&.last
 
 # test:ruby includes a test that runs test:native (test/tasks/rake_tasks_test.rb),
 # so rake test runs both.
@@ -286,7 +279,7 @@ namespace :test do
       environment = TestFiles.environment.merge("DESKTOP_INPUT_QUIET" => "1")
       result = TestPool.new(
         parts: TestPool.parts(at_once_files, slices: AT_ONCE_SLICES, workers:), workers:, displays:, environment:,
-        options: AT_ONCE_DESKTOP ? ["--exclude", AT_ONCE_DESKTOP.leave_out] : []
+        options: AT_ONCE_EXCLUDE ? ["--exclude", AT_ONCE_EXCLUDE] : []
       ).run(ends: ENV.fetch(PushCheck::ENDS, nil)&.to_f)
       exit PushCheck::UNFINISHED if result == :unfinished
       abort "❌ test:at_once failed" if result == :failed

@@ -102,7 +102,7 @@ It leaves these to CI:
 
 - `test/tasks/rake_tasks_test.rb`, which runs Lota's Rake tasks, the sanitized suite among them, for minutes.
 - On macOS, the tests that move the pointer, take the keyboard focus, fill the screen, or replace what you copied. `tasks/mac_desktop.rb` lists each one with its reason.
-- On Windows, the tests that do any of those (`tasks/windows_desktop.rb`), and the files that Windows never runs ([windows.md](windows.md)).
+- On Windows, the tests that do any of those (`tasks/windows_desktop.rb`), and those that Windows never runs ([windows.md](windows.md)).
 
 On Linux each process opens its windows on an X display of its own, even when you have a desktop, so nothing else is left out there. On macOS and Windows the windows open on your desktop, behind the program you're using.
 

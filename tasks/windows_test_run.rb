@@ -6,6 +6,7 @@
 #++
 
 require_relative "windows_desktop"
+require_relative "windows_excluded"
 
 # What a run of the Windows checks' tests runs, by the flags it is given
 # (.github/windows_checks.rb, tests): --quick, and --shared or --desktop.
@@ -29,13 +30,12 @@ class WindowsTestRun
   end
 
   # Minitest's options for its tests, where +quick+ is the --exclude pattern
-  # of the quick gate.
+  # of the quick gate. Every run leaves out the tests WindowsExcluded names.
   def options(quick)
-    quick = nil unless flag?("--quick")
-    return ["--include", WindowsDesktop.only, *(quick && ["--exclude", quick])] if flag?("--desktop")
-    return ["--exclude", WindowsDesktop.leave_out(quick)] if flag?("--shared")
+    left_out = WindowsExcluded.leave_out(flag?("--quick") ? quick : nil)
+    return ["--include", WindowsDesktop.only, "--exclude", left_out] if flag?("--desktop")
 
-    quick ? ["--exclude", quick] : []
+    ["--exclude", flag?("--shared") ? WindowsDesktop.leave_out(left_out) : left_out]
   end
 
   # The Rake tasks to run before the tests and once they have passed: a run

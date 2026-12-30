@@ -28,12 +28,15 @@ class WindowsTestRunTest < Minitest::Test
   end
 
   def test_the_flags_choose_the_tests_by_name
-    assert_empty options
-    assert_equal ["--exclude", "/quick/"], options("--quick")
-    assert_equal ["--exclude", WindowsDesktop.leave_out], options("--shared")
-    assert_equal ["--exclude", WindowsDesktop.leave_out("/quick/")], options("--quick", "--shared")
-    assert_equal ["--include", WindowsDesktop.only], options("--desktop")
-    assert_equal ["--include", WindowsDesktop.only, "--exclude", "/quick/"], options("--quick", "--desktop")
+    left = WindowsExcluded.leave_out
+    quick = WindowsExcluded.leave_out("/quick/")
+
+    assert_equal ["--exclude", left], options
+    assert_equal ["--exclude", quick], options("--quick")
+    assert_equal ["--exclude", WindowsDesktop.leave_out(left)], options("--shared")
+    assert_equal ["--exclude", WindowsDesktop.leave_out(quick)], options("--quick", "--shared")
+    assert_equal ["--include", WindowsDesktop.only, "--exclude", left], options("--desktop")
+    assert_equal ["--include", WindowsDesktop.only, "--exclude", quick], options("--quick", "--desktop")
   end
 
   def test_only_a_run_with_all_that_a_push_runs_records_and_checks_what_it_covers

@@ -25,14 +25,14 @@ The **Windows build** job runs once for x64 and once for ARM64:
 2. It checks `ext/lota/engine/sources_windows.cmake` against `vendor/love`, configures through `ext/lota/extconf.rb` with the test-only extension, and builds the engine and both extensions.
 3. It checks that Lota's own code still treats warnings as errors; on x64, that clang-tidy finds nothing in the C++ only Windows compiles, such as `preload_windows.cpp`, which the gate's clang-tidy on macOS and Linux cannot read (`windows_checks.rb tidy`, with the clang-tidy `mise.toml` pins, whose wheel is built for x64 alone); and that the extension's DLLs are the expected ones and load from the gem's own folder, even with a decoy of each of them first on the `PATH`.
 4. It restarts a game, and opens a window with Windows' own OpenGL, which passes when SDL makes a context. Windows' own OpenGL is version 1.1 and the engine refuses it, so this checks only that the window opens.
-5. It builds the gem (`ruby .github/windows_checks.rb package`).
+5. It builds the gem (`ruby .github/windows_checks.rb package`). The binding generator's tests need clang-format, which the job installs at `mise.toml`'s version.
 6. It runs Lota's tests on Mesa's software OpenGL, llvmpipe, as LÖVE's own Windows CI runs Lövetest. On x64 Mesa comes from mesa-dist-win's release 24.2.4, as LÖVE's does. On ARM64, which mesa-dist-win does not build for, it comes from MSYS2, with llvmpipe's linear rasterizer off (`LP_PERF=no_rast_linear`), which from Mesa 25 reads the wrong elements of a uniform array or matrix. Mesa goes beside Ruby's program, where Windows finds it before System32's.
 
 `ruby .github/windows_checks.rb tests` runs each file of `rake test`'s suite in a Ruby of its own, keeps each one's output as the artifact `windows-tests-PLATFORM`, and lists every skip with its reason in the run's summary. It then fails if the tests miss code that they have to run ([development.md](development.md#what-no-test-runs-rake-coverage)).
 
 ## What the tests skip on Windows
 
-- `test/tasks`, whose tasks drive the macOS and Linux builds, does not run, but for its unit tests, nor does `test/native/bundle_test.rb`, which reads rpaths.
+- `tasks/windows_excluded.rb` names each file and test that doesn't run, with its reason. Most are in `test/tasks`, and need a program the tests' `PATH` lacks, such as `patch`, `make`, or the whole bundle, or test what only macOS or Linux does. The unit tests in those files run all the same. A test you add runs on Windows unless you list it there.
 - A test that reads `/dev/fd`, deletes a file another handle holds open, or runs `lota` under the bundle skips.
 - On the ARM64 runner a window of the shell's holds the foreground, so Windows gives no test window keyboard focus. CI sets `LOTA_FOREGROUND_HELD=1` there, and Lövetest's `setGrabbed` test skips (`test/lovetest/held_foreground.rb`). LÖVE's own CI runs no Lövetest on Windows ARM64.
 

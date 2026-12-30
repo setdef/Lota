@@ -77,8 +77,10 @@ mkdir -p tmp/ext
 make --silent -C tmp/ext install sitearchdir="$PWD/lib"
 
 # The tests' PATH: MINGW_PREFIX may be a Windows path (C:/...), whose
-# colon would split it.
+# colon would split it. Last come clang-format, which the binding
+# generator's tests run, and the REUSE tool.
 tests_path="$clean:/c/Windows/System32/WindowsPowerShell/v1.0:/c/Program Files/Git/cmd:$(cygpath -u "$MINGW_PREFIX")/bin"
+tests_path="$tests_path:$(dirname "$(command -v clang-format)"):$(dirname "$(command -v reuse)")"
 
 if [ -n "$desktop" ]; then
   step "the tests that need the desktop to themselves"

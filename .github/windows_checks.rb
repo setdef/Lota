@@ -50,7 +50,7 @@
 #   either needs, but none the folder has already.
 # [tests LOGS [--quick] [--shared | --desktop]] Runs each file of the
 #   tests rake test runs (TEST_SUITES in tasks/test.rake), but those
-#   WINDOWS_EXCLUDED there leaves out, in a Ruby of its own, as Minitest's task
+#   tasks/windows_excluded.rb leaves out, in a Ruby of its own, as Minitest's task
 #   does, each within TEST_BUDGET seconds, keeps what each printed in
 #   LOGS, and passes only if every file passed. With --quick each file
 #   leaves out the tests the quick gate leaves out (QUICK_EXCLUDE in
@@ -405,10 +405,10 @@ module WindowsChecks
     load_test_tasks
     FileUtils.mkdir_p(logs)
     run.before.each { |name| Rake::Task[name].invoke }
-    files = run.files(Dir[*TEST_SUITES.fetch(:ruby)], units: UNIT_TESTS, excluded: WINDOWS_EXCLUDED.keys)
+    files = run.files(Dir[*TEST_SUITES.fetch(:ruby)], units: UNIT_TESTS, excluded: WindowsExcluded::FILES.keys)
     results = files.map { |file| run_test_file(file, logs, run.options(QUICK_EXCLUDE)) }
     report(results)
-    WINDOWS_EXCLUDED.each { |file, reason| puts "Not run: #{file}, #{reason}" }
+    puts WindowsExcluded.report
     failed = results.reject { |result| result[:passed] }
     abort "#{failed.size} of #{files.size} test files failed: #{failed.map { |result| result[:file] }.join(', ')}" if failed.any?
 
