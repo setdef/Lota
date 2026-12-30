@@ -39,8 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A phone build of Lota's gem with Fledge 0.35.0 or later compiles for iOS. It stopped, and said that `vendor/love` was missing.
 
-## [0.9.2] - 2026-12-30
-
 ### Changed
 
 - Lota is built on LÖVE's commit `b7fab9f65`, from 2026-12-29, where it was built on `ffdd3f481`, from 2026-12-22.
@@ -599,8 +597,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependency on Box2D 2.4, which LÖVE bundles, now linked into `Lota::Native` with LÖVE's physics module, which Lota changes with a patch of its own (`ext/lota/engine/physics.patch`).
 - `Lota::Sound::Decoder#decode`, `channel_count`, `bit_depth`, `sample_rate`, and `duration`.
 
-[Unreleased]: https://github.com/setdef/Lota/compare/v0.9.2...HEAD
-[0.9.2]: https://github.com/setdef/Lota/releases/tag/v0.9.2
+[Unreleased]: https://github.com/setdef/Lota/compare/v0.9.1...HEAD
 [0.9.1]: https://github.com/setdef/Lota/releases/tag/v0.9.1
 [0.9.0]: https://github.com/setdef/Lota/releases/tag/v0.9.0
 [0.8.0]: https://github.com/setdef/Lota/releases/tag/v0.8.0
