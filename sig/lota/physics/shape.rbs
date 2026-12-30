@@ -8,6 +8,8 @@ module Lota
 
       private def self.body_of: (Lota::Physics::Body first) -> Lota::Native::Body
 
+      private def self.refuse_count: (Lota::Native::Body? body) -> bot
+
       private def self.mark_without_body: (String name, Array[::Thread::Backtrace::Location]? locations) -> nil
 
       def body: () -> Body?

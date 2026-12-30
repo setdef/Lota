@@ -9,10 +9,8 @@
 #include "common/Exception.h"
 #include "common/Module.h"
 #include "physics/box2d/Body.h"
-#include "physics/box2d/CircleShape.h"
 #include "physics/box2d/EdgeShape.h"
 #include "physics/box2d/Physics.h"
-#include "physics/box2d/PolygonShape.h"
 #include "physics/box2d/Shape.h"
 #include "physics/box2d/World.h"
 
@@ -78,45 +76,6 @@ void check_optional(Body *body) {
   }
 }
 
-// w_newCircleShape (wrap_Physics.cpp:307-336), which checks the Body
-// before it chooses its form by how many numbers follow: a radius alone,
-// at the Body's origin, or a position and a radius.
-box2d::CircleShape *new_circle_shape(Body *body, Rice::Array arguments_given) {
-  const Rice::Array arguments = std::move(arguments_given);
-  check_optional(body);
-  const std::vector<Rice::Object> a = ruby::elements(arguments);
-  if (a.size() == 1) {
-    return physics()->newCircleShape(body, 0, 0, number_at(a, 0));
-  }
-  if (a.size() == 3) {
-    return physics()->newCircleShape(body, number_at(a, 0), number_at(a, 1), number_at(a, 2));
-  }
-  throw love::Exception("Incorrect number of parameters");
-}
-
-// w_newRectangleShape (wrap_Physics.cpp:338-370), which checks the Body
-// before it chooses its form by how many numbers follow: a size alone,
-// at the Body's origin, or a position and a size, and an angle that is 0
-// when nil or none (luaL_optnumber).
-box2d::PolygonShape *new_rectangle_shape(Body *body, Rice::Array arguments_given) {
-  const Rice::Array arguments = std::move(arguments_given);
-  check_optional(body);
-  const std::vector<Rice::Object> a = ruby::elements(arguments);
-  constexpr std::size_t with_angle = 5;
-  if (a.size() == 2) {
-    return physics()->newRectangleShape(body, 0, 0, number_at(a, 0), number_at(a, 1), 0);
-  }
-  if (a.size() == 4 || a.size() == with_angle) {
-    const float x = number_at(a, 0);
-    const float y = number_at(a, 1);
-    const float w = number_at(a, 2);
-    const float h = number_at(a, 3);
-    const float angle = ruby::is_nil(argument(a, 4)) ? 0 : number_at(a, 4);
-    return physics()->newRectangleShape(body, x, y, w, h, angle);
-  }
-  throw love::Exception("Incorrect number of parameters");
-}
-
 // w_newEdgeShape (wrap_Physics.cpp:372-397): the edge's two points, and
 // its previous and next vertex unless the fifth number is nil or none
 // (lua_isnoneornil); LÖVE reads nothing past the eighth.
@@ -180,10 +139,6 @@ void define_physics(const Rice::Module &native) {
   Methods(Rice::define_module_under(native, "Physics"))
       .function("open", &open)
       .function("open?", &is_open)
-      .function("new_circle_shape", &new_circle_shape, Rice::Arg("body"), Rice::Arg("arguments"),
-                owned)
-      .function("new_rectangle_shape", &new_rectangle_shape, Rice::Arg("body"),
-                Rice::Arg("arguments"), owned)
       .function("new_edge_shape", &new_edge_shape, Rice::Arg("body"), Rice::Arg("coordinates"),
                 owned)
       .function("new_fixture", &new_fixture, Rice::Arg("body"), Rice::Arg("shape"),

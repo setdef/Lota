@@ -9,6 +9,7 @@ require_relative "analysis"
 require_relative "calls"
 require_relative "list_loop"
 require_relative "patched_call"
+require_relative "positions"
 require_relative "records"
 require_relative "rules"
 require_relative "table_argument"
@@ -510,10 +511,13 @@ placement: "Array[number_or_text] | Transform",
     # the Array that Ruby passes for it.
     private def pruned_form
       return @patched.statements if @patched
-      return declared_where_read(prune(@analysis.statements)) unless @table_index
+      nodes = TableArgument.without_flags(@analysis.statements)
+      @positions = Positions.new(nodes)
+      nodes = Positions.without_counts(prune(nodes))
+      return declared_where_read(nodes) unless @table_index
 
       @table = TableArgument.new(@table_index, @helpers)
-      @table.statements(prune(TableArgument.without_flags(positioned(@analysis.statements))))
+      @table.statements(nodes)
     end
 
     # +nodes+, with each variable that LÖVE declares for both of its forms
@@ -535,27 +539,15 @@ placement: "Array[number_or_text] | Transform",
       end
     end
 
-    # +nodes+, with the variable that the bound form gives a number written as
-    # that number, and each position worked out from it, as
-    # w_newPolygonShape's bodyidx is 1 after a Body, so that its vertices
-    # start at 2 (wrap_Physics.cpp:399-406).
-    private def positioned(nodes)
-      nodes = nodes.map { |node| node.map_text { |text| chosen(text) } }
-      numbers = nodes.filter_map { |node| node.text.match(/\Aint\s+(\w+)\s*=\s*(\d+)\z/)&.captures }
-      nodes = nodes.reject { |node| numbers.any? { |name, number| node.text.match?(/\Aint\s+#{name}\s*=\s*#{number}\z/) } }
-      nodes.map do |node|
-        node.map_text do |text|
-          Statements.rename(text, numbers.to_h).gsub(/(?<=\(L,)\s*(\d+)\s*\+\s*(\d+)\b/) { " #{Regexp.last_match(1).to_i + Regexp.last_match(2).to_i}" }
-        end
-      end
-    end
-
     private def prune(nodes)
       nodes.each_with_object([]) do |node, kept|
-        node = node.with(text: chosen(node.text))
+        node = node.with(text: @positions.numbered(chosen(node.text)))
+        next if @positions.set?(node.text)
+
         case node.kind
         when :block, :catch then kept.concat(prune(node.body))
         when :if then kept.concat(prune_if(node))
+        when :loop then kept << node.with(body: branch(node.body))
         when :try then kept << node.with(body: prune(node.body), alternative: prune(node.alternative))
         else kept << node
         end
@@ -587,8 +579,15 @@ placement: "Array[number_or_text] | Transform",
       case condition(node.text)
       when true then prune(node.body)
       when false then prune(node.alternative)
-      else [node.with(body: prune(node.body), alternative: prune(node.alternative))]
+      else [node.with(body: branch(node.body), alternative: branch(node.alternative))]
       end
+    end
+
+    # The statements of a branch that the binding takes at run time, which
+    # can't work out a position for what follows it.
+    private def branch(nodes)
+      before = @positions.dup
+      prune(nodes).tap { raise Unsupported, "#{@function.love_name} works out a position at run time" if @positions != before }
     end
 
     # Whether +node+ ends its block: a return with nothing after it.

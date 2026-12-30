@@ -90,9 +90,13 @@ module Bindings
     # calls the binding of that form. +forms+ is each form's name in
     # Lota::Native, to the conditions that pick it, as #generate's +assume+.
     # Every condition is true in one form and false in another, so that no
-    # form of LÖVE's goes unlisted.
-    def generate_forms(love_name, forms, unraised: {}, left_out: {})
-      forms.values.flat_map(&:keys).uniq.each do |condition|
+    # form of LÖVE's goes unlisted, but for those +always+ has, each to why the
+    # other side of it is never needed.
+    def generate_forms(love_name, forms, always: {}, unraised: {}, left_out: {})
+      always.each do |condition, reason|
+        raise Invalid, "#{love_name} always has #{condition} without a reason" if reason.to_s.strip.empty?
+      end
+      (forms.values.flat_map(&:keys).uniq - always.keys).each do |condition|
         missing = [true, false] - forms.values.map { |assume| assume[condition] }
         raise Invalid, "#{love_name} has no form where #{condition} is #{missing.first}" if !missing.empty?
       end

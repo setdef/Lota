@@ -537,6 +537,57 @@ Rice::Array w_newChainBody(World *world, const TextOrNumber &btype, BooleanArgum
   return results;
 }
 
+// love.physics.newCircleShape: w_newCircleShape (wrap_Physics.cpp:307-336).
+CircleShape *w_newCircleShape_new_circle_shape_at_origin(Body *body, NumberOrText<double> radius) {
+  if (body != nullptr && body->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  CircleShape *shape = nullptr;
+  shape = instance()->newCircleShape(body, 0, 0, static_cast<float>(radius.value));
+  return shape;
+}
+
+// love.physics.newCircleShape: w_newCircleShape (wrap_Physics.cpp:307-336).
+CircleShape *w_newCircleShape_new_circle_shape(Body *body, NumberOrText<double> x,
+                                               NumberOrText<double> y,
+                                               NumberOrText<double> radius) {
+  if (body != nullptr && body->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  CircleShape *shape = nullptr;
+  shape = instance()->newCircleShape(body, static_cast<float>(x.value), static_cast<float>(y.value),
+                                     static_cast<float>(radius.value));
+  return shape;
+}
+
+// love.physics.newRectangleShape: w_newRectangleShape (wrap_Physics.cpp:338-370).
+PolygonShape *w_newRectangleShape_new_rectangle_shape_at_origin(Body *body, NumberOrText<double> w,
+                                                                NumberOrText<double> h) {
+  if (body != nullptr && body->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  PolygonShape *shape = nullptr;
+  shape = instance()->newRectangleShape(body, 0, 0, static_cast<float>(w.value),
+                                        static_cast<float>(h.value), 0);
+  return shape;
+}
+
+// love.physics.newRectangleShape: w_newRectangleShape (wrap_Physics.cpp:338-370).
+PolygonShape *w_newRectangleShape_new_rectangle_shape(Body *body, NumberOrText<double> x,
+                                                      NumberOrText<double> y,
+                                                      NumberOrText<double> w,
+                                                      NumberOrText<double> h,
+                                                      std::optional<NumberOrText<double>> angle) {
+  if (body != nullptr && body->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  PolygonShape *shape = nullptr;
+  shape = instance()->newRectangleShape(
+      body, static_cast<float>(x.value), static_cast<float>(y.value), static_cast<float>(w.value),
+      static_cast<float>(h.value), static_cast<float>(value_or(angle, 0)));
+  return shape;
+}
+
 // love.physics.newPolygonShape: w_newPolygonShape (wrap_Physics.cpp:399-444).
 PolygonShape *w_newPolygonShape(Body *body, Rice::Array values_given) {
   const Rice::Array values = std::move(values_given);
@@ -1277,6 +1328,16 @@ void define_generated_physics(const Rice::Module &native) {
                 Rice::Return().takeOwnership())
       .function("new_chain_body", &w_newChainBody, Rice::Arg("world"), Rice::Arg("btype"),
                 Rice::Arg("loop"), Rice::Arg("values"), Rice::Return().takeOwnership())
+      .function("new_circle_shape_at_origin", &w_newCircleShape_new_circle_shape_at_origin,
+                Rice::Arg("body"), Rice::Arg("radius"), Rice::Return().takeOwnership())
+      .function("new_circle_shape", &w_newCircleShape_new_circle_shape, Rice::Arg("body"),
+                Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("radius"), Rice::Return().takeOwnership())
+      .function("new_rectangle_shape_at_origin", &w_newRectangleShape_new_rectangle_shape_at_origin,
+                Rice::Arg("body"), Rice::Arg("w"), Rice::Arg("h"), Rice::Return().takeOwnership())
+      .function("new_rectangle_shape", &w_newRectangleShape_new_rectangle_shape, Rice::Arg("body"),
+                Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("w"), Rice::Arg("h"),
+                Rice::Arg("angle") = std::optional<NumberOrText<double>>(),
+                Rice::Return().takeOwnership())
       .function("new_polygon_shape", &w_newPolygonShape, Rice::Arg("body"), Rice::Arg("values"),
                 Rice::Return().takeOwnership())
       .function("new_chain_shape", &w_newChainShape, Rice::Arg("body"), Rice::Arg("loop"),

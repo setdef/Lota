@@ -141,6 +141,16 @@ class PhysicsBindingsTest < Minitest::Test
     end
   end
 
+  # The deprecated form without a Body counts its numbers too, once it has
+  # printed its notice (wrap_Physics.cpp:298-336).
+  def test_a_shape_with_no_body_refuses_a_wrong_count_of_numbers
+    capture_io do
+      error = assert_raises(RuntimeError) { Physics::CircleShape.new(1, 2) }
+
+      assert_equal "Incorrect number of parameters", error.message
+    end
+  end
+
   # newEdgeShape makes a lone edge when its fifth number is nil or none,
   # and reads the previous and next vertex with luaL_checknumber otherwise
   # (wrap_Physics.cpp:383-393).
@@ -176,6 +186,15 @@ class PhysicsBindingsTest < Minitest::Test
     @body.apply_force(1, 0, 0, 1)
 
     assert_equal "Wrong number of parameters.", assert_raises(RuntimeError) { @body.apply_force(1, 0, 5) }.message
+    assert_equal "Wrong number of parameters.", assert_raises(RuntimeError) { @body.apply_linear_impulse(1, 0, 5) }.message
+  end
+
+  # LÖVE checks the Body before it counts the numbers (wrap_Body.cpp:
+  # 248-271).
+  def test_a_destroyed_body_is_refused_before_a_wrong_count_of_numbers
+    @body.destroy
+
+    assert_equal "Attempt to use destroyed body.", assert_raises(RuntimeError) { @body.apply_force(1, 0, 5) }.message
   end
 
   # LÖVE passes the arguments after a query's or a ray's function on to

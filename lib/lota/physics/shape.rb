@@ -48,6 +48,15 @@ module Lota
           where: Deprecation.where(locations))
       end
 
+      # Raises LÖVE's error for a count of numbers that no form of a factory
+      # takes (wrap_Physics.cpp:334-335), after the one that asking a
+      # destroyed +body+ for its mass raises, since LÖVE checks the Body
+      # first.
+      private_class_method def self.refuse_count(body)
+        body&.mass
+        raise "Incorrect number of parameters"
+      end
+
       # SPDX-SnippetEnd
 
       # The engine's Body of +first+, a factory's Body argument, which
@@ -429,7 +438,11 @@ module Lota
           mark_without_body("Lota::Physics::CircleShape.new", caller_locations(1, 1))
           numbers = [first, *arguments]
         end
-        from_native(Native::Physics.new_circle_shape(body, numbers))
+        case numbers
+        in [radius] then from_native(Native::Physics.new_circle_shape_at_origin(body, radius))
+        in [x, y, radius] then from_native(Native::Physics.new_circle_shape(body, x, y, radius))
+        else refuse_count(body)
+        end
       end
 
       # Sets the circle's radius, matching CircleShape:setRadius.
@@ -787,7 +800,13 @@ module Lota
           Shape.__send__(:mark_without_body, "Lota::Physics::RectangleShape.new", caller_locations(1, 1))
           numbers = [first, *arguments]
         end
-        PolygonShape.__send__(:from_native, Native::Physics.new_rectangle_shape(body, numbers))
+        shape = case numbers
+        in [width, height] then Native::Physics.new_rectangle_shape_at_origin(body, width, height)
+        in [x, y, width, height] then Native::Physics.new_rectangle_shape(body, x, y, width, height)
+        in [x, y, width, height, angle] then Native::Physics.new_rectangle_shape(body, x, y, width, height, angle)
+        else Shape.__send__(:refuse_count, body)
+        end
+        PolygonShape.__send__(:from_native, shape)
       end
     end
 

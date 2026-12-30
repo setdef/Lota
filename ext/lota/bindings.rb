@@ -514,9 +514,10 @@ bound_by_hand "love.graphics.drawLayer", ground: :cost,
 bound_by_hand "love.graphics.line", ground: :cost,
   reason: "reads its coordinates in a loop over every argument, or from a table; Lota::Graphics.line passes " \
     "them as one Array"
-bound_by_hand "love.graphics.arc", ground: :cost,
-  reason: "reads its position at an index that depends on whether an arc mode comes second; " \
-    "Lota::Graphics.arc passes the arc mode or nil"
+generate_forms "love.graphics.arc", {
+  "arc" => { "lua_type(L, 2) == LUA_TSTRING" => false },
+  "arc_in_mode" => { "lua_type(L, 2) == LUA_TSTRING" => true },
+}
 generate "love.graphics.setBlendMode"
 generate "love.graphics.getBlendMode"
 generate "love.graphics.setColorMask"
@@ -1159,16 +1160,18 @@ bound_by_hand "love.physics.newFixture", ground: :ruby,
   reason: "copies the b2Shape of the Shape it is given (Physics::newAttachedShape), which a destroyed Shape no " \
     "longer has, so LÖVE reads through a null pointer (doc/contributors/upstream/020.md); Lota refuses a " \
     "destroyed Shape first, with Shape's own message, and prints the notice from Ruby"
-bound_by_hand "love.physics.newCircleShape", ground: :cost,
-  reason: "reads its numbers at positions that depend on whether a Body comes first (bodyidx) and chooses its " \
-    "form by their count; Lota::Physics::CircleShape.new chooses by the count, binds the form with a Body, " \
-    "and passes no Body for the deprecated form without one, whose notice it prints"
-bound_by_hand "love.physics.newRectangleShape", ground: :cost,
-  reason: "reads its numbers at positions that depend on whether a Body comes first, as newCircleShape; " \
-    "Lota::Physics::RectangleShape.new chooses its form by their count, and binds the numbers as an Array"
+generate_forms "love.physics.newCircleShape", {
+  "new_circle_shape_at_origin" => { "body" => true, "top == 1" => true, "top == 3" => false },
+  "new_circle_shape" => { "body" => true, "top == 1" => false, "top == 3" => true },
+}, always: { "body" => "Ruby passes nil for the Body of the form that LÖVE deprecated, which has none" }
+generate_forms "love.physics.newRectangleShape", {
+  "new_rectangle_shape_at_origin" => { "body" => true, "top == 2" => true, "top == 4 || top == 5" => false },
+  "new_rectangle_shape" => { "body" => true, "top == 2" => false, "top == 4 || top == 5" => true },
+}, always: { "body" => "Ruby passes nil for the Body of the form that LÖVE deprecated, which has none" }
 bound_by_hand "love.physics.newEdgeShape", ground: :cost,
-  reason: "raises TypeError for a missing vertex, as LÖVE's check does, where Rice raises ArgumentError for a " \
-    "missing argument, so Lota binds the numbers as an Array; one binding doesn't repay teaching the generator that"
+  reason: "checks its Body before it finds a vertex missing, and raises TypeError for that, where Rice raises " \
+    "ArgumentError first, so Lota binds the numbers as an Array; one binding doesn't repay teaching the " \
+    "generator that"
 generate "love.physics.newPolygonShape", list: 2, assume: { "body" => true },
   reason: "Ruby passes nil for the Body of the form that LÖVE deprecated, which has none"
 generate "love.physics.newChainShape", list: 3, assume: { "body" => true },
@@ -1216,11 +1219,26 @@ bound_by_hand "Body:setUserData", ground: :ruby,
     "take Reference.h's Reference, which Lota implements for a Ruby value"
 bound_by_hand "Body:getUserData", ground: :ruby,
   reason: "passes the lua_State to Body::getUserData, as Body:setUserData"
-bound_by_hand "Body:applyForce", ground: :cost,
-  reason: "chooses its form by lua_gettop and lua_type; Lota binds the numbers and the flag after the force as " \
-    "an Array"
-bound_by_hand "Body:applyLinearImpulse", ground: :cost,
-  reason: "chooses its form by lua_gettop and lua_type, as Body:applyForce"
+generate_forms "Body:applyForce", {
+  "apply_force" => {
+    "nargs <= 3 || (nargs == 4 && lua_type(L, 4) == LUA_TBOOLEAN)" => true,
+    "lua_gettop(L) >= 5" => false,
+  },
+  "apply_force_at" => {
+    "nargs <= 3 || (nargs == 4 && lua_type(L, 4) == LUA_TBOOLEAN)" => false,
+    "lua_gettop(L) >= 5" => true,
+  },
+}
+generate_forms "Body:applyLinearImpulse", {
+  "apply_linear_impulse" => {
+    "nargs <= 3 || (nargs == 4 && lua_type(L, 4) == LUA_TBOOLEAN)" => true,
+    "nargs >= 5" => false,
+  },
+  "apply_linear_impulse_at" => {
+    "nargs <= 3 || (nargs == 4 && lua_type(L, 4) == LUA_TBOOLEAN)" => false,
+    "nargs >= 5" => true,
+  },
+}
 bound_by_hand "World:update", ground: :ruby,
   reason: "passes the lua_State to World::setCallbacksL, for Lua's coroutines, which Lota's physics patch " \
     "removes"

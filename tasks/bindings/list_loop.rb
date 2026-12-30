@@ -112,7 +112,6 @@ module Bindings
     # The statements of the loop's body that push a value, and those that
     # work one out, with +element+, a subscript, read as the element.
     private def values(nodes, element = nil)
-      nodes = nodes.flat_map { |node| (node.kind == :block) ? node.body : [node] }
       kept = nodes.each_with_index.reject do |node, position|
         node.text.match?(STORES) || (node.text.match?(/\Alua_push(?:number|integer)\b/) && !stored?(nodes, position))
       end

@@ -1192,6 +1192,34 @@ class GeneratorTest < Minitest::Test
 
   # w_newChainShape passes its count of vertices, a size_t, for an int
   # (wrap_Physics.cpp:488), which clang-tidy refuses.
+  # w_arc keeps the position after the arc mode in startidx
+  # (wrap_Graphics.cpp:3726-3760).
+  def test_a_position_that_depends_on_an_earlier_argument_is_a_number_in_each_form
+    test = "lua_type(L, 2) == LUA_TSTRING"
+
+    assert_includes port("love.graphics.arc", assume: { test => false }).rbs,
+      "(text_or_number drawmode, number_or_text x, number_or_text y, number_or_text radius,"
+    assert_includes port("love.graphics.arc", assume: { test => true }).rbs,
+      "(text_or_number drawmode, text_or_number arcmode, number_or_text x,"
+  end
+
+  def test_a_position_worked_out_at_run_time_is_refused
+    error = assert_raises(Bindings::Port::Unsupported) { port("love.graphics.arc") }
+
+    assert_equal "love.graphics.arc is not readable", error.message
+    error = assert_raises(Bindings::Port::Unsupported) { port("love.graphics.arc", assume: { "never" => true }) }
+    assert_equal "love.graphics.arc works out a position at run time", error.message
+  end
+
+  # w_newCircleShape counts the numbers after the Body in top, which only
+  # the tests that pick the form use (wrap_Physics.cpp:307-336).
+  def test_a_count_of_the_arguments_that_only_picks_the_form_is_left_out
+    code = port("love.physics.newCircleShape", assume: { "body" => true, "top == 1" => true }).definition
+
+    refute_match(/\btop\b/, code)
+    assert_includes code, "newCircleShape(body, 0, 0, static_cast<float>(radius.value))"
+  end
+
   def test_a_count_passed_for_an_int_is_cast_to_one
     port = port("love.physics.newChainShape", assume: { "body" => true, "lua_istable(L, 3)" => true })
 
@@ -1435,6 +1463,18 @@ class GeneratorTest < Minitest::Test
     end
 
     assert_equal "Font:getWidth has no form where #{text} is false", error.message
+  end
+
+  # Ruby passes nil for a Body, and so never calls LÖVE's form without one.
+  def test_a_form_that_is_never_called_is_left_out_with_its_reason
+    list = Bindings::BindingList.new
+    forms = { "new_circle_shape" => { "body" => true } }
+    list.generate_forms("love.physics.newCircleShape", forms, always: { "body" => "Ruby passes nil" })
+
+    assert_equal ["new_circle_shape"], list.generated.map(&:native)
+    assert_raises(Bindings::BindingList::Invalid) do
+      Bindings::BindingList.new.generate_forms("love.physics.newCircleShape", forms, always: { "body" => " " })
+    end
   end
 
   def test_a_limited_form_needs_a_reason

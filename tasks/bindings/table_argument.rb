@@ -23,7 +23,7 @@ module Bindings
     # What a port calls the Array.
     NAME = "values"
     # A variable that says whether the argument is a table.
-    FLAG = /\Abool\s+(?<name>\w+)\s*=\s*(?<test>lua_istable\s*\(\s*L\s*,\s*\d+\s*\))\z/
+    FLAG = /\Abool\s+(?<name>\w+)\s*=\s*(?<test>lua_istable\s*\(\s*L\s*,[^()]+\))\z/
     # What Ruby passes for an element of each kind a loop reads.
     ELEMENTS = { number: "number_or_text", integer: "number_or_text", string: "text_or_number" }.freeze
     # A variable that holds an element's text.
@@ -58,7 +58,6 @@ module Bindings
     # read from the Array.
     def statements(nodes)
       pushed = []
-      nodes = nodes.flat_map { |node| (node.kind == :block) ? node.body : [node] }
       counted(nodes).filter_map { |node| statement(node, pushed) }
     end
 

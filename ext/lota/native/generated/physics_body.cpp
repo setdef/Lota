@@ -244,6 +244,31 @@ std::string w_Body_getType(const Body &t) {
   return type;
 }
 
+// Body:applyLinearImpulse: w_Body_applyLinearImpulse (wrap_Body.cpp:202-228).
+void w_Body_applyLinearImpulse_apply_linear_impulse(Body &t, NumberOrText<double> jx,
+                                                    NumberOrText<double> jy,
+                                                    BooleanArgument awake) {
+  if (t.body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  t.applyLinearImpulse(static_cast<float>(jx.value), static_cast<float>(jy.value),
+                       opt_boolean(awake, true));
+}
+
+// Body:applyLinearImpulse: w_Body_applyLinearImpulse (wrap_Body.cpp:202-228).
+void w_Body_applyLinearImpulse_apply_linear_impulse_at(Body &t, NumberOrText<double> jx,
+                                                       NumberOrText<double> jy,
+                                                       NumberOrText<double> rx,
+                                                       NumberOrText<double> ry,
+                                                       BooleanArgument awake) {
+  if (t.body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  t.applyLinearImpulse(static_cast<float>(jx.value), static_cast<float>(jy.value),
+                       static_cast<float>(rx.value), static_cast<float>(ry.value),
+                       opt_boolean(awake, true));
+}
+
 // Body:applyAngularImpulse: w_Body_applyAngularImpulse (wrap_Body.cpp:230-237).
 void w_Body_applyAngularImpulse(Body &t, NumberOrText<double> i, BooleanArgument awake) {
   if (t.body == nullptr) {
@@ -258,6 +283,28 @@ void w_Body_applyTorque(Body &t, NumberOrText<double> arg, BooleanArgument awake
     throw love::Exception("Attempt to use destroyed body.");
   }
   t.applyTorque(static_cast<float>(arg.value), opt_boolean(awake, true));
+}
+
+// Body:applyForce: w_Body_applyForce (wrap_Body.cpp:248-274).
+void w_Body_applyForce_apply_force(Body &t, NumberOrText<double> fx, NumberOrText<double> fy,
+                                   BooleanArgument awake) {
+  if (t.body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  t.applyForce(static_cast<float>(fx.value), static_cast<float>(fy.value),
+               opt_boolean(awake, true));
+}
+
+// Body:applyForce: w_Body_applyForce (wrap_Body.cpp:248-274).
+void w_Body_applyForce_apply_force_at(Body &t, NumberOrText<double> fx, NumberOrText<double> fy,
+                                      NumberOrText<double> rx, NumberOrText<double> ry,
+                                      BooleanArgument awake) {
+  if (t.body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  t.applyForce(static_cast<float>(fx.value), static_cast<float>(fy.value),
+               static_cast<float>(rx.value), static_cast<float>(ry.value),
+               opt_boolean(awake, true));
 }
 
 // Body:setX: w_Body_setX (wrap_Body.cpp:276-282).
@@ -721,6 +768,15 @@ void define_generated_physics_body(const Rice::Module &native) {
       .method("joints", &w_Body_getJoints)
       .method("contacts", &w_Body_getContacts)
       .method("mass_data", &w_Body_getMassData)
+      .method("apply_force", &w_Body_applyForce_apply_force, Rice::Arg("fx"), Rice::Arg("fy"),
+              Rice::Arg("awake") = BooleanArgument())
+      .method("apply_force_at", &w_Body_applyForce_apply_force_at, Rice::Arg("fx"), Rice::Arg("fy"),
+              Rice::Arg("rx"), Rice::Arg("ry"), Rice::Arg("awake") = BooleanArgument())
+      .method("apply_linear_impulse", &w_Body_applyLinearImpulse_apply_linear_impulse,
+              Rice::Arg("jx"), Rice::Arg("jy"), Rice::Arg("awake") = BooleanArgument())
+      .method("apply_linear_impulse_at", &w_Body_applyLinearImpulse_apply_linear_impulse_at,
+              Rice::Arg("jx"), Rice::Arg("jy"), Rice::Arg("rx"), Rice::Arg("ry"),
+              Rice::Arg("awake") = BooleanArgument())
       .method("transform", &w_Body_getTransform)
       .method("set_transform", &w_Body_setTransform, Rice::Arg("x"), Rice::Arg("y"),
               Rice::Arg("angle"))

@@ -1290,8 +1290,6 @@ module Lota
 
       def self.line: (Array[number_or_text | Array[number_or_text]] coordinates) -> nil
 
-      def self.arc: (text_or_number drawstr, text_or_number? arcstr, Array[Symbol | String | number_or_text | nil] arguments) -> nil
-
       def self.points: (Array[::Object?] coordinates) -> nil
 
       def self.points_with_colors: (Array[::Object?] rows) -> nil
@@ -1398,9 +1396,6 @@ module Lota
 
       def user_data: () -> ::Object?
 
-      def apply_force: (number_or_text fx, number_or_text fy, Array[number_or_text | bool | nil] rest) -> nil
-
-      def apply_linear_impulse: (number_or_text jx, number_or_text jy, Array[number_or_text | bool | nil] rest) -> nil
     end
 
     class Shape
@@ -1683,10 +1678,6 @@ module Lota
       def self.open: () -> nil
 
       def self.open?: () -> bool
-
-      def self.new_circle_shape: (Body? body, Array[number_or_text] arguments) -> CircleShape
-
-      def self.new_rectangle_shape: (Body? body, Array[number_or_text | nil] arguments) -> PolygonShape
 
       def self.new_edge_shape: (Body? body, Array[number_or_text | nil] coordinates) -> EdgeShape
 

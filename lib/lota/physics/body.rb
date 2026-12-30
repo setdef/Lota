@@ -673,7 +673,12 @@ module Lota
       #   body.apply_force(2, 3, 10, 10, false)
       def apply_force(fx, fy, *arguments)
         ArgumentCount.check(arguments.size + 2, 2..5)
-        @native.apply_force(fx, fy, arguments)
+        case arguments
+        in [] then @native.apply_force(fx, fy)
+        in [true | false => awake] then @native.apply_force(fx, fy, awake)
+        in [x, y, *] then @native.apply_force_at(fx, fy, x, y, arguments[2])
+        else refuse_count
+        end
       end
 
       # Kicks the Body with the impulse +jx+, +jy+, matching
@@ -684,7 +689,12 @@ module Lota
       #   body.apply_linear_impulse(-4, -59)
       def apply_linear_impulse(jx, jy, *arguments)
         ArgumentCount.check(arguments.size + 2, 2..5)
-        @native.apply_linear_impulse(jx, jy, arguments)
+        case arguments
+        in [] then @native.apply_linear_impulse(jx, jy)
+        in [true | false => awake] then @native.apply_linear_impulse(jx, jy, awake)
+        in [x, y, *] then @native.apply_linear_impulse_at(jx, jy, x, y, arguments[2])
+        else refuse_count
+        end
       end
 
       # Spins the Body with the angular impulse +impulse+, matching
@@ -750,6 +760,15 @@ module Lota
       #   body.destroy
       def destroy
         @native.destroy
+      end
+
+      # Raises LÖVE's error for one number after a force or an impulse, which
+      # is neither a point nor a flag (src/modules/physics/box2d/
+      # wrap_Body.cpp:268-271), after the one that asking a destroyed Body
+      # for its mass raises, since LÖVE checks the Body first.
+      private def refuse_count
+        @native.mass
+        raise "Wrong number of parameters."
       end
     end
   end
