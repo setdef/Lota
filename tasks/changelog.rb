@@ -6,10 +6,10 @@
 #++
 
 # CHANGELOG.md, in Keep a Changelog's format, read as Cutter reads it to
-# pick a release's version (doc/contributors/releasing.md): the entries of
-# [Unreleased], and which of them break something. Until the last release
-# has its dated section, [Unreleased] still lists what that release
-# carried (Changelog.added).
+# pick a release's version (doc/contributors/releasing.md): the entries that
+# came since a release, and which of them break something. The section of the
+# version that a run is testing has its date before the version has its tag, so
+# those entries may stand under a dated heading as well as under [Unreleased].
 #
 # This class reads the text alone; Release reads it from the commits and
 # tags it names.
@@ -38,18 +38,6 @@ class Changelog
   # Raised when the text is not a changelog this class can read.
   class Malformed < StandardError; end
 
-  # The entries of +entries+ that +previous+ does not hold, in order. An
-  # entry listed twice in +entries+ and once in +previous+ is added once.
-  def self.added(entries, previous)
-    left = previous.tally
-    entries.reject do |entry|
-      next false unless left[entry].to_i.positive?
-
-      left[entry] -= 1
-      true
-    end
-  end
-
   # Those of +entries+ that are breaking changes.
   def self.breaking(entries)
     entries.select { |entry| entry.heading == REMOVED || entry.text.match?(BREAKING) }
@@ -65,18 +53,24 @@ class Changelog
     parse(section(unreleased_heading))
   end
 
-  # Whether +version+ has its dated section.
-  def released?(version)
-    @lines.any? { |line| line.match(DATED)&.[](:version) == version }
+  # The versions that have a dated section, the highest first.
+  def dated
+    @lines.filter_map { |line| line.match(DATED)&.[](:version) }.sort_by { |version| Gem::Version.new(version) }.reverse
   end
 
-  # The highest version that has its dated section, or nil when none has.
-  def latest_release
-    @lines.filter_map { |line| line.match(DATED)&.[](:version) }.max_by { |version| Gem::Version.new(version) }
+  # The entries of [Unreleased], and of the dated section of each version
+  # higher than +version+.
+  def since(version)
+    newer = dated.take_while { |other| Gem::Version.new(other) > Gem::Version.new(version) }
+    unreleased + newer.flat_map { |other| parse(section(dated_heading(other))) }
   end
 
   private def unreleased_heading
     @lines.index { |line| line.chomp == UNRELEASED } or raise Malformed, "the changelog has no #{UNRELEASED} section"
+  end
+
+  private def dated_heading(version)
+    @lines.index { |line| line.match(DATED)&.[](:version) == version }
   end
 
   # The lines after +heading+, up to the next section's heading.

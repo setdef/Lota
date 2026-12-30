@@ -313,16 +313,18 @@ class Release
     sorted(git("tag", "--list", "v*", "--merged", sha).split).reject { |tag| tagged(tag) == sha }.last
   end
 
-  # Fetches from +url+ the tag of the highest release CHANGELOG.md dates at
-  # +sha+, when this clone lacks it, as one made without tags does, or a
-  # fork's copy from before that release. Says so on +err+ first, and gives
-  # up after +limit+ seconds.
-  def fetch_released_tag(sha, url: REPOSITORY, err: $stderr, limit: FETCH_LIMIT)
-    version = changelog(sha).latest_release
-    return if version.nil? || tagged("v#{version}")
+  # Fetches the releases' tags from +url+ when this clone lacks both of the
+  # two highest that CHANGELOG.md dates at +sha+, as one made without tags
+  # does, or a fork's copy from long ago. Lacking the highest alone is no
+  # reason to: while CI tests a version, its section has its date and nothing
+  # has its tag. Says so on +err+ first, and gives up after +limit+ seconds.
+  def fetch_release_tags(sha, url: REPOSITORY, err: $stderr, limit: FETCH_LIMIT)
+    newest = changelog(sha).dated.first(2).map { |version| "v#{version}" }
+    return if newest.empty? || newest.any? { |tag| tagged(tag) }
 
-    err.puts "release: this clone lacks v#{version}, the newest release #{CHANGELOG} dates; fetching that tag from #{url}"
-    fetch_tag("v#{version}", url, limit)
+    err.puts "release: this clone lacks #{newest.join(' and ')}, the newest versions #{CHANGELOG} dates; " \
+      "fetching the releases' tags from #{url}"
+    fetch_tags(url, limit)
   end
 
   # The file at +path+ as commit +ref+ has it, or nil when it has none.
@@ -331,15 +333,10 @@ class Release
     status.success? ? output.force_encoding(Encoding::UTF_8) : nil
   end
 
-  # The CHANGELOG.md entries +sha+ adds since the release before it: all of
-  # its [Unreleased], once that release has its dated section there, and
-  # until then those that the release's own [Unreleased] did not list.
+  # The CHANGELOG.md entries +sha+ adds since the release before it, or
+  # every entry when no release came before.
   def added(sha)
-    log = changelog(sha)
-    previous = previous(sha)
-    return log.unreleased if previous.nil? || log.released?(previous.delete_prefix("v"))
-
-    Changelog.added(log.unreleased, changelog(previous).unreleased)
+    changelog(sha).since(previous(sha).to_s.delete_prefix("v"))
   end
 
   # The values of the trailer +key+ in the commits from the tag +tag+ to
@@ -396,16 +393,15 @@ class Release
     Changelog.new(text)
   end
 
-  # Fetches the tag +name+ from +url+, never asking for a password.
-  private def fetch_tag(name, url, limit)
-    ref = "refs/tags/#{name}"
-    child = Gate::Child.new(["git", "fetch", "--quiet", "--no-tags", url, "#{ref}:#{ref}"],
+  # Fetches the tags of versions from +url+, never asking for a password.
+  private def fetch_tags(url, limit)
+    child = Gate::Child.new(["git", "fetch", "--quiet", "--no-tags", url, "refs/tags/v*:refs/tags/v*"],
       environment: { "GIT_TERMINAL_PROMPT" => "0" }, chdir: @root)
     finished = child.finish_by(Gate.now + limit)
     return if finished && child.status.success?
 
     said = finished ? child.output.strip : "it took more than #{limit} seconds"
-    raise Refusal, "#{name} could not be fetched from #{url} (#{said}); run git fetch --tags #{url}"
+    raise Refusal, "the releases' tags could not be fetched from #{url} (#{said}); run git fetch --tags #{url}"
   ensure
     child&.end_group unless finished
   end

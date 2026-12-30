@@ -206,58 +206,60 @@ class ReleaseTest < Minitest::Test
     [origin, Release.new(root: clone)]
   end
 
-  def test_a_clone_without_tags_fetches_the_newest_release_the_changelog_dates_and_says_so
+  def test_a_clone_without_tags_fetches_the_releases_tags_and_says_so_once
     in_tree do |root|
       origin, release = without_tags(root)
       said = StringIO.new
-      release.fetch_released_tag("HEAD", url: origin, err: said)
-      release.fetch_released_tag("HEAD", url: origin, err: said)
+      2.times { release.fetch_release_tags("HEAD", url: origin, err: said) }
 
       assert_equal run!(origin, "git", "rev-parse", "v0.1.0^{commit}").chomp, release.tagged("v0.1.0")
       assert_equal 1, said.string.lines.size
-      assert_includes said.string, "fetching that tag from #{origin}"
+      assert_includes said.string, "fetching the releases' tags from #{origin}"
     end
   end
 
-  def test_a_release_tag_that_cannot_be_fetched_is_refused_with_the_command_that_fetches_it
+  def test_release_tags_that_cannot_be_fetched_are_refused_with_the_command_that_fetches_them
     in_tree do |root|
       _, release = without_tags(root)
       gone = File.join(root, "gone")
-      error = assert_raises(Release::Refusal) { release.fetch_released_tag("HEAD", url: gone, err: StringIO.new) }
+      error = assert_raises(Release::Refusal) { release.fetch_release_tags("HEAD", url: gone, err: StringIO.new) }
 
       assert_includes error.message, "git fetch --tags #{gone}"
     end
   end
 
-  # The commit a release picks may come before the last release's dated
-  # section reached trunk, so its [Unreleased] still lists that release.
-  def test_added_is_what_unreleased_lists_that_the_release_before_did_not
+  # The changelog once Cutter has made the commit that CI tests as 0.1.1.
+  TESTING = CHANGELOG.sub("## [0.1.0]", "## [0.1.1] - 2026-11-12\n\n### Added\n\n- First.\n\n## [0.1.0]")
+
+  # Cutter dates a version's section first, and tags its commit once CI has
+  # tested it, so nobody has the tag meanwhile.
+  def test_a_version_that_ci_is_testing_has_a_section_and_no_tag_to_fetch
     in_tree do |root|
       repository(root)
-      write(root, "CHANGELOG.md", unreleased("First."))
-      commit(root, "feat: first")
-      tag(root, "v0.1.1")
-      write(root, "CHANGELOG.md", unreleased("First.", "Second."))
-      before_recording = commit(root, "feat: second")
-      release = Release.new(root:)
+      write(root, "CHANGELOG.md", TESTING)
+      commit(root, "chore: release v0.1.1")
+      said = StringIO.new
+      Release.new(root:).fetch_release_tags("HEAD", url: File.join(root, "gone"), err: said)
 
-      assert_equal [Changelog::Entry.new("### Added", "- Second.")], release.added(before_recording)
-      assert_equal [Changelog::Entry.new("### Added", "- First.")], release.added("v0.1.1")
+      assert_empty said.string
     end
   end
 
-  # Once the last release's section is there, [Unreleased] holds nothing of
-  # it, so an entry in the same words is a new change.
-  def test_added_is_all_of_unreleased_once_the_release_before_has_its_section
+  def test_added_is_what_came_since_the_release_before_dated_or_not
     in_tree do |root|
       repository(root)
-      write(root, "CHANGELOG.md", unreleased("Updates."))
-      commit(root, "feat: first")
-      tag(root, "v0.1.1")
-      write(root, "CHANGELOG.md", "#{unreleased('Updates.')}\n## [0.1.1] - 2026-11-12\n\n### Added\n\n- Updates.\n")
-      again = commit(root, "feat: second")
+      write(root, "CHANGELOG.md", unreleased("First."))
+      first = commit(root, "feat: first")
+      write(root, "CHANGELOG.md", TESTING)
+      testing = commit(root, "chore: release v0.1.1")
+      release = Release.new(root:)
 
-      assert_equal [Changelog::Entry.new("### Added", "- Updates.")], Release.new(root:).added(again)
+      assert_equal [Changelog::Entry.new("### Added", "- First.")], release.added(first)
+      assert_equal [Changelog::Entry.new("### Added", "- First.")], release.added(testing)
+      tag(root, "v0.1.1")
+
+      assert_equal [Changelog::Entry.new("### Added", "- First.")], release.added(testing)
+      assert_empty release.added(commit(root, "docs: later"))
     end
   end
 

@@ -8,8 +8,8 @@
 require_relative "../test_helper"
 require_relative "../../tasks/changelog"
 
-# Changelog reads [Unreleased] as entries, and tells what a commit adds
-# since the release before it and whether any of that is breaking.
+# Changelog reads sections as entries, and tells what came since a release
+# and whether any of that is breaking.
 class ChangelogTest < Minitest::Test
   TEXT = <<~MARKDOWN
     # Changelog
@@ -52,33 +52,24 @@ class ChangelogTest < Minitest::Test
     ], Changelog.new(TEXT).unreleased
   end
 
-  def test_a_version_is_released_once_it_has_its_dated_section
-    log = Changelog.new(TEXT)
+  def test_dated_is_each_version_with_a_dated_section_the_highest_first
+    text = "## [Unreleased]\n\n## [0.9.0] - 2026-11-11\n\n## [0.10.0] - 2026-11-12\n"
 
-    assert log.released?("0.3.1")
-    refute log.released?("0.4.0")
-    refute log.released?("Unreleased")
+    assert_equal %w[0.10.0 0.9.0], Changelog.new(text).dated
+    assert_empty Changelog.new("## [Unreleased]\n").dated
   end
 
-  def test_the_latest_release_is_the_highest_version_with_a_dated_section
-    text = "## [Unreleased]\n\n## [0.10.0] - 2026-11-12\n\n## [0.9.0] - 2026-11-11\n"
+  # Cutter dates a version's section before CI tests it, and tags it after.
+  def test_what_came_since_a_release_stands_under_unreleased_and_each_higher_version
+    log = Changelog.new(TEXT)
 
-    assert_equal "0.10.0", Changelog.new(text).latest_release
-    assert_nil Changelog.new("## [Unreleased]\n").latest_release
+    assert_equal log.unreleased, log.since("0.3.1")
+    assert_equal [*log.unreleased, entry("### Fixed", "- An old fix.")], log.since("0.3.0")
+    assert_equal [*log.unreleased, entry("### Fixed", "- An old fix."), entry(nil, "- An older change.")], log.since("0.2.0")
   end
 
   def test_a_changelog_without_unreleased_is_malformed
     assert_raises(Changelog::Malformed) { Changelog.new("# Changelog\n").unreleased }
-  end
-
-  def test_added_is_what_the_previous_release_did_not_list_counting_repeats
-    old = entry(ADDED, "- Old.")
-    new = entry(ADDED, "- New.")
-    same_text_elsewhere = entry(CHANGED, "- Old.")
-
-    assert_equal [new, same_text_elsewhere], Changelog.added([old, new, same_text_elsewhere], [old])
-    assert_equal [old], Changelog.added([old, old], [old])
-    assert_empty Changelog.added([old], [old, old])
   end
 
   # Cutter reads the marker in this one form.
@@ -99,6 +90,6 @@ class ChangelogTest < Minitest::Test
 
   def test_a_changelog_whose_last_line_has_no_newline_reads_the_same
     assert_equal Changelog.new(TEXT).unreleased, Changelog.new(TEXT.chomp).unreleased
-    assert_equal "0.3.1", Changelog.new(TEXT.chomp).latest_release
+    assert_equal Changelog.new(TEXT).since("0.2.0"), Changelog.new(TEXT.chomp).since("0.2.0")
   end
 end

@@ -38,7 +38,7 @@ namespace :api do
   task :check, [:sha] do |_task, args|
     release_task do |release|
       sha = release.commit(args[:sha].to_s.empty? ? "HEAD" : args[:sha])
-      release.fetch_released_tag(sha)
+      release.fetch_release_tags(sha)
       previous = release.previous(sha)
       breaks = previous ? api_breaks(release, previous, sha) : []
       waivers = previous ? release.trailers(ApiCheck::TRAILER, previous, sha) : []

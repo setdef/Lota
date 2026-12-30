@@ -147,7 +147,7 @@ It runs these checks at once. Every one but `rake test:at_once`, which loads wha
 - `rake lint:crosslint`, which fails files that no longer relate as `.config/crosslint/` says ([below](#how-files-relate));
 - Steep, when they change `lib/`, `sig/`, `Steepfile`, or `Gemfile.lock`;
 - `rake lint:changelog`, when they change `CHANGELOG.md` or `.config/cutter.yml`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over both, by the rules each release's version and notes are made by ([releasing.md](releasing.md));
-- `rake api:check`, when they change `sig/` or `CHANGELOG.md`, which fails a break of the public API that the changelog doesn't mark ([releasing.md](releasing.md)). In a clone that lacks the last release's tag, it fetches that tag from GitHub first;
+- `rake api:check`, when they change `sig/` or `CHANGELOG.md`, which fails a break of the public API that the changelog doesn't mark ([releasing.md](releasing.md)). In a clone that lacks the tags of the last two releases, it fetches the releases' tags from GitHub first;
 - `rake bindings:check` and `rake engine:sources:check`, when they change a file that `rake bindings:generate` or `rake engine:sources` writes, or what either writes from. Each says which of the two puts it right;
 - `rake red_before_green:apart` over the commits, which is `red_before_green:unit` (below) in a checkout of its own, since it puts each commit's parent's code where it runs;
 - `rake coverage:floors`, when they change `.config/coverage/`, which fails a floor that allows more misses than before ([above](#what-no-test-runs-rake-coverage));
