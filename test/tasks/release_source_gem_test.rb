@@ -21,10 +21,10 @@ class ReleaseSourceGemTest < Minitest::Test
   ENGINES = Lota::PhoneEngine::TARGETS.map { |target| Lota::PhoneEngine.asset(target) }
 
   # A clone of the files the source gem is built from, as git tracks them:
-  # the real gemspec, README.rdoc, the executable it names, extconf.rb, and
-  # phone/engine.rb, and a version file at 0.4.0.
+  # the real gemspec, README.rdoc, the executable it names, extconf.rb,
+  # phone/engine.rb, and phone/target.rb, and a version file at 0.4.0.
   def clone(root)
-    %w[lota.gemspec README.rdoc exe/lota ext/lota/extconf.rb ext/lota/phone/engine.rb].each do |path|
+    %w[lota.gemspec README.rdoc exe/lota ext/lota/extconf.rb ext/lota/phone/engine.rb ext/lota/phone/target.rb].each do |path|
       write(root, path, File.read(File.join(ROOT, path)))
     end
     write(root, "lib/lota/version.rb", "module Lota\n  VERSION = \"0.4.0\"\nend\n")

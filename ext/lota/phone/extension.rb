@@ -189,7 +189,7 @@ module Lota
 
     # What a developer does about an extension built for another Ruby.
     private def next_steps(manifest)
-      "Name Fledge #{manifest['fledge']} in the Gemfile, or compile the extension for this Ruby: pass " \
+      "Name Fledge #{manifest['fledge'].delete_prefix('v')} in the Gemfile, or compile the extension for this Ruby: pass " \
         "--with-rice-dir=DIR, the rice gem's directory, with CMake on PATH."
     end
   end

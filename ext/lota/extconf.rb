@@ -20,18 +20,16 @@
 require "mkmf"
 require "rbconfig"
 require "shellwords"
+require_relative "phone/target"
 
-# fledge ios project runs this under an iOS Ruby's rbconfig.rb, whose
-# compiler aims at an iOS slice; phone/ios.rb builds the extension there.
-if RbConfig::CONFIG.fetch("CC").match?(/-target arm64-apple-ios/)
-  require_relative "phone/ios"
-  return
+# The phone fledge ios project or fledge android project runs this for, or
+# nil on a desktop. phone/ios.rb or phone/android.rb builds the extension
+# for one.
+PHONE_TARGET = Lota::PhoneTarget.of(RbConfig::CONFIG.fetch("arch")) do |macro|
+  egrep_cpp(/^yes$/, "#include <TargetConditionals.h>\n#if #{macro}\nyes\n#endif\n")
 end
-# fledge android project runs it under an Android Ruby's rbconfig.rb, whose
-# compiler is the NDK's for an ABI (aarch64-linux-android26-clang);
-# phone/android.rb builds the extension there.
-if RbConfig::CONFIG.fetch("CC").match?(/-linux-android\d*-clang/)
-  require_relative "phone/android"
+if PHONE_TARGET
+  require_relative "phone/#{PHONE_TARGET[/\A[a-z]+/]}"
   return
 end
 

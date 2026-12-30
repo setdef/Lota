@@ -70,7 +70,7 @@ require_relative "engine"
 require_relative "extension"
 require_relative "../../../lib/lota/version"
 
-abi = RbConfig::CONFIG.fetch("CC").include?("aarch64-linux-android") ? "arm64-v8a" : "x86_64"
+abi = PHONE_TARGET.delete_prefix("android-")
 ext = File.expand_path("..", __dir__)
 headers = Lota::PhoneExtension::Headers.of(RbConfig::CONFIG)
 keep = with_config("lota-extension-out")

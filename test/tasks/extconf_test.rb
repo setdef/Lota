@@ -166,6 +166,7 @@ class ExtconfTest < Minitest::Test
   # and names the gem that runs instead.
   def test_without_vendor_love_it_names_the_precompiled_gem
     in_tree do |root|
+      write(root, "ext/lota/phone/target.rb", File.read(File.join(ROOT, "ext/lota/phone/target.rb")))
       script = write(root, "ext/lota/extconf.rb", File.read(EXTCONF))
       output, status = extconf(root, script:)
 
@@ -181,7 +182,7 @@ class ExtconfTest < Minitest::Test
   # phone scripts, and lib/lota/version.rb, pinning +pin+ (the text of
   # ext/lota/phone/engines.txt). Returns extconf.rb's path.
   def phone_gem(root, pin: "")
-    %w[extconf.rb phone/ios.rb phone/android.rb phone/engine.rb phone/extension.rb].each do |file|
+    %w[extconf.rb phone/ios.rb phone/android.rb phone/engine.rb phone/extension.rb phone/target.rb].each do |file|
       write(root, "ext/lota/#{file}", File.read(File.join(ROOT, "ext/lota", file)))
     end
     write(root, "lib/lota/version.rb", File.read(File.join(ROOT, "lib/lota/version.rb")))
@@ -189,14 +190,43 @@ class ExtconfTest < Minitest::Test
     File.join(root, "ext/lota/extconf.rb")
   end
 
-  # A shim that stands in for a phone Ruby's rbconfig.rb, whose compiler
-  # aims at an iOS slice or is the NDK's for an ABI.
-  def phone_rbconfig(root, compiler)
-    write(root, "phone_rbconfig.rb", "require \"rbconfig\"\nRbConfig::CONFIG[\"CC\"] = #{compiler.inspect}\n")
+  # A phone Ruby: its arch, and the macros of Apple's that its compiler
+  # sets.
+  Phone = Data.define(:arch, :macros)
+
+  IOS_SIMULATOR = Phone.new(arch: "arm64-darwin", macros: %w[TARGET_OS_IOS TARGET_OS_SIMULATOR])
+  ANDROID_X86_64 = Phone.new(arch: "x86_64-linux-android", macros: [])
+
+  # A shim that stands in for the rbconfig.rb of the phone Ruby +phone+.
+  # Its preprocessor answers for each macro extconf.rb asks about, since a
+  # computer that runs these tests may have none of Apple's headers.
+  def phone_rbconfig(root, phone)
+    preprocessor = write(root, "cpp.rb", <<~RUBY)
+      macro = File.read("conftest.c")[/^#if (\\w+)$/, 1]
+      puts "yes" if #{phone.macros.inspect}.include?(macro)
+    RUBY
+    write(root, "phone_rbconfig.rb", <<~RUBY)
+      require "rbconfig"
+      [RbConfig::CONFIG, RbConfig::MAKEFILE_CONFIG].each do |config|
+        config["arch"] = #{phone.arch.inspect}
+        config["CPP"] = #{[RbConfig.ruby, preprocessor].shelljoin.inspect}
+      end
+    RUBY
   end
 
-  IOS_SIMULATOR = "clang -target arm64-apple-ios15.0-simulator"
-  ANDROID_X86_64 = "/ndk/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android26-clang"
+  # A Mac's Ruby and an iPhone's have one arch, so the compiler has to say
+  # which it is.
+  def test_the_target_is_read_from_the_arch_and_the_compilers_macros
+    require_relative "../../ext/lota/phone/target"
+    set = -> (*macros) { macros.method(:include?).to_proc }
+
+    assert_equal "ios-arm64-simulator", Lota::PhoneTarget.of("arm64-darwin", &set.call("TARGET_OS_IOS", "TARGET_OS_SIMULATOR"))
+    assert_equal "ios-arm64", Lota::PhoneTarget.of("arm64-darwin", &set.call("TARGET_OS_IOS"))
+    assert_nil Lota::PhoneTarget.of("arm64-darwin", &set.call)
+    assert_equal "android-arm64-v8a", Lota::PhoneTarget.of("aarch64-linux-android")
+    assert_equal "android-x86_64", Lota::PhoneTarget.of("x86_64-linux-android")
+    assert_nil Lota::PhoneTarget.of("x86_64-linux")
+  end
 
   # fledge ios project runs extconf.rb under an iOS Ruby's rbconfig.rb, and
   # the gem it unpacks has no vendor/: the iOS build fetches the engine
@@ -340,7 +370,7 @@ class ExtconfTest < Minitest::Test
 
       refute status.success?
       assert_includes output, "was built for Ruby 4.0.0, the phone Ruby of Fledge v0.14.0, and this phone's Ruby " \
-        "is #{RbConfig::CONFIG['ruby_version']}, whose ABI differs. Name Fledge v0.14.0 in the Gemfile, or compile " \
+        "is #{RbConfig::CONFIG['ruby_version']}, whose ABI differs. Name Fledge 0.14.0 in the Gemfile, or compile " \
         "the extension for this Ruby: pass --with-rice-dir=DIR"
       refute_path_exists File.join(root, "Makefile")
     end

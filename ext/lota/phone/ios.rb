@@ -63,7 +63,7 @@ require_relative "engine"
 require_relative "extension"
 require_relative "../../../lib/lota/version"
 
-ios_slice = RbConfig::CONFIG.fetch("CC").include?("-simulator") ? "ios-arm64-simulator" : "ios-arm64"
+ios_slice = PHONE_TARGET
 ext = File.expand_path("..", __dir__)
 headers = Lota::PhoneExtension::Headers.of(RbConfig::CONFIG)
 keep = with_config("lota-extension-out")

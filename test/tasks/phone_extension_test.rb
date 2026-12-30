@@ -122,7 +122,7 @@ class PhoneExtensionTest < Minitest::Test
       end
 
       assert_equal "The extension this Lota pins for #{TARGET} was built for Ruby 4.1.0+5, the phone Ruby of " \
-        "Fledge v0.14.0, and this phone's Ruby is 4.1.0, whose ABI differs. Name Fledge v0.14.0 in the Gemfile, " \
+        "Fledge v0.14.0, and this phone's Ruby is 4.1.0, whose ABI differs. Name Fledge 0.14.0 in the Gemfile, " \
         "or compile the extension for this Ruby: pass --with-rice-dir=DIR, the rice gem's directory, with CMake " \
         "on PATH.", error.message
     end
@@ -156,7 +156,7 @@ class PhoneExtensionTest < Minitest::Test
         extension(ext, preview, headers: PREVIEW.with(digest: "c" * 64)).fetch(cache: File.join(root, "cache"))
       end
       assert_includes error.message, "was built for Ruby 4.1.0+5, the phone Ruby of Fledge v0.14.0, and this " \
-        "phone's Ruby has other headers, which alone tell a development Ruby's ABI. Name Fledge v0.14.0"
+        "phone's Ruby has other headers, which alone tell a development Ruby's ABI. Name Fledge 0.14.0"
 
       release = bundle(root, ext, headers: RELEASE)
       folder = extension(ext, release, headers: RELEASE.with(digest: "c" * 64)).fetch(cache: File.join(root, "cache"))
