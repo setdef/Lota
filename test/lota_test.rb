@@ -57,9 +57,7 @@ class LotaTest < Minitest::Test
   # extension, its callbacks, its command line, the reader of the
   # program's arguments, which boot.lua's own Lua calls and no game does,
   # the methods every engine object has, what every record answers, its
-  # record of deprecated names, the enum names it passes the engine, the
-  # translator of the
-  # engine's error messages, the restart that crosses exec, the maker of
+  # record of deprecated names, the translator of the engine's error messages, the restart that crosses exec, the maker of
   # its raw pointers, and the screen it shows when it is given no game,
   # which in LÖVE is a Lua file and no module
   # (vendor/love/src/modules/love/nogame.lua), are not LÖVE modules.
@@ -79,14 +77,8 @@ class LotaTest < Minitest::Test
       Lota::Record
       Lota::Deprecation
       Lota::Info
-      Lota::EnumName
-      Lota::Lua
-      Lota::ArgumentCount
-      Lota::ListArgument
       Lota::ErrorMessage
-      Lota::EngineClasses
       Lota::Restart
-      Lota::Variant
       Lota::Pointer
       Lota::NoGame
     ]
@@ -99,6 +91,56 @@ class LotaTest < Minitest::Test
 
       assert_same mod, Lota.public_send(accessor), accessor
     end
+  end
+
+  # Those a game may rely on, and the internals it can still reach (#77).
+  # The files that only Lota's programs load are not among them.
+  def test_a_game_reaches_only_these_of_lotas_constants
+    lib = File.expand_path("../lib/lota", __dir__)
+    programs = %w[app cache_folder cli fuse fuser notices].map { |name| "#{lib}/#{name}" }
+    reached = Lota.constants.select do |name|
+      file = Lota.const_source_location(name).first
+      file.nil? || (file.start_with?(lib) && !file.start_with?(*programs))
+    end
+
+    assert_equal %i[
+      Archive
+      Arg
+      Audio
+      Boot
+      Callbacks
+      Data
+      DefaultCallbacks
+      Deprecation
+      ErrorMessage
+      Event
+      Filesystem
+      Font
+      Graphics
+      Image
+      Info
+      Joystick
+      Keyboard
+      Math
+      Mouse
+      Native
+      NoGame
+      Object
+      Physics
+      Pointer
+      Record
+      Restart
+      Sensor
+      Settings
+      Sound
+      System
+      Thread
+      Timer
+      Touch
+      VERSION
+      Video
+      Window
+    ], reached.sort
   end
 
   def test_a_callback_defined_through_lota_is_a_method_on_lota

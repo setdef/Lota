@@ -132,4 +132,5 @@ module Lota
       name.sub(/#initialize\z/, ".new").sub("Lota::Info#", "Lota.")
     end
   end
+  private_constant :Lua
 end

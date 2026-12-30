@@ -26,4 +26,5 @@ module Lota
       BY_TYPE.fetch(native.object_type).__send__(:from_native, native)
     end
   end
+  private_constant :EngineClasses
 end

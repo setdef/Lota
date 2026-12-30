@@ -36,4 +36,5 @@ module Lota
       first
     end
   end
+  private_constant :ListArgument
 end

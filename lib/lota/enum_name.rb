@@ -24,4 +24,5 @@ module Lota
       end
     end
   end
+  private_constant :EnumName
 end

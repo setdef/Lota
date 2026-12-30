@@ -45,6 +45,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
+- **Breaking:** A game can no longer reach the constants that only Lota's own code uses, and Ruby raises NameError for `Lota::ArgumentCount`, `Lota::EngineClasses`, `Lota::EnumName`, `Lota::ListArgument`, `Lota::Lua`, and `Lota::Variant`. They read what a game passes to Lota's methods, so call those methods instead. Your callbacks and the constants you define in `Lota` work as before.
 - **Breaking:** `Lota::Fuse::FLEDGE_GIT`, `Lota::Fuse::LEFT_OUT_GROUPS`, and `Lota::Fuser.app_folder`.
 - **Breaking:** Lota's app no longer holds the tools with which `fledge build --from` made an app of a copy of it, since Fledge no longer has `--from`. The fuser makes an app of a `.lota`.
 

@@ -60,4 +60,5 @@ module Lota
       raise ArgumentError, "wrong number of arguments (given more than #{count}, expected #{count})"
     end
   end
+  private_constant :ArgumentCount
 end
