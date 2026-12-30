@@ -232,9 +232,11 @@ class WorkflowRunsTest < Minitest::Test
     end
   end
 
-  # Its red run says how a commit was tested, not that it broke anything.
-  def test_nothing_that_reverts_follows_the_check_that_new_tests_failed_first
-    refute_includes workflow("build-cop.yml").dig(true, "workflow_run", "workflows"), workflow("new-tests.yml").fetch("name")
-    refute_includes YAML.dump(workflow("quick-gate.yml")), "red_before_green"
+  # A red run of one says how a commit was tested, not that it broke anything.
+  def test_nothing_that_reverts_follows_the_checks_of_the_tests
+    followed = workflow("build-cop.yml").dig(true, "workflow_run", "workflows")
+
+    %w[new-tests.yml mutation.yml].each { |file| refute_includes followed, workflow(file).fetch("name") }
+    ["red_before_green", "rake mutation"].each { |check| refute_includes YAML.dump(workflow("quick-gate.yml")), check }
   end
 end
