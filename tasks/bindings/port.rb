@@ -185,6 +185,7 @@ object:,
       raise Unsupported, "#{@function.love_name} is not readable" unless @analysis&.readable?
 
       @native_name = native_name
+      @form = binding.native
       @types = types
       @helpers = helpers
       @checks = checks
@@ -205,9 +206,10 @@ object:,
 
     # The C++ name of the ported function: LÖVE's own (w_getWidth), with
     # a double underscore made single, since C++ reserves names with one
-    # (w_RandomGenerator__random).
+    # (w_RandomGenerator__random). One of several forms has its native name
+    # after LÖVE's (w_unmount_unmount_data).
     def cpp_name
-      @function.definition.name.squeeze("_")
+      [@function.definition.name.squeeze("_"), @form&.delete("?=")].compact.join("_")
     end
 
     # Whether it binds a module function rather than a method.

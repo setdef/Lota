@@ -11,7 +11,9 @@
 # function, into ext/lota/native/generated and
 # sig/lota/native/generated.rbs (`rake bindings:generate`). A form it
 # limits, by how many arguments it binds or by a condition that picks the
-# form, says why. `bound_by_hand` lists a function bound in
+# form, says why. `generate_forms` lists a function whose forms the generator
+# binds apart, each under a name of its own that Ruby calls, since LÖVE
+# chooses among them by a value's type. `bound_by_hand` lists a function bound in
 # ext/lota/native/*.cpp instead, with the reason the generator cannot
 # write it. `bound_from_lua` lists a function whose C++ LÖVE replaces with
 # Lua of its own, in a wrap_*.lua file, which Lota ports by hand, as a game
@@ -306,9 +308,10 @@ bound_by_hand "love.filesystem.mount",
     "a path; Lota binds the path and Data forms, which Lota::Filesystem.mount chooses between, and mounts a " \
     "NativeFile by its filename through the path form, as LÖVE's branch for one means to, though LÖVE pushes " \
     "every NativeFile as a File and so never takes the branch (doc/contributors/upstream/031.md)"
-bound_by_hand "love.filesystem.unmount",
-  reason: "reads its argument as a Data or a string (luax_istype); Lota binds each form, which " \
-    "Lota::Filesystem.unmount chooses between"
+generate_forms "love.filesystem.unmount", {
+  "unmount_data" => { "luax_istype(L, 1, Data::type)" => true },
+  "unmount_archive" => { "luax_istype(L, 1, Data::type)" => false },
+}
 bound_by_hand "love.filesystem.append",
   reason: "returns w_write_or_append, as love.filesystem.write; Lota binds the two forms as two functions, " \
     "which append no more than the string or Data holds, as love.filesystem.write writes no more"
@@ -330,16 +333,19 @@ bound_by_hand "love.font.newImageRasterizer",
   reason: "converts its image through convimagedata, as love.font.newBMFontRasterizer; " \
     "Lota::Font::ImageRasterizer.new converts it to an ImageData, which Lota binds with the glyphs, extra " \
     "spacing, and DPI scale"
-bound_by_hand "love.font.newGlyphData",
-  reason: "reads its glyph as a string or a number by its kind (lua_type), where Rice passes one C++ type " \
-    "for each argument; Lota binds both forms"
+generate_forms "love.font.newGlyphData", {
+  "new_glyph_data_of_text" => { "lua_type(L, 2) == LUA_TSTRING" => true },
+  "new_glyph_data" => { "lua_type(L, 2) == LUA_TSTRING" => false },
+}
 generate "Rasterizer:getHeight"
 generate "Rasterizer:getAdvance"
 generate "Rasterizer:getAscent"
 generate "Rasterizer:getDescent"
 generate "Rasterizer:getLineHeight"
-bound_by_hand "Rasterizer:getGlyphData",
-  reason: "reads its glyph as a string or a number by its kind (lua_type), as love.font.newGlyphData"
+generate_forms "Rasterizer:getGlyphData", {
+  "glyph_data_of_text" => { "lua_type(L, 2) == LUA_TSTRING" => true },
+  "glyph_data" => { "lua_type(L, 2) == LUA_TSTRING" => false },
+}
 generate "Rasterizer:getGlyphCount"
 bound_by_hand "Rasterizer:hasGlyphs",
   reason: "reads every argument in a loop, each as a string or a number by its kind; Lota binds both forms, " \
@@ -682,10 +688,14 @@ bound_by_hand "Mesh:getVertexFormat",
     "vertex attribute data type" => "raised for an attribute whose data format has no name (wrap_Mesh.cpp:255-256), " \
       "and a Mesh's formats are the named ones it was made with, so no Mesh has one",
   }
-bound_by_hand "Mesh:setAttributeEnabled",
-  reason: "chooses its form by the type of argument 2 (lua_type), a name or a binding location"
-bound_by_hand "Mesh:isAttributeEnabled",
-  reason: "chooses its form by the type of argument 2, as Mesh:setAttributeEnabled"
+generate_forms "Mesh:setAttributeEnabled", {
+  "set_attribute_enabled" => { "lua_type(L, 2) == LUA_TSTRING" => true },
+  "set_attribute_enabled_at" => { "lua_type(L, 2) == LUA_TSTRING" => false },
+}
+generate_forms "Mesh:isAttributeEnabled", {
+  "attribute_enabled?" => { "lua_type(L, 2) == LUA_TSTRING" => true },
+  "attribute_enabled_at?" => { "lua_type(L, 2) == LUA_TSTRING" => false },
+}
 bound_by_hand "SpriteBatch:attachAttribute",
   reason: "chooses its form by the type of argument 3, a Buffer or a Mesh (luax_istype), and keeps the Mesh as " \
     "well as its vertex buffer; Lota binds both, as Mesh:attachAttribute"
@@ -1690,9 +1700,8 @@ generate "love.window.getFullscreen"
 bound_by_hand "love.window.getFullscreenModes",
   reason: "builds a table of tables with lua_createtable, which the generator does not port; Lota returns an " \
     "Array of Arrays, which Lota::Window.fullscreen_modes makes FullscreenModes"
-bound_by_hand "love.window.setVSync",
-  reason: "reads its argument as a boolean or an integer by its Lua type; Lota::Window.vsync= chooses, and " \
-    "binds the integer"
+generate "love.window.setVSync", assume: { "lua_type(L, 1) == LUA_TBOOLEAN" => false },
+  reason: "Lota::Window.vsync= makes a boolean the 1 or 0 LÖVE makes of it"
 generate "love.window.close"
 bound_by_hand "love.window.showMessageBox",
   reason: "chooses between its forms by whether its third argument is a table, which also holds the " \
@@ -1712,11 +1721,14 @@ generate "Font:getBaseline"
 generate "Font:getDPIScale"
 generate "Font:setFilter"
 generate "Font:getFilter"
-bound_by_hand "Font:getWidth",
-  reason: "reads its second argument as a string or a number by its Lua type; Lota binds each form as a " \
-    "method of its own, which Lota::Graphics::Font#width chooses between"
-bound_by_hand "Font:getKerning",
-  reason: "reads its arguments as strings or numbers by their Lua type, as Font:getWidth does"
+generate_forms "Font:getWidth", {
+  "text_width" => { "lua_type(L, 2) == LUA_TSTRING" => true },
+  "glyph_width" => { "lua_type(L, 2) == LUA_TSTRING" => false },
+}
+generate_forms "Font:getKerning", {
+  "text_kerning" => { "lua_type(L, 2) == LUA_TSTRING" => true },
+  "glyph_kerning" => { "lua_type(L, 2) == LUA_TSTRING" => false },
+}
 bound_by_hand "Font:hasGlyphs",
   reason: "reads each of its arguments as a string or a number, at positions it computes; Lota binds each " \
     "form, which Lota::Graphics::Font#glyphs? calls for each argument"

@@ -156,20 +156,6 @@ std::vector<love::font::ColoredString> colored_strings(const Rice::Array &text) 
   return strings;
 }
 
-// w_Font_getWidth with a string (wrap_Font.cpp:90-104): the width of
-// +text+'s widest line.
-double font_text_width(Font &font, const TextOrNumber &text) {
-  require_main_thread(MODULE);
-  return font.getWidth(text);
-}
-
-// w_Font_getWidth with a number: the width of one glyph, by its code
-// point, read as LÖVE reads it (uint32 of a number).
-double font_glyph_width(Font &font, NumberOrText<double> glyph) {
-  require_main_thread(MODULE);
-  return font.getWidth(static_cast<love::uint32>(glyph.value));
-}
-
 // w_Font_getWrap (wrap_Font.cpp:106-133): +text+, as colored_strings
 // reads it, wrapped at +wraplimit+, as the width of its widest line and
 // its lines.
@@ -206,21 +192,6 @@ bool font_has_text_glyphs(const Font &font, const TextOrNumber &text) {
 bool font_has_glyph(const Font &font, NumberOrText<double> glyph) {
   require_main_thread(MODULE);
   return font.hasGlyph(static_cast<love::uint32>(glyph.value));
-}
-
-// w_Font_getKerning with strings (wrap_Font.cpp:228-251): the kerning
-// between the first characters of +left+ and +right+.
-double font_text_kerning(Font &font, const TextOrNumber &left, const TextOrNumber &right) {
-  require_main_thread(MODULE);
-  return font.getKerning(left, right);
-}
-
-// w_Font_getKerning with numbers: the kerning between two glyphs, by
-// their code points.
-double font_glyph_kerning(Font &font, NumberOrText<double> left, NumberOrText<double> right) {
-  require_main_thread(MODULE);
-  return font.getKerning(static_cast<love::uint32>(left.value),
-                         static_cast<love::uint32>(right.value));
 }
 
 // w_Font_setFallbacks (wrap_Font.cpp:253-262): the fonts whose glyphs
@@ -416,13 +387,9 @@ void define_graphics_text(const Rice::Module &native) {
   // love.font, the module that rasterizes its glyphs (native/font.cpp).
   // Its other methods are generated (generated/graphics_objects.cpp).
   Methods(define_engine_class<Font>(graphics_module, "Font"))
-      .method("text_width", &font_text_width, Rice::Arg("text"))
-      .method("glyph_width", &font_glyph_width, Rice::Arg("glyph"))
       .method("wrap", &font_wrap, Rice::Arg("text"), Rice::Arg("wraplimit"))
       .method("text_glyphs?", &font_has_text_glyphs, Rice::Arg("text"))
       .method("glyph?", &font_has_glyph, Rice::Arg("glyph"))
-      .method("text_kerning", &font_text_kerning, Rice::Arg("left"), Rice::Arg("right"))
-      .method("glyph_kerning", &font_glyph_kerning, Rice::Arg("left"), Rice::Arg("right"))
       .method("set_fallbacks", &font_set_fallbacks, Rice::Arg("fallbacks"));
   Methods(graphics_module)
       .function("new_default_font", &new_default_font, Rice::Arg("size"), Rice::Arg("hinting"),

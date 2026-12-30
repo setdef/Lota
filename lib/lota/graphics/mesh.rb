@@ -395,7 +395,9 @@ module Lota
         when false then false
         else raise TypeError, "wrong argument type #{enable.class} (expected true or false)"
         end
-        @native.set_attribute_enabled(attribute, flag)
+        if attribute.is_a?(String) then @native.set_attribute_enabled(attribute, flag)
+        else @native.set_attribute_enabled_at(Lua.check_integer(attribute), flag)
+        end
       end
 
       # Whether an attribute is used when drawing, matching
@@ -411,7 +413,7 @@ module Lota
       #
       #   mesh.attribute_enabled?("VertexPosition") # => true
       def attribute_enabled?(attribute)
-        @native.attribute_enabled?(attribute)
+        attribute.is_a?(String) ? @native.attribute_enabled?(attribute) : @native.attribute_enabled_at?(Lua.check_integer(attribute))
       end
 
       # Takes an attribute from another buffer or mesh, matching

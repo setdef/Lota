@@ -381,12 +381,6 @@ bool mount_data(love::Data *data, const TextOrNumber &archive, const TextOrNumbe
   return filesystem()->mount(data, archive.c_str(), mountpoint.c_str(), append);
 }
 
-// w_unmount with an archive's path (wrap_Filesystem.cpp:206-209).
-bool unmount_archive(const TextOrNumber &archive) { return filesystem()->unmount(archive.c_str()); }
-
-// w_unmount with a Data (wrap_Filesystem.cpp:200-204).
-bool unmount_data(love::Data *data) { return filesystem()->unmount(data); }
-
 // w_File_read (wrap_File.cpp:110-145): the next +size+ bytes of +file+,
 // or as many as the file holds when +size+ is negative, as LÖVE asks for
 // the file's size then, as a String, or as a FileData when +container+
@@ -659,9 +653,7 @@ void define_filesystem(const Rice::Module &native) {
                 Rice::Arg("append") = false)
       .function("native_file_name", &native_file_name, Rice::Arg("file"))
       .function("mount_data", &mount_data, Rice::Arg("data"), Rice::Arg("archive"),
-                Rice::Arg("mountpoint"), Rice::Arg("append") = false)
-      .function("unmount_archive", &unmount_archive, Rice::Arg("archive"))
-      .function("unmount_data", &unmount_data, Rice::Arg("data"));
+                Rice::Arg("mountpoint"), Rice::Arg("append") = false);
 
   Methods(file_class)
       .method("size", &file_size)

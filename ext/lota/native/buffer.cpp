@@ -898,27 +898,6 @@ int location_of(const Rice::Object &attribute) {
 
 std::string name_of(const Rice::Object &attribute) { return ruby::read<TextOrNumber>(attribute); }
 
-// w_Mesh_setAttributeEnabled (lines 283-298).
-void mesh_set_attribute_enabled(Mesh &t, Rice::Object name, bool enable) {
-  require_main_thread(MODULE);
-  const Rice::Object attribute = std::move(name);
-  if (names_attribute(attribute)) {
-    t.setAttributeEnabled(name_of(attribute), enable);
-  } else {
-    t.setAttributeEnabled(location_of(attribute), enable);
-  }
-}
-
-// w_Mesh_isAttributeEnabled (lines 300-316).
-bool mesh_attribute_enabled(const Mesh &t, Rice::Object name) {
-  require_main_thread(MODULE);
-  const Rice::Object attribute = std::move(name);
-  if (names_attribute(attribute)) {
-    return t.isAttributeEnabled(name_of(attribute));
-  }
-  return t.isAttributeEnabled(location_of(attribute));
-}
-
 // What an attribute is taken from: a Buffer, or a Mesh with a vertex buffer
 // of its own, which is then the Buffer and also the Mesh that keeps it alive
 // (w_Mesh_attachAttribute, lines 329-341, and w_SpriteBatch_attachAttribute,
@@ -1249,9 +1228,6 @@ void define_buffer(const Rice::Module &native) {
       .method("set_vertex_attribute", &mesh_set_vertex_attribute, Rice::Arg("arguments"))
       .method("vertex_attribute", &mesh_vertex_attribute, Rice::Arg("position"))
       .method("vertex_format", &mesh_vertex_format)
-      .method("set_attribute_enabled", &mesh_set_attribute_enabled, Rice::Arg("attribute"),
-              Rice::Arg("enable"))
-      .method("attribute_enabled?", &mesh_attribute_enabled, Rice::Arg("attribute"))
       .method("attach_attribute", &mesh_attach_attribute, Rice::Arg("attribute"),
               Rice::Arg("source"), Rice::Arg("step") = std::optional<TextOrNumber>(),
               Rice::Arg("attach") = Rice::Object(),

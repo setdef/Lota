@@ -133,10 +133,6 @@ Rice::Array get_fullscreen_modes(std::optional<NumberOrText<int>> display) {
   return list;
 }
 
-// w_setVSync (wrap_Window.cpp:434-443): the Ruby side has turned a
-// boolean into the 1 or 0 LÖVE makes of it.
-void set_vsync(NumberOrText<int> vsync) { window().setVSync(vsync.value); }
-
 // w__setHighDPIAllowed (vendor/love/src/modules/love/love.cpp:439-445),
 // which boot.lua calls before the window opens.
 void set_high_dpi_allowed(bool enable) {
@@ -320,7 +316,6 @@ void define_window(const Rice::Module &native) {
       .function("fullscreen_types", &fullscreen_types)
       .function("fullscreen_modes", &get_fullscreen_modes,
                 Rice::Arg("display") = std::optional<NumberOrText<int>>())
-      .function("set_vsync", &set_vsync, Rice::Arg("vsync"))
       .function("set_high_dpi_allowed", &set_high_dpi_allowed, Rice::Arg("enable"))
       .function("pointer", &pointer)
       .function("show_message_box", &show_message_box, Rice::Arg("title"), Rice::Arg("message"),

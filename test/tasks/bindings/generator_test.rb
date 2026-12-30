@@ -1023,6 +1023,19 @@ class GeneratorTest < Minitest::Test
     assert_includes rbs, "def set_font: (Graphics::Font f) -> nil"
   end
 
+  # A module does too: love.filesystem.unmount takes a Data, which lives
+  # under love.data's Lota::Native::Data.
+  def test_a_module_outside_the_module_names_the_class_by_its_module
+    list = Bindings::BindingList.new
+    list.generate("love.data.newDataView")
+    list.generate("Data:getSize")
+    list.generate("love.filesystem.unmount", assume: { "luax_istype(L, 1, Data::type)" => true }, reason: "a test")
+    rbs = BindingsHelper.generator(list:).files.fetch("sig/lota/native/generated.rbs")
+
+    assert_includes rbs, "def self.unmount: (Data::Data data) -> bool"
+    assert_includes rbs, "def self.new_data_view: (Data data,"
+  end
+
   # ImageData:encode returns love.filesystem's FileData, whose header is
   # neither love.image's nor common's, but the one another module has.
   def test_a_type_of_another_module_includes_that_modules_header
@@ -1132,6 +1145,31 @@ class GeneratorTest < Minitest::Test
 
   def test_main_thread_modules_come_from_lovees_thread_module
     assert_equal %w[window graphics], BindingsHelper.generator.main_thread_modules
+  end
+
+  # LÖVE's Font:getWidth measures text it is given, or the glyph a number is
+  # the code point of (wrap_Font.cpp:90-104). Rice passes one C++ type for
+  # an argument, so each form is a binding, and Ruby calls one or the other.
+  def test_each_form_of_a_function_is_a_binding_of_its_own
+    list = Bindings::BindingList.new
+    text = "lua_type(L, 2) == LUA_TSTRING"
+    list.generate_forms("Font:getWidth", { "text_width" => { text => true }, "glyph_width" => { text => false } })
+    code = BindingsHelper.generator(list:).files.fetch("ext/lota/native/generated/graphics_objects.cpp")
+
+    assert_includes code, "double w_Font_getWidth_text_width(Font &t, const TextOrNumber &str)"
+    assert_includes code, "double w_Font_getWidth_glyph_width(Font &t, NumberOrText<double> glyph)"
+    assert_includes code, %(.method("text_width", &w_Font_getWidth_text_width, Rice::Arg("str")))
+    assert_includes code, %(.method("glyph_width", &w_Font_getWidth_glyph_width, Rice::Arg("glyph")))
+    assert_equal ["Font:getWidth"], list.love_names
+  end
+
+  def test_forms_that_leave_one_of_loves_out_are_refused
+    text = "lua_type(L, 2) == LUA_TSTRING"
+    error = assert_raises(Bindings::BindingList::Invalid) do
+      Bindings::BindingList.new.generate_forms("Font:getWidth", { "text_width" => { text => true } })
+    end
+
+    assert_equal "Font:getWidth has no form where #{text} is false", error.message
   end
 
   def test_a_limited_form_needs_a_reason

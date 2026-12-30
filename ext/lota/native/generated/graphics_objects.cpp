@@ -108,6 +108,18 @@ double w_Font_getHeight(const Font &t) {
   return static_cast<double>(t.getHeight());
 }
 
+// Font:getWidth: w_Font_getWidth (wrap_Font.cpp:90-104).
+double w_Font_getWidth_text_width(Font &t, const TextOrNumber &str) {
+  require_main_thread(MODULE);
+  return static_cast<double>(t.getWidth(str));
+}
+
+// Font:getWidth: w_Font_getWidth (wrap_Font.cpp:90-104).
+double w_Font_getWidth_glyph_width(Font &t, NumberOrText<double> glyph) {
+  require_main_thread(MODULE);
+  return static_cast<double>(t.getWidth(static_cast<love::uint32>(glyph.value)));
+}
+
 // Font:setLineHeight: w_Font_setLineHeight (wrap_Font.cpp:135-141).
 void w_Font_setLineHeight(Font &t, NumberOrText<double> h) {
   require_main_thread(MODULE);
@@ -172,6 +184,25 @@ double w_Font_getBaseline(const Font &t) {
   return static_cast<double>(t.getBaseline());
 }
 
+// Font:getKerning: w_Font_getKerning (wrap_Font.cpp:228-250).
+double w_Font_getKerning_text_kerning(Font &t, const TextOrNumber &left,
+                                      const TextOrNumber &right) {
+  require_main_thread(MODULE);
+  float kerning = 0.0F;
+  kerning = t.getKerning(left, right);
+  return static_cast<double>(kerning);
+}
+
+// Font:getKerning: w_Font_getKerning (wrap_Font.cpp:228-250).
+double w_Font_getKerning_glyph_kerning(Font &t, NumberOrText<double> left,
+                                       NumberOrText<double> right) {
+  require_main_thread(MODULE);
+  float kerning = 0.0F;
+  kerning =
+      t.getKerning(static_cast<love::uint32>(left.value), static_cast<love::uint32>(right.value));
+  return static_cast<double>(kerning);
+}
+
 // Font:getDPIScale: w_Font_getDPIScale (wrap_Font.cpp:264-269).
 double w_Font_getDPIScale(const Font &t) {
   require_main_thread(MODULE);
@@ -206,6 +237,38 @@ void w_GraphicsReadback_update(GraphicsReadback &t) {
 size_t w_Mesh_getVertexCount(const Mesh &t) {
   require_main_thread(MODULE);
   return t.getVertexCount();
+}
+
+// Mesh:setAttributeEnabled: w_Mesh_setAttributeEnabled (wrap_Mesh.cpp:283-298).
+void w_Mesh_setAttributeEnabled_set_attribute_enabled(Mesh &t, const TextOrNumber &name,
+                                                      BooleanArgument enable) {
+  require_main_thread(MODULE);
+  const bool enable_value = check_boolean(enable);
+  t.setAttributeEnabled(name, enable_value);
+}
+
+// Mesh:setAttributeEnabled: w_Mesh_setAttributeEnabled (wrap_Mesh.cpp:283-298).
+void w_Mesh_setAttributeEnabled_set_attribute_enabled_at(Mesh &t, NumberOrText<int> location,
+                                                         BooleanArgument enable) {
+  require_main_thread(MODULE);
+  const bool enable_value = check_boolean(enable);
+  t.setAttributeEnabled(location.value, enable_value);
+}
+
+// Mesh:isAttributeEnabled: w_Mesh_isAttributeEnabled (wrap_Mesh.cpp:300-316).
+bool w_Mesh_isAttributeEnabled_attribute_enabled(const Mesh &t, const TextOrNumber &name) {
+  require_main_thread(MODULE);
+  bool enabled = false;
+  enabled = t.isAttributeEnabled(name);
+  return enabled;
+}
+
+// Mesh:isAttributeEnabled: w_Mesh_isAttributeEnabled (wrap_Mesh.cpp:300-316).
+bool w_Mesh_isAttributeEnabled_attribute_enabled_at(const Mesh &t, NumberOrText<int> location) {
+  require_main_thread(MODULE);
+  bool enabled = false;
+  enabled = t.isAttributeEnabled(location.value);
+  return enabled;
 }
 
 // Mesh:detachAttribute: w_Mesh_detachAttribute (wrap_Mesh.cpp:364-372).
@@ -1021,13 +1084,26 @@ void define_generated_graphics_objects(const Rice::Module &native) {
       .method("set_filter", &w_Font_setFilter, Rice::Arg("minstr"),
               Rice::Arg("magstr") = std::optional<TextOrNumber>(),
               Rice::Arg("max_anisotropy") = std::optional<NumberOrText<double>>())
-      .method("filter", &w_Font_getFilter);
+      .method("filter", &w_Font_getFilter)
+      .method("text_width", &w_Font_getWidth_text_width, Rice::Arg("str"))
+      .method("glyph_width", &w_Font_getWidth_glyph_width, Rice::Arg("glyph"))
+      .method("text_kerning", &w_Font_getKerning_text_kerning, Rice::Arg("left"),
+              Rice::Arg("right"))
+      .method("glyph_kerning", &w_Font_getKerning_glyph_kerning, Rice::Arg("left"),
+              Rice::Arg("right"));
   Methods(Rice::define_class_under<GraphicsReadback>(native, "GraphicsReadback"))
       .method("complete?", &w_GraphicsReadback_isComplete)
       .method("error?", &w_GraphicsReadback_hasError)
       .method("wait", &w_GraphicsReadback_wait)
       .method("update", &w_GraphicsReadback_update);
   Methods(Rice::define_class_under<Mesh>(native, "Mesh"))
+      .method("set_attribute_enabled", &w_Mesh_setAttributeEnabled_set_attribute_enabled,
+              Rice::Arg("name"), Rice::Arg("enable"))
+      .method("set_attribute_enabled_at", &w_Mesh_setAttributeEnabled_set_attribute_enabled_at,
+              Rice::Arg("location"), Rice::Arg("enable"))
+      .method("attribute_enabled?", &w_Mesh_isAttributeEnabled_attribute_enabled, Rice::Arg("name"))
+      .method("attribute_enabled_at?", &w_Mesh_isAttributeEnabled_attribute_enabled_at,
+              Rice::Arg("location"))
       .method("vertex_count", &w_Mesh_getVertexCount)
       .method("detach_attribute", &w_Mesh_detachAttribute, Rice::Arg("name"))
       .method("vertex_buffer", &w_Mesh_getVertexBuffer)

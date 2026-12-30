@@ -26,7 +26,12 @@ module Bindings
     # [assume] Conditions in its body, by their C++ text, that pick the
     #   form Lota binds (lua_istable(L, 1) => false).
     # [reason] Why the form is limited, when it is.
-    class Generated < Data.define(:love_name, :arguments, :assume, :reason)
+    # [native] The form's name in Lota::Native, where it is one of several
+    #   that Lota binds apart, or nil for the name the rules give.
+    class Generated < Data.define(:love_name, :arguments, :assume, :reason, :native)
+      def initialize(native: nil, **members)
+        super
+      end
     end
 
     # A LÖVE function bound by hand, with the reason it is not generated.
@@ -69,6 +74,24 @@ module Bindings
       @generated << Generated.new(love_name:, arguments:, assume:, reason:)
     end
 
+    # Lists +love_name+ for the generator to bind once for each of its
+    # +forms+, where LÖVE chooses one by what kind of value it is given and
+    # Rice passes one C++ type for each argument: Ruby makes the choice, and
+    # calls the binding of that form. +forms+ is each form's name in
+    # Lota::Native, to the conditions that pick it, as #generate's +assume+.
+    # Every condition is true in one form and false in another, so that no
+    # form of LÖVE's goes unlisted.
+    def generate_forms(love_name, forms, unraised: {}, left_out: {})
+      forms.values.flat_map(&:keys).uniq.each do |condition|
+        missing = [true, false] - forms.values.map { |assume| assume[condition] }
+        raise Invalid, "#{love_name} has no form where #{condition} is #{missing.first}" if !missing.empty?
+      end
+
+      excuse(love_name, unraised)
+      leave_out(love_name, left_out)
+      forms.each { |native, assume| @generated << Generated.new(love_name:, arguments: nil, assume:, reason: nil, native:) }
+    end
+
     # Lists +love_name+ as bound by hand, for +reason+.
     def bound_by_hand(love_name, reason:, unraised: {}, left_out: {})
       excuse(love_name, unraised)
@@ -100,7 +123,7 @@ module Bindings
 
     # Every function listed, of every kind.
     def love_names
-      (generated + hand_written + from_lua).map(&:love_name)
+      (generated.uniq(&:love_name) + hand_written + from_lua).map(&:love_name)
     end
 
     private def leave_out(love_name, forms)

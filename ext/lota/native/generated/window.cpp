@@ -192,6 +192,13 @@ image::ImageData *w_getIcon() {
   return i;
 }
 
+// love.window.setVSync: w_setVSync (wrap_Window.cpp:434-443).
+void w_setVSync(NumberOrText<int> argument1) {
+  int vsync = 0;
+  vsync = argument1.value;
+  instance()->setVSync(vsync);
+}
+
 // love.window.getVSync: w_getVSync (wrap_Window.cpp:445-449).
 int w_getVSync() { return instance()->getVSync(); }
 
@@ -340,6 +347,7 @@ void define_generated_window(const Rice::Module &native) {
                 Rice::Arg("continuous") = BooleanArgument())
       .function("system_theme", &w_getSystemTheme)
       .function("fullscreen", &w_getFullscreen)
+      .function("set_vsync", &w_setVSync, Rice::Arg("argument1"))
       .function("close", &w_close);
 }
 

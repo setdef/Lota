@@ -139,30 +139,6 @@ Rasterizer *new_image_rasterizer(love::image::ImageData *data, const TextOrNumbe
                                         static_cast<float>(value_or(dpiscale, 1.0)));
 }
 
-// w_newGlyphData with a string (wrap_Font.cpp:217-237): the glyph of
-// +glyph+'s first character.
-GlyphData *new_glyph_data_of_text(Rasterizer *rasterizer, const TextOrNumber &glyph) {
-  return instance()->newGlyphData(rasterizer, glyph);
-}
-
-// w_newGlyphData with a number: the glyph of the code point +glyph+, cast
-// to an unsigned 32-bit integer as LÖVE casts it.
-GlyphData *new_glyph_data(Rasterizer *rasterizer, NumberOrText<double> glyph) {
-  return instance()->newGlyphData(rasterizer, static_cast<love::uint32>(glyph.value));
-}
-
-// w_Rasterizer_getGlyphData with a string (wrap_Rasterizer.cpp:70-92):
-// the glyph of +glyph+'s first character.
-GlyphData *rasterizer_glyph_data_of_text(const Rasterizer &rasterizer, const TextOrNumber &glyph) {
-  return rasterizer.getGlyphData(glyph);
-}
-
-// w_Rasterizer_getGlyphData with a number: the glyph of the code point
-// +glyph+.
-GlyphData *rasterizer_glyph_data(const Rasterizer &rasterizer, NumberOrText<double> glyph) {
-  return rasterizer.getGlyphData(static_cast<love::uint32>(glyph.value));
-}
-
 // w_Rasterizer_hasGlyphs with a string (wrap_Rasterizer.cpp:101-125):
 // whether the rasterizer has every glyph of +text+.
 bool rasterizer_has_text_glyphs(const Rasterizer &rasterizer, const TextOrNumber &text) {
@@ -210,17 +186,9 @@ void define_font(const Rice::Module &native) {
                 Rice::Arg("images"), Rice::Arg("dpiscale"), Rice::Return().takeOwnership())
       .function("new_image_rasterizer", &new_image_rasterizer, Rice::Arg("data"),
                 Rice::Arg("glyphs"), Rice::Arg("extraspacing"), Rice::Arg("dpiscale"),
-                Rice::Return().takeOwnership())
-      .function("new_glyph_data_of_text", &new_glyph_data_of_text, Rice::Arg("rasterizer"),
-                Rice::Arg("glyph"), Rice::Return().takeOwnership())
-      .function("new_glyph_data", &new_glyph_data, Rice::Arg("rasterizer"), Rice::Arg("glyph"),
                 Rice::Return().takeOwnership());
   // Rasterizer's and GlyphData's other methods are generated.
   Methods(define_engine_class<Rasterizer>(native, "Rasterizer"))
-      .method("glyph_data_of_text", &rasterizer_glyph_data_of_text, Rice::Arg("glyph"),
-              Rice::Return().takeOwnership())
-      .method("glyph_data", &rasterizer_glyph_data, Rice::Arg("glyph"),
-              Rice::Return().takeOwnership())
       .method("text_glyphs?", &rasterizer_has_text_glyphs, Rice::Arg("text"))
       .method("glyph?", &rasterizer_has_glyph, Rice::Arg("glyph"))
       .method("truetype?", &rasterizer_is<TrueTypeRasterizer>)

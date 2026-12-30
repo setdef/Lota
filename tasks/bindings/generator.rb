@@ -179,7 +179,7 @@ module Bindings
       entry = survey[binding.love_name]
       wrap = entry.function.wrap
       main = main_thread_modules.include?(entry.function.module_name) ? Rules.module_constant(entry.function.module_name) : nil
-      Port.new(entry, binding, native_name: native_name(entry), types:, module_class: wrap.instance_class,
+      Port.new(entry, binding, native_name: binding.native || native_name(entry), types:, module_class: wrap.instance_class,
         helpers: survey.catalog.helpers, main_thread: main, checks: survey.catalog.checks, guards: survey.catalog.guards)
     rescue Port::Unsupported => e
       raise Failure, "#{binding.love_name}: #{e.message}"
@@ -612,7 +612,8 @@ module Bindings
       body = modules.map do |name, ports|
         singleton, methods = ports.partition(&:singleton?)
         blocks = []
-        blocks << rbs_block("module #{name.capitalize}", singleton) if singleton.any?
+        elsewhere = homes.reject { |_, home| home == name.capitalize }
+        blocks << rbs_block("module #{name.capitalize}", singleton, elsewhere) if singleton.any?
         methods.group_by { |port| port.function.type_name }.sort.each do |type, list|
           home = home(type, list)
           blocks << (home ? nested_rbs_block(home, type, list) : rbs_block("class #{type}", list, homes))
@@ -622,10 +623,10 @@ module Bindings
       "#{banner('#')}\nmodule Lota\n  module Native\n#{body.join("\n\n")}\n  end\nend\n"
     end
 
-    # A class outside the module a type lives under names that type by its
-    # module, as TextBatch names Graphics::Font, since Font alone is
+    # A class or a module outside the one a type lives under names that type
+    # by its module, as TextBatch names Graphics::Font, since Font alone is
     # love.font's Lota::Native::Font there.
-    private def rbs_block(opening, ports, homes = {})
+    private def rbs_block(opening, ports, homes)
       lines = ports.map { |port| "      #{port.rbs}" }.join("\n\n")
       homes.each { |type, home| lines = lines.gsub(/\b#{type}\b/, "#{home}::#{type}") }
       "    #{opening}\n#{lines}\n    end"

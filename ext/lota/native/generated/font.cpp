@@ -10,8 +10,11 @@
 #include "native/binding.hpp"
 #include "native/errors.hpp"
 
+#include "common/Exception.h"
+#include "common/Module.h"
 #include "common/int.h"
 #include "common/pixelformat.h"
+#include "font/Font.h"
 #include "font/GlyphData.h"
 #include "font/Rasterizer.h"
 
@@ -26,6 +29,18 @@ namespace {
 using namespace love;
 using namespace love::font;
 
+constexpr const char *MODULE = "Lota::Font";
+
+// The font module, as LÖVE's instance() macro reaches it
+// (wrap_Font.cpp:36), on any thread.
+Font *instance() {
+  auto *instance = love::Module::getInstance<Font>(love::Module::M_FONT);
+  if (instance == nullptr) {
+    throw love::Exception("%s is not open.", MODULE);
+  }
+  return instance;
+}
+
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
 // SPDX-License-Identifier: Zlib
@@ -33,6 +48,20 @@ using namespace love::font;
 // Ported by the generator from the wrap functions cited below
 // (vendor/love/src/modules/font), with each read of the Lua
 // stack made a parameter and each push the result.
+
+// love.font.newGlyphData: w_newGlyphData (wrap_Font.cpp:216-236).
+GlyphData *w_newGlyphData_new_glyph_data_of_text(Rasterizer *r, const TextOrNumber &glyph) {
+  GlyphData *t = nullptr;
+  t = instance()->newGlyphData(r, glyph);
+  return t;
+}
+
+// love.font.newGlyphData: w_newGlyphData (wrap_Font.cpp:216-236).
+GlyphData *w_newGlyphData_new_glyph_data(Rasterizer *r, NumberOrText<double> g) {
+  GlyphData *t = nullptr;
+  t = instance()->newGlyphData(r, static_cast<love::uint32>(g.value));
+  return t;
+}
 
 // GlyphData:clone: w_GlyphData_clone (wrap_GlyphData.cpp:33-40).
 GlyphData *w_GlyphData_clone(const GlyphData &t) {
@@ -118,6 +147,21 @@ int w_Rasterizer_getDescent(const Rasterizer &t) { return t.getDescent(); }
 // Rasterizer:getLineHeight: w_Rasterizer_getLineHeight (wrap_Rasterizer.cpp:63-68).
 int w_Rasterizer_getLineHeight(const Rasterizer &t) { return t.getLineHeight(); }
 
+// Rasterizer:getGlyphData: w_Rasterizer_getGlyphData (wrap_Rasterizer.cpp:70-92).
+GlyphData *w_Rasterizer_getGlyphData_glyph_data_of_text(const Rasterizer &t,
+                                                        const TextOrNumber &glyph) {
+  GlyphData *g = nullptr;
+  g = t.getGlyphData(glyph);
+  return g;
+}
+
+// Rasterizer:getGlyphData: w_Rasterizer_getGlyphData (wrap_Rasterizer.cpp:70-92).
+GlyphData *w_Rasterizer_getGlyphData_glyph_data(const Rasterizer &t, NumberOrText<double> glyph) {
+  GlyphData *g = nullptr;
+  g = t.getGlyphData(static_cast<love::uint32>(glyph.value));
+  return g;
+}
+
 // Rasterizer:getGlyphCount: w_Rasterizer_getGlyphCount (wrap_Rasterizer.cpp:94-99).
 int w_Rasterizer_getGlyphCount(const Rasterizer &t) { return t.getGlyphCount(); }
 
@@ -126,6 +170,11 @@ int w_Rasterizer_getGlyphCount(const Rasterizer &t) { return t.getGlyphCount(); 
 } // namespace
 
 void define_generated_font(const Rice::Module &native) {
+  Methods(Rice::define_module_under(native, "Font"))
+      .function("new_glyph_data_of_text", &w_newGlyphData_new_glyph_data_of_text, Rice::Arg("r"),
+                Rice::Arg("glyph"), Rice::Return().takeOwnership())
+      .function("new_glyph_data", &w_newGlyphData_new_glyph_data, Rice::Arg("r"), Rice::Arg("g"),
+                Rice::Return().takeOwnership());
   Methods(Rice::define_class_under<GlyphData>(native, "GlyphData"))
       .method("clone", &w_GlyphData_clone, Rice::Return().takeOwnership())
       .method("width", &w_GlyphData_getWidth)
@@ -143,6 +192,10 @@ void define_generated_font(const Rice::Module &native) {
       .method("ascent", &w_Rasterizer_getAscent)
       .method("descent", &w_Rasterizer_getDescent)
       .method("line_height", &w_Rasterizer_getLineHeight)
+      .method("glyph_data_of_text", &w_Rasterizer_getGlyphData_glyph_data_of_text,
+              Rice::Arg("glyph"), Rice::Return().takeOwnership())
+      .method("glyph_data", &w_Rasterizer_getGlyphData_glyph_data, Rice::Arg("glyph"),
+              Rice::Return().takeOwnership())
       .method("glyph_count", &w_Rasterizer_getGlyphCount);
 }
 

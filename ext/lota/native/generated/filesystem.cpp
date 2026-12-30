@@ -11,6 +11,7 @@
 #include "native/errors.hpp"
 #include "native/ruby.hpp"
 
+#include "common/Data.h"
 #include "common/Exception.h"
 #include "common/Module.h"
 #include "common/int.h"
@@ -219,6 +220,14 @@ bool w_mountCommonPath(const TextOrNumber &commonpath, const TextOrNumber &mount
                                      opt_boolean(append, false));
 }
 
+// love.filesystem.unmount: w_unmount (wrap_Filesystem.cpp:197-210).
+bool w_unmount_unmount_data(Data *data) { return instance()->unmount(data); }
+
+// love.filesystem.unmount: w_unmount (wrap_Filesystem.cpp:197-210).
+bool w_unmount_unmount_archive(const TextOrNumber &archive) {
+  return instance()->unmount(archive.c_str());
+}
+
 // love.filesystem.unmountFullPath: w_unmountFullPath (wrap_Filesystem.cpp:212-217).
 bool w_unmountFullPath(const TextOrNumber &fullpath) {
   return instance()->unmountFullPath(fullpath.c_str());
@@ -380,6 +389,8 @@ void define_generated_filesystem(const Rice::Module &native) {
       .function("set_symlinks_enabled", &w_setSymlinksEnabled, Rice::Arg("enable"))
       .function("symlinks_enabled?", &w_areSymlinksEnabled)
       .function("directory_items", &w_getDirectoryItems, Rice::Arg("dir"))
+      .function("unmount_data", &w_unmount_unmount_data, Rice::Arg("data"))
+      .function("unmount_archive", &w_unmount_unmount_archive, Rice::Arg("archive"))
       .function("open_file", &w_openFile, Rice::Arg("filename"), Rice::Arg("mode"),
                 Rice::Return().takeOwnership())
       .function("open_native_file", &w_openNativeFile, Rice::Arg("path"), Rice::Arg("mode"),

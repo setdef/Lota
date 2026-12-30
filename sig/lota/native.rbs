@@ -507,10 +507,6 @@ module Lota
 
       def vertex_format: () -> Array[[String, Integer, String, Integer, Integer]]
 
-      def set_attribute_enabled: (::Object? attribute, bool enable) -> nil
-
-      def attribute_enabled?: (::Object attribute) -> bool
-
       def attach_attribute: (::Object attribute, ::Object source, ?text_or_number? step, ?::Object? attach, ?::Object? startindex) -> nil
 
       def set_vertex_map: (::Object? indices) -> nil
@@ -694,10 +690,6 @@ module Lota
       def self.mount_data: (Data::Data data, text_or_number archive, text_or_number mountpoint, ?bool append) -> bool
 
       def self.native_file_name: (File file) -> String?
-
-      def self.unmount_archive: (text_or_number archive) -> bool
-
-      def self.unmount_data: (Data::Data data) -> bool
 
       class Lines
         def self.cpp_class: () -> String
@@ -885,9 +877,6 @@ module Lota
 
       def self.new_image_rasterizer: (ImageData data, text_or_number glyphs, number_or_text? extraspacing, (number_or_text)? dpiscale) -> Rasterizer
 
-      def self.new_glyph_data_of_text: (Rasterizer rasterizer, text_or_number glyph) -> GlyphData
-
-      def self.new_glyph_data: (Rasterizer rasterizer, number_or_text glyph) -> GlyphData
     end
 
     class Rasterizer
@@ -902,10 +891,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def glyph_data_of_text: (text_or_number glyph) -> GlyphData
-
-      def glyph_data: (number_or_text glyph) -> GlyphData
 
       def text_glyphs?: (text_or_number text) -> bool
 
@@ -1187,8 +1172,6 @@ module Lota
 
       def self.fullscreen_modes: (?number_or_text? display) -> Array[[Integer, Integer, Float]]
 
-      def self.set_vsync: (number_or_text vsync) -> nil
-
       def self.set_high_dpi_allowed: (bool enable) -> nil
 
       def self.pointer: () -> Integer
@@ -1437,19 +1420,11 @@ module Lota
 
         def release: () -> bool
 
-        def text_width: (text_or_number text) -> Float
-
-        def glyph_width: (number_or_text glyph) -> Float
-
         def wrap: (Array[[String, number_or_text, number_or_text, number_or_text, number_or_text]] text, number_or_text wraplimit) -> [Float, Array[String]]
 
         def text_glyphs?: (text_or_number text) -> bool
 
         def glyph?: (number_or_text glyph) -> bool
-
-        def text_kerning: (text_or_number left, text_or_number right) -> Float
-
-        def glyph_kerning: (number_or_text left, number_or_text right) -> Float
 
         def set_fallbacks: (Array[Font] fallbacks) -> nil
       end

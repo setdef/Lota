@@ -230,6 +230,10 @@ module Lota
 
       def self.directory_items: (text_or_number dir) -> Array[String]
 
+      def self.unmount_data: (Data::Data data) -> bool
+
+      def self.unmount_archive: (text_or_number archive) -> bool
+
       def self.open_file: (text_or_number filename, text_or_number mode) -> Array[File | nil | String]
 
       def self.open_native_file: (text_or_number path, text_or_number mode) -> Array[File | nil | String]
@@ -265,6 +269,12 @@ module Lota
       def extension: () -> String
     end
 
+    module Font
+      def self.new_glyph_data_of_text: (Rasterizer r, text_or_number glyph) -> GlyphData
+
+      def self.new_glyph_data: (Rasterizer r, number_or_text g) -> GlyphData
+    end
+
     class GlyphData
       def clone: () -> GlyphData
 
@@ -297,6 +307,10 @@ module Lota
       def descent: () -> Integer
 
       def line_height: () -> Integer
+
+      def glyph_data_of_text: (text_or_number glyph) -> GlyphData
+
+      def glyph_data: (number_or_text glyph) -> GlyphData
 
       def glyph_count: () -> Integer
     end
@@ -474,6 +488,14 @@ module Lota
         def set_filter: (text_or_number minstr, ?text_or_number? magstr, ?number_or_text? max_anisotropy) -> nil
 
         def filter: () -> [String, String, Integer]
+
+        def text_width: (text_or_number str) -> Float
+
+        def glyph_width: (number_or_text glyph) -> Float
+
+        def text_kerning: (text_or_number left, text_or_number right) -> Float
+
+        def glyph_kerning: (number_or_text left, number_or_text right) -> Float
       end
     end
 
@@ -488,6 +510,14 @@ module Lota
     end
 
     class Mesh
+      def set_attribute_enabled: (text_or_number name, bool enable) -> nil
+
+      def set_attribute_enabled_at: (number_or_text location, bool enable) -> nil
+
+      def attribute_enabled?: (text_or_number name) -> bool
+
+      def attribute_enabled_at?: (number_or_text location) -> bool
+
       def vertex_count: () -> Integer
 
       def detach_attribute: (text_or_number name) -> bool
@@ -1653,6 +1683,8 @@ module Lota
       def self.system_theme: () -> String
 
       def self.fullscreen: () -> [bool, String]
+
+      def self.set_vsync: (number_or_text argument1) -> nil
 
       def self.close: () -> nil
     end
