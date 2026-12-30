@@ -30,7 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** `lota` runs a `.lota` and a single Ruby file with Lota and Ruby's standard library alone, whatever gems your Ruby has.
 - `lota fuse` ships the Lota that you run it with, never a gem of Lota's from the game's `vendor/cache`.
 - **Breaking:** An app has Ruby 4.1.0. If your `Gemfile` has a `ruby` line for a preview, write `ruby "~> 4.1.0"`. If your `Gemfile.lock` lists `stringio (3.2.1.dev)` or `strscan (3.1.9.dev)`, which no gem server has, run `bundle update` with the names of those it lists.
-- **Breaking:** `lota fuse`, Lota's app, and the fuser build with Fledge 0.37.1, from 0.31.0, and an app has Ruby 4.1.0. [Fledge's changelog](https://github.com/setdef/Fledge/blob/v0.37.1/CHANGELOG.md) lists what else changes in an app, such as what `String#crypt` takes on each system.
+- **Breaking:** `lota fuse`, Lota's app, and the fuser build with Fledge 0.37.1, from 0.31.0. [Fledge's changelog](https://github.com/setdef/Fledge/blob/v0.37.1/CHANGELOG.md) lists what else changes in an app, such as what `String#crypt` takes on each system.
 - **Breaking:** An app gets the gems of the default group of your game's `Gemfile` alone, where it got every group but `development` and `test`. If your game needs another group, name it in Bundler's `with` in the game's folder, as in `bundle config set --local with sound`.
 - **Breaking:** An Android app needs Android 14 or later, where it needed Android 8. If a host of your own sets a `minSdk` below 34 in its `build.gradle`, take that line out.
 - **Breaking:** A phone project takes Fledge from RubyGems.org, as `gem "fledge", "0.37.1", group: :development`, in place of the line with `git:` and `tag:`. The `development` group keeps it out of the app, so Fledge doesn't need a separate `Gemfile` for that.
@@ -40,6 +40,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The fuser holds Fledge and the runtime of the apps it makes, so an app it makes no longer holds Fledge, and is smaller than the fuser. It never needs Git, and leaves a game's `.gitignore` files out of the app. `--deb` no longer needs `dpkg-deb`.
 - `fledge ios project` doesn't need XcodeGen for Lota's iOS host.
 - **Breaking:** `Lota::Fuser.new` takes `entry:`, the folder of the fuser's entry script, in place of `app:` and `notices:`.
+- Lota is built on LÖVE's commit `b7fab9f65`, from 2026-12-29, where it was built on `ffdd3f481`, from 2026-12-22.
+- `Lota::VERSION` in a clone of the repository, and in a gem built from one, is the last release's version, where it was `0.0.1.dev`.
 
 ### Removed
 
@@ -49,14 +51,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A phone build of Lota's gem with Fledge 0.35.0 or later compiles for iOS. It stopped, and said that `vendor/love` was missing.
-
-### Changed
-
-- Lota is built on LÖVE's commit `b7fab9f65`, from 2026-12-29, where it was built on `ffdd3f481`, from 2026-12-22.
-- `Lota::VERSION` in a clone of the repository, and in a gem built from one, is the last release's version, where it was `0.0.1.dev`.
-
-### Fixed
-
 - On Vulkan, a texture wrapped with `:clampzero` reads as transparent past its edges, as on OpenGL and Metal. It could read as opaque black.
 - The changelog in a release's gems, and at its tag, has the release's changes under its version and date. They were under `[Unreleased]` there.
 
