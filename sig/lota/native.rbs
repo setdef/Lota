@@ -98,9 +98,6 @@ module Lota
 
       def control_point: (number_or_text idx) -> [Float, Float]
 
-      def render: (?number_or_text? accuracy) -> Array[Float]
-
-      def render_segment: (number_or_text start, number_or_text end, ?number_or_text? accuracy) -> Array[Float]
     end
 
     class Transform
@@ -342,8 +339,6 @@ module Lota
 
       def replace_pixels: (ImageData | CompressedImageData imagedata, Array[(Float | Integer | bool)?] arguments) -> nil
 
-      def view_formats: () -> Array[String]
-
       def new_image_data: (Array[number_or_text?] arguments) -> ImageData
 
       def render_to: (number_or_text? slice, ^() -> void block) -> nil
@@ -550,15 +545,11 @@ module Lota
 
       def set_sizes: (Array[number_or_text] sizes) -> nil
 
-      def sizes: () -> Array[Float]
-
       def set_colors: (Array[number_or_text] | Array[Array[number_or_text]] colors, bool tables) -> nil
 
       def colors: () -> Array[Array[Float]]
 
       def set_quads: (Array[Quad] quads) -> nil
-
-      def quads: () -> Array[Quad]
     end
 
     class TextureSettings
@@ -692,8 +683,6 @@ module Lota
 
       def self.append_data: (text_or_number filename, Data::Data data, ?number_or_text? size) -> ([true] | [nil, String])
 
-      def self.directory_items: (text_or_number dir) -> Array[String]
-
       def self.require_path: () -> String
 
       def self.set_require_path: (text_or_number path) -> nil
@@ -747,8 +736,6 @@ module Lota
       def set_effect: (text_or_number name, bool enabled, Array[[String, number_or_text | bool | String]]? settings) -> bool
 
       def effect: (text_or_number name) -> Array[bool | Array[[String, Float | String]]]
-
-      def active_effects: () -> Array[String]
 
       def queue: (SoundData data, number_or_text offset, ?(number_or_text)? length) -> bool
 
@@ -870,12 +857,6 @@ module Lota
 
       def self.recording_devices: () -> Array[RecordingDevice]
 
-      def self.active_effects: () -> Array[String]
-
-      def self.playback_devices: () -> Array[String]
-
-      def self.output_spatialization_filters: () -> Array[String]
-
       def self.set_effect: (text_or_number name, Array[[String, number_or_text | bool | String]]? settings) -> bool
 
       def self.effect: (text_or_number name) -> Array[[String, Float | bool | String]]?
@@ -887,8 +868,6 @@ module Lota
       def self.open?: () -> bool
 
       def self.new_image_data: (Data::Data data) -> ImageData
-
-      def self.new_cube_faces: (ImageData id) -> Array[ImageData]
 
       def self.new_sized_image_data: (number_or_text w, number_or_text h, ?text_or_number? fstr, ?text_or_number? bytes) -> ImageData
 
@@ -1082,8 +1061,6 @@ module Lota
 
       def self.open?: () -> bool
 
-      def self.joysticks: () -> Array[Joystick]
-
       def self.set_gamepad_mapping: (text_or_number guid, text_or_number button, text_or_number inputtype, number_or_text inputindex, ?text_or_number? hatdir) -> bool
 
       def self.load_gamepad_mappings: (text_or_number mappings) -> nil
@@ -1103,8 +1080,6 @@ module Lota
 
         def release: () -> bool
 
-        def axes: () -> Array[Float]
-
         def down?: (Array[number_or_text | Array[number_or_text]] | Array[number_or_text] buttons) -> bool
 
         def gamepad_down?: (Array[String] buttons) -> bool
@@ -1112,8 +1087,6 @@ module Lota
         def player_index: () -> Integer
 
         def gamepad_mapping: (text_or_number button) -> Array[String | Integer]
-
-        def sensor_data: (text_or_number sensor_type) -> Array[Float]
 
         def set_vibration: (?(number_or_text)? left, ?(number_or_text)? right, ?(number_or_text) duration) -> bool
       end
@@ -1161,16 +1134,12 @@ module Lota
       def self.open: () -> nil
 
       def self.open?: () -> bool
-
-      def self.data: (text_or_number sensor_type) -> Array[Float]
     end
 
     module System
       def self.open: () -> nil
 
       def self.open?: () -> bool
-
-      def self.preferred_locales: () -> Array[String]
     end
 
     module Touch

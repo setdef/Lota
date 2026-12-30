@@ -4,14 +4,10 @@
 #include "native/system.hpp"
 
 #include "native/binding.hpp"
-#include "native/ruby.hpp"
 
-#include "common/Exception.h"
 #include "common/Module.h"
 #include "system/System.h"
 #include "system/sdl/System.h"
-
-#include <string>
 
 namespace lota::native {
 
@@ -30,37 +26,12 @@ bool is_open() {
   return love::Module::getInstance<love::system::System>(love::Module::M_SYSTEM) != nullptr;
 }
 
-// SPDX-SnippetBegin
-// SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
-// SPDX-License-Identifier: Zlib
-//
-// Ported from LÖVE's C++, as cited below, and changed to build a Ruby
-// Array instead of a Lua table.
-
-// w_getPreferredLocales (vendor/love/src/modules/system/wrap_System.cpp:
-// 110-122): the player's preferred locales, as an Array of Strings.
-Rice::Array preferred_locales() {
-  const auto *instance = love::Module::getInstance<love::system::System>(love::Module::M_SYSTEM);
-  if (instance == nullptr) {
-    throw love::Exception("Lota::System is not open.");
-  }
-  const auto &preferred = instance->getPreferredLocales();
-  Rice::Array locales = ruby::array_with_room(preferred.size());
-  for (const std::string &locale : preferred) {
-    locales.push(locale, false);
-  }
-  return locales;
-}
-
-// SPDX-SnippetEnd
-
 } // namespace
 
 void define_system(const Rice::Module &native) {
   Methods(Rice::define_module_under(native, "System"))
       .function("open", &open)
-      .function("open?", &is_open)
-      .function("preferred_locales", &preferred_locales);
+      .function("open?", &is_open);
 }
 
 } // namespace lota::native

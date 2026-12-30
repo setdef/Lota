@@ -9,6 +9,7 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/ruby.hpp"
 
 #include "audio/Audio.h"
 #include "audio/RecordingDevice.h"
@@ -21,6 +22,7 @@
 #include <limits>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace lota::native {
 
@@ -129,6 +131,17 @@ void w_setDistanceModel(const TextOrNumber &distance_model) {
   instance()->setDistanceModel(distance_model_value);
 }
 
+// love.audio.getActiveEffects: w_getActiveEffects (wrap_Audio.cpp:510-523).
+Rice::Array w_getActiveEffects() {
+  std::vector<std::string> list;
+  instance()->getActiveEffects(list);
+  Rice::Array results = ruby::array_with_room(list.size());
+  for (const auto &element : list) {
+    results.push(element, false);
+  }
+  return results;
+}
+
 // love.audio.getMaxSceneEffects: w_getMaxSceneEffects (wrap_Audio.cpp:525-529).
 int w_getMaxSceneEffects() { return instance()->getMaxSceneEffects(); }
 
@@ -161,6 +174,18 @@ Rice::Array w_getOutputSpatialization() {
   return results;
 }
 
+// love.audio.getOutputSpatializationFilters: w_getOutputSpatializationFilters
+// (wrap_Audio.cpp:564-576).
+Rice::Array w_getOutputSpatializationFilters() {
+  std::vector<std::string> filters;
+  instance()->getOutputSpatializationFilters(filters);
+  Rice::Array results = ruby::array_with_room(filters.size());
+  for (const auto &element : filters) {
+    results.push(element, false);
+  }
+  return results;
+}
+
 // love.audio.setMixWithSystem: w_setMixWithSystem (wrap_Audio.cpp:578-582).
 bool w_setMixWithSystem(BooleanArgument argument1) {
   return Audio::setMixWithSystem(check_boolean(argument1));
@@ -171,6 +196,17 @@ std::string w_getPlaybackDevice() {
   std::string device{};
   device = instance()->getPlaybackDevice();
   return device;
+}
+
+// love.audio.getPlaybackDevices: w_getPlaybackDevices (wrap_Audio.cpp:593-607).
+Rice::Array w_getPlaybackDevices() {
+  std::vector<std::string> list;
+  instance()->getPlaybackDevices(list);
+  Rice::Array results = ruby::array_with_room(list.size());
+  for (const auto &element : list) {
+    results.push(element, false);
+  }
+  return results;
 }
 
 // love.audio.setPlaybackDevice: w_setPlaybackDevice (wrap_Audio.cpp:609-628).
@@ -489,6 +525,17 @@ double w_Source_getAirAbsorption(const Source &t) {
 // Source:getChannelCount: w_Source_getChannelCount (wrap_Source.cpp:349-354).
 int w_Source_getChannelCount(const Source &t) { return t.getChannelCount(); }
 
+// Source:getActiveEffects: w_Source_getActiveEffects (wrap_Source.cpp:517-532).
+Rice::Array w_Source_getActiveEffects(const Source &t) {
+  std::vector<std::string> list;
+  t.getActiveEffects(list);
+  Rice::Array results = ruby::array_with_room(list.size());
+  for (const auto &element : list) {
+    results.push(element, false);
+  }
+  return results;
+}
+
 // Source:getFreeBufferCount: w_Source_getFreeBufferCount (wrap_Source.cpp:534-539).
 int w_Source_getFreeBufferCount(const Source &t) { return t.getFreeBufferCount(); }
 
@@ -533,7 +580,10 @@ void define_generated_audio(const Rice::Module &native) {
                 Rice::Arg("device") = std::optional<TextOrNumber>())
       .function("set_output_spatialization", &w_setOutputSpatialization, Rice::Arg("enable"),
                 Rice::Arg("filter") = std::optional<TextOrNumber>())
-      .function("output_spatialization", &w_getOutputSpatialization);
+      .function("output_spatialization", &w_getOutputSpatialization)
+      .function("output_spatialization_filters", &w_getOutputSpatializationFilters)
+      .function("playback_devices", &w_getPlaybackDevices)
+      .function("active_effects", &w_getActiveEffects);
   Methods(Rice::define_class_under<RecordingDevice>(native, "RecordingDevice"))
       .method("start", &w_RecordingDevice_start,
               Rice::Arg("argument1") = std::optional<NumberOrText<int>>(),
@@ -590,7 +640,8 @@ void define_generated_audio(const Rice::Module &native) {
       .method("rolloff", &w_Source_getRolloff)
       .method("set_air_absorption", &w_Source_setAirAbsorption, Rice::Arg("factor"))
       .method("air_absorption", &w_Source_getAirAbsorption)
-      .method("free_buffer_count", &w_Source_getFreeBufferCount);
+      .method("free_buffer_count", &w_Source_getFreeBufferCount)
+      .method("active_effects", &w_Source_getActiveEffects);
 }
 
 } // namespace lota::native

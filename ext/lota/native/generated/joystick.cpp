@@ -9,6 +9,7 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Module.h"
@@ -16,8 +17,10 @@
 #include "joystick/JoystickModule.h"
 #include "sensor/Sensor.h"
 
+#include <cstddef>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace lota::native {
 
@@ -104,6 +107,16 @@ int w_Joystick_getHatCount(const Joystick &j) { return j.getHatCount(); }
 // Joystick:getAxis: w_Joystick_getAxis (wrap_Joystick.cpp:119-125).
 double w_Joystick_getAxis(const Joystick &j, NumberOrText<int> axisindex) {
   return static_cast<double>(j.getAxis((axisindex.value - 1)));
+}
+
+// Joystick:getAxes: w_Joystick_getAxes (wrap_Joystick.cpp:127-136).
+Rice::Array w_Joystick_getAxes(const Joystick &j) {
+  const std::vector<float> axes = j.getAxes();
+  Rice::Array results = ruby::array_with_room(axes.size());
+  for (const float value : axes) {
+    results.push(static_cast<double>(value), false);
+  }
+  return results;
 }
 
 // Joystick:getHat: w_Joystick_getHat (wrap_Joystick.cpp:138-150).
@@ -193,6 +206,22 @@ void w_Joystick_setSensorEnabled(Joystick &j, const TextOrNumber &type, BooleanA
   j.setSensorEnabled(type_value, enabled_value);
 }
 
+// Joystick:getSensorData: w_Joystick_getSensorData (wrap_Joystick.cpp:429-448).
+Rice::Array w_Joystick_getSensorData(const Joystick &j, const TextOrNumber &type) {
+  using namespace love::sensor;
+  Sensor::SensorType type_value{};
+  if (!Sensor::getConstant(type.c_str(), type_value)) {
+    raise_enum_error("sensor type", Sensor::getConstants(type_value), type);
+  }
+  std::vector<float> data;
+  data = j.getSensorData(type_value);
+  Rice::Array results = ruby::array_with_room(data.size());
+  for (const float f : data) {
+    results.push(static_cast<double>(f), false);
+  }
+  return results;
+}
+
 // Joystick:getDevicePowerInfo: w_Joystick_getDevicePowerInfo (wrap_Joystick.cpp:450-469).
 Rice::Array w_Joystick_getDevicePowerInfo(const Joystick &j) {
   constexpr long most_results = 2;
@@ -218,6 +247,17 @@ std::string w_Joystick_getDeviceConnectionState(const Joystick &j) {
   const char *str = "unknown";
   Joystick::getConstant(j.getConnectionState(), str);
   return str;
+}
+
+// love.joystick.getJoysticks: w_getJoysticks (wrap_JoystickModule.cpp:36-49).
+Rice::Array w_getJoysticks() {
+  const int stickcount = instance()->getJoystickCount();
+  Rice::Array results = ruby::array_with_room(static_cast<std::size_t>(stickcount));
+  for (int i = 0; i < stickcount; i++) {
+    Joystick *stick = instance()->getJoystick(i);
+    results.push(stick, false);
+  }
+  return results;
 }
 
 // Joystick:getConnectedIndex: w_getIndex (wrap_JoystickModule.cpp:51-60).
@@ -256,6 +296,7 @@ std::optional<std::string> w_getGamepadMappingString(const TextOrNumber &guid) {
 
 void define_generated_joystick(const Rice::Module &native) {
   Methods(Rice::define_module_under(native, "Joystick"))
+      .function("joysticks", &w_getJoysticks)
       .function("joystick_count", &w_getJoystickCount)
       .function("set_background_events", &w_setBackgroundEvents, Rice::Arg("enable"))
       .function("background_events?", &w_hasBackgroundEvents)
@@ -274,6 +315,7 @@ void define_generated_joystick(const Rice::Module &native) {
       .method("button_count", &w_Joystick_getButtonCount)
       .method("hat_count", &w_Joystick_getHatCount)
       .method("axis", &w_Joystick_getAxis, Rice::Arg("axisindex"))
+      .method("axes", &w_Joystick_getAxes)
       .method("hat", &w_Joystick_getHat, Rice::Arg("hatindex"))
       .method("set_player_index", &w_Joystick_setPlayerIndex, Rice::Arg("index"))
       .method("gamepad?", &w_Joystick_isGamepad)
@@ -286,6 +328,7 @@ void define_generated_joystick(const Rice::Module &native) {
       .method("sensor_enabled?", &w_Joystick_isSensorEnabled, Rice::Arg("type"))
       .method("set_sensor_enabled", &w_Joystick_setSensorEnabled, Rice::Arg("type"),
               Rice::Arg("enabled"))
+      .method("sensor_data", &w_Joystick_getSensorData, Rice::Arg("type"))
       .method("connected_index", &w_getIndex);
 }
 

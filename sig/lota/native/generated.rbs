@@ -45,6 +45,12 @@ module Lota
       def self.set_output_spatialization: (bool enable, ?text_or_number? filter) -> bool
 
       def self.output_spatialization: () -> Array[bool | String | nil]
+
+      def self.output_spatialization_filters: () -> Array[String]
+
+      def self.playback_devices: () -> Array[String]
+
+      def self.active_effects: () -> Array[String]
     end
 
     class RecordingDevice
@@ -135,6 +141,8 @@ module Lota
       def air_absorption: () -> Float
 
       def free_buffer_count: () -> Integer
+
+      def active_effects: () -> Array[String]
     end
 
     module Data
@@ -217,6 +225,8 @@ module Lota
       def self.set_symlinks_enabled: (bool enable) -> nil
 
       def self.symlinks_enabled?: () -> bool
+
+      def self.directory_items: (text_or_number dir) -> Array[String]
 
       def self.open_file: (text_or_number filename, text_or_number mode) -> Array[File | nil | String]
 
@@ -502,6 +512,10 @@ module Lota
     end
 
     class ParticleSystem
+      def sizes: () -> Array[Float]
+
+      def quads: () -> Array[Quad]
+
       def set_buffer_size: (number_or_text arg1) -> nil
 
       def clone: () -> ParticleSystem
@@ -725,6 +739,8 @@ module Lota
       def pixel_height: (?number_or_text? argument1) -> Integer
 
       def pixel_dimensions: (?number_or_text? argument1) -> [Integer, Integer]
+
+      def view_formats: () -> Array[String]
     end
 
     module Graphics
@@ -749,6 +765,10 @@ module Lota
 
         def filter: () -> [String, String, Integer]
       end
+    end
+
+    module Image
+      def self.new_cube_faces: (ImageData id) -> Array[ImageData]
     end
 
     class CompressedImageData
@@ -782,6 +802,8 @@ module Lota
     end
 
     module Joystick
+      def self.joysticks: () -> Array[Joystick]
+
       def self.joystick_count: () -> Integer
 
       def self.set_background_events: (bool enable) -> nil
@@ -817,6 +839,8 @@ module Lota
 
         def axis: (number_or_text axisindex) -> Float
 
+        def axes: () -> Array[Float]
+
         def hat: (number_or_text hatindex) -> String
 
         def set_player_index: (number_or_text index) -> nil
@@ -838,6 +862,8 @@ module Lota
         def sensor_enabled?: (text_or_number type) -> bool
 
         def set_sensor_enabled: (text_or_number type, bool enabled) -> nil
+
+        def sensor_data: (text_or_number type) -> Array[Float]
 
         def connected_index: () -> Integer?
       end
@@ -885,6 +911,10 @@ module Lota
       def evaluate: (number_or_text t) -> [Float, Float]
 
       def segment: (number_or_text t1, number_or_text t2) -> BezierCurve
+
+      def render: (?number_or_text? accuracy) -> Array[Float]
+
+      def render_segment: (number_or_text start, number_or_text end, ?number_or_text? accuracy) -> Array[Float]
     end
 
     class RandomGenerator
@@ -1462,6 +1492,8 @@ module Lota
 
       def self.set_enabled: (text_or_number type, bool enabled) -> nil
 
+      def self.data: (text_or_number type) -> Array[Float]
+
       def self.name: (text_or_number type) -> String
     end
 
@@ -1503,6 +1535,8 @@ module Lota
       def self.vibrate: (?number_or_text? seconds) -> nil
 
       def self.background_music?: () -> bool
+
+      def self.preferred_locales: () -> Array[String]
     end
 
     module Timer

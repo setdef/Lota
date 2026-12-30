@@ -104,15 +104,12 @@ generate "love.audio.getPlaybackDevice"
 generate "love.audio.setPlaybackDevice"
 generate "love.audio.setOutputSpatialization"
 generate "love.audio.getOutputSpatialization"
-bound_by_hand "love.audio.getOutputSpatializationFilters",
-  reason: "fills a table in a loop, which the generator does not port; Lota returns the names as an Array"
-bound_by_hand "love.audio.getPlaybackDevices",
-  reason: "fills a table in a loop, as love.audio.getOutputSpatializationFilters"
+generate "love.audio.getOutputSpatializationFilters"
+generate "love.audio.getPlaybackDevices"
 bound_by_hand "love.audio.getRecordingDevices",
-  reason: "fills a table with the devices in a loop; Lota returns them as an Array, without the nameless " \
+  reason: "Ruby gets the devices without the nameless " \
     "device LÖVE lists when nothing can record, which cannot start (doc/contributors/upstream/009.md)"
-bound_by_hand "love.audio.getActiveEffects",
-  reason: "fills a table in a loop, as love.audio.getOutputSpatializationFilters"
+generate "love.audio.getActiveEffects"
 bound_by_hand "love.audio.pause",
   reason: "returns the Sources it paused as a table it fills in a loop, and reads a list of Sources as " \
     "love.audio.play does; Lota binds the forms with no Source, with one, and with several"
@@ -134,8 +131,7 @@ bound_by_hand "Source:setEffect",
 bound_by_hand "Source:getEffect",
   reason: "returns the filter's settings through getFilterWriteFilter after whether the effect is set",
   left_out: { "lua_istable idx" => filled }
-bound_by_hand "Source:getActiveEffects",
-  reason: "fills a table in a loop, as love.audio.getActiveEffects"
+generate "Source:getActiveEffects"
 bound_by_hand "Source:queue",
   reason: "reads a SoundData or a light userdata, and its offset and length by how many arguments it is " \
     "given (lua_gettop); Lota binds each form, and Lota::Audio::Source#queue counts the arguments and takes a " \
@@ -305,8 +301,7 @@ bound_by_hand "love.filesystem.getCRequirePath",
   reason: "joins the path's elements in a loop, as love.filesystem.getRequirePath"
 bound_by_hand "love.filesystem.setCRequirePath",
   reason: "splits its argument in a loop, as love.filesystem.setRequirePath"
-bound_by_hand "love.filesystem.getDirectoryItems",
-  reason: "fills a table in a loop, which the generator does not port; Lota returns the names as an Array"
+generate "love.filesystem.getDirectoryItems"
 bound_by_hand "love.filesystem.mount",
   reason: "reads its arguments at positions it computes (startidx), as a Data, a FileData, a NativeFile, or " \
     "a path; Lota binds the path and Data forms, which Lota::Filesystem.mount chooses between, and mounts a " \
@@ -705,16 +700,14 @@ bound_by_hand "Mesh:getVertexMap",
   reason: "pushes a table built with lua_createtable, or nil"
 bound_by_hand "ParticleSystem:setSizes",
   reason: "reads a count of values from the stack (lua_gettop) and chooses setSize or setSizes by it"
-bound_by_hand "ParticleSystem:getSizes",
-  reason: "returns a computed number of values (return (int) sizes.size())"
+generate "ParticleSystem:getSizes"
 bound_by_hand "ParticleSystem:setColors",
   reason: "reads its colors from Lua tables or from the stack, choosing by lua_istable and lua_gettop"
 bound_by_hand "ParticleSystem:getColors",
   reason: "returns a computed number of tables (return (int) colors.size())"
 bound_by_hand "ParticleSystem:setQuads",
   reason: "reads its Quads from a table or from the stack, choosing by lua_istable"
-bound_by_hand "ParticleSystem:getQuads",
-  reason: "pushes a table of objects built with lua_createtable"
+generate "ParticleSystem:getQuads"
 bound_by_hand "Shader:getBufferFormat",
   reason: "fills in a table with a table for each member (lua_createtable, lua_setfield), as Buffer:getFormat"
 generate "love.graphics.newParticleSystem"
@@ -816,9 +809,7 @@ bound_by_hand "love.graphics.readbackTextureAsync",
   reason: "reads its slice only for a texture that is not 2D, and its rectangle and destination only when " \
     "given, as love.graphics.readbackTexture; Lota binds the arguments after the texture as an Array, read " \
     "as readbackTexture's"
-bound_by_hand "Texture:getViewFormats",
-  reason: "fills a table with the formats' names in a loop (lua_createtable), which the generator does not " \
-    "port; Lota returns them as an Array"
+generate "Texture:getViewFormats"
 bound_by_hand "love.graphics.setBlendState",
   reason: "calls luax_checkblendop and luax_checkblendfactor nine times, which the generator writes out each time, " \
     "past the complexity clang-tidy's readability-function-cognitive-complexity allows; a C++ function for each " \
@@ -906,9 +897,7 @@ bound_by_hand "love.image.newImageData",
   reason: "chooses among its forms by its arguments' kinds, and reads raw bytes from a string or any Data " \
     "(luax_istype); Lota binds the form that decodes Data, which Lota::Image::ImageData.new gives a file name or " \
     "a File as luax_getdata does, and the form with a size, a pixel format, and bytes"
-bound_by_hand "love.image.newCubeFaces",
-  reason: "pushes each face in a loop and returns how many it made, which the generator does not port; Lota " \
-    "returns the faces as an Array"
+generate "love.image.newCubeFaces"
 bound_by_hand "love.image.newCompressedData",
   reason: "reads its argument through luax_getdata, a file name, a File, or any Data, which the generator " \
     "does not port; Lota::Image::CompressedData.new reads it as luax_getdata does, and Lota binds the Data"
@@ -925,9 +914,7 @@ generate "CompressedImageData:setLinear"
 generate "CompressedImageData:isLinear"
 
 # love.joystick
-bound_by_hand "love.joystick.getJoysticks",
-  reason: "builds a table of Joysticks with lua_createtable and lua_rawseti in a loop, which the generator does " \
-    "not port; Lota returns them as an Array"
+generate "love.joystick.getJoysticks"
 bound_by_hand "love.joystick.loadGamepadMappings",
   reason: "reads a file through luax_getfiledata when LÖVE's filesystem finds one of that name, which the " \
     "generator does not port"
@@ -953,8 +940,7 @@ generate "Joystick:getAxisCount"
 generate "Joystick:getButtonCount"
 generate "Joystick:getHatCount"
 generate "Joystick:getAxis"
-bound_by_hand "Joystick:getAxes",
-  reason: "returns a computed number of values, one for each axis; Lota returns them as an Array"
+generate "Joystick:getAxes"
 generate "Joystick:getHat"
 bound_by_hand "Joystick:isDown",
   reason: "reads its buttons in a loop over every argument, or from a table; Lota::Joystick::Joystick#down? " \
@@ -980,8 +966,7 @@ generate "Joystick:getVibration"
 generate "Joystick:hasSensor"
 generate "Joystick:isSensorEnabled"
 generate "Joystick:setSensorEnabled"
-bound_by_hand "Joystick:getSensorData",
-  reason: "returns a computed number of values, one for each the sensor reads; Lota returns them as an Array"
+generate "Joystick:getSensorData"
 generate "Joystick:getConnectedIndex"
 
 # love.keyboard
@@ -1102,11 +1087,8 @@ generate "BezierCurve:rotate"
 generate "BezierCurve:scale"
 generate "BezierCurve:evaluate"
 generate "BezierCurve:getSegment"
-bound_by_hand "BezierCurve:render",
-  reason: "fills a table with the points it renders in a loop, which the generator does not port; Lota returns " \
-    "their coordinates as one Array"
-bound_by_hand "BezierCurve:renderSegment",
-  reason: "fills a table in a loop, as BezierCurve:render"
+generate "BezierCurve:render"
+generate "BezierCurve:renderSegment"
 
 # love.physics, as Lota's physics patch leaves it (ext/lota/engine/physics.patch).
 generate "Body:getX"
@@ -1521,9 +1503,7 @@ generate "MouseJoint:getDamping"
 generate "love.sensor.hasSensor"
 generate "love.sensor.isEnabled"
 generate "love.sensor.setEnabled"
-bound_by_hand "love.sensor.getData",
-  reason: "returns a computed number of values, one for each the sensor reads, and reads its type as " \
-    "love.sensor.hasSensor does; Lota returns them as an Array"
+generate "love.sensor.getData"
 generate "love.sensor.getName"
 
 # love.sound
@@ -1601,9 +1581,7 @@ generate "love.system.getPowerInfo"
 generate "love.system.openURL"
 generate "love.system.vibrate"
 generate "love.system.hasBackgroundMusic"
-bound_by_hand "love.system.getPreferredLocales",
-  reason: "builds a table of strings with lua_createtable and lua_rawseti in a loop, which the generator does " \
-    "not port; Lota returns the locales as an Array of Strings"
+generate "love.system.getPreferredLocales"
 
 # Why love.thread's functions are bound by hand.
 love_thread = "ports Channel.cpp and LuaThread.cpp to hold Ruby values that Ractors share and to wait without " \

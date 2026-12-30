@@ -707,22 +707,6 @@ Texture *new_texture_view(Texture *base, Rice::Array settings) {
   return graphics().newTextureView(base, view);
 }
 
-// Texture:getViewFormats (wrap_Texture.cpp:303-319): the names of the
-// pixel formats the texture's viewformats setting listed, in its order.
-Rice::Array texture_view_formats(const Texture &texture) {
-  require_main_thread(MODULE);
-  const std::vector<love::PixelFormat> &formats = texture.getViewFormats();
-  Rice::Array names = ruby::array_with_room(formats.size());
-  for (const love::PixelFormat format : formats) {
-    const char *str = nullptr;
-    if (!love::getConstant(format, str)) {
-      throw love::Exception("Unknown pixel format.");
-    }
-    names.push(Rice::String(str), false);
-  }
-  return names;
-}
-
 // Texture:replacePixels with an ImageData or a CompressedImageData
 // (wrap_Texture.cpp:375-428), and the arguments after it, as
 // Lota::Graphics::Texture#replace_pixels passes them: the slice, counting
@@ -1149,7 +1133,6 @@ void define_texture(const Rice::Module &native) {
   Methods(Rice::define_class_under<Texture>(native, "Texture"))
       .method("replace_pixels", &texture_replace_pixels, Rice::Arg("imagedata"),
               Rice::Arg("arguments"))
-      .method("view_formats", &texture_view_formats)
       .method("new_image_data", &texture_new_image_data, Rice::Arg("arguments"),
               Rice::Return().takeOwnership());
 

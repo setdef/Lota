@@ -305,15 +305,6 @@ void pause_sources(Rice::Array sources) {
   module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->pause(list);
 }
 
-// The names of a list LÖVE fills a table with in a loop, as an Array.
-Rice::Array names_of(const std::vector<std::string> &list) {
-  Rice::Array names = ruby::array_with_room(list.size());
-  for (const std::string &name : list) {
-    names.push(name, false);
-  }
-  return names;
-}
-
 // Whether +device+ is the one LÖVE invents when nothing can record: with
 // no default capture device, Audio::getRecordingDevices opens one to read
 // its name, checks that with alGetError where alcCaptureOpenDevice sets
@@ -352,27 +343,6 @@ Rice::Array recording_devices() {
     list.push(device, false);
   }
   return list;
-}
-
-// w_getActiveEffects (wrap_Audio.cpp:511-523).
-Rice::Array active_effects() {
-  std::vector<std::string> list;
-  module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->getActiveEffects(list);
-  return names_of(list);
-}
-
-// w_getPlaybackDevices (wrap_Audio.cpp:593-607).
-Rice::Array playback_devices() {
-  std::vector<std::string> list;
-  module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->getPlaybackDevices(list);
-  return names_of(list);
-}
-
-// w_getOutputSpatializationFilters (wrap_Audio.cpp:564-576).
-Rice::Array output_spatialization_filters() {
-  std::vector<std::string> filters;
-  module<Audio>(love::Module::M_AUDIO, "Lota::Audio")->getOutputSpatializationFilters(filters);
-  return names_of(filters);
 }
 
 // The name Lua's lua_typename gives the value Lua would hold for +value+,
@@ -693,13 +663,6 @@ Rice::Array source_effect(Source &source, const TextOrNumber &namestr) {
   return results;
 }
 
-// w_Source_getActiveEffects (wrap_Source.cpp:518-532).
-Rice::Array source_active_effects(Source &source) {
-  std::vector<std::string> list;
-  source.getActiveEffects(list);
-  return names_of(list);
-}
-
 // w_Source_queue with a SoundData (wrap_Source.cpp:540-566): queues the
 // +length+ bytes of +data+ from +offset+, or all of them, on +source+,
 // and returns whether it could. Lota::Audio::Source#queue reads the
@@ -743,7 +706,6 @@ void define_audio(const Rice::Module &native) {
       .method("set_effect", &source_set_effect, Rice::Arg("name"), Rice::Arg("enabled"),
               Rice::Arg("settings"))
       .method("effect", &source_effect, Rice::Arg("name"))
-      .method("active_effects", &source_active_effects)
       .method("queue", &source_queue, Rice::Arg("data"), Rice::Arg("offset"),
               Rice::Arg("length") = std::optional<NumberOrText<double>>())
       .method("queue_pointer", &source_queue_pointer, Rice::Arg("address"), Rice::Arg("offset"),
@@ -762,9 +724,6 @@ void define_audio(const Rice::Module &native) {
       .function("stop_sources", &stop_sources, Rice::Arg("sources"))
       .function("pause_sources", &pause_sources, Rice::Arg("sources"))
       .function("recording_devices", &recording_devices)
-      .function("active_effects", &active_effects)
-      .function("playback_devices", &playback_devices)
-      .function("output_spatialization_filters", &output_spatialization_filters)
       .function("set_effect", &set_effect, Rice::Arg("name"), Rice::Arg("settings"))
       .function("effect", &effect, Rice::Arg("name"))
       .function("open", &open)

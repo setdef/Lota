@@ -9,6 +9,7 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Module.h"
@@ -19,6 +20,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace lota::native {
 
@@ -322,6 +324,17 @@ bool w_createDirectory(const TextOrNumber &arg) { return instance()->createDirec
 // love.filesystem.remove: w_remove (wrap_Filesystem.cpp:611-616).
 bool w_remove(const TextOrNumber &arg) { return instance()->remove(arg.c_str()); }
 
+// love.filesystem.getDirectoryItems: w_getDirectoryItems (wrap_Filesystem.cpp:708-725).
+Rice::Array w_getDirectoryItems(const TextOrNumber &dir) {
+  std::vector<std::string> items;
+  instance()->getDirectoryItems(dir.c_str(), items);
+  Rice::Array results = ruby::array_with_room(items.size());
+  for (const auto &element : items) {
+    results.push(element, false);
+  }
+  return results;
+}
+
 // love.filesystem.setSymlinksEnabled: w_setSymlinksEnabled (wrap_Filesystem.cpp:803-807).
 void w_setSymlinksEnabled(BooleanArgument enable) {
   instance()->setSymlinksEnabled(check_boolean(enable));
@@ -366,6 +379,7 @@ void define_generated_filesystem(const Rice::Module &native) {
       .function("exists", &w_exists, Rice::Arg("path"))
       .function("set_symlinks_enabled", &w_setSymlinksEnabled, Rice::Arg("enable"))
       .function("symlinks_enabled?", &w_areSymlinksEnabled)
+      .function("directory_items", &w_getDirectoryItems, Rice::Arg("dir"))
       .function("open_file", &w_openFile, Rice::Arg("filename"), Rice::Arg("mode"),
                 Rice::Return().takeOwnership())
       .function("open_native_file", &w_openNativeFile, Rice::Arg("path"), Rice::Arg("mode"),

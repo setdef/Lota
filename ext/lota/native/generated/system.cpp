@@ -8,6 +8,7 @@
 #include "native/generated/bindings.hpp"
 
 #include "native/binding.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Module.h"
@@ -15,6 +16,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace lota::native {
 
@@ -102,6 +104,16 @@ void w_vibrate(std::optional<NumberOrText<double>> seconds) {
 // love.system.hasBackgroundMusic: w_hasBackgroundMusic (wrap_System.cpp:104-108).
 bool w_hasBackgroundMusic() { return instance()->hasBackgroundMusic(); }
 
+// love.system.getPreferredLocales: w_getPreferredLocales (wrap_System.cpp:110-124).
+Rice::Array w_getPreferredLocales() {
+  const std::vector<std::string> locales = instance()->getPreferredLocales();
+  Rice::Array results = ruby::array_with_room(locales.size());
+  for (const auto &str : locales) {
+    results.push(str, false);
+  }
+  return results;
+}
+
 // SPDX-SnippetEnd
 
 } // namespace
@@ -116,7 +128,8 @@ void define_generated_system(const Rice::Module &native) {
       .function("power_info", &w_getPowerInfo)
       .function("open_url", &w_openURL, Rice::Arg("url"))
       .function("vibrate", &w_vibrate, Rice::Arg("seconds") = std::optional<NumberOrText<double>>())
-      .function("background_music?", &w_hasBackgroundMusic);
+      .function("background_music?", &w_hasBackgroundMusic)
+      .function("preferred_locales", &w_getPreferredLocales);
 }
 
 } // namespace lota::native

@@ -92,17 +92,6 @@ void particle_system_set_sizes(ParticleSystem &t, Rice::Array sizes) {
   t.setSizes(floats);
 }
 
-// w_ParticleSystem_getSizes (lines 389-396).
-Rice::Array particle_system_sizes(const ParticleSystem &t) {
-  require_main_thread(MODULE);
-  const auto &values = t.getSizes();
-  Rice::Array sizes = ruby::array_with_room(values.size());
-  for (const float size : values) {
-    sizes.push(static_cast<double>(size), false);
-  }
-  return sizes;
-}
-
 // w_ParticleSystem_setColors (lines 489-549): up to eight colors, each an
 // Array of red, green, blue, and optionally alpha when +tables+ is true,
 // as Lua's tables are, or the numbers of every color one after another,
@@ -187,17 +176,6 @@ void particle_system_set_quads(ParticleSystem &t, Rice::Array quads) {
   t.setQuads(result);
 }
 
-// w_ParticleSystem_getQuads (lines 604-618).
-Rice::Array particle_system_quads(const ParticleSystem &t) {
-  require_main_thread(MODULE);
-  const auto &values = t.getQuads();
-  Rice::Array quads = ruby::array_with_room(values.size());
-  for (Quad *quad : values) {
-    quads.push(quad, false);
-  }
-  return quads;
-}
-
 // SPDX-SnippetEnd
 
 } // namespace
@@ -208,11 +186,9 @@ void define_particle_system(const Rice::Module &native) {
   Methods(define_engine_class<ParticleSystem>(native, "ParticleSystem"))
       .method("position", &particle_system_position)
       .method("set_sizes", &particle_system_set_sizes, Rice::Arg("sizes"))
-      .method("sizes", &particle_system_sizes)
       .method("set_colors", &particle_system_set_colors, Rice::Arg("colors"), Rice::Arg("tables"))
       .method("colors", &particle_system_colors)
-      .method("set_quads", &particle_system_set_quads, Rice::Arg("quads"))
-      .method("quads", &particle_system_quads);
+      .method("set_quads", &particle_system_set_quads, Rice::Arg("quads"));
 }
 
 } // namespace lota::native

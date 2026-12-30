@@ -14,7 +14,6 @@
 #include "joystick/Joystick.h"
 #include "joystick/JoystickModule.h"
 #include "joystick/sdl/JoystickModule.h"
-#include "sensor/Sensor.h"
 
 #include <cstddef>
 #include <optional>
@@ -27,7 +26,6 @@ namespace lota::native {
 
 using love::joystick::Joystick;
 using love::joystick::JoystickModule;
-using love::sensor::Sensor;
 
 namespace {
 
@@ -61,18 +59,6 @@ JoystickModule &module() {
 // Ported from LÖVE's C++, as cited below, and changed to take its
 // arguments from Rice instead of a lua_State and to return Ruby values
 // instead of pushing Lua ones.
-
-// w_getJoysticks (wrap_JoystickModule.cpp:35-49): the joysticks now
-// connected, in the order SDL connected them.
-Rice::Array joysticks() {
-  JoystickModule &instance = module();
-  const int count = instance.getJoystickCount();
-  Rice::Array sticks = ruby::array_with_room(static_cast<std::size_t>(count));
-  for (int i = 0; i < count; i++) {
-    sticks.push(instance.getJoystick(i), false);
-  }
-  return sticks;
-}
 
 // The gamepad axis or button +gpbindstr+ names, as w_setGamepadMapping
 // and w_Joystick_getGamepadMapping read it (wrap_JoystickModule.cpp:88-97,
@@ -175,16 +161,6 @@ void load_gamepad_mappings(const TextOrNumber &mappings) {
 // file, as LÖVE's calls love.filesystem.write.
 std::string save_gamepad_mappings() { return module().saveGamepadMappings(); }
 
-// w_Joystick_getAxes (wrap_Joystick.cpp:127-136): every axis's value.
-Rice::Array axes(const Joystick &j) {
-  const auto &positions = j.getAxes();
-  Rice::Array values = ruby::array_with_room(positions.size());
-  for (const float value : positions) {
-    values.push(static_cast<double>(value), false);
-  }
-  return values;
-}
-
 // w_Joystick_isDown (wrap_Joystick.cpp:152-182), with its buttons,
 // counting from 1, as one Array: whether any is down.
 bool is_down(const Joystick &j, Rice::Array buttonlist) {
@@ -280,20 +256,6 @@ bool set_vibration(Joystick &j, std::optional<NumberOrText<double>> left,
                         static_cast<float>(duration.value));
 }
 
-// w_Joystick_getSensorData (wrap_Joystick.cpp:429-448): the values the
-// sensor +sensor_type+ of the gamepad reads.
-Rice::Array sensor_data(const Joystick &j, const TextOrNumber &sensor_type) {
-  Sensor::SensorType type = Sensor::SENSOR_MAX_ENUM;
-  if (!Sensor::getConstant(sensor_type.c_str(), type)) {
-    raise_enum_error("sensor type", Sensor::getConstants(type), sensor_type);
-  }
-  Rice::Array values;
-  for (const float value : j.getSensorData(type)) {
-    values.push(static_cast<double>(value), false);
-  }
-  return values;
-}
-
 // SPDX-SnippetEnd
 
 } // namespace
@@ -303,14 +265,12 @@ void define_joystick(const Rice::Module &native) {
   Methods(joystick)
       .function("open", &open)
       .function("open?", &is_open)
-      .function("joysticks", &joysticks)
       .function("set_gamepad_mapping", &set_gamepad_mapping, Rice::Arg("guid"), Rice::Arg("button"),
                 Rice::Arg("inputtype"), Rice::Arg("inputindex"),
                 Rice::Arg("hatdir") = std::optional<TextOrNumber>())
       .function("load_gamepad_mappings", &load_gamepad_mappings, Rice::Arg("mappings"))
       .function("save_gamepad_mappings", &save_gamepad_mappings);
   Methods(define_engine_class<Joystick>(joystick, "Joystick"))
-      .method("axes", &axes)
       .method("down?", &is_down, Rice::Arg("buttons"))
       .method("gamepad_down?", &is_gamepad_down, Rice::Arg("buttons"))
       .method("player_index", &player_index)
@@ -318,8 +278,7 @@ void define_joystick(const Rice::Module &native) {
       .method("set_vibration", &set_vibration,
               Rice::Arg("left") = std::optional<NumberOrText<double>>(),
               Rice::Arg("right") = std::optional<NumberOrText<double>>(),
-              Rice::Arg("duration") = NumberOrText<double>{-1.0})
-      .method("sensor_data", &sensor_data, Rice::Arg("sensor_type"));
+              Rice::Arg("duration") = NumberOrText<double>{-1.0});
 }
 
 } // namespace lota::native

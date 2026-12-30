@@ -335,6 +335,7 @@ module Bindings
       code = ports.map(&:definition).join("\n")
       lota = ['"native/binding.hpp"']
       lota << '"native/errors.hpp"' if code.include?("raise_enum_error")
+      lota << '"native/ruby.hpp"' if code.match?(/\bruby::/)
       love = []
       love << '"common/Exception.h"' if code.include?("love::Exception") || code.include?("instance()")
       love << '"common/Module.h"' if code.include?("instance()")
@@ -365,6 +366,7 @@ module Bindings
       std << "<limits>" if code.include?("std::numeric_limits")
       std << "<optional>" if code.include?("std::optional")
       std << "<string>" if code.include?("std::string")
+      std << "<vector>" if code.include?("std::vector")
       [lota.sort, love.uniq.sort, std.sort].reject(&:empty?).map { |group| group.map { |file| "#include #{file}" }.join("\n") }
         .join("\n\n").lines(chomp: true)
     end

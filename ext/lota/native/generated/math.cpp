@@ -8,6 +8,7 @@
 #include "native/generated/bindings.hpp"
 
 #include "native/binding.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Vector.h"
 #include "math/BezierCurve.h"
@@ -17,6 +18,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace lota::native {
 
@@ -26,6 +28,9 @@ namespace {
 // does inside namespace love::math.
 using namespace love;
 using namespace love::math;
+
+constexpr int W_BEZIERCURVE_RENDER_ACCURACY = 5;
+constexpr int W_BEZIERCURVE_RENDERSEGMENT_ACCURACY = 5;
 
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -119,6 +124,34 @@ BezierCurve *w_BezierCurve_getSegment(const BezierCurve &curve, NumberOrText<dou
   BezierCurve *segment = nullptr;
   segment = curve.getSegment(t1.value, t2.value);
   return segment;
+}
+
+// BezierCurve:render: w_BezierCurve_render (wrap_BezierCurve.cpp:174-192).
+Rice::Array w_BezierCurve_render(const BezierCurve &curve,
+                                 std::optional<NumberOrText<int>> accuracy) {
+  std::vector<Vector2> points;
+  points = curve.render(value_or(accuracy, W_BEZIERCURVE_RENDER_ACCURACY));
+  Rice::Array results = ruby::array_with_room(points.size() * 2);
+  for (const auto &element : points) {
+    results.push(static_cast<double>(element.x), false);
+    results.push(static_cast<double>(element.y), false);
+  }
+  return results;
+}
+
+// BezierCurve:renderSegment: w_BezierCurve_renderSegment (wrap_BezierCurve.cpp:194-214).
+Rice::Array w_BezierCurve_renderSegment(const BezierCurve &curve, NumberOrText<double> start,
+                                        NumberOrText<double> end,
+                                        std::optional<NumberOrText<int>> accuracy) {
+  std::vector<Vector2> points;
+  points = curve.renderSegment(start.value, end.value,
+                               value_or(accuracy, W_BEZIERCURVE_RENDERSEGMENT_ACCURACY));
+  Rice::Array results = ruby::array_with_room(points.size() * 2);
+  for (const auto &element : points) {
+    results.push(static_cast<double>(element.x), false);
+    results.push(static_cast<double>(element.y), false);
+  }
+  return results;
 }
 
 // RandomGenerator:setState: w_RandomGenerator_setState (wrap_RandomGenerator.cpp:104-109).
@@ -250,7 +283,11 @@ void define_generated_math(const Rice::Module &native) {
               Rice::Arg("oy") = std::optional<NumberOrText<double>>())
       .method("evaluate", &w_BezierCurve_evaluate, Rice::Arg("t"))
       .method("segment", &w_BezierCurve_getSegment, Rice::Arg("t1"), Rice::Arg("t2"),
-              Rice::Return().takeOwnership());
+              Rice::Return().takeOwnership())
+      .method("render", &w_BezierCurve_render,
+              Rice::Arg("accuracy") = std::optional<NumberOrText<int>>())
+      .method("render_segment", &w_BezierCurve_renderSegment, Rice::Arg("start"), Rice::Arg("end"),
+              Rice::Arg("accuracy") = std::optional<NumberOrText<int>>());
   Methods(Rice::define_class_under<RandomGenerator>(native, "RandomGenerator"))
       .method("state", &w_RandomGenerator_getState)
       .method("state=", &w_RandomGenerator_setState, Rice::Arg("statestr"));

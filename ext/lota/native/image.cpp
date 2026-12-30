@@ -72,19 +72,6 @@ namespace {
 // goes to the Ruby wrapper.
 ImageData *new_image_data(love::Data *data) { return image()->newImageData(data); }
 
-// w_newCubeFaces (wrap_Image.cpp:129-137): the faces of a cube map that +id+
-// holds in one image, in the order +x, -x, +y, -y, +z, -z, as an Array
-// where LÖVE returns them as several values. The Array's wrappers hold the
-// faces.
-Rice::Array new_cube_faces(ImageData *id) {
-  const std::vector<love::StrongRef<ImageData>> faces = image()->newCubeFaces(id);
-  Rice::Array result = ruby::array_with_room(faces.size());
-  for (const love::StrongRef<ImageData> &face : faces) {
-    result.push(face.get(), false);
-  }
-  return result;
-}
-
 // w_newImageData with a width and a height (wrap_Image.cpp:35-82): blank
 // pixels of +format+, rgba8 when it is nil, or a copy of +given+, a
 // String of bytes or nil, which must be as many as the pixels take. LÖVE
@@ -741,7 +728,6 @@ void define_image(const Rice::Module &native) {
       .function("open?", &is_open)
       .function("new_image_data", &new_image_data, Rice::Arg("data"),
                 Rice::Return().takeOwnership())
-      .function("new_cube_faces", &new_cube_faces, Rice::Arg("id"))
       .function("new_sized_image_data", &new_sized_image_data, Rice::Arg("w"), Rice::Arg("h"),
                 Rice::Arg("fstr") = std::optional<TextOrNumber>(),
                 Rice::Arg("bytes") = Rice::Object(), Rice::Return().takeOwnership())

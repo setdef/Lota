@@ -265,26 +265,6 @@ Rice::Array bezier_control_point(const BezierCurve &curve, NumberOrText<int> idx
   return results;
 }
 
-// render's default accuracy, LÖVE's luaL_optinteger default
-// (wrap_BezierCurve.cpp:177 and 199).
-constexpr int RENDER_ACCURACY = 5;
-
-// w_BezierCurve_render (wrap_BezierCurve.cpp:174-192): the points the
-// curve passes through, at 2^+accuracy+ steps, as one Array of their
-// coordinates, as LÖVE fills one table with them.
-Rice::Array bezier_render(const BezierCurve &curve, std::optional<NumberOrText<int>> accuracy) {
-  return coordinates_of(curve.render(value_or(accuracy, RENDER_ACCURACY)));
-}
-
-// w_BezierCurve_renderSegment (wrap_BezierCurve.cpp:194-214): the same,
-// for the part of the curve from +start+ to +end+.
-Rice::Array bezier_render_segment(const BezierCurve &curve, NumberOrText<double> start,
-                                  NumberOrText<double> end,
-                                  std::optional<NumberOrText<int>> accuracy) {
-  return coordinates_of(
-      curve.renderSegment(start.value, end.value, value_or(accuracy, RENDER_ACCURACY)));
-}
-
 // SPDX-SnippetEnd
 
 } // namespace
@@ -320,10 +300,7 @@ void define_math(const Rice::Module &native) {
                 Rice::Arg("w"));
   // Its other methods are generated (ext/lota/native/generated/math.cpp).
   Methods(define_engine_class<BezierCurve>(native, "BezierCurve"))
-      .method("control_point", &bezier_control_point, Rice::Arg("idx"))
-      .method("render", &bezier_render, Rice::Arg("accuracy") = std::optional<NumberOrText<int>>())
-      .method("render_segment", &bezier_render_segment, Rice::Arg("start"), Rice::Arg("end"),
-              Rice::Arg("accuracy") = std::optional<NumberOrText<int>>());
+      .method("control_point", &bezier_control_point, Rice::Arg("idx"));
   // Its other methods are generated (ext/lota/native/generated/math.cpp).
   Methods(define_engine_class<Transform>(native, "Transform"))
       .method("matrix", &transform_matrix)

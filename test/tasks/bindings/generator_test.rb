@@ -152,6 +152,58 @@ class GeneratorTest < Minitest::Test
     assert_includes port("love.window.getFullscreen").definition, %(throw love::Exception("Unknown fullscreen type.");)
   end
 
+  # LÖVE fills a table with the names of a vector, by index, with
+  # lua_rawseti in w_getOutputSpatializationFilters (wrap_Audio.cpp:564-576)
+  # and with lua_rawset in w_getPlaybackDevices (lines 593-607), which
+  # pushes the index first. The port returns an Array of them.
+  def test_a_table_filled_in_a_loop_is_an_array
+    %w[love.audio.getOutputSpatializationFilters love.audio.getPlaybackDevices].each do |name|
+      port = port(name)
+
+      assert_match(/for \(const auto &element : (?:filters|list)\) \{\nresults\.push\(element, false\);\n\}\nreturn results;/,
+        port.definition)
+      assert_includes port.rbs, "() -> Array[String]"
+    end
+  end
+
+  # w_Joystick_getAxes pushes each axis and returns how many it pushed
+  # (wrap_Joystick.cpp:127-136), which a game sees as several values, and
+  # rule 4 makes an Array.
+  def test_a_value_pushed_for_each_element_is_in_an_array
+    port = port("Joystick:getAxes")
+
+    assert_includes port.definition, "Rice::Array results = ruby::array_with_room(axes.size());"
+    assert_includes port.definition, "for (const float value : axes) {\nresults.push(static_cast<double>(value), false);"
+    assert_includes port.rbs, "() -> Array[Float]"
+  end
+
+  # w_BezierCurve_render puts a point's x and y one after the other in one
+  # table with room for both (wrap_BezierCurve.cpp:182-189).
+  def test_a_loop_that_stores_two_values_adds_both
+    code = port("BezierCurve:render").definition
+
+    assert_includes code, "ruby::array_with_room(points.size() * 2)"
+    assert_includes code, "results.push(static_cast<double>(element.x), false);\nresults.push(static_cast<double>(element.y), false);"
+  end
+
+  # w_getJoysticks asks the engine for each Joystick by its index
+  # (wrap_JoystickModule.cpp:36-49), so the port keeps the index.
+  def test_a_loop_over_a_count_keeps_its_index
+    code = port("love.joystick.getJoysticks").definition
+
+    assert_includes code, "ruby::array_with_room(static_cast<std::size_t>(stickcount))"
+    assert_includes code, "for (int i = 0; i < stickcount; i++) {"
+  end
+
+  # w_newCubeFaces holds each face in a StrongRef, which luax_pushtype takes
+  # as it is (wrap_Image.cpp:131-139) and an Array doesn't.
+  def test_an_object_in_a_strong_reference_is_added_by_its_pointer
+    port = port("love.image.newCubeFaces")
+
+    assert_includes port.definition, "for (const auto &face : faces) {\nresults.push(face.get(), false);"
+    assert_includes port.rbs, "-> Array[ImageData]"
+  end
+
   # Joystick:hasSensor calls luax_enumerror without returning what it
   # returns (wrap_Joystick.cpp:390-391), which raises all the same, so the
   # port raises there too.

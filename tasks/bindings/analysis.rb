@@ -7,6 +7,7 @@
 
 require_relative "calls"
 require_relative "helper_calls"
+require_relative "list_loop"
 require_relative "statements"
 
 module Bindings
@@ -256,7 +257,7 @@ module Bindings
         .written_out(Statements.parse(@function.body, @function.body_offset, @source))
       @tables_read = @function.body.match?(/\b(?:#{TABLE_READS.join('|')})\s*\(/o)
       walk(@statements, [])
-      @problems << "returns no literal count of values" if counts.empty? && delegate.nil? && @problems.empty?
+      @problems << "returns no literal count of values" if counts.empty? && delegate.nil? && !computed_count && @problems.empty?
     rescue Statements::Unreadable => e
       @problems << "has a statement the parser does not read (#{e.message})"
     end
@@ -307,6 +308,8 @@ module Bindings
         @delegate = target
       elsif (helper = text[HELPER_CALL, 1]) && @siblings.key?(helper) && !@followed.include?(helper)
         follow(@siblings.fetch(helper), loops)
+      elsif text.match?(ListLoop::COUNT)
+        @computed_count = true
       else
         expression(text, node.line, loops)
         @computed_count = true

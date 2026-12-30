@@ -305,20 +305,6 @@ Rice::Array append_data(const TextOrNumber &filename, const love::Data *data,
   return write_or_append(filename, data->getData(), data->getSize(), size, File::MODE_APPEND);
 }
 
-// w_getDirectoryItems (wrap_Filesystem.cpp:708-725): the names in +dir+,
-// in the order the filesystem gives them, as an Array where LÖVE fills a
-// table.
-Rice::Array directory_items(const TextOrNumber &dir) {
-  std::vector<std::string> items;
-  filesystem()->getDirectoryItems(dir.c_str(), items);
-
-  Rice::Array names;
-  for (const std::string &item : items) {
-    names.push(item, false);
-  }
-  return names;
-}
-
 // w_getRequirePath and w_getCRequirePath (wrap_Filesystem.cpp:803-835):
 // the path's elements, joined with semicolons.
 std::string joined(const std::vector<std::string> &elements) {
@@ -663,7 +649,6 @@ void define_filesystem(const Rice::Module &native) {
                 Rice::Arg("size") = std::optional<NumberOrText<long long>>())
       .function("append_data", &append_data, Rice::Arg("filename"), Rice::Arg("data"),
                 Rice::Arg("size") = std::optional<NumberOrText<long long>>())
-      .function("directory_items", &directory_items, Rice::Arg("dir"))
       .function("require_path", &require_path)
       .function("set_require_path", &set_require_path, Rice::Arg("path"))
       .function("c_require_path", &c_require_path)

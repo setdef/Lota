@@ -9,15 +9,20 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/ruby.hpp"
 
+#include "common/Exception.h"
+#include "common/Module.h"
 #include "common/pixelformat.h"
 #include "filesystem/FileData.h"
 #include "image/CompressedImageData.h"
 #include "image/FormatHandler.h"
+#include "image/Image.h"
 #include "image/ImageData.h"
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace lota::native {
 
@@ -27,6 +32,18 @@ namespace {
 // does inside namespace love::image.
 using namespace love;
 using namespace love::image;
+
+constexpr const char *MODULE = "Lota::Image";
+
+// The image module, as LÖVE's instance() macro reaches it
+// (wrap_Image.cpp:35), on any thread.
+Image *instance() {
+  auto *instance = love::Module::getInstance<Image>(love::Module::M_IMAGE);
+  if (instance == nullptr) {
+    throw love::Exception("%s is not open.", MODULE);
+  }
+  return instance;
+}
 
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -103,6 +120,17 @@ void w_CompressedImageData_setLinear(CompressedImageData &t, BooleanArgument lin
 // (wrap_CompressedImageData.cpp:113-118).
 bool w_CompressedImageData_isLinear(const CompressedImageData &t) { return t.isLinear(); }
 
+// love.image.newCubeFaces: w_newCubeFaces (wrap_Image.cpp:131-139).
+Rice::Array w_newCubeFaces(ImageData *id) {
+  std::vector<StrongRef<ImageData>> faces;
+  faces = instance()->newCubeFaces(id);
+  Rice::Array results = ruby::array_with_room(faces.size());
+  for (const auto &face : faces) {
+    results.push(face.get(), false);
+  }
+  return results;
+}
+
 // ImageData:clone: w_ImageData_clone (wrap_ImageData.cpp:47-54).
 ImageData *w_ImageData_clone(const ImageData &t) {
   ImageData *c = nullptr;
@@ -149,6 +177,8 @@ love::filesystem::FileData *w_ImageData_encode(const ImageData &t, const TextOrN
 } // namespace
 
 void define_generated_image(const Rice::Module &native) {
+  Methods(Rice::define_module_under(native, "Image"))
+      .function("new_cube_faces", &w_newCubeFaces, Rice::Arg("id"));
   Methods(Rice::define_class_under<CompressedImageData>(native, "CompressedImageData"))
       .method("clone", &w_CompressedImageData_clone, Rice::Return().takeOwnership())
       .method("width", &w_CompressedImageData_getWidth,

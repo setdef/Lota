@@ -138,7 +138,7 @@ class AnalysisTest < Minitest::Test
     survey.entries.select { |entry| entry.source == :cpp }.each do |entry|
       analysis = entry.analysis
       if analysis.readable?
-        assert(analysis.counts.any? || analysis.delegate, "#{entry.function.love_name} has no result count")
+        assert(analysis.counts.any? || analysis.computed_count || analysis.delegate, "#{entry.function.love_name} has no result count")
       else
         refute_empty analysis.problems, entry.function.love_name
       end
@@ -148,7 +148,7 @@ class AnalysisTest < Minitest::Test
   def test_most_functions_are_readable
     readable = survey.entries.count(&:readable?)
 
-    assert_equal 936, readable
-    assert_equal 151, survey.entries.count { |entry| entry.source == :cpp && !entry.readable? }
+    assert_equal 942, readable
+    assert_equal 145, survey.entries.count { |entry| entry.source == :cpp && !entry.readable? }
   end
 end

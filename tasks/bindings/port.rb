@@ -7,6 +7,7 @@
 
 require_relative "analysis"
 require_relative "calls"
+require_relative "list_loop"
 require_relative "rules"
 
 module Bindings
@@ -145,6 +146,8 @@ object:,
     OPERAND = /\G(?:[\w:]+(?:<[\w:\s*]+>)?|->|\.)/
     # A call that raises an error, where nothing returns its result.
     RAISES = /\A(?:luax_enumerror|luaL_error)\s*\(/
+    # A declaration of a vector, which is empty with no initializer.
+    VECTOR = /\Astd::vector\s*<[^;=]*>\s+\w+\z/
     RELEASE = /\A(\w+)\s*->\s*release\s*\(\s*\)\z/
     STRING_READERS = {
 "luaL_checkstring" => :c_str,
@@ -193,6 +196,10 @@ object:,
       @arity = binding.arguments ? binding.arguments + @offset : Float::INFINITY
       @assume = binding.assume.transform_keys { |key| key.gsub(/\s+/, "") }
       @body = prune(@analysis.statements)
+      loop = ListLoop.new(@body, @analysis)
+      @list = loop.list?
+      @body = loop.statements if @list
+      @elements = loop.elements
       collect
     end
 
@@ -329,6 +336,7 @@ object:,
     private def return_type
       case @result_mode
       when :none then "void"
+      when :list then "Rice::Array"
       when :one then optional_result? ? "std::optional<#{results.filter_map(&:first).first}>" : results.filter_map(&:first).first
       else "Rice::Array"
       end
@@ -346,6 +354,7 @@ object:,
     private def rbs_result
       case result_mode
       when :none then "nil"
+      when :list then "Array[#{results.map(&:last).uniq.join(' | ')}]"
       when :one then one_result_rbs
       else many_results_rbs
       end
@@ -379,6 +388,8 @@ object:,
     # that returns one value on some paths and none on others is not one rule 4
     # covers.
     private def result_mode
+      return :list if @list
+
       counts = returns(@body)
       return :none if counts == [1] && pushes(@body).all? { |push| own_object?(push) } && !pushes(@body).empty?
       return :many if counts.max > 1
@@ -725,6 +736,10 @@ line: node.line,
       when :expression then emit_expression(node.text)
       when :return then emit_return(node.text, last:)
       when :if then emit_if(node)
+      # Room for every value, so Ruby keeps them in the Array's own slot
+      # (native/ruby.hpp).
+      when :list then ["Rice::Array results = ruby::array_with_room(#{rewrite(node.text)});"]
+      when :each then ["for (#{rewrite(node.text)}) {", *emit(node.body), "}"]
       when :try then ["try {", *emit(node.body), "}", "catch (#{node.text}) {", *emit(node.alternative), "}"]
       else raise Unsupported, "#{@function.love_name} has a #{node.kind} in its bound form (line #{node.line})"
       end
@@ -769,6 +784,8 @@ line: node.line,
     end
 
     private def emit_return(text, last:)
+      return ["return results;"] if @list && text == "results"
+
       if text.match?(/\A\d+\z/)
         return ["return results;"] if @result_mode == :many
         return ["return nullptr;"] if @result_mode == :one && text == "0"
@@ -799,9 +816,10 @@ line: node.line,
 
       type, = result_type(call)
       value = type ? convert(rewrite(whole_result(call.arguments[1], type)), call, type) : nil_value
+      value = "#{value}.get()" if referenced(call.arguments[1])
       case @result_mode
       when :one then ["return #{value};"]
-      when :many then ["results.push(#{many_value(value, call, type)}, false);"]
+      when :many, :list then ["results.push(#{many_value(value, call, type)}, false);"]
       else raise Unsupported, "#{@function.love_name} pushes a result it does not return"
       end
     end
@@ -897,6 +915,8 @@ line: node.line,
     # Box2D's global uint32 (b2_types.h), which binding.hpp brings in, is
     # the one misc-include-cleaner otherwise finds for w_GlyphData_getGlyph's.
     private def declaration(written)
+      return written if written.match?(VECTOR)
+
       text = written.sub(/\A(const\s+)?(u?int(?:8|16|32|64))(?=\s)/, '\1love::\2')
       match = text.match(/\A(?<type>(?:const\s+)?[\w:]+(?:\s*<[^;=]*?>)?)(?<pointer>\s*\*\s*|\s+)(?<name>\w+)(?<rest>\s*=.*)?\z/m)
       return text unless match && !text.match?(/\A(?:return|throw|delete)\b/)
@@ -1324,10 +1344,17 @@ line: node.line,
       return method_type(Regexp.last_match(1), Regexp.last_match(2), Regexp.last_match(3)) if text =~ /\A(\w+)::(\w+)\s*\((.*)\)\z/m
       return method_type(@module_class, Regexp.last_match(1), Regexp.last_match(2)) if text =~ /\Ainstance\(\)\s*->\s*(\w+)\s*\((.*)\)\z/m
       return method_type(variable_type(Regexp.last_match(1)), Regexp.last_match(2), Regexp.last_match(3)) if text =~ /\A(\w+)\s*(?:->|\.)\s*(\w+)\s*\((.*)\)\z/m
+      return "#{referenced(text)} *" if referenced(text)
       return @types.field(variable_type(Regexp.last_match(1)), Regexp.last_match(2), module_dir: @module_dir) if text =~ /\A(\w+)\.(\w+)\z/
       return array_element(Regexp.last_match(1)) if text =~ /\A(\w+)\s*\[\s*\d+\s*\]\z/
 
-      @analysis.declared_type(text) if text.match?(/\A\w+\z/)
+      (@elements[text] || @analysis.declared_type(text)) if text.match?(/\A\w+\z/)
+    end
+
+    # The class of the object a loop's variable +name+ holds in a StrongRef,
+    # as each of w_newCubeFaces's faces is (wrap_Image.cpp:134-137), or nil.
+    private def referenced(name)
+      @elements[name].to_s[/\AStrongRef\s*<\s*(\w+)\s*>\z/, 1]
     end
 
     # The type of an element of the C array +name+ LÖVE declares.
@@ -1341,7 +1368,7 @@ line: node.line,
     private def variable_type(variable)
       return self_type if @self_parameter && variable == @self_parameter[:name]
 
-      @analysis.type_of(variable)
+      @elements[variable] || @analysis.type_of(variable)
     end
 
     private def self_type

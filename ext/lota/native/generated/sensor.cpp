@@ -9,12 +9,14 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Module.h"
 #include "sensor/Sensor.h"
 
 #include <string>
+#include <vector>
 
 namespace lota::native {
 
@@ -73,6 +75,21 @@ void w_setEnabled(const TextOrNumber &type, BooleanArgument enabled) {
   instance()->setEnabled(type_value, enabled_value);
 }
 
+// love.sensor.getData: w_getData (wrap_Sensor.cpp:68-79).
+Rice::Array w_getData(const TextOrNumber &type) {
+  Sensor::SensorType type_value = Sensor::SENSOR_MAX_ENUM;
+  if (!Sensor::getConstant(type.c_str(), type_value)) {
+    raise_enum_error("sensor mode", Sensor::getConstants(type_value), type);
+  }
+  std::vector<float> data;
+  data = instance()->getData(type_value);
+  Rice::Array results = ruby::array_with_room(data.size());
+  for (const float f : data) {
+    results.push(static_cast<double>(f), false);
+  }
+  return results;
+}
+
 // love.sensor.getName: w_getName (wrap_Sensor.cpp:81-89).
 std::string w_getName(const TextOrNumber &type) {
   Sensor::SensorType type_value = Sensor::SENSOR_MAX_ENUM;
@@ -93,6 +110,7 @@ void define_generated_sensor(const Rice::Module &native) {
       .function("sensor?", &w_hasSensor, Rice::Arg("type"))
       .function("enabled?", &w_isEnabled, Rice::Arg("type"))
       .function("set_enabled", &w_setEnabled, Rice::Arg("type"), Rice::Arg("enabled"))
+      .function("data", &w_getData, Rice::Arg("type"))
       .function("name", &w_getName, Rice::Arg("type"));
 }
 

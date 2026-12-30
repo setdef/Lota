@@ -9,6 +9,7 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/ruby.hpp"
 
 #include "audio/Source.h"
 #include "common/Color.h"
@@ -34,6 +35,7 @@
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace lota::native {
 
@@ -827,6 +829,21 @@ bool w_Texture_isReadable(const Texture &t) {
   return t.isReadable();
 }
 
+// Texture:getViewFormats: w_Texture_getViewFormats (wrap_Texture.cpp:303-319).
+Rice::Array w_Texture_getViewFormats(const Texture &t) {
+  require_main_thread(MODULE);
+  const std::vector<PixelFormat> &viewformats = t.getViewFormats();
+  Rice::Array results = ruby::array_with_room(viewformats.size());
+  for (const auto &element : viewformats) {
+    const char *str = nullptr;
+    if (!getConstant(element, str)) {
+      throw love::Exception("Unknown pixel format.");
+    }
+    results.push(std::string(str), false);
+  }
+  return results;
+}
+
 // Texture:setDepthSampleMode: w_Texture_setDepthSampleMode (wrap_Texture.cpp:321-338).
 void w_Texture_setDepthSampleMode(Texture &t, const std::optional<TextOrNumber> &str) {
   require_main_thread(MODULE);
@@ -1105,7 +1122,8 @@ void define_generated_graphics_objects(const Rice::Module &native) {
       .method("pixel_height", &w_Texture_getPixelHeight,
               Rice::Arg("argument1") = std::optional<NumberOrText<int>>())
       .method("pixel_dimensions", &w_Texture_getPixelDimensions,
-              Rice::Arg("argument1") = std::optional<NumberOrText<int>>());
+              Rice::Arg("argument1") = std::optional<NumberOrText<int>>())
+      .method("view_formats", &w_Texture_getViewFormats);
   Methods(Rice::define_class_under<Video>(Rice::define_module_under(native, "Graphics"), "Video"))
       .method("stream", &w_Video_getStream)
       .method("source", &w_Video_getSource)

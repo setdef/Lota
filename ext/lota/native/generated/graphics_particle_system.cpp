@@ -9,15 +9,18 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Vector.h"
 #include "common/int.h"
 #include "graphics/ParticleSystem.h"
+#include "graphics/Quad.h"
 #include "graphics/Texture.h"
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace lota::native {
 
@@ -357,6 +360,17 @@ Rice::Array w_ParticleSystem_getLinearDamping(const ParticleSystem &t) {
   return results;
 }
 
+// ParticleSystem:getSizes: w_ParticleSystem_getSizes (wrap_ParticleSystem.cpp:389-398).
+Rice::Array w_ParticleSystem_getSizes(const ParticleSystem &t) {
+  require_main_thread(MODULE);
+  const std::vector<float> &sizes = t.getSizes();
+  Rice::Array results = ruby::array_with_room(sizes.size());
+  for (const float element : sizes) {
+    results.push(static_cast<double>(element), false);
+  }
+  return results;
+}
+
 // ParticleSystem:setSizeVariation: w_ParticleSystem_setSizeVariation
 // (wrap_ParticleSystem.cpp:400-409).
 void w_ParticleSystem_setSizeVariation(ParticleSystem &t, NumberOrText<double> arg1) {
@@ -447,6 +461,17 @@ Rice::Array w_ParticleSystem_getOffset(const ParticleSystem &t) {
   return results;
 }
 
+// ParticleSystem:getQuads: w_ParticleSystem_getQuads (wrap_ParticleSystem.cpp:604-618).
+Rice::Array w_ParticleSystem_getQuads(const ParticleSystem &t) {
+  require_main_thread(MODULE);
+  const std::vector<Quad *> quads = t.getQuads();
+  Rice::Array results = ruby::array_with_room(quads.size());
+  for (auto *const element : quads) {
+    results.push(element, false);
+  }
+  return results;
+}
+
 // ParticleSystem:setRelativeRotation: w_ParticleSystem_setRelativeRotation
 // (wrap_ParticleSystem.cpp:620-625).
 void w_ParticleSystem_setRelativeRotation(ParticleSystem &t, BooleanArgument enable) {
@@ -527,6 +552,8 @@ void w_ParticleSystem_update(ParticleSystem &t, NumberOrText<double> dt) {
 
 void define_generated_graphics_particle_system(const Rice::Module &native) {
   Methods(Rice::define_class_under<ParticleSystem>(native, "ParticleSystem"))
+      .method("sizes", &w_ParticleSystem_getSizes)
+      .method("quads", &w_ParticleSystem_getQuads)
       .method("set_buffer_size", &w_ParticleSystem_setBufferSize, Rice::Arg("arg1"))
       .method("clone", &w_ParticleSystem_clone, Rice::Return().takeOwnership())
       .method("set_texture", &w_ParticleSystem_setTexture, Rice::Arg("tex"))
