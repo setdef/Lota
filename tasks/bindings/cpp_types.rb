@@ -34,8 +34,12 @@ module Bindings
     end
 
     # A class or struct: its header, body text, base classes, and
-    # template parameter.
-    class Declaration < Data.define(:path, :body, :bases, :template)
+    # template parameter, and whether the body is only what a patch leaves
+    # of the lines around its changes.
+    class Declaration < Data.define(:path, :body, :bases, :template, :patched)
+      def initialize(patched: false, **members)
+        super
+      end
     end
 
     # Words the method pattern can take for a return type inside an inline
@@ -48,16 +52,33 @@ module Bindings
     CLASS = /(?:template\s*<\s*typename\s+(?<template>\w+)\s*>\s*)?\b(?:class|struct)\s+(?:#{EXPORT.source})?(?<name>\w+)\s*(?:final\s*)?(?::\s*(?<bases>[^{;]+))?\{/
     TYPEDEF = /\btypedef\s+(?<target>[\w:<>\s]+?)\s+(?<name>\w+)\s*;|\busing\s+(?<name>\w+)\s*=\s*(?<target>[\w:<>\s]+?)\s*;/
 
-    # Reads every header under +root+/src.
-    def self.load(root)
-      new(Dir.glob("src/**/*.h", base: root).sort.map { |path| CppSource.read(File.join(root, path), label: path) })
+    # What a patch makes of a header, from its new name to the next file's:
+    # +++ b/src/modules/physics/box2d/Body.h.
+    PATCHED = %r{^\+\+\+ b/(?<path>\S+/(?<name>\w+)\.h)\n(?<hunks>(?:[ @+-].*\n|\n)+)}
+
+    # Reads every header under +root+/src, and what the patches in the folder
+    # +patches+ make of them.
+    def self.load(root, patches:)
+      new(Dir.glob("src/**/*.h", base: root).sort.map { |path| CppSource.read(File.join(root, path), label: path) },
+        patches: Dir.glob(File.join(patches, "*.patch")).map { |path| File.read(path, encoding: "UTF-8") })
     end
 
     # [sources] CppSource objects of headers.
-    def initialize(sources)
+    # [patches] The text of each patch of them.
+    def initialize(sources, patches: [])
       @classes = Hash.new { |hash, name| hash[name] = [] }
       @typedefs = {}
+      patches.each { |patch| index_patch(patch) }
       sources.each { |source| index(source) }
+    end
+
+    # The method +method+ of class +name+ as a patch declares it, or nil where
+    # none does.
+    def patched_method(name, method, module_dir:)
+      each_declaration(name, module_dir) do |declaration, _argument|
+        return declared(declaration, nil, method).first if declaration.patched
+      end
+      nil
     end
 
     # The C++ type +name+ resolves to through typedefs, with a template's
@@ -78,19 +99,25 @@ module Bindings
     # several classes share the name.
     def methods(name, method, module_dir: nil)
       each_declaration(name, module_dir) do |declaration, argument|
-        found = declaration.body.to_enum(:scan, method_pattern(method)).filter_map do
-          match = Regexp.last_match
-          next if KEYWORDS.include?(match[:return].split.last)
-
-          close = Statements.matching(declaration.body, match.end(0) - 1)
-          Method.new(return_type: substitute(clean(match[:return]), declaration, argument),
-            parameters: parameters(declaration.body[(match.end(0))...close]),
-            const: declaration.body[(close + 1)..].match?(/\A\s*const\b/),
-            static: match[:specifiers].match?(/\bstatic\b/))
-        end
+        found = declared(declaration, argument, method)
         return found if found.any?
       end
       []
+    end
+
+    # The methods named +method+ in +declaration+, whose template's argument is
+    # +argument+.
+    private def declared(declaration, argument, method)
+      declaration.body.to_enum(:scan, method_pattern(method)).filter_map do
+        match = Regexp.last_match
+        next if KEYWORDS.include?(match[:return].split.last)
+
+        close = Statements.matching(declaration.body, match.end(0) - 1)
+        Method.new(return_type: substitute(clean(match[:return]), declaration, argument),
+          parameters: parameters(declaration.body[(match.end(0))...close]),
+          const: declaration.body[(close + 1)..].match?(/\A\s*const\b/),
+          static: match[:specifiers].match?(/\bstatic\b/))
+      end
     end
 
     # The type of field +field+ of class +name+, or nil.
@@ -136,6 +163,21 @@ module Bindings
       found.find { |declaration| module_dir && File.dirname(declaration.path) == module_dir } ||
         found.find { |declaration| module_dir && declaration.path.start_with?(module_dir) } ||
         found.find { |declaration| declaration.path.start_with?("src/common/") } || ((found.size == 1) ? found.first : nil)
+    end
+
+    # Puts what +patch+ makes of each header's class before LÖVE's
+    # declaration of it, as a class of the same name that has it for a base,
+    # so that a method the patch changes is found first, and any other in
+    # LÖVE's header.
+    private def index_patch(patch)
+      patch.scan(PATCHED) do
+        match = Regexp.last_match
+        body = match[:hunks].split(/^@@.*\n/).map do |hunk|
+          CppSource.new(match[:path], hunk.lines.grep(/\A[ +]/).map { |line| line[1..] }.join).text
+        end.join
+        @classes[match[:name]] << Declaration.new(path: match[:path], body:, bases: [match[:name]], template: nil,
+          patched: true)
+      end
     end
 
     private def index(source)

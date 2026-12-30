@@ -29,7 +29,6 @@ using box2d::Contact;
 using box2d::Shape;
 using box2d::World;
 using physics_module::check;
-using physics_module::floats;
 using physics_module::objects;
 
 namespace {
@@ -211,36 +210,6 @@ Rice::Object contact_filter(World &world) {
   return callable_of<RubyContactFilter>(world.getContactFilter());
 }
 
-// w_World_getBodies, getJoints, and getContacts (wrap_World.cpp:154-179).
-Rice::Array world_bodies(const World &world) {
-  check(world);
-  return objects(world.getBodies());
-}
-
-Rice::Array world_joints(const World &world) {
-  check(world);
-  return objects(world.getJoints());
-}
-
-Rice::Array world_contacts(World &world) {
-  check(world);
-  const auto &contacts = world.getContacts();
-  Rice::Array results = ruby::array_with_room(contacts.size());
-  for (const auto &contact : contacts) {
-    results.push(contact.get(), false);
-  }
-  return results;
-}
-
-// w_World_getGravity (wrap_World.cpp:95-100).
-Rice::Array world_gravity(const World &world) {
-  check(world);
-  float x = 0;
-  float y = 0;
-  world.getGravity(x, y);
-  return floats({x, y});
-}
-
 // w_World_getShapesInArea (wrap_World.cpp:194-201): every Shape whose
 // bounding box overlaps the area, of the categories in +mask+, all by
 // default (0xFFFF).
@@ -398,10 +367,6 @@ void define_physics_world(const Rice::Module &native) {
       .method("callbacks", &callbacks)
       .method("set_contact_filter", &set_contact_filter, Rice::Arg("filter"))
       .method("contact_filter", &contact_filter)
-      .method("bodies", &world_bodies)
-      .method("joints", &world_joints)
-      .method("contacts", &world_contacts)
-      .method("gravity", &world_gravity)
       .method("shapes_in_area", &shapes_in_area, Rice::Arg("lx"), Rice::Arg("ly"), Rice::Arg("ux"),
               Rice::Arg("uy"), Rice::Arg("mask") = std::optional<NumberOrText<long long>>())
       .method("query_shapes_in_area", &query_shapes_in_area, Rice::Arg("lx"), Rice::Arg("ly"),

@@ -21,9 +21,9 @@ module BindingsHelper
     @survey ||= Bindings::Survey.load(LOVE)
   end
 
-  # The header declarations of LÖVE's classes.
+  # The header declarations of LÖVE's classes, as Lota's patches leave them.
   def self.types
-    @types ||= Bindings::CppTypes.load(LOVE)
+    @types ||= Bindings::CppTypes.load(LOVE, patches: File.join(TreeHelper::ROOT, Bindings::Generator::PATCHES))
   end
 
   # The repository's own binding list and exceptions.

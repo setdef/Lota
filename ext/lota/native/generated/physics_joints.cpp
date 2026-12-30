@@ -181,6 +181,25 @@ Rice::Array w_Joint_getBodies(const Joint &t) {
   return results;
 }
 
+// Joint:getAnchors: w_Joint_getAnchors (wrap_Joint.cpp:111-116).
+Rice::Array w_Joint_getAnchors(Joint &t) {
+  constexpr long most_results = 4;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed joint.");
+  }
+  float x1{};
+  float y1{};
+  float x2{};
+  float y2{};
+  t.getAnchors(x1, y1, x2, y2);
+  results.push(static_cast<double>(x1), false);
+  results.push(static_cast<double>(y1), false);
+  results.push(static_cast<double>(x2), false);
+  results.push(static_cast<double>(y2), false);
+  return results;
+}
+
 // Joint:getReactionTorque: w_Joint_getReactionTorque (wrap_Joint.cpp:125-131).
 double w_Joint_getReactionTorque(Joint &t, NumberOrText<double> inv_dt) {
   if (!t.isValid()) {
@@ -214,6 +233,21 @@ void w_MotorJoint_setLinearOffset(MotorJoint &t, NumberOrText<double> x, NumberO
     throw love::Exception("Attempt to use destroyed joint.");
   }
   t.setLinearOffset(static_cast<float>(x.value), static_cast<float>(y.value));
+}
+
+// MotorJoint:getLinearOffset: w_MotorJoint_getLinearOffset (wrap_MotorJoint.cpp:47-51).
+Rice::Array w_MotorJoint_getLinearOffset(const MotorJoint &t) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed joint.");
+  }
+  float x{};
+  float y{};
+  t.getLinearOffset(x, y);
+  results.push(static_cast<double>(x), false);
+  results.push(static_cast<double>(y), false);
+  return results;
 }
 
 // MotorJoint:setAngularOffset: w_MotorJoint_setAngularOffset (wrap_MotorJoint.cpp:53-59).
@@ -286,6 +320,21 @@ void w_MouseJoint_setTarget(MouseJoint &t, NumberOrText<double> x, NumberOrText<
     throw love::Exception("Attempt to use destroyed joint.");
   }
   t.setTarget(static_cast<float>(x.value), static_cast<float>(y.value));
+}
+
+// MouseJoint:getTarget: w_MouseJoint_getTarget (wrap_MouseJoint.cpp:47-52).
+Rice::Array w_MouseJoint_getTarget(MouseJoint &t) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed joint.");
+  }
+  float x{};
+  float y{};
+  t.getTarget(x, y);
+  results.push(static_cast<double>(x), false);
+  results.push(static_cast<double>(y), false);
+  return results;
 }
 
 // MouseJoint:setMaxForce: w_MouseJoint_setMaxForce (wrap_MouseJoint.cpp:54-60).
@@ -472,6 +521,36 @@ double w_PrismaticJoint_getUpperLimit(const PrismaticJoint &t) {
   return static_cast<double>(t.getUpperLimit());
 }
 
+// PrismaticJoint:getLimits: w_PrismaticJoint_getLimits (wrap_PrismaticJoint.cpp:160-165).
+Rice::Array w_PrismaticJoint_getLimits(PrismaticJoint &t) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed joint.");
+  }
+  float lower{};
+  float upper{};
+  t.getLimits(lower, upper);
+  results.push(static_cast<double>(lower), false);
+  results.push(static_cast<double>(upper), false);
+  return results;
+}
+
+// PrismaticJoint:getAxis: w_PrismaticJoint_getAxis (wrap_PrismaticJoint.cpp:167-172).
+Rice::Array w_PrismaticJoint_getAxis(PrismaticJoint &t) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed joint.");
+  }
+  float x{};
+  float y{};
+  t.getAxis(x, y);
+  results.push(static_cast<double>(x), false);
+  results.push(static_cast<double>(y), false);
+  return results;
+}
+
 // PrismaticJoint:getReferenceAngle: w_PrismaticJoint_getReferenceAngle
 // (wrap_PrismaticJoint.cpp:174-179).
 double w_PrismaticJoint_getReferenceAngle(const PrismaticJoint &t) {
@@ -479,6 +558,25 @@ double w_PrismaticJoint_getReferenceAngle(const PrismaticJoint &t) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
   return static_cast<double>(t.getReferenceAngle());
+}
+
+// PulleyJoint:getGroundAnchors: w_PulleyJoint_getGroundAnchors (wrap_PulleyJoint.cpp:38-43).
+Rice::Array w_PulleyJoint_getGroundAnchors(PulleyJoint &t) {
+  constexpr long most_results = 4;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed joint.");
+  }
+  float x1{};
+  float y1{};
+  float x2{};
+  float y2{};
+  t.getGroundAnchors(x1, y1, x2, y2);
+  results.push(static_cast<double>(x1), false);
+  results.push(static_cast<double>(y1), false);
+  results.push(static_cast<double>(x2), false);
+  results.push(static_cast<double>(y2), false);
+  return results;
 }
 
 // PulleyJoint:getLengthA: w_PulleyJoint_getLengthA (wrap_PulleyJoint.cpp:45-50).
@@ -638,6 +736,21 @@ double w_RevoluteJoint_getUpperLimit(const RevoluteJoint &t) {
     throw love::Exception("Attempt to use destroyed joint.");
   }
   return static_cast<double>(t.getUpperLimit());
+}
+
+// RevoluteJoint:getLimits: w_RevoluteJoint_getLimits (wrap_RevoluteJoint.cpp:160-165).
+Rice::Array w_RevoluteJoint_getLimits(RevoluteJoint &t) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed joint.");
+  }
+  float lower{};
+  float upper{};
+  t.getLimits(lower, upper);
+  results.push(static_cast<double>(lower), false);
+  results.push(static_cast<double>(upper), false);
+  return results;
 }
 
 // RevoluteJoint:getReferenceAngle: w_RevoluteJoint_getReferenceAngle
@@ -810,6 +923,21 @@ double w_WheelJoint_getDamping(const WheelJoint &t) {
   return static_cast<double>(t.getDamping());
 }
 
+// WheelJoint:getAxis: w_WheelJoint_getAxis (wrap_WheelJoint.cpp:135-140).
+Rice::Array w_WheelJoint_getAxis(WheelJoint &t) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed joint.");
+  }
+  float x{};
+  float y{};
+  t.getAxis(x, y);
+  results.push(static_cast<double>(x), false);
+  results.push(static_cast<double>(y), false);
+  return results;
+}
+
 // SPDX-SnippetEnd
 
 } // namespace
@@ -837,7 +965,8 @@ void define_generated_physics_joints(const Rice::Module &native) {
       .method("reaction_torque", &w_Joint_getReactionTorque, Rice::Arg("inv_dt"))
       .method("collide_connected", &w_Joint_getCollideConnected)
       .method("destroy", &w_Joint_destroy)
-      .method("bodies", &w_Joint_getBodies);
+      .method("bodies", &w_Joint_getBodies)
+      .method("anchors", &w_Joint_getAnchors);
   Methods(Rice::define_class_under<MotorJoint>(native, "MotorJoint"))
       .method("set_linear_offset", &w_MotorJoint_setLinearOffset, Rice::Arg("x"), Rice::Arg("y"))
       .method("set_angular_offset", &w_MotorJoint_setAngularOffset, Rice::Arg("arg1"))
@@ -847,9 +976,11 @@ void define_generated_physics_joints(const Rice::Module &native) {
       .method("set_max_torque", &w_MotorJoint_setMaxTorque, Rice::Arg("arg1"))
       .method("max_torque", &w_MotorJoint_getMaxTorque)
       .method("set_correction_factor", &w_MotorJoint_setCorrectionFactor, Rice::Arg("arg1"))
-      .method("correction_factor", &w_MotorJoint_getCorrectionFactor);
+      .method("correction_factor", &w_MotorJoint_getCorrectionFactor)
+      .method("linear_offset", &w_MotorJoint_getLinearOffset);
   Methods(Rice::define_class_under<MouseJoint>(native, "MouseJoint"))
       .method("set_target", &w_MouseJoint_setTarget, Rice::Arg("x"), Rice::Arg("y"))
+      .method("target", &w_MouseJoint_getTarget)
       .method("set_max_force", &w_MouseJoint_setMaxForce, Rice::Arg("f"))
       .method("max_force", &w_MouseJoint_getMaxForce)
       .method("set_stiffness", &w_MouseJoint_setStiffness, Rice::Arg("arg1"))
@@ -873,11 +1004,14 @@ void define_generated_physics_joints(const Rice::Module &native) {
       .method("set_limits", &w_PrismaticJoint_setLimits, Rice::Arg("arg1"), Rice::Arg("arg2"))
       .method("lower_limit", &w_PrismaticJoint_getLowerLimit)
       .method("upper_limit", &w_PrismaticJoint_getUpperLimit)
-      .method("reference_angle", &w_PrismaticJoint_getReferenceAngle);
+      .method("reference_angle", &w_PrismaticJoint_getReferenceAngle)
+      .method("limits", &w_PrismaticJoint_getLimits)
+      .method("axis", &w_PrismaticJoint_getAxis);
   Methods(Rice::define_class_under<PulleyJoint>(native, "PulleyJoint"))
       .method("length_a", &w_PulleyJoint_getLengthA)
       .method("length_b", &w_PulleyJoint_getLengthB)
-      .method("ratio", &w_PulleyJoint_getRatio);
+      .method("ratio", &w_PulleyJoint_getRatio)
+      .method("ground_anchors", &w_PulleyJoint_getGroundAnchors);
   Methods(Rice::define_class_under<RevoluteJoint>(native, "RevoluteJoint"))
       .method("joint_angle", &w_RevoluteJoint_getJointAngle)
       .method("joint_speed", &w_RevoluteJoint_getJointSpeed)
@@ -895,7 +1029,8 @@ void define_generated_physics_joints(const Rice::Module &native) {
       .method("set_limits", &w_RevoluteJoint_setLimits, Rice::Arg("arg1"), Rice::Arg("arg2"))
       .method("lower_limit", &w_RevoluteJoint_getLowerLimit)
       .method("upper_limit", &w_RevoluteJoint_getUpperLimit)
-      .method("reference_angle", &w_RevoluteJoint_getReferenceAngle);
+      .method("reference_angle", &w_RevoluteJoint_getReferenceAngle)
+      .method("limits", &w_RevoluteJoint_getLimits);
   Methods(Rice::define_class_under<RopeJoint>(native, "RopeJoint"))
       .method("max_length", &w_RopeJoint_getMaxLength)
       .method("set_max_length", &w_RopeJoint_setMaxLength, Rice::Arg("arg1"));
@@ -922,7 +1057,8 @@ void define_generated_physics_joints(const Rice::Module &native) {
       .method("set_stiffness", &w_WheelJoint_setStiffness, Rice::Arg("arg1"))
       .method("stiffness", &w_WheelJoint_getStiffness)
       .method("set_damping", &w_WheelJoint_setDamping, Rice::Arg("arg1"))
-      .method("damping", &w_WheelJoint_getDamping);
+      .method("damping", &w_WheelJoint_getDamping)
+      .method("axis", &w_WheelJoint_getAxis);
 }
 
 } // namespace lota::native

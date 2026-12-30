@@ -8,14 +8,18 @@
 #include "native/generated/bindings.hpp"
 
 #include "native/binding.hpp"
+#include "native/ruby.hpp"
 
 #include "box2d/b2_math.h"
 #include "common/Exception.h"
 #include "physics/box2d/Body.h"
+#include "physics/box2d/Contact.h"
+#include "physics/box2d/Joint.h"
 #include "physics/box2d/Shape.h"
 #include "physics/box2d/World.h"
 
 #include <string>
+#include <vector>
 
 namespace lota::native {
 
@@ -177,6 +181,25 @@ double w_Body_getInertia(const Body &t) {
     throw love::Exception("Attempt to use destroyed body.");
   }
   return static_cast<double>(t.getInertia());
+}
+
+// Body:getMassData: w_Body_getMassData (wrap_Body.cpp:158-163).
+Rice::Array w_Body_getMassData(Body &t) {
+  constexpr long most_results = 4;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (t.body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  float x{};
+  float y{};
+  float mass{};
+  float inertia{};
+  t.getMassData(x, y, mass, inertia);
+  results.push(static_cast<double>(x), false);
+  results.push(static_cast<double>(y), false);
+  results.push(static_cast<double>(mass), false);
+  results.push(static_cast<double>(inertia), false);
+  return results;
 }
 
 // Body:hasCustomMassData: w_Body_hasCustomMassData (wrap_Body.cpp:165-170).
@@ -590,6 +613,45 @@ Shape *w_Body_getShape(const Body &t) {
   return nullptr;
 }
 
+// Body:getShapes: w_Body_getShapes (wrap_Body.cpp:621-628).
+Rice::Array w_Body_getShapes(const Body &t) {
+  if (t.body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  const std::vector<Shape *> shapes = t.getShapes();
+  Rice::Array results = ruby::array_with_room(shapes.size());
+  for (auto *const element : shapes) {
+    results.push(element, false);
+  }
+  return results;
+}
+
+// Body:getJoints: w_Body_getJoints (wrap_Body.cpp:636-643).
+Rice::Array w_Body_getJoints(const Body &t) {
+  if (t.body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  const std::vector<Joint *> joints = t.getJoints();
+  Rice::Array results = ruby::array_with_room(joints.size());
+  for (auto *const element : joints) {
+    results.push(element, false);
+  }
+  return results;
+}
+
+// Body:getContacts: w_Body_getContacts (wrap_Body.cpp:645-652).
+Rice::Array w_Body_getContacts(const Body &t) {
+  if (t.body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  const std::vector<StrongRef<Contact>> contacts = t.getContacts();
+  Rice::Array results = ruby::array_with_room(contacts.size());
+  for (const auto &element : contacts) {
+    results.push(element.get(), false);
+  }
+  return results;
+}
+
 // Body:destroy: w_Body_destroy (wrap_Body.cpp:654-659).
 void w_Body_destroy(Body &t) {
   if (t.body == nullptr) {
@@ -655,6 +717,10 @@ void define_generated_physics_body(const Rice::Module &native) {
       .method("destroy", &w_Body_destroy)
       .method("world", &w_Body_getWorld)
       .method("shape", &w_Body_getShape)
+      .method("shapes", &w_Body_getShapes)
+      .method("joints", &w_Body_getJoints)
+      .method("contacts", &w_Body_getContacts)
+      .method("mass_data", &w_Body_getMassData)
       .method("transform", &w_Body_getTransform)
       .method("set_transform", &w_Body_setTransform, Rice::Arg("x"), Rice::Arg("y"),
               Rice::Arg("angle"))

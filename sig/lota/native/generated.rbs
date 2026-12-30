@@ -1210,6 +1210,14 @@ module Lota
 
       def shape: () -> Shape?
 
+      def shapes: () -> Array[Shape]
+
+      def joints: () -> Array[Joint]
+
+      def contacts: () -> Array[Contact]
+
+      def mass_data: () -> [Float, Float, Float, Float]
+
       def transform: () -> [Float, Float, Float]
 
       def set_transform: (number_or_text x, number_or_text y, number_or_text angle) -> nil
@@ -1284,6 +1292,10 @@ module Lota
 
       def shapes: () -> [Shape, Shape]
 
+      def normal: () -> [Float, Float]
+
+      def positions: () -> Array[Float]
+
       def set_tangent_speed: (number_or_text speed) -> nil
 
       def tangent_speed: () -> Float
@@ -1313,6 +1325,8 @@ module Lota
       def next_vertex: () -> [Float, Float]
 
       def previous_vertex: () -> [Float, Float]
+
+      def points: () -> [Float, Float, Float, Float]
     end
 
     class FrictionJoint
@@ -1345,6 +1359,8 @@ module Lota
       def destroy: () -> nil
 
       def bodies: () -> [Body, Body]
+
+      def anchors: () -> [Float, Float, Float, Float]
     end
 
     class MotorJoint
@@ -1365,10 +1381,14 @@ module Lota
       def set_correction_factor: (number_or_text arg1) -> nil
 
       def correction_factor: () -> Float
+
+      def linear_offset: () -> [Float, Float]
     end
 
     class MouseJoint
       def set_target: (number_or_text x, number_or_text y) -> nil
+
+      def target: () -> [Float, Float]
 
       def set_max_force: (number_or_text f) -> nil
 
@@ -1385,6 +1405,8 @@ module Lota
 
     class PolygonShape
       def validate: () -> bool
+
+      def points: () -> Array[Float]
     end
 
     class PrismaticJoint
@@ -1421,6 +1443,10 @@ module Lota
       def upper_limit: () -> Float
 
       def reference_angle: () -> Float
+
+      def limits: () -> [Float, Float]
+
+      def axis: () -> [Float, Float]
     end
 
     class PulleyJoint
@@ -1429,6 +1455,8 @@ module Lota
       def length_b: () -> Float
 
       def ratio: () -> Float
+
+      def ground_anchors: () -> [Float, Float, Float, Float]
     end
 
     class RevoluteJoint
@@ -1465,6 +1493,8 @@ module Lota
       def upper_limit: () -> Float
 
       def reference_angle: () -> Float
+
+      def limits: () -> [Float, Float]
     end
 
     class RopeJoint
@@ -1509,6 +1539,12 @@ module Lota
       def body: () -> Body?
 
       def filter_data: () -> [Integer, Integer, Integer]
+
+      def category: () -> Array[Integer]
+
+      def mask: () -> Array[Integer]
+
+      def mass_data: () -> [Float, Float, Float, Float]
 
       def set_filter_data: (number_or_text argument1, number_or_text argument2, number_or_text argument3) -> nil
     end
@@ -1559,6 +1595,8 @@ module Lota
       def set_damping: (number_or_text arg1) -> nil
 
       def damping: () -> Float
+
+      def axis: () -> [Float, Float]
     end
 
     class World
@@ -1581,6 +1619,14 @@ module Lota
       def destroyed?: () -> bool
 
       def destroy: () -> nil
+
+      def bodies: () -> Array[Body]
+
+      def joints: () -> Array[Joint]
+
+      def contacts: () -> Array[Contact]
+
+      def gravity: () -> [Float, Float]
     end
 
     module Sensor

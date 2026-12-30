@@ -1218,17 +1218,13 @@ generate "love.physics.computeAngularStiffness"
 generate "love.physics.computeAngularFrequency"
 generate "Body:getWorld"
 generate "Body:getShape"
-bound_by_hand "Body:getShapes",
-  reason: "passes the lua_State to Body::getShapes, which Lota's physics patch makes return a std::vector"
-bound_by_hand "Body:getJoints",
-  reason: "passes the lua_State to Body::getJoints, as Body:getShapes"
-bound_by_hand "Body:getContacts",
-  reason: "passes the lua_State to Body::getContacts, as Body:getShapes"
+generate "Body:getShapes"
+generate "Body:getJoints"
+generate "Body:getContacts"
 bound_by_hand "Body:getFixtures",
   reason: "is a deprecated name for getShapes, whose binding Lota::Physics::Body#fixtures calls after it marks " \
     "the call through Lota::Deprecation; a binding that is generated would be a second one of getShapes"
-bound_by_hand "Body:getMassData",
-  reason: "passes the lua_State to Body::getMassData, which Lota's physics patch makes fill four floats"
+generate "Body:getMassData"
 bound_by_hand "Body:getWorldPoints",
   reason: "passes the lua_State to Body::getWorldPoints, which Lota's physics patch makes transform a " \
     "std::vector; Lota binds the points as an Array"
@@ -1259,14 +1255,10 @@ bound_by_hand "World:setContactFilter",
     "makes it take Reference.h's ContactFilterFunction, which Lota implements for a Ruby callable"
 bound_by_hand "World:getContactFilter",
   reason: "passes the lua_State to World::getContactFilter, as World:getCallbacks"
-bound_by_hand "World:getBodies",
-  reason: "passes the lua_State to World::getBodies, which Lota's physics patch makes return a std::vector"
-bound_by_hand "World:getJoints",
-  reason: "passes the lua_State to World::getJoints, as World:getBodies"
-bound_by_hand "World:getContacts",
-  reason: "passes the lua_State to World::getContacts, as World:getBodies"
-bound_by_hand "World:getGravity",
-  reason: "passes the lua_State to World::getGravity, which Lota's physics patch makes fill two floats"
+generate "World:getBodies"
+generate "World:getJoints"
+generate "World:getContacts"
+generate "World:getGravity"
 bound_by_hand "World:getShapesInArea",
   reason: "passes the lua_State to World::getShapesInArea, which Lota's physics patch makes take its numbers " \
     "and return a std::vector"
@@ -1290,12 +1282,10 @@ generate "Shape:getFilterData"
 bound_by_hand "Shape:setCategory",
   reason: "passes the lua_State to Shape::setCategory, which reads every argument or a table; Lota's physics " \
     "patch makes it take a std::vector, which Lota binds as an Array"
-bound_by_hand "Shape:getCategory",
-  reason: "passes the lua_State to Shape::getCategory, which Lota's physics patch makes return a std::vector"
+generate "Shape:getCategory"
 bound_by_hand "Shape:setMask",
   reason: "passes the lua_State to Shape::setMask, as Shape:setCategory"
-bound_by_hand "Shape:getMask",
-  reason: "passes the lua_State to Shape::getMask, as Shape:getCategory"
+generate "Shape:getMask"
 bound_by_hand "Shape:computeAABB",
   reason: "passes the lua_State to Shape::computeAABB, which Lota's physics patch makes take its numbers and " \
     "fill four floats"
@@ -1303,8 +1293,7 @@ bound_by_hand "Shape:getBoundingBox",
   reason: "passes the lua_State to Shape::getBoundingBox, as Shape:computeAABB"
 bound_by_hand "Shape:computeMass",
   reason: "passes the lua_State to Shape::computeMass, as Shape:computeAABB"
-bound_by_hand "Shape:getMassData",
-  reason: "passes the lua_State to Shape::getMassData, as Shape:computeAABB"
+generate "Shape:getMassData"
 bound_by_hand "Shape:rayCast",
   reason: "passes the lua_State to Shape::rayCast, which chooses its form by whether argument 7 is given; " \
     "Lota's physics patch makes it take its numbers, which Lota binds as two Arrays"
@@ -1313,8 +1302,7 @@ bound_by_hand "Shape:setUserData",
 bound_by_hand "Shape:getUserData",
   reason: "passes the lua_State to Shape::getUserData, as Body:setUserData"
 generate "Joint:getBodies"
-bound_by_hand "Joint:getAnchors",
-  reason: "passes the lua_State to Joint::getAnchors, which Lota's physics patch makes fill four floats"
+generate "Joint:getAnchors"
 bound_by_hand "Joint:getReactionForce",
   reason: "passes the lua_State to Joint::getReactionForce, which Lota's physics patch makes take its step and " \
     "fill two floats"
@@ -1327,10 +1315,8 @@ bound_by_hand "Contact:getFixtures",
   reason: "is a deprecated name for getShapes, whose binding Lota::Physics::Contact#fixtures calls after it " \
     "marks the call through Lota::Deprecation; a binding that is generated would be a second one of " \
     "getShapes"
-bound_by_hand "Contact:getNormal",
-  reason: "passes the lua_State to Contact::getNormal, which Lota's physics patch makes fill two floats"
-bound_by_hand "Contact:getPositions",
-  reason: "passes the lua_State to Contact::getPositions, which Lota's physics patch makes return a std::vector"
+generate "Contact:getNormal"
+generate "Contact:getPositions"
 generate "Body:getTransform"
 generate "Body:setTransform"
 generate "Body:getKinematicState"
@@ -1360,10 +1346,8 @@ generate "EdgeShape:setPreviousVertex"
 generate "EdgeShape:getNextVertex"
 generate "EdgeShape:getPreviousVertex"
 generate "PolygonShape:validate"
-bound_by_hand "PolygonShape:getPoints",
-  reason: "passes the lua_State to PolygonShape::getPoints, which Lota's physics patch makes return a std::vector"
-bound_by_hand "EdgeShape:getPoints",
-  reason: "passes the lua_State to EdgeShape::getPoints, which Lota's physics patch makes fill four floats"
+generate "PolygonShape:getPoints"
+generate "EdgeShape:getPoints"
 bound_by_hand "ChainShape:getPoints",
   reason: "pushes a computed number of values in a loop, one pair for each vertex; Lota returns them as an Array",
   unraised: {
@@ -1395,8 +1379,7 @@ generate "MotorJoint:setMaxTorque"
 generate "MotorJoint:getMaxTorque"
 generate "MotorJoint:setCorrectionFactor"
 generate "MotorJoint:getCorrectionFactor"
-bound_by_hand "MotorJoint:getLinearOffset",
-  reason: "passes the lua_State to MotorJoint::getLinearOffset, which Lota's physics patch makes fill two floats"
+generate "MotorJoint:getLinearOffset"
 generate "PrismaticJoint:getJointTranslation"
 generate "PrismaticJoint:getJointSpeed"
 generate "PrismaticJoint:setMotorEnabled"
@@ -1414,15 +1397,12 @@ generate "PrismaticJoint:setLimits"
 generate "PrismaticJoint:getLowerLimit"
 generate "PrismaticJoint:getUpperLimit"
 generate "PrismaticJoint:getReferenceAngle"
-bound_by_hand "PrismaticJoint:getLimits",
-  reason: "passes the lua_State to PrismaticJoint::getLimits, which Lota's physics patch makes fill two floats"
-bound_by_hand "PrismaticJoint:getAxis",
-  reason: "passes the lua_State to PrismaticJoint::getAxis, which Lota's physics patch makes fill two floats"
+generate "PrismaticJoint:getLimits"
+generate "PrismaticJoint:getAxis"
 generate "PulleyJoint:getLengthA"
 generate "PulleyJoint:getLengthB"
 generate "PulleyJoint:getRatio"
-bound_by_hand "PulleyJoint:getGroundAnchors",
-  reason: "passes the lua_State to PulleyJoint::getGroundAnchors, which Lota's physics patch makes fill four floats"
+generate "PulleyJoint:getGroundAnchors"
 generate "RevoluteJoint:getJointAngle"
 generate "RevoluteJoint:getJointSpeed"
 generate "RevoluteJoint:setMotorEnabled"
@@ -1440,8 +1420,7 @@ generate "RevoluteJoint:setLimits"
 generate "RevoluteJoint:getLowerLimit"
 generate "RevoluteJoint:getUpperLimit"
 generate "RevoluteJoint:getReferenceAngle"
-bound_by_hand "RevoluteJoint:getLimits",
-  reason: "passes the lua_State to RevoluteJoint::getLimits, which Lota's physics patch makes fill two floats"
+generate "RevoluteJoint:getLimits"
 generate "RopeJoint:getMaxLength"
 generate "RopeJoint:setMaxLength"
 generate "WeldJoint:setStiffness"
@@ -1466,11 +1445,9 @@ generate "WheelJoint:setStiffness"
 generate "WheelJoint:getStiffness"
 generate "WheelJoint:setDamping"
 generate "WheelJoint:getDamping"
-bound_by_hand "WheelJoint:getAxis",
-  reason: "passes the lua_State to WheelJoint::getAxis, which Lota's physics patch makes fill two floats"
+generate "WheelJoint:getAxis"
 generate "MouseJoint:setTarget"
-bound_by_hand "MouseJoint:getTarget",
-  reason: "passes the lua_State to MouseJoint::getTarget, which Lota's physics patch makes fill two floats"
+generate "MouseJoint:getTarget"
 generate "MouseJoint:setMaxForce"
 generate "MouseJoint:getMaxForce"
 generate "MouseJoint:setStiffness"

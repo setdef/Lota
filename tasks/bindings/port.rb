@@ -8,6 +8,7 @@
 require_relative "analysis"
 require_relative "calls"
 require_relative "list_loop"
+require_relative "patched_call"
 require_relative "rules"
 require_relative "table_argument"
 
@@ -200,21 +201,22 @@ list: object,
       @function = entry.function
       @analysis = entry.analysis
       @table_index = binding.assume.filter_map { |test, held| test[/\Alua_istable\(L, (\d+)\)\z/, 1]&.to_i if held }.first
+      @types = types
+      @module_dir = File.dirname(@function.wrap.path)
+      @patched = patched_call
       # What stops the analysis may be in a form the binding leaves out.
-      readable = @analysis&.readable? || (binding.assume.any? && @analysis&.statements)
+      readable = @analysis&.readable? || (binding.assume.any? && @analysis&.statements) || @patched
       raise Unsupported, "#{@function.love_name} is not readable" unless readable
 
       @native_name = native_name
       @form = binding.native
       @nil_when = binding.nil_when
-      @types = types
       @helpers = helpers.merge(optional_helpers.transform_values { |checked| helpers.fetch(checked) })
       @checks = checks.merge(optional_helpers.transform_values { |checked| checks[checked] }.compact)
       @optional_helpers = optional_helpers
       @guards = guards
       @module_class = module_class
       @main_thread = main_thread
-      @module_dir = File.dirname(@function.wrap.path)
       @offset = @function.type_name ? 1 : 0
       @arity = binding.arguments ? binding.arguments + @offset : Float::INFINITY
       @assume = binding.assume.transform_keys { |key| key.gsub(/\s+/, "") }
@@ -222,7 +224,7 @@ list: object,
       loop = ListLoop.new(@body, @analysis)
       @list = loop.list?
       @body = loop.statements if @list
-      @elements = loop.elements
+      @elements = loop.elements.merge(@patched&.locals.to_h)
       collect
     end
 
@@ -471,11 +473,21 @@ list: object,
       end
     end
 
+    # The PatchedCall that the wrap function leaves its results to, or nil
+    # where it pushes them itself, or where no patch says what the method does.
+    private def patched_call
+      call = PatchedCall.new(@analysis&.statements.to_a) do |receiver, method|
+        @types.patched_method(@analysis.type_of(receiver), method, module_dir: @module_dir)
+      end
+      call if call.readable?
+    end
+
     # --- Pruning: the statements of the bound form.
 
     # The statements of the bound form. Where it reads a table, they read
     # the Array that Ruby passes for it.
     private def pruned_form
+      return @patched.statements if @patched
       return prune(@analysis.statements) unless @table_index
 
       @table = TableArgument.new(@table_index, @helpers)

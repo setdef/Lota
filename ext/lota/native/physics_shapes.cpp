@@ -51,9 +51,9 @@ void shape_set_user_data(Shape &shape, Rice::Object value_given) {
 
 Rice::Object shape_user_data(const Shape &shape) { return value_of(shape.getUserData()); }
 
-// w_Shape_setCategory, getCategory, setMask, and getMask
-// (wrap_Shape.cpp:248-282): categories counting from 1, read from the
-// Array of every argument, or the Array that is the first.
+// w_Shape_setCategory and w_Shape_setMask (wrap_Shape.cpp:248-255 and
+// 266-273): categories counting from 1, read from the Array of every
+// argument, or the Array that is the first.
 std::vector<int> bit_list(const Rice::Array &given) {
   std::vector<Rice::Object> values = ruby::elements(given);
   if (!values.empty() && ruby::is_array(values.front())) {
@@ -67,30 +67,18 @@ std::vector<int> bit_list(const Rice::Array &given) {
   return list;
 }
 
-Rice::Array integers(const std::vector<int> &values) {
-  Rice::Array results = ruby::array_with_room(values.size());
-  for (const int value : values) {
-    results.push(value, false);
-  }
-  return results;
-}
-
 void set_category(Shape &shape, Rice::Array categories_given) {
   const Rice::Array categories = std::move(categories_given);
   shape.setCategory(bit_list(categories));
 }
-
-Rice::Array category(Shape &shape) { return integers(shape.getCategory()); }
 
 void set_mask(Shape &shape, Rice::Array masks_given) {
   const Rice::Array masks = std::move(masks_given);
   shape.setMask(bit_list(masks));
 }
 
-Rice::Array mask(Shape &shape) { return integers(shape.getMask()); }
-
-// w_Shape_computeAABB, getBoundingBox, computeMass, and getMassData
-// (wrap_Shape.cpp:208-318), through the Shape's methods as the patch
+// w_Shape_computeAABB, computeMass, and getBoundingBox
+// (wrap_Shape.cpp:208-309), through the Shape's methods as the patch
 // leaves them; a child counts from 1.
 Rice::Array compute_aabb(const Shape &shape, NumberOrText<double> x, NumberOrText<double> y,
                          NumberOrText<double> r, NumberOrText<int> child_index) {
@@ -118,15 +106,6 @@ Rice::Array compute_mass(const Shape &shape, NumberOrText<double> density) {
   float mass = 0;
   float inertia = 0;
   shape.computeMass(static_cast<float>(density.value), x, y, mass, inertia);
-  return floats({x, y, mass, inertia});
-}
-
-Rice::Array shape_mass_data(const Shape &shape) {
-  float x = 0;
-  float y = 0;
-  float mass = 0;
-  float inertia = 0;
-  shape.getMassData(x, y, mass, inertia);
   return floats({x, y, mass, inertia});
 }
 
@@ -166,28 +145,6 @@ Rice::Array shape_ray_cast(const Shape &shape, Rice::Array ray_given, Rice::Arra
   return hit ? floats({xn, yn, fraction}) : Rice::Array();
 }
 
-// w_PolygonShape_getPoints and w_EdgeShape_getPoints
-// (wrap_PolygonShape.cpp:35-42, wrap_EdgeShape.cpp:73-80), through
-// PolygonShape::getPoints and EdgeShape::getPoints as Lota's physics patch
-// leaves them: each vertex's x and y, in pixels.
-Rice::Array polygon_points(box2d::PolygonShape &shape) {
-  const auto &points = shape.getPoints();
-  Rice::Array results = ruby::array_with_room(points.size());
-  for (const float value : points) {
-    results.push(static_cast<double>(value), false);
-  }
-  return results;
-}
-
-Rice::Array edge_points(box2d::EdgeShape &shape) {
-  float x1 = 0;
-  float y1 = 0;
-  float x2 = 0;
-  float y2 = 0;
-  shape.getPoints(x1, y1, x2, y2);
-  return floats({x1, y1, x2, y2});
-}
-
 // w_ChainShape_getPoints (wrap_ChainShape.cpp:107-122): each of the
 // chain's vertices, scaled up to pixels. LÖVE first checks that Lua's
 // stack holds twice as many values as there are vertices, which an Array
@@ -212,22 +169,17 @@ void define_physics_shapes(const Rice::Module &native) {
   // Their other methods are generated (ext/lota/native/generated/physics*.cpp).
   Methods(define_engine_class<Shape>(native, "Shape"))
       .method("set_category", &set_category, Rice::Arg("categories"))
-      .method("category", &category)
       .method("set_mask", &set_mask, Rice::Arg("masks"))
-      .method("mask", &mask)
       .method("compute_aabb", &compute_aabb, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("r"),
               Rice::Arg("child_index") = NumberOrText<int>{1})
       .method("bounding_box", &bounding_box, Rice::Arg("child_index") = NumberOrText<int>{1})
       .method("compute_mass", &compute_mass, Rice::Arg("density"))
-      .method("mass_data", &shape_mass_data)
       .method("ray_cast", &shape_ray_cast, Rice::Arg("ray"), Rice::Arg("rest"))
       .method("set_user_data", &shape_set_user_data, Rice::Arg("value"))
       .method("user_data", &shape_user_data);
   define_engine_class<box2d::CircleShape, Shape>(native, "CircleShape");
-  Methods(define_engine_class<box2d::PolygonShape, Shape>(native, "PolygonShape"))
-      .method("points", &polygon_points);
-  Methods(define_engine_class<box2d::EdgeShape, Shape>(native, "EdgeShape"))
-      .method("points", &edge_points);
+  define_engine_class<box2d::PolygonShape, Shape>(native, "PolygonShape");
+  define_engine_class<box2d::EdgeShape, Shape>(native, "EdgeShape");
   Methods(define_engine_class<box2d::ChainShape, Shape>(native, "ChainShape"))
       .method("points", &chain_points);
 }

@@ -154,6 +154,34 @@ void w_CircleShape_setPoint(CircleShape &c, NumberOrText<double> x, NumberOrText
   c.setPoint(static_cast<float>(x.value), static_cast<float>(y.value));
 }
 
+// Contact:getPositions: w_Contact_getPositions (wrap_Contact.cpp:39-43).
+Rice::Array w_Contact_getPositions(Contact &t) {
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed contact.");
+  }
+  const std::vector<float> positions = t.getPositions();
+  Rice::Array results = ruby::array_with_room(positions.size());
+  for (const float element : positions) {
+    results.push(static_cast<double>(element), false);
+  }
+  return results;
+}
+
+// Contact:getNormal: w_Contact_getNormal (wrap_Contact.cpp:45-49).
+Rice::Array w_Contact_getNormal(Contact &t) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed contact.");
+  }
+  float x{};
+  float y{};
+  t.getNormal(x, y);
+  results.push(static_cast<double>(x), false);
+  results.push(static_cast<double>(y), false);
+  return results;
+}
+
 // Contact:getFriction: w_Contact_getFriction (wrap_Contact.cpp:51-56).
 double w_Contact_getFriction(Contact &t) {
   if (!t.isValid()) {
@@ -305,6 +333,22 @@ Rice::Array w_EdgeShape_getPreviousVertex(const EdgeShape &t) {
   v = t.getPreviousVertex();
   results.push(static_cast<double>(v.x), false);
   results.push(static_cast<double>(v.y), false);
+  return results;
+}
+
+// EdgeShape:getPoints: w_EdgeShape_getPoints (wrap_EdgeShape.cpp:73-80).
+Rice::Array w_EdgeShape_getPoints(EdgeShape &t) {
+  constexpr long most_results = 4;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  float x1{};
+  float y1{};
+  float x2{};
+  float y2{};
+  t.getPoints(x1, y1, x2, y2);
+  results.push(static_cast<double>(x1), false);
+  results.push(static_cast<double>(y1), false);
+  results.push(static_cast<double>(x2), false);
+  results.push(static_cast<double>(y2), false);
   return results;
 }
 
@@ -756,6 +800,16 @@ Rice::Array w_computeAngularFrequency(NumberOrText<double> stiffness, NumberOrTe
   return results;
 }
 
+// PolygonShape:getPoints: w_PolygonShape_getPoints (wrap_PolygonShape.cpp:35-42).
+Rice::Array w_PolygonShape_getPoints(PolygonShape &t) {
+  const std::vector<float> points = t.getPoints();
+  Rice::Array results = ruby::array_with_room(points.size());
+  for (const float element : points) {
+    results.push(static_cast<double>(element), false);
+  }
+  return results;
+}
+
 // PolygonShape:validate: w_PolygonShape_validate (wrap_PolygonShape.cpp:44-51).
 bool w_PolygonShape_validate(const PolygonShape &t) {
   bool valid = false;
@@ -882,6 +936,42 @@ Rice::Array w_Shape_getFilterData(Shape &t) {
   return results;
 }
 
+// Shape:getCategory: w_Shape_getCategory (wrap_Shape.cpp:257-264).
+Rice::Array w_Shape_getCategory(Shape &t) {
+  const std::vector<int> category = t.getCategory();
+  Rice::Array results = ruby::array_with_room(category.size());
+  for (const int element : category) {
+    results.push(element, false);
+  }
+  return results;
+}
+
+// Shape:getMask: w_Shape_getMask (wrap_Shape.cpp:275-282).
+Rice::Array w_Shape_getMask(Shape &t) {
+  const std::vector<int> mask = t.getMask();
+  Rice::Array results = ruby::array_with_room(mask.size());
+  for (const int element : mask) {
+    results.push(element, false);
+  }
+  return results;
+}
+
+// Shape:getMassData: w_Shape_getMassData (wrap_Shape.cpp:311-318).
+Rice::Array w_Shape_getMassData(const Shape &t) {
+  constexpr long most_results = 4;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  float x{};
+  float y{};
+  float mass{};
+  float inertia{};
+  t.getMassData(x, y, mass, inertia);
+  results.push(static_cast<double>(x), false);
+  results.push(static_cast<double>(y), false);
+  results.push(static_cast<double>(mass), false);
+  results.push(static_cast<double>(inertia), false);
+  return results;
+}
+
 // Shape:getGroupIndex: w_Shape_getGroupIndex (wrap_Shape.cpp:320-327).
 int w_Shape_getGroupIndex(const Shape &t) {
   int i = 0;
@@ -904,6 +994,21 @@ void w_World_setGravity(World &t, NumberOrText<double> arg1, NumberOrText<double
     throw love::Exception("Attempt to use destroyed world.");
   }
   t.setGravity(static_cast<float>(arg1.value), static_cast<float>(arg2.value));
+}
+
+// World:getGravity: w_World_getGravity (wrap_World.cpp:95-100).
+Rice::Array w_World_getGravity(const World &t) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed world.");
+  }
+  float x{};
+  float y{};
+  t.getGravity(x, y);
+  results.push(static_cast<double>(x), false);
+  results.push(static_cast<double>(y), false);
+  return results;
 }
 
 // World:translateOrigin: w_World_translateOrigin (wrap_World.cpp:102-109).
@@ -961,6 +1066,45 @@ int w_World_getContactCount(const World &t) {
     throw love::Exception("Attempt to use destroyed world.");
   }
   return t.getContactCount();
+}
+
+// World:getBodies: w_World_getBodies (wrap_World.cpp:154-161).
+Rice::Array w_World_getBodies(const World &t) {
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed world.");
+  }
+  const std::vector<Body *> bodies = t.getBodies();
+  Rice::Array results = ruby::array_with_room(bodies.size());
+  for (auto *const element : bodies) {
+    results.push(element, false);
+  }
+  return results;
+}
+
+// World:getJoints: w_World_getJoints (wrap_World.cpp:163-170).
+Rice::Array w_World_getJoints(const World &t) {
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed world.");
+  }
+  const std::vector<Joint *> joints = t.getJoints();
+  Rice::Array results = ruby::array_with_room(joints.size());
+  for (auto *const element : joints) {
+    results.push(element, false);
+  }
+  return results;
+}
+
+// World:getContacts: w_World_getContacts (wrap_World.cpp:172-179).
+Rice::Array w_World_getContacts(World &t) {
+  if (!t.isValid()) {
+    throw love::Exception("Attempt to use destroyed world.");
+  }
+  const std::vector<StrongRef<Contact>> contacts = t.getContacts();
+  Rice::Array results = ruby::array_with_room(contacts.size());
+  for (const auto &element : contacts) {
+    results.push(element.get(), false);
+  }
+  return results;
 }
 
 // World:destroy: w_World_destroy (wrap_World.cpp:230-235).
@@ -1070,6 +1214,8 @@ void define_generated_physics(const Rice::Module &native) {
       .method("set_restitution", &w_Contact_setRestitution, Rice::Arg("r"))
       .method("reset_restitution", &w_Contact_resetRestitution)
       .method("shapes", &w_Contact_getShapes)
+      .method("normal", &w_Contact_getNormal)
+      .method("positions", &w_Contact_getPositions)
       .method("set_tangent_speed", &w_Contact_setTangentSpeed, Rice::Arg("speed"))
       .method("tangent_speed", &w_Contact_getTangentSpeed)
       .method("destroyed?", &w_Contact_isDestroyed);
@@ -1077,9 +1223,11 @@ void define_generated_physics(const Rice::Module &native) {
       .method("set_next_vertex", &w_EdgeShape_setNextVertex, Rice::Arg("x"), Rice::Arg("y"))
       .method("set_previous_vertex", &w_EdgeShape_setPreviousVertex, Rice::Arg("x"), Rice::Arg("y"))
       .method("next_vertex", &w_EdgeShape_getNextVertex)
-      .method("previous_vertex", &w_EdgeShape_getPreviousVertex);
+      .method("previous_vertex", &w_EdgeShape_getPreviousVertex)
+      .method("points", &w_EdgeShape_getPoints);
   Methods(Rice::define_class_under<PolygonShape>(native, "PolygonShape"))
-      .method("validate", &w_PolygonShape_validate);
+      .method("validate", &w_PolygonShape_validate)
+      .method("points", &w_PolygonShape_getPoints);
   Methods(Rice::define_class_under<Shape>(native, "Shape"))
       .method("get_type", &w_Shape_getType)
       .method("child_count", &w_Shape_getChildCount)
@@ -1102,6 +1250,9 @@ void define_generated_physics(const Rice::Module &native) {
       .method("destroy", &w_Shape_destroy)
       .method("body", &w_Shape_getBody)
       .method("filter_data", &w_Shape_getFilterData)
+      .method("category", &w_Shape_getCategory)
+      .method("mask", &w_Shape_getMask)
+      .method("mass_data", &w_Shape_getMassData)
       .method("set_filter_data", &w_Shape_setFilterData, Rice::Arg("argument1"),
               Rice::Arg("argument2"), Rice::Arg("argument3"));
   Methods(Rice::define_class_under<World>(native, "World"))
@@ -1114,7 +1265,11 @@ void define_generated_physics(const Rice::Module &native) {
       .method("set_gravity", &w_World_setGravity, Rice::Arg("arg1"), Rice::Arg("arg2"))
       .method("contact_count", &w_World_getContactCount)
       .method("destroyed?", &w_World_isDestroyed)
-      .method("destroy", &w_World_destroy);
+      .method("destroy", &w_World_destroy)
+      .method("bodies", &w_World_getBodies)
+      .method("joints", &w_World_getJoints)
+      .method("contacts", &w_World_getContacts)
+      .method("gravity", &w_World_getGravity);
 }
 
 } // namespace lota::native

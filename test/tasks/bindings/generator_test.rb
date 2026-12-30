@@ -1171,6 +1171,53 @@ class GeneratorTest < Minitest::Test
     CPP
   end
 
+  # w_Body_getMassData passes the lua_State to a method that Lota's physics
+  # patch makes fill four floats (wrap_Body.cpp:158-163).
+  def test_a_method_the_patch_makes_fill_floats_returns_each
+    port = port("Body:getMassData")
+
+    assert_equal "def native: () -> [Float, Float, Float, Float]", port.rbs
+    assert_includes port.definition, "Rice::Array w_Body_getMassData(Body &t)"
+    assert_includes port.definition, "t.getMassData(x, y, mass, inertia);\nresults.push(static_cast<double>(x), false);"
+  end
+
+  # LÖVE calls a method that may raise in luax_catchexcept, and returns the
+  # count that it pushed (wrap_Body.cpp:621-628).
+  def test_a_method_the_patch_makes_return_a_list_returns_an_array
+    port = port("Body:getShapes")
+
+    assert_equal "def native: () -> Array[Shape]", port.rbs
+    assert_includes port.definition, <<~CPP
+      const std::vector<Shape *> shapes = t.getShapes();
+      Rice::Array results = ruby::array_with_room(shapes.size());
+      for (auto *const element : shapes) {
+      results.push(element, false);
+      }
+      return results;
+    CPP
+  end
+
+  def test_a_list_the_patch_makes_holds_what_the_engine_keeps
+    assert_includes port("World:getContacts").definition, "results.push(element.get(), false);"
+    assert_includes port("Contact:getPositions").definition, "results.push(static_cast<double>(element), false);"
+    assert_equal "def native: () -> Array[Integer]", port("Shape:getMask").rbs
+  end
+
+  def test_a_class_that_no_patch_changes_has_no_patched_method
+    module_dir = "src/modules/audio"
+
+    assert_equal "float", BindingsHelper.types.methods("Source", "getVolume", module_dir:).first.return_type
+    assert_nil BindingsHelper.types.patched_method("Source", "getVolume", module_dir:)
+  end
+
+  # The patch's Joint::getReactionForce takes a number that LÖVE's reads from
+  # the lua_State itself, where nothing in the wrap function shows how.
+  def test_a_patched_method_that_takes_a_number_is_refused
+    error = assert_raises(Bindings::Port::Unsupported) { port("Joint:getReactionForce") }
+
+    assert_equal "Joint:getReactionForce is not readable", error.message
+  end
+
   # w_isConvex pushes a point's two coordinates, then reads the first from
   # beneath the second (wrap_Math.cpp:227-235).
   def test_an_element_is_the_one_pushed_at_its_place_on_the_stack

@@ -1402,14 +1402,6 @@ module Lota
 
       def contact_filter: () -> ::Lota::Physics::World::callback
 
-      def bodies: () -> Array[Body]
-
-      def joints: () -> Array[Joint]
-
-      def contacts: () -> Array[Contact]
-
-      def gravity: () -> Array[Float]
-
       def shapes_in_area: (number_or_text lx, number_or_text ly, number_or_text ux, number_or_text uy, ?number_or_text? mask) -> Array[Shape]
 
       def query_shapes_in_area: [T] (Float | Integer lx, Float | Integer ly, Float | Integer ux, Float | Integer uy, Array[(^(Shape, *T) -> ::Object?) | T | nil] call) -> nil
@@ -1433,14 +1425,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def shapes: () -> Array[Shape]
-
-      def joints: () -> Array[Joint]
-
-      def contacts: () -> Array[Contact]
-
-      def mass_data: () -> Array[Float]
 
       def world_points: (Array[number_or_text] coordinates) -> Array[Float | Integer]
 
@@ -1470,19 +1454,13 @@ module Lota
 
       def set_category: (Array[number_or_text] categories) -> nil
 
-      def category: () -> Array[Integer]
-
       def set_mask: (Array[number_or_text] masks) -> nil
-
-      def mask: () -> Array[Integer]
 
       def compute_aabb: (number_or_text x, number_or_text y, number_or_text r, ?number_or_text child_index) -> Array[Float]
 
       def bounding_box: (?number_or_text child_index) -> Array[Float]
 
       def compute_mass: (number_or_text density) -> Array[Float]
-
-      def mass_data: () -> Array[Float]
 
       def ray_cast: (Array[number_or_text] ray, Array[number_or_text | nil] rest) -> Array[Float]
 
@@ -1517,8 +1495,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def points: () -> Array[Float]
     end
 
     class EdgeShape < Shape
@@ -1533,8 +1509,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def points: () -> Array[Float]
     end
 
     class ChainShape < Shape
@@ -1565,8 +1539,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def anchors: () -> Array[Float]
 
       def reaction_force: (number_or_text dt) -> Array[Float]
 
@@ -1629,8 +1601,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def linear_offset: () -> Array[Float]
     end
 
     class MouseJoint < Joint
@@ -1645,8 +1615,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def target: () -> Array[Float]
     end
 
     class PrismaticJoint < Joint
@@ -1661,10 +1629,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def limits: () -> Array[Float]
-
-      def axis: () -> Array[Float]
     end
 
     class PulleyJoint < Joint
@@ -1679,8 +1643,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def ground_anchors: () -> Array[Float]
     end
 
     class RevoluteJoint < Joint
@@ -1695,8 +1657,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def limits: () -> Array[Float]
     end
 
     class RopeJoint < Joint
@@ -1739,8 +1699,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def axis: () -> Array[Float]
     end
 
     class Contact
@@ -1755,10 +1713,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def normal: () -> Array[Float]
-
-      def positions: () -> Array[Float]
     end
 
     module Physics

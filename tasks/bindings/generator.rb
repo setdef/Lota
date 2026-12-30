@@ -39,6 +39,8 @@ module Bindings
     NAMES = "lib/lota/error_message/names.rb"
     RULE_FOUR = "lib/lota/rubocop/rule_four_methods.rb"
     THREAD_FILE = "src/modules/thread/LuaThread.cpp"
+    # Lota's patches of LÖVE's engine.
+    PATCHES = "ext/lota/engine"
 
     # Raised when the lists name a function the generator cannot bind.
     class Failure < StandardError; end
@@ -187,7 +189,7 @@ module Bindings
     end
 
     private def types
-      @types ||= CppTypes.load(@love)
+      @types ||= CppTypes.load(@love, patches: File.join(@root, PATCHES))
     end
 
     private def banner(comment)

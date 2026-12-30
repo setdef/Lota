@@ -19,8 +19,6 @@ namespace lota::native {
 namespace box2d = love::physics::box2d;
 using box2d::Body;
 using physics_module::check;
-using physics_module::floats;
-using physics_module::objects;
 using physics_module::reference_to;
 using physics_module::value_of;
 
@@ -34,39 +32,6 @@ namespace {
 // box2d), and changed to take its arguments from Rice instead of a
 // lua_State; where a wrap function called a method Lota's physics patch
 // changed, the port calls the method as the patch leaves it.
-
-// w_Body_getShapes, w_Body_getJoints, and w_Body_getContacts
-// (wrap_Body.cpp:621-652): each as an Array.
-Rice::Array body_shapes(const Body &body) {
-  check(body);
-  return objects(body.getShapes());
-}
-
-Rice::Array body_joints(const Body &body) {
-  check(body);
-  return objects(body.getJoints());
-}
-
-Rice::Array body_contacts(const Body &body) {
-  check(body);
-  const auto &contacts = body.getContacts();
-  Rice::Array results = ruby::array_with_room(contacts.size());
-  for (const auto &contact : contacts) {
-    results.push(contact.get(), false);
-  }
-  return results;
-}
-
-// w_Body_getMassData (wrap_Body.cpp:158-163).
-Rice::Array body_mass_data(Body &body) {
-  check(body);
-  float x = 0;
-  float y = 0;
-  float mass = 0;
-  float inertia = 0;
-  body.getMassData(x, y, mass, inertia);
-  return floats({x, y, mass, inertia});
-}
 
 // w_Body_getWorldPoints and w_Body_getLocalPoints (wrap_Body.cpp:448-453
 // and 483-488), through Body::getWorldPoints and getLocalPoints: each pair
@@ -180,10 +145,6 @@ void apply_linear_impulse(Body &body, NumberOrText<double> jx, NumberOrText<doub
 void define_physics_bodies(const Rice::Module &native) {
   // Their other methods are generated (ext/lota/native/generated/physics*.cpp).
   Methods(define_engine_class<Body>(native, "Body"))
-      .method("shapes", &body_shapes)
-      .method("joints", &body_joints)
-      .method("contacts", &body_contacts)
-      .method("mass_data", &body_mass_data)
       .method("world_points", &world_points, Rice::Arg("coordinates"))
       .method("local_points", &local_points, Rice::Arg("coordinates"))
       .method("set_user_data", &body_set_user_data, Rice::Arg("value"))
