@@ -102,7 +102,7 @@ class TestPoolRunTest < Minitest::Test
     pool({ "fails" => fails }, clock:, ends: 50) do |result, out|
       assert_equal :failed, result, out
       assert_includes out, "test/fails_test.rb had failed when its time was up:"
-      assert_match(/FailsTest#test_a = .* = F$/, out)
+      assert_match(/FailsTest#test_a = .* = F\r?$/, out)
     end
   end
 

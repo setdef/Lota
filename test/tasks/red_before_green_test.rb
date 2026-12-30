@@ -303,7 +303,7 @@ class RedBeforeGreenTest < Minitest::Test
       write(root, "tasks/red_before_green.rb", File.read(File.join(ROOT, "tasks/red_before_green.rb")))
       commit(root, "chore: checker")
       script = 'require "./tasks/red_before_green"; ' \
-        'checker = RedBeforeGreen.new(root: Dir.pwd, suites: ["test/**/*_test.rb"], compile: ["true"]); ' \
+        'checker = RedBeforeGreen.new(root: Dir.pwd, suites: ["test/**/*_test.rb"], compile: [RbConfig.ruby, "-e", ""]); ' \
         "puts checker.check(ARGV.first).lines"
 
       output = run!(root, RbConfig.ruby, "-e", script, sha)

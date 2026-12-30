@@ -8,6 +8,10 @@
 require_relative "tree_helper"
 require "shellwords"
 require "open3"
+# The phone's engine loads OpenSSL (ext/lota/phone/engine.rb), and on
+# Windows Outfit's openssl.rb then sets ENV["SSL_CERT_FILE"]. Loaded here,
+# it sets it before any test starts, so none of them is left to have.
+require "openssl"
 require "rbconfig"
 
 # ext/lota/extconf.rb, run as RubyGems and rake-compiler run it: in a
