@@ -203,6 +203,39 @@ class GeneratorTest < Minitest::Test
     assert_includes code, "results.push(static_cast<double>(element.x), false);\nresults.push(static_cast<double>(element.y), false);"
   end
 
+  # w_getStats sets each field of one table (wrap_Graphics.cpp:3227-3264).
+  def test_a_table_with_named_fields_is_a_hash
+    port = port("love.graphics.getStats", assume: { "lua_istable(L, 1)" => false })
+
+    assert_includes port.definition, "Rice::Hash w_getStats()"
+    assert_includes port.definition, "ruby::set_field(fields, \"drawcalls\", stats.drawCalls);"
+    assert port.definition.end_with?("return fields;\n}\n")
+    assert_match(/-> \{ drawcalls: Integer, .*, buffermemory: Integer \}\z/, port.rbs)
+  end
+
+  # w_Buffer_getFormat stores each member's table with lua_rawseti, and
+  # reads the member's own fields from a struct inside it
+  # (wrap_Buffer.cpp:384-421).
+  def test_a_list_of_tables_with_named_fields_is_an_array_of_hashes
+    port = port("Buffer:getFormat")
+
+    assert_includes port.definition, "for (const auto &member : members) {\nRice::Hash fields;\n" \
+      "ruby::set_field(fields, \"name\", member.decl.name);"
+    assert_includes port.definition, "ruby::set_field(fields, \"format\", std::string(formatstr));"
+    assert_includes port.definition, "results.push(fields, false);\n}\nreturn results;"
+    assert_includes port.rbs, "() -> Array[{ name: String, format: String, arraylength: Integer, location: Integer, " \
+      "offset: Integer, size: Integer }]"
+  end
+
+  # w_getFullscreenModes pushes each table's index before it, for
+  # lua_settable (wrap_Window.cpp:287-306).
+  def test_the_index_of_a_table_in_a_list_is_left_out
+    code = port("love.window.getFullscreenModes").definition
+
+    assert_includes code, "for (const auto &element : modes) {\nRice::Hash fields;\n" \
+      "ruby::set_field(fields, \"width\", element.width);"
+  end
+
   # w_getJoysticks asks the engine for each Joystick by its index
   # (wrap_JoystickModule.cpp:36-49), so the port keeps the index.
   def test_a_loop_over_a_count_keeps_its_index

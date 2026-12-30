@@ -119,6 +119,14 @@ inline Rice::Array array_with_room(std::size_t count) {
   return {rb_ary_new_capa(static_cast<long>(count))};
 }
 
+// Sets the field +name+ of +fields+, a Hash that stands for a table of
+// LÖVE's, to +value+, as lua_setfield sets a table's. The name is a Symbol,
+// as a keyword argument's is.
+template <typename T> void set_field(Rice::Hash &fields, const char *name, const T &value) {
+  rb_hash_aset(fields.value(), rb_id2sym(rb_intern(name)),
+               Rice::detail::To_Ruby<T>().convert(value));
+}
+
 // A Ruby thread, which holds a Data in perform_atomic, compared by
 // identity; no_thread() is none.
 using ThreadId = VALUE;

@@ -2793,7 +2793,7 @@ module Lota
     #
     #   Lota::Graphics.stats.drawcalls # => 12
     def self.stats
-      Stats.new(**Native::Graphics.stats.transform_keys(&:to_sym))
+      Stats.new(**Native::Graphics.stats)
     end
 
     # Which optional features the renderer has, as a frozen
@@ -2806,7 +2806,7 @@ module Lota
     #
     #   Lota::Graphics.supported.instancing # => true
     def self.supported
-      Supported.new(**Native::Graphics.supported.transform_keys(&:to_sym))
+      Supported.new(**Native::Graphics.supported)
     end
 
     # The renderer's limits, as a frozen Lota::Graphics::SystemLimits,
@@ -2819,7 +2819,7 @@ module Lota
     #
     #   Lota::Graphics.system_limits.texturesize # => 16384.0
     def self.system_limits
-      SystemLimits.new(**Native::Graphics.system_limits.transform_keys(&:to_sym))
+      SystemLimits.new(**Native::Graphics.system_limits)
     end
 
     # Which pixel formats a texture with these settings can have, as a
@@ -2849,7 +2849,7 @@ module Lota
       boolean!(:readable, readable) unless readable.nil?
       formats = Native::Graphics.texture_formats(canvas, computewrite ? true : false, shaderatomics ? true : false,
         readable)
-      TextureFormats.new(**formats.transform_keys(&:to_sym))
+      TextureFormats.new(**formats)
     end
 
     # Which pixel formats a canvas can have, as a frozen
@@ -2877,7 +2877,7 @@ module Lota
       elsif readable == false then false
       end
       formats = Native::Graphics.canvas_formats(flag)
-      CanvasFormats.new(**formats.transform_keys(&:to_sym))
+      CanvasFormats.new(**formats)
     end
 
     # Which pixel formats a texture can be drawn from, as a frozen
@@ -2896,7 +2896,7 @@ module Lota
     def self.image_formats
       Deprecation.mark("Lota::Graphics.image_formats", :function, :replaced, "Lota::Graphics.texture_formats",
         where: Deprecation.where(caller_locations(1, 1)))
-      ImageFormats.new(**Native::Graphics.image_formats.transform_keys(&:to_sym))
+      ImageFormats.new(**Native::Graphics.image_formats)
     end
 
     # luax_checkboolflag and luax_checkboolean (src/common/runtime.cpp):
@@ -2918,7 +2918,7 @@ module Lota
     #
     #   Lota::Graphics.texture_types["2d"] # => true
     def self.texture_types
-      TextureTypes.new(**Native::Graphics.texture_types.transform_keys(&:to_sym))
+      TextureTypes.new(**Native::Graphics.texture_types)
     end
 
     # Draws what LÖVE has batched so far, matching love.graphics.flushBatch

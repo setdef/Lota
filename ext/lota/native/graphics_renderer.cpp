@@ -7,6 +7,7 @@
 #include "native/binding.hpp"
 #include "native/errors.hpp"
 #include "native/graphics_module.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Object.h"
@@ -151,12 +152,6 @@ void capture_screenshot_to_file(const TextOrNumber &filename) {
   request_screenshot(std::move(pending));
 }
 
-// Sets the field +name+ of a record's Hash to +value+, as lua_setfield
-// sets a table's.
-template <typename T> void set_field(Rice::Hash &fields, const char *name, T value) {
-  fields.call("[]=", Rice::String(name), value);
-}
-
 // Sets a field of +fields+ for each of +values+, by the name LÖVE gives
 // its index, skipping an index with no name, as LÖVE's loops over an enum
 // do.
@@ -167,27 +162,9 @@ void set_fields(Rice::Hash &fields, const std::span<const T, N> values,
   for (const T value : values) {
     const char *name = nullptr;
     if (name_of(static_cast<Enum>(index++), name)) {
-      set_field(fields, name, value);
+      ruby::set_field(fields, name, value);
     }
   }
-}
-
-// w_getStats (wrap_Graphics.cpp:3227-3264): the renderer's counts since
-// the last present, by LÖVE's field names, each an Integer as the C++
-// holds it (rule 14 of doc/contributors/design/translation.md).
-Rice::Hash stats() {
-  const Graphics::Stats stats = graphics().getStats();
-  Rice::Hash fields;
-  set_field(fields, "drawcalls", stats.drawCalls);
-  set_field(fields, "drawcallsbatched", stats.drawCallsBatched);
-  set_field(fields, "canvasswitches", stats.renderTargetSwitches);
-  set_field(fields, "shaderswitches", stats.shaderSwitches);
-  set_field(fields, "textures", stats.textures);
-  set_field(fields, "fonts", stats.fonts);
-  set_field(fields, "buffers", stats.buffers);
-  set_field(fields, "texturememory", static_cast<long long>(stats.textureMemory));
-  set_field(fields, "buffermemory", static_cast<long long>(stats.bufferMemory));
-  return fields;
 }
 
 // w_getSupported (wrap_Graphics.cpp:3019-3041): whether the renderer has
@@ -235,7 +212,7 @@ Rice::Hash texture_formats(bool rt, bool computewrite, bool shaderatomics,
     if (shaderatomics) {
       usage |= love::graphics::PIXELFORMATUSAGEFLAGS_SHADERATOMICS;
     }
-    set_field(fields, name, instance.isPixelFormatSupported(format, usage));
+    ruby::set_field(fields, name, instance.isPixelFormatSupported(format, usage));
   }
   return fields;
 }
@@ -261,7 +238,7 @@ Rice::Hash pixel_formats(const Supported &supported, const Ignore &ignore) {
     if (format == love::PIXELFORMAT_UNKNOWN || !love::getConstant(format, name) || ignore(format)) {
       continue;
     }
-    set_field(fields, name, supported(format));
+    ruby::set_field(fields, name, supported(format));
   }
   return fields;
 }
@@ -322,7 +299,6 @@ void define_graphics_renderer(const Rice::Module &native) {
       .function("present", &present)
       .function("capture_screenshot", &capture_screenshot, Rice::Arg("callable"))
       .function("capture_screenshot_to_file", &capture_screenshot_to_file, Rice::Arg("filename"))
-      .function("stats", &stats)
       .function("supported", &supported)
       .function("system_limits", &system_limits)
       .function("texture_formats", &texture_formats, Rice::Arg("rt"), Rice::Arg("computewrite"),

@@ -106,33 +106,6 @@ Rice::Array fullscreen_types() {
   return names;
 }
 
-// w_getFullscreenModes (wrap_Window.cpp:272-309): the modes of a display,
-// each as an Array of its width, height, and refresh rate, which
-// Lota::Window.fullscreen_modes makes frozen FullscreenModes (rule 28). The
-// display counts from 1, as the table's does, and is the window's own
-// when nil.
-Rice::Array get_fullscreen_modes(std::optional<NumberOrText<int>> display) {
-  int displayindex = 0;
-  if (display.has_value()) {
-    displayindex = display.value().value - 1;
-  } else {
-    int x = 0;
-    int y = 0;
-    window().getPosition(x, y, displayindex);
-  }
-
-  const std::vector<Window::DisplayMode> modes = window().getFullscreenModes(displayindex);
-  Rice::Array list = ruby::array_with_room(modes.size());
-  for (const Window::DisplayMode &mode : modes) {
-    Rice::Array entry;
-    entry.push(mode.width, false);
-    entry.push(mode.height, false);
-    entry.push(mode.refreshRate, false);
-    list.push(entry, false);
-  }
-  return list;
-}
-
 // w__setHighDPIAllowed (vendor/love/src/modules/love/love.cpp:439-445),
 // which boot.lua calls before the window opens.
 void set_high_dpi_allowed(bool enable) {
@@ -314,8 +287,6 @@ void define_window(const Rice::Module &native) {
                 Rice::Arg("settings"))
       .function("get_window", &get_window, Rice::Arg("settings"))
       .function("fullscreen_types", &fullscreen_types)
-      .function("fullscreen_modes", &get_fullscreen_modes,
-                Rice::Arg("display") = std::optional<NumberOrText<int>>())
       .function("set_high_dpi_allowed", &set_high_dpi_allowed, Rice::Arg("enable"))
       .function("pointer", &pointer)
       .function("show_message_box", &show_message_box, Rice::Arg("title"), Rice::Arg("message"),

@@ -29,9 +29,7 @@
 # do something else than Lua does, as where it holds a Ruby value. It's `:cost`
 # where teaching the generator to read the function would take more code than
 # the binding does, which counts as none for a function whose Ruby method calls
-# another's binding. It's `:open` where nobody has weighed the cost yet, as for
-# the functions that fill in a table with named fields. The reason says what the
-# function does that has this effect.
+# another's binding. The reason says what the function does that has this effect.
 
 # A form of a function that Lota doesn't have is in its entry's `left_out`,
 # under the test in LÖVE that chooses it, with why Ruby can't express it.
@@ -130,15 +128,16 @@ generate_forms "love.audio.pause", {
 bound_by_hand "love.audio.setEffect", ground: :cost,
   reason: "reads its settings from a table with lua_next, each by the type its parameter has, which the " \
     "generator does not port; Lota reads them as the pairs Lota::Audio.set_effect makes of its keywords"
-bound_by_hand "love.audio.getEffect", ground: :open,
-  reason: "fills in a table it is given or makes, which the generator does not port; Lota returns the " \
-    "settings as pairs, which Lota::Audio.effect makes a frozen record",
+bound_by_hand "love.audio.getEffect", ground: :cost,
+  reason: "pushes each setting as the type its parameter has, in a switch that no other function has; Lota " \
+    "returns the settings as pairs, which Lota::Audio.effect makes a frozen record",
   left_out: { "lua_istable 2" => filled }
 bound_by_hand "Source:setFilter", ground: :cost,
   reason: "reads its settings through setFilterReadFilter, a helper the parser does not follow, as " \
     "love.audio.setEffect reads its own"
-bound_by_hand "Source:getFilter", ground: :open,
-  reason: "fills in a table through getFilterWriteFilter, as love.audio.getEffect fills its own",
+bound_by_hand "Source:getFilter", ground: :cost,
+  reason: "pushes each setting as the type its parameter has, in getFilterWriteFilter's switch, which " \
+    "Source:getEffect shares, as Lota's filter_pairs is shared",
   left_out: { "lua_istable idx" => filled }
 bound_by_hand "Source:setEffect", ground: :cost,
   reason: "reads a boolean or a filter's settings, by its Lua type, through setFilterReadFilter"
@@ -264,9 +263,10 @@ generate "love.filesystem.getIdentity"
 generate "love.filesystem.getSaveDirectory"
 generate "love.filesystem.createDirectory"
 generate "love.filesystem.remove"
-bound_by_hand "love.filesystem.getInfo", ground: :open,
-  reason: "reads its file type at a position it computes (startidx), and fills in a table it is given or makes, " \
-    "which the generator does not port; Lota returns the fields, which Lota::Filesystem.info makes a frozen Data",
+bound_by_hand "love.filesystem.getInfo", ground: :cost,
+  reason: "reads its file type at a position it computes (startidx), returns nil or a table, and sets two of " \
+    "the table's fields only where the file has them; no other function sets a field on a condition. Lota " \
+    "returns the fields, which Lota::Filesystem.info makes a frozen Data",
   left_out: { "lua_istable startidx" => filled }
 bound_by_hand "love.filesystem.read", ground: :cost,
   reason: "reads its arguments at positions it computes (startidx), after a container only when a second " \
@@ -575,26 +575,23 @@ bound_by_hand "love.graphics.captureScreenshot", ground: :ruby,
   reason: "takes a Lua function, a Channel, or a filename, and keeps the function or the file's name to use " \
     "once the frame is presented; Lota binds a Ruby callable and a filename, and Lota::Graphics pushes the " \
     "frame onto a Channel through the callable"
-bound_by_hand "love.graphics.getStats", ground: :open,
-  reason: "fills in a table it is given or makes, field by field (lua_setfield), which the generator does not " \
-    "port; Lota returns the fields as a Hash, which Lota::Graphics.stats makes a frozen Data (rule 28)",
+generate "love.graphics.getStats", assume: { "lua_istable(L, 1)" => false }, reason: "Lota returns a frozen record",
   left_out: { "lua_istable 1" => filled }
-bound_by_hand "love.graphics.getSupported", ground: :open,
-  reason: "fills in a table with a field for each feature, in a loop over the features' names, as " \
-    "love.graphics.getStats fills its own",
+bound_by_hand "love.graphics.getSupported", ground: :cost,
+  reason: "sets a field for each value of an enum, by its name, and skips one with no name (continue); Lota's " \
+    "three functions of this kind share one loop over a std::span (set_fields), which the generator would " \
+    "write out in each, after it had learned to cast to an enum and to skip",
   left_out: { "lua_istable 1" => filled }
-bound_by_hand "love.graphics.getSystemLimits", ground: :open,
-  reason: "fills in a table with a field for each limit, in a loop over the limits' names, as " \
-    "love.graphics.getStats fills its own",
+bound_by_hand "love.graphics.getSystemLimits", ground: :cost,
+  reason: "sets a field for each value of an enum, as love.graphics.getSupported",
   left_out: { "lua_istable 1" => filled }
-bound_by_hand "love.graphics.getTextureFormats", ground: :open,
-  reason: "reads its settings from the fields of a table (luax_checkboolflag, lua_getfield) and fills in a " \
-    "table with a field for each pixel format, in a loop; Lota::Graphics.texture_formats takes the settings " \
-    "as keywords (rule 10)",
+bound_by_hand "love.graphics.getTextureFormats", ground: :cost,
+  reason: "reads its settings from the fields of a table (luax_checkboolflag, lua_getfield), which " \
+    "Lota::Graphics.texture_formats takes as keywords (rule 10), and sets a field for each pixel format, " \
+    "as love.graphics.getSupported does for each feature",
   left_out: { "lua_istable 2" => filled }
-bound_by_hand "love.graphics.getTextureTypes", ground: :open,
-  reason: "fills in a table with a field for each texture type, in a loop over the types' names, as " \
-    "love.graphics.getStats fills its own",
+bound_by_hand "love.graphics.getTextureTypes", ground: :cost,
+  reason: "sets a field for each value of an enum, as love.graphics.getSupported",
   left_out: { "lua_istable 1" => filled }
 generate "love.graphics.setShader"
 generate "love.graphics.getShader"
@@ -665,9 +662,7 @@ bound_by_hand "love.graphics.drawFromShaderIndirect", ground: :cost,
 bound_by_hand "Buffer:setArrayData", ground: :cost,
   reason: "writes from Lua tables or a Data into mapped memory through luax_writebufferdata, reading the stack " \
     "at positions it computes; Lota reads the Arrays Lota::Graphics::Buffer passes"
-bound_by_hand "Buffer:getFormat", ground: :open,
-  reason: "fills in a table with a table for each member (lua_createtable, lua_setfield), which the generator " \
-    "does not port; Lota returns each member's fields, which Lota::Graphics::Buffer makes a frozen Data"
+generate "Buffer:getFormat"
 bound_by_hand "Mesh:setVertices", ground: :cost,
   reason: "writes from Lua tables or a Data through luax_writebufferdata, reading the stack at positions it " \
     "computes"
@@ -679,12 +674,7 @@ bound_by_hand "Mesh:setVertexAttribute", ground: :cost,
   reason: "writes an attribute from the stack through luax_writebufferdata"
 bound_by_hand "Mesh:getVertexAttribute", ground: :cost,
   reason: "pushes a computed number of values through luax_readbufferdata"
-bound_by_hand "Mesh:getVertexFormat", ground: :open,
-  reason: "fills in a table with a table for each attribute (lua_createtable, lua_setfield), as Buffer:getFormat",
-  unraised: {
-    "vertex attribute data type" => "raised for an attribute whose data format has no name (wrap_Mesh.cpp:255-256), " \
-      "and a Mesh's formats are the named ones it was made with, so no Mesh has one",
-  }
+generate "Mesh:getVertexFormat"
 generate_forms "Mesh:setAttributeEnabled", {
   "set_attribute_enabled" => { "lua_type(L, 2) == LUA_TSTRING" => true },
   "set_attribute_enabled_at" => { "lua_type(L, 2) == LUA_TSTRING" => false },
@@ -714,8 +704,9 @@ bound_by_hand "ParticleSystem:getColors", ground: :cost,
   reason: "returns a computed number of tables (return (int) colors.size())"
 generate "ParticleSystem:setQuads", list: 2
 generate "ParticleSystem:getQuads"
-bound_by_hand "Shader:getBufferFormat", ground: :open,
-  reason: "fills in a table with a table for each member (lua_createtable, lua_setfield), as Buffer:getFormat"
+bound_by_hand "Shader:getBufferFormat", ground: :cost,
+  reason: "fills in a list of tables as Buffer:getFormat does, but inside a test, from a vector it has a " \
+    "pointer to; one binding doesn't repay teaching the generator to look for the loop there"
 generate "love.graphics.newParticleSystem"
 generate "Buffer:clear"
 bound_by_hand "Buffer:isBufferType", ground: :cost,
@@ -827,13 +818,12 @@ bound_by_hand "SpriteBatch:addLayer", ground: :cost,
     "and the nine numbers as an Array or a Transform"
 bound_by_hand "SpriteBatch:setLayer", ground: :cost,
   reason: "reads its layer, Quad, and placement as SpriteBatch:addLayer does"
-bound_by_hand "love.graphics.getCanvasFormats", ground: :open,
-  reason: "fills a table it is given or makes, choosing which formats a canvas can have by a function pointer " \
-    "to one of three lambdas, which the generator does not port; Lota returns the formats as a Hash, which " \
-    "Lota::Graphics.canvas_formats makes a frozen record and marks deprecated"
-bound_by_hand "love.graphics.getImageFormats", ground: :open,
-  reason: "fills a table as love.graphics.getCanvasFormats does; Lota::Graphics.image_formats marks it " \
-    "deprecated"
+bound_by_hand "love.graphics.getCanvasFormats", ground: :cost,
+  reason: "passes one of three lambdas to a helper that sets a field for each pixel format they allow; " \
+    "Lota::Graphics.canvas_formats marks it deprecated"
+bound_by_hand "love.graphics.getImageFormats", ground: :cost,
+  reason: "passes two lambdas to the helper that love.graphics.getCanvasFormats calls; " \
+    "Lota::Graphics.image_formats marks it deprecated"
 bound_by_hand "love.graphics.newCubeTexture", ground: :cost,
   reason: "chooses among its forms by its arguments' kinds, as love.graphics.newTexture does; " \
     "Lota::Graphics::CubeTexture.new binds every form, and CubeImage.new calls it. Given a list of images of " \
@@ -1594,9 +1584,10 @@ generate "VideoStream:isPlaying"
 # love.window
 generate "love.window.getSafeArea"
 generate "love.window.getDesktopDimensions"
-bound_by_hand "love.window.getMode", ground: :open,
-  reason: "fills in a table it is given or makes with every setting (lua_setfield), which the generator does " \
-    "not port; Lota fills a WindowSettings, which Lota::Window.mode makes a frozen Data",
+bound_by_hand "love.window.getMode", ground: :cost,
+  reason: "fills in a table with every setting, each by a name that settingName looks up at run time; Lota has " \
+    "no binding for it alone, but fills the WindowSettings that Lota::Window.update_mode reads too, which " \
+    "Lota::Window.mode makes a frozen Data",
   left_out: { "lua_istable 1" => filled }
 bound_by_hand "love.window.updateMode", ground: :cost,
   reason: "reads its settings at a position it computes (idx) through readWindowSettings, which the parser " \
@@ -1637,9 +1628,7 @@ bound_by_hand "love.window.getPointer", ground: :ruby,
   reason: "pushes SDL's window handle as a lightuserdata (lua_pushlightuserdata), as Data:getPointer pushes its " \
     "address; Lota gives the address as an Integer, which Lota::Window.pointer makes a Fiddle::Pointer"
 generate "love.window.getFullscreen"
-bound_by_hand "love.window.getFullscreenModes", ground: :open,
-  reason: "builds a table of tables with lua_createtable, which the generator does not port; Lota returns an " \
-    "Array of Arrays, which Lota::Window.fullscreen_modes makes FullscreenModes"
+generate "love.window.getFullscreenModes"
 generate "love.window.setVSync", assume: { "lua_type(L, 1) == LUA_TBOOLEAN" => false },
   reason: "Lota::Window.vsync= makes a boolean the 1 or 0 LÖVE makes of it"
 generate "love.window.close"

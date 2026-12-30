@@ -9,6 +9,7 @@
 
 #include "native/binding.hpp"
 #include "native/errors.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Exception.h"
 #include "common/Module.h"
@@ -18,6 +19,7 @@
 
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace lota::native {
 
@@ -77,6 +79,28 @@ std::string w_getDisplayOrientation(std::optional<NumberOrText<int>> argument1) 
     throw love::Exception("Unknown display orientation type.");
   }
   return orientationstr;
+}
+
+// love.window.getFullscreenModes: w_getFullscreenModes (wrap_Window.cpp:272-309).
+Rice::Array w_getFullscreenModes(std::optional<NumberOrText<int>> argument1) {
+  int displayindex = 0;
+  if (argument1.has_value()) {
+    displayindex = required(argument1, "argument1").value - 1;
+  } else {
+    int x{};
+    int y{};
+    instance()->getPosition(x, y, displayindex);
+  }
+  const std::vector<Window::DisplayMode> modes = instance()->getFullscreenModes(displayindex);
+  Rice::Array results = ruby::array_with_room(modes.size());
+  for (const auto &element : modes) {
+    Rice::Hash fields;
+    ruby::set_field(fields, "width", element.width);
+    ruby::set_field(fields, "height", element.height);
+    ruby::set_field(fields, "refreshrate", element.refreshRate);
+    results.push(fields, false);
+  }
+  return results;
 }
 
 // love.window.setFullscreen: w_setFullscreen (wrap_Window.cpp:311-330).
@@ -347,6 +371,8 @@ void define_generated_window(const Rice::Module &native) {
                 Rice::Arg("continuous") = BooleanArgument())
       .function("system_theme", &w_getSystemTheme)
       .function("fullscreen", &w_getFullscreen)
+      .function("fullscreen_modes", &w_getFullscreenModes,
+                Rice::Arg("argument1") = std::optional<NumberOrText<int>>())
       .function("set_vsync", &w_setVSync, Rice::Arg("argument1"))
       .function("close", &w_close);
 }

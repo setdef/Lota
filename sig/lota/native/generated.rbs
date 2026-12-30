@@ -460,6 +460,8 @@ module Lota
 
       def self.flush_batch: () -> nil
 
+      def self.stats: () -> { drawcalls: Integer, drawcallsbatched: Integer, canvasswitches: Integer, shaderswitches: Integer, textures: Integer, fonts: Integer, buffers: Integer, texturememory: Integer, buffermemory: Integer }
+
       def self.set_shader: (?Shader? shader) -> nil
 
       def self.shader: () -> Shader?
@@ -496,6 +498,8 @@ module Lota
     end
 
     class Buffer
+      def format: () -> Array[{ name: String, format: String, arraylength: Integer, location: Integer, offset: Integer, size: Integer }]
+
       def clear: (?number_or_text? offsetp, ?number_or_text? sizep) -> nil
 
       def element_count: () -> Integer
@@ -552,6 +556,8 @@ module Lota
     end
 
     class Mesh
+      def vertex_format: () -> Array[{ name: String, location: Integer, format: String, arraylength: Integer, offset: Integer }]
+
       def set_attribute_enabled: (text_or_number name, bool enable) -> nil
 
       def set_attribute_enabled_at: (number_or_text location, bool enable) -> nil
@@ -1825,6 +1831,8 @@ module Lota
       def self.system_theme: () -> String
 
       def self.fullscreen: () -> [bool, String]
+
+      def self.fullscreen_modes: (?number_or_text? argument1) -> Array[{ width: Integer, height: Integer, refreshrate: Float }]
 
       def self.set_vsync: (number_or_text argument1) -> nil
 

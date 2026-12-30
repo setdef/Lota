@@ -34,6 +34,9 @@ module Bindings
       # A sampler state's depthSampleMode goes to the getConstant of
       # CompareMode, a type no port of it names.
       '"graphics/renderstate.h"' => /\bdepthSampleMode\b/,
+      # A buffer member's format goes to the getConstant of DataFormat, which
+      # no port of it names either.
+      '"graphics/vertex.h"' => /\bdecl\.format\b/,
     }.freeze
 
     # The UNNAMED_HEADERS that +code+ needs, as an include names them.

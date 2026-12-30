@@ -442,13 +442,6 @@ std::vector<Buffer::DataDeclaration> declarations_of(const Rice::Array &entries)
   return declarations;
 }
 
-// The name of a data format, "unknown" for one LÖVE has no name for.
-std::string format_name(DataFormat format) {
-  const char *name = "unknown";
-  love::graphics::getConstant(format, name);
-  return name;
-}
-
 // w_Buffer_setArrayData (wrap_Buffer.cpp:214-343): the data, a Data or a
 // table of elements or of numbers, from the element +source+ of it to the
 // element +destination+ of the buffer, counting from 1, +count+ elements
@@ -554,25 +547,6 @@ void buffer_set_array_data(Buffer &t, Rice::Array list) {
     throw;
   }
   t.unmap(bufferoffset, mapped_size);
-}
-
-// w_Buffer_getFormat (lines 384-421): the name, format, array length,
-// location, offset, and size of each member.
-Rice::Array buffer_format(const Buffer &t) {
-  const std::vector<Buffer::DataMember> &data_members = t.getDataMembers();
-  Rice::Array members = ruby::array_with_room(data_members.size());
-  for (const Buffer::DataMember &member : data_members) {
-    constexpr std::size_t field_count = 6;
-    Rice::Array fields = ruby::array_with_room(field_count);
-    fields.push(member.decl.name, false);
-    fields.push(format_name(member.decl.format), false);
-    fields.push(member.decl.arrayLength, false);
-    fields.push(member.decl.bindingLocation, false);
-    fields.push(member.offset, false);
-    fields.push(member.size, false);
-    members.push(fields, false);
-  }
-  return members;
 }
 
 // w_Buffer_isBufferType (lines 423-432).
@@ -865,25 +839,6 @@ Rice::Array mesh_vertex_attribute(Mesh &t, Rice::Array list) {
   Rice::Array numbers = ruby::array_with_room(components_of(member.decl.format));
   read_member(member.decl.format, numbers, vertex.subspan(member.offset));
   return numbers;
-}
-
-// w_Mesh_getVertexFormat (lines 242-281): the name, location, format,
-// array length, and offset of each attribute.
-Rice::Array mesh_vertex_format(const Mesh &t) {
-  require_main_thread(MODULE);
-  const std::vector<Buffer::DataMember> &attributes = t.getVertexFormat();
-  Rice::Array members = ruby::array_with_room(attributes.size());
-  for (const Buffer::DataMember &member : attributes) {
-    constexpr std::size_t field_count = 5;
-    Rice::Array fields = ruby::array_with_room(field_count);
-    fields.push(member.decl.name, false);
-    fields.push(member.decl.bindingLocation, false);
-    fields.push(format_name(member.decl.format), false);
-    fields.push(member.decl.arrayLength, false);
-    fields.push(member.offset, false);
-    members.push(fields, false);
-  }
-  return members;
 }
 
 // An attribute named by a String, or by its binding location (lines
@@ -1205,7 +1160,6 @@ void define_buffer(const Rice::Module &native) {
   Methods(define_engine_class<Buffer>(native, "Buffer"))
       .method("set_array_data", &buffer_set_array_data, Rice::Arg("arguments"))
       .method("buffer_type?", &buffer_is_buffer_type, Rice::Arg("usage"))
-      .method("format", &buffer_format)
       .method("legacy_vertex_bindings?", &buffer_legacy_vertex_bindings);
   Methods(define_engine_class<Mesh>(native, "Mesh"))
       .method("set_vertices", &mesh_set_vertices, Rice::Arg("arguments"))
@@ -1214,7 +1168,6 @@ void define_buffer(const Rice::Module &native) {
       .method("vertex", &mesh_vertex, Rice::Arg("index"))
       .method("set_vertex_attribute", &mesh_set_vertex_attribute, Rice::Arg("arguments"))
       .method("vertex_attribute", &mesh_vertex_attribute, Rice::Arg("position"))
-      .method("vertex_format", &mesh_vertex_format)
       .method("attach_attribute", &mesh_attach_attribute, Rice::Arg("attribute"),
               Rice::Arg("source"), Rice::Arg("step") = std::optional<TextOrNumber>(),
               Rice::Arg("attach") = Rice::Object(),

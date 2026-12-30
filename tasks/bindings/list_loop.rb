@@ -26,6 +26,8 @@ module Bindings
     ELEMENT = "element"
     INDEXES = /\A(?:int|size_t|unsigned int)\s+(?<index>\w+)\s*=\s*0\s*;\s*\k<index>\s*<\s*(?:\(int\)\s*)?(?<count>.+?)\s*;\s*(?:\+\+\s*\k<index>|\k<index>\s*\+\+)\z/
     ELEMENTS = /\A(?:const\s+)?[\w:]+\s*&?\s*(?<name>\w+)\s*:\s*(?<list>\w+)\z/
+    # LÖVE's name for the element, where it gives it one.
+    NAMES = /\Aconst\s+[\w:]+\s*&\s*(?<name>\w+)\s*=\s*#{ELEMENT}\z/
     # What makes the table, and what puts a value pushed in it: with
     # lua_rawseti, which has the index, or with lua_rawset, for which LÖVE
     # pushes the index first.
@@ -88,7 +90,9 @@ module Bindings
       return node.with(kind: :each, text: node.text, body: values(node.body)) unless list
 
       element = /\b#{list}\s*\[\s*#{match[:index]}\s*\]/
-      node.with(kind: :each, text: header(ELEMENT, list), body: values(node.body, element))
+      body = values(node.body, element)
+      name = body.first.text[NAMES, :name]
+      node.with(kind: :each, text: header(name || ELEMENT, list), body: name ? body.drop(1) : body)
     end
 
     # The loop's declaration of +name+, an element of +list+, as clang-tidy
@@ -96,7 +100,7 @@ module Bindings
     # number is taken by reference.
     private def header(name, list)
       declared = @nodes.filter_map { |node| node.text[/\A(std::vector.+>)\s*#{list}\s*=/m, 1] }.first || @analysis.declared_type(list)
-      type = declared.to_s[/\A(?:const\s+)?std::vector\s*<\s*(.+?)\s*>\s*&?\z/m, 1].to_s
+      type = (declared.to_s[/\A(?:const\s+)?std::vector\s*<\s*(.+?)\s*>\s*&?\z/m, 1] || @analysis.type_of(name)).to_s
       @elements[name] = type
       declared = if type.end_with?("*") then "auto *const "
       elsif %w[float double int].include?(type) then "const #{type} "

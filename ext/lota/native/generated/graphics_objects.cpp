@@ -94,6 +94,26 @@ size_t w_Buffer_getSize(const Buffer &t) {
   return t.getSize();
 }
 
+// Buffer:getFormat: w_Buffer_getFormat (wrap_Buffer.cpp:384-421).
+Rice::Array w_Buffer_getFormat(const Buffer &t) {
+  require_main_thread(MODULE);
+  const auto &members = t.getDataMembers();
+  Rice::Array results = ruby::array_with_room(members.size());
+  for (const auto &member : members) {
+    Rice::Hash fields;
+    ruby::set_field(fields, "name", member.decl.name);
+    const char *formatstr = "unknown";
+    getConstant(member.decl.format, formatstr);
+    ruby::set_field(fields, "format", std::string(formatstr));
+    ruby::set_field(fields, "arraylength", member.decl.arrayLength);
+    ruby::set_field(fields, "location", member.decl.bindingLocation);
+    ruby::set_field(fields, "offset", member.offset);
+    ruby::set_field(fields, "size", member.size);
+    results.push(fields, false);
+  }
+  return results;
+}
+
 // Buffer:getDebugName: w_Buffer_getDebugName (wrap_Buffer.cpp:434-443).
 std::optional<std::string> w_Buffer_getDebugName(const Buffer &t) {
   require_main_thread(MODULE);
@@ -252,6 +272,29 @@ love::image::ImageData *w_GraphicsReadback_getImageData(const GraphicsReadback &
 size_t w_Mesh_getVertexCount(const Mesh &t) {
   require_main_thread(MODULE);
   return t.getVertexCount();
+}
+
+// Mesh:getVertexFormat: w_Mesh_getVertexFormat (wrap_Mesh.cpp:242-281).
+Rice::Array w_Mesh_getVertexFormat(const Mesh &t) {
+  require_main_thread(MODULE);
+  const std::vector<Buffer::DataMember> &vertexformat = t.getVertexFormat();
+  const char *tname = nullptr;
+  Rice::Array results = ruby::array_with_room(vertexformat.size());
+  for (const auto &member : vertexformat) {
+    if (!getConstant(member.decl.format, tname)) {
+      raise_enum_error("vertex attribute data type", getConstants(member.decl.format), tname);
+    }
+    Rice::Hash fields;
+    ruby::set_field(fields, "name", member.decl.name);
+    ruby::set_field(fields, "location", member.decl.bindingLocation);
+    const char *formatstr = "unknown";
+    getConstant(member.decl.format, formatstr);
+    ruby::set_field(fields, "format", std::string(formatstr));
+    ruby::set_field(fields, "arraylength", member.decl.arrayLength);
+    ruby::set_field(fields, "offset", member.offset);
+    results.push(fields, false);
+  }
+  return results;
 }
 
 // Mesh:setAttributeEnabled: w_Mesh_setAttributeEnabled (wrap_Mesh.cpp:283-298).
@@ -1125,6 +1168,7 @@ Rice::Array w_Video_getFilter(const Video &video) {
 
 void define_generated_graphics_objects(const Rice::Module &native) {
   Methods(Rice::define_class_under<Buffer>(native, "Buffer"))
+      .method("format", &w_Buffer_getFormat)
       .method("clear", &w_Buffer_clear,
               Rice::Arg("offsetp") = std::optional<NumberOrText<double>>(),
               Rice::Arg("sizep") = std::optional<NumberOrText<double>>())
@@ -1158,6 +1202,7 @@ void define_generated_graphics_objects(const Rice::Module &native) {
       .method("buffer_data", &w_GraphicsReadback_getBufferData)
       .method("image_data", &w_GraphicsReadback_getImageData);
   Methods(Rice::define_class_under<Mesh>(native, "Mesh"))
+      .method("vertex_format", &w_Mesh_getVertexFormat)
       .method("set_attribute_enabled", &w_Mesh_setAttributeEnabled_set_attribute_enabled,
               Rice::Arg("name"), Rice::Arg("enable"))
       .method("set_attribute_enabled_at", &w_Mesh_setAttributeEnabled_set_attribute_enabled_at,

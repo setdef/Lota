@@ -460,8 +460,6 @@ module Lota
 
       def buffer_type?: (text_or_number usage) -> bool
 
-      def format: () -> Array[[String, String, Integer, Integer, Integer, Integer]]
-
       def legacy_vertex_bindings?: () -> bool
     end
 
@@ -487,8 +485,6 @@ module Lota
       def set_vertex_attribute: (Array[::Object?] arguments) -> nil
 
       def vertex_attribute: (Array[::Object?] position) -> Array[Float | Integer]
-
-      def vertex_format: () -> Array[[String, Integer, String, Integer, Integer]]
 
       def attach_attribute: (::Object attribute, ::Object source, ?text_or_number? step, ?::Object? attach, ?::Object? startindex) -> nil
 
@@ -1117,8 +1113,6 @@ module Lota
 
       def self.fullscreen_types: () -> Array[String]
 
-      def self.fullscreen_modes: (?number_or_text? display) -> Array[[Integer, Integer, Float]]
-
       def self.set_high_dpi_allowed: (bool enable) -> nil
 
       def self.pointer: () -> Integer
@@ -1236,19 +1230,17 @@ module Lota
 
       def self.capture_screenshot_to_file: (text_or_number filename) -> nil
 
-      def self.stats: () -> Hash[String, Integer]
+      def self.supported: () -> Hash[Symbol, bool]
 
-      def self.supported: () -> Hash[String, bool]
+      def self.system_limits: () -> Hash[Symbol, Float]
 
-      def self.system_limits: () -> Hash[String, Float]
+      def self.texture_formats: (bool rt, bool computewrite, bool shaderatomics, bool? readable) -> Hash[Symbol, bool]
 
-      def self.texture_formats: (bool rt, bool computewrite, bool shaderatomics, bool? readable) -> Hash[String, bool]
+      def self.texture_types: () -> Hash[Symbol, bool]
 
-      def self.texture_types: () -> Hash[String, bool]
+      def self.canvas_formats: (?bool? readable) -> Hash[Symbol, bool]
 
-      def self.canvas_formats: (?bool? readable) -> Hash[String, bool]
-
-      def self.image_formats: () -> Hash[String, bool]
+      def self.image_formats: () -> Hash[Symbol, bool]
 
       def self.new_default_font: (number_or_text? size, text_or_number? hinting, (number_or_text)? dpiscale, bool sdf) -> Font
 

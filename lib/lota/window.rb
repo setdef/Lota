@@ -388,9 +388,7 @@ module Lota
     #   mode = Lota::Window.fullscreen_modes.first
     #   mode.width # => 1920
     def self.fullscreen_modes(displayindex = nil)
-      Native::Window.fullscreen_modes(displayindex).map do |width, height, refreshrate|
-        FullscreenMode.new(width:, height:, refreshrate:)
-      end
+      Native::Window.fullscreen_modes(displayindex).map { |mode| FullscreenMode.new(**mode) }
     end
 
     # Whether the window is fullscreen and its fullscreen type, as an

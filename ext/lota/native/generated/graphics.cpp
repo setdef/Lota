@@ -10,6 +10,7 @@
 #include "native/binding.hpp"
 #include "native/errors.hpp"
 #include "native/graphics_module.hpp"
+#include "native/ruby.hpp"
 
 #include "common/Color.h"
 #include "common/Exception.h"
@@ -638,6 +639,22 @@ Rice::Array w_getRendererInfo() {
   return results;
 }
 
+// love.graphics.getStats: w_getStats (wrap_Graphics.cpp:3227-3264).
+Rice::Hash w_getStats() {
+  const Graphics::Stats stats = instance()->getStats();
+  Rice::Hash fields;
+  ruby::set_field(fields, "drawcalls", stats.drawCalls);
+  ruby::set_field(fields, "drawcallsbatched", stats.drawCallsBatched);
+  ruby::set_field(fields, "canvasswitches", stats.renderTargetSwitches);
+  ruby::set_field(fields, "shaderswitches", stats.shaderSwitches);
+  ruby::set_field(fields, "textures", stats.textures);
+  ruby::set_field(fields, "fonts", stats.fonts);
+  ruby::set_field(fields, "buffers", stats.buffers);
+  ruby::set_field(fields, "texturememory", stats.textureMemory);
+  ruby::set_field(fields, "buffermemory", stats.bufferMemory);
+  return fields;
+}
+
 // love.graphics.drawInstanced: w_drawInstanced (wrap_Graphics.cpp:3334-3345).
 void w_drawInstanced(Mesh *t, NumberOrText<int> instancecount, Rice::Object placement_given) {
   const Rice::Object placement = std::move(placement_given);
@@ -921,6 +938,7 @@ void define_generated_graphics(const Rice::Module &native) {
       .function("pixel_height", &w_getPixelHeight)
       .function("pixel_dimensions", &w_getPixelDimensions)
       .function("flush_batch", &w_flushBatch)
+      .function("stats", &w_getStats)
       .function("set_shader", &w_setShader, Rice::Arg("shader") = std::optional<Shader *>())
       .function("shader", &w_getShader)
       .function("draw_instanced", &w_drawInstanced, Rice::Arg("t"), Rice::Arg("instancecount"),

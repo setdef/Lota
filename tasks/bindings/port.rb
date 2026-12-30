@@ -9,6 +9,7 @@ require_relative "analysis"
 require_relative "calls"
 require_relative "list_loop"
 require_relative "patched_call"
+require_relative "records"
 require_relative "rules"
 require_relative "table_argument"
 
@@ -227,7 +228,7 @@ placement: "Array[number_or_text] | Transform",
       @offset = @function.type_name ? 1 : 0
       @arity = binding.arguments ? binding.arguments + @offset : Float::INFINITY
       @assume = binding.assume.transform_keys { |key| key.gsub(/\s+/, "") }
-      @body = named_lists(pruned_form)
+      @body = named_lists(Records.read(pruned_form))
       loop = ListLoop.new(@body, @analysis)
       @list = loop.list?
       @body = loop.statements if @list
@@ -380,6 +381,7 @@ placement: "Array[number_or_text] | Transform",
       case @result_mode
       when :none then "void"
       when :list then "Rice::Array"
+      when :record then "Rice::Hash"
       when :one then optional_result? ? "std::optional<#{results.filter_map(&:first).first}>" : results.filter_map(&:first).first
       else "Rice::Array"
       end
@@ -397,10 +399,22 @@ placement: "Array[number_or_text] | Transform",
     private def rbs_result
       case result_mode
       when :none then "nil"
-      when :list then "Array[#{results.map(&:last).uniq.join(' | ')}]"
+      when :list then "Array[#{record? ? record_rbs : results.map(&:last).uniq.join(' | ')}]"
+      when :record then record_rbs
       when :one then one_result_rbs
       else many_results_rbs
       end
+    end
+
+    # Whether what the form returns has named fields (Records).
+    private def record?
+      @body.any? { |node| node.each_node.any? { |inner| inner.kind == :record } }
+    end
+
+    # The RBS of a Hash with a field for each push that names one.
+    private def record_rbs
+      fields = pushes(@body).map { |push| "#{push.arguments[2].delete('"')}: #{result_type(push).last}" }
+      "{ #{fields.join(', ')} }"
     end
 
     # The RBS of the Array a form that returns several values returns: a
@@ -432,6 +446,7 @@ placement: "Array[number_or_text] | Transform",
     # covers.
     private def result_mode
       return :list if @list
+      return :record if record?
 
       counts = returns(@body)
       return :none if counts == [1] && pushes(@body).all? { |push| own_object?(push) } && !pushes(@body).empty?
@@ -897,6 +912,8 @@ line: node.line,
       # Room for every value, so Ruby keeps them in the Array's own slot
       # (native/ruby.hpp).
       when :list then ["Rice::Array results = ruby::array_with_room(#{rewrite(node.text)});"]
+      when :record then ["Rice::Hash fields;"]
+      when :stored then ["results.push(fields, false);"]
       when :each then ["for (#{rewrite(node.text)}) {", *emit(node.body), "}"]
       when :try then ["try {", *emit(node.body), "}", "catch (#{node.text}) {", *emit(node.alternative), "}"]
       else raise Unsupported, "#{@function.love_name} has a #{node.kind} in its bound form (line #{node.line})"
@@ -961,6 +978,7 @@ line: node.line,
 
     private def emit_return(text, last:)
       return ["return results;"] if @list && text == "results"
+      return ["return fields;"] if @result_mode == :record && text == "1"
 
       if text.match?(/\A\d+\z/)
         return ["return results;"] if @result_mode == :many
@@ -996,6 +1014,8 @@ line: node.line,
       type, = result_type(call)
       value = type ? convert(rewrite(whole_result(call.arguments[1], type)), call, type) : nil_value
       value = "#{value}.get()" if referenced(call.arguments[1])
+      return ["ruby::set_field(fields, #{call.arguments[2]}, #{many_value(value, call, type)});"] if call.arguments[2]
+
       case @result_mode
       when :one then ["return #{value};"]
       when :many, :list then ["results.push(#{many_value(value, call, type)}, false);"]
@@ -1541,7 +1561,7 @@ line: node.line,
       return method_type(@module_class, Regexp.last_match(1), Regexp.last_match(2)) if text =~ /\Ainstance\(\)\s*->\s*(\w+)\s*\((.*)\)\z/m
       return method_type(variable_type(Regexp.last_match(1)), Regexp.last_match(2), Regexp.last_match(3)) if text =~ /\A(\w+)\s*(?:->|\.)\s*(\w+)\s*\((.*)\)\z/m
       return "#{referenced(text)} *" if referenced(text)
-      return @types.field(variable_type(Regexp.last_match(1)), Regexp.last_match(2), module_dir: @module_dir) if text =~ /\A(\w+)\.(\w+)\z/
+      return @types.field(owner_type(Regexp.last_match(1)), Regexp.last_match(2), module_dir: @module_dir) if text =~ /\A(\w+(?:\.\w+)*)\.(\w+)\z/
       return array_element(Regexp.last_match(1)) if text =~ /\A(\w+)\s*\[\s*\d+\s*\]\z/
 
       (@elements[text] || @analysis.declared_type(text)) if text.match?(/\A\w+\z/)
@@ -1559,6 +1579,11 @@ line: node.line,
         return Regexp.last_match(1) if text =~ C_ARRAY && Regexp.last_match(2) == name
       end
       nil
+    end
+
+    # The type of +owner+, a variable or a field of one, as member.decl is.
+    private def owner_type(owner)
+      owner.include?(".") ? expression_type(owner) : variable_type(owner)
     end
 
     private def variable_type(variable)
