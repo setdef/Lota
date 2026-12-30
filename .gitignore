@@ -5,6 +5,7 @@
 /.bundle/
 /coverage/
 /pkg/
+/reports/
 /tmp/
 
 # Native build artifacts

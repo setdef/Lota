@@ -23,7 +23,7 @@ The submodules hold what Lota builds against. `vendor/love` is LÖVE's source at
 
 `bin/setup` needs [mise](https://mise.jdx.dev). It does the rest:
 
-- It installs the tools `mise.toml` pins: Ruby, CMake, Ninja, ccache, clang-format, clang-tidy, the REUSE tool, actionlint, shellcheck, Cutter's command line, Alibi, CrossLint, and on Linux patchelf.
+- It installs the tools `mise.toml` pins: Ruby, CMake, Ninja, ccache, clang-format, clang-tidy, the REUSE tool, actionlint, shellcheck, Cutter's command line, Alibi, CrossLint, Poka-Yoke Mutation, and on Linux patchelf.
 - Among them is Ruby, which mise downloads from the releases of [outfit-rb/builds](https://github.com/outfit-rb/builds), and compiles nothing. It checks each download against the SHA-256 in `mise.lock`. Lota's lockfile needs mise 2026.12.2 or newer.
 - It runs `bundle install`, which puts the gems in the checkout's own `vendor/bundle` rather than in the Ruby's gem folder, which every checkout using that Ruby shares. Then it runs `rake sources:fetch`, which downloads the source archives the precompiled gem carries, such as OpenAL Soft's, into `vendor/sources`, and keeps each only if its SHA-256 matches `ext/lota/licenses.rb`. On Linux it also downloads the release of each library LÖVE's Makefile builds. On Linux and macOS the downloads go into one cache that every checkout on the computer shares, `lota/sources` in `XDG_CACHE_HOME` (or `~/.cache`), one fetch at a time, and each checkout links them in file by file. The gate runs `sources:fetch` first, so it downloads only what no checkout here has fetched yet.
 - It installs pre-commit's hook, which checks that `Gemfile.lock` matches the `Gemfile` when you commit a change to either, and Lota's pre-push hook (below), and writes the API documentation into `tmp/rdoc`. With `CI=true`, as on a CI runner or a build machine that only runs the checks, it skips pre-commit's hooks and the documentation.
@@ -137,6 +137,31 @@ The count takes in every Ruby file git knows, except those in `test/`, `vendor/`
 - **Code in a process that is killed or calls `exec`.** The process writes its record as it exits.
 
 A test that gives a program another `RUBYOPT` passes it through `CoverageRecorder.rubyopt` (`test/coverage_recorder.rb`), so that the program is still recorded.
+
+### What the tests miss: `rake mutation`
+
+```sh
+bundle exec rake "mutation[lib/lota/callbacks.rb]"
+```
+
+Coverage says that a test runs a line, not that any test would notice if the line were wrong. `rake mutation` runs [Poka-Yoke Mutation](https://github.com/setdef/PokaYokeMutation), `pym`, which changes the code of the files you name, one defect at a time, and runs the tests that reach each change. When none fails, that is a miss, and `pym` prints it:
+
+```
+[FalselyAccepted] BlockStatement
+lib/lota/callbacks.rb:569:7
+-         Audio.stop if Native::Audio.open?
++         nil if Native::Audio.open?
+```
+
+Run it over the file you're changing, and separate several with commas. Without a file, it changes all of `lib/`, which takes about 40 minutes on 24 threads, and hours on fewer. `reports/mutation/mutation.html` shows every change in its place in the code. `bin/setup` installs `pym`, on x86_64 Linux and on Macs with Apple silicon. On Linux, each of its processes opens its windows on an X display of its own. On macOS they open on your desktop, so run it there when nobody is using the computer.
+
+Answer each miss in one of these ways, the first that fits:
+
+- Take out the code, if nothing needs it.
+- Write a test that fails with the change, or make one stricter.
+- Accept the change with a [permit](https://github.com/setdef/PokaYokeMutation/blob/v0.4.1/docs/reference/deviation-permit-comments.md), a comment that gives the reason, when the changed code does the same, or no game could tell the difference.
+
+`.config/pym/config.kdl` says which files and tests take part. `pym` can change the code only in the processes that it starts itself, so a test that runs a game or a program of its own never fails for a change, and code that only such tests run is a miss (`NoControls`). Test that code in the test's own process too. `test/mutation_process.rb` lists the tests that can't take part, and gives each process a home and a display to itself.
 
 ### Before every push: `rake push_check`
 

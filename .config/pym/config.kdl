@@ -1,0 +1,37 @@
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// How Poka-Yoke Mutation, pym, checks Lota's tests (rake mutation,
+// doc/contributors/development.md, "What the tests miss").
+
+// Lota's Ruby that a game runs. Two generated files stay out until pym can
+// load a file with the comment "shareable_constant_value: literal"
+// (https://github.com/setdef/PokaYokeMutation/issues/195).
+scope "lib/**/*.rb" "!lib/lota/error_message/names.rb" "!lib/lota/rubocop/rule_four_methods.rb"
+
+test-runner minitest
+minitest {
+    // Every test but those of the Rake tasks, which run nothing of lib, and:
+    //
+    // - allocation_test.rb, which counts the objects a call makes, since the
+    //   code that pym switches its changes with makes more;
+    // - left_state_test.rb, since LeftState is off (test/test_helper.rb);
+    // - the files whose tests start games and programs of their own. Those
+    //   load the code as it is, so no such test can fail for a change of
+    //   pym's, and together they take longer than all the others;
+    // - the files whose tests check how the extension's C++ holds and
+    //   releases the engine's objects, or how the tests read a picture. pym
+    //   changes neither, and a change to a constant runs through every test.
+    //
+    // test/mutation_process.rb leaves out single tests.
+    test-files "test/*_test.rb" "test/native/**/*_test.rb" "test/lovetest/**/*_test.rb" "!test/native/allocation_test.rb" "!test/**/left_state_test.rb" "!test/{crash_report,installed_gem}_test.rb" "!test/native/{binding,bundle,capture,close_modules,deprecation_drawing,forms,fuser_run,hung_process}_test.rb" "!test/native/{in_process_restart,lota_run,no_game_run,ractor,readme_games,refused_dialogs,thread_module}_test.rb" "!test/native/{compaction,gc_wall_time,lovetest_image,memory,release_queue}_test.rb"
+}
+
+reporters clear-text progress html json
+
+// The tests take under two minutes on an idle computer.
+green-rabbit-test-timeout-minutes 20
+// A change that runs past its time counts as caught, so a computer busy
+// with many windows at once mustn't be what makes it late.
+timeout-factor 4
+timeout-ms 20000

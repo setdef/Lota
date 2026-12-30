@@ -90,3 +90,19 @@ macos-arm64 = { asset_pattern = "alibi-arm64-darwin.tar.gz" }
 linux-x64 = { asset_pattern = "alibi-x86_64-linux.tar.gz" }
 linux-arm64 = { asset_pattern = "alibi-aarch64-linux.tar.gz" }
 windows-x64 = { asset_pattern = "alibi-x64-mingw-ucrt.zip" }
+
+# Poka-Yoke Mutation changes Lota's code one defect at a time and checks
+# that a test fails (rake mutation). Its releases are gems that no gem server
+# has, and it runs the tests on the Ruby that the PATH finds, so it isn't
+# in the Gemfile. It has no gem for macOS on Intel, and its gem for Linux on
+# ARM64 needs glibc 2.39, which Ubuntu 22.04 lacks.
+[tools."github:setdef/PokaYokeMutation"]
+version = "0.4.1"
+depends = ["github:outfit-rb/builds"]
+rename_exe = "pym.gem"
+postinstall = 'gem install --local --no-document "$MISE_TOOL_INSTALL_PATH/pym.gem"'
+os = ["linux/x64", "macos/arm64"]
+
+[tools."github:setdef/PokaYokeMutation".platforms]
+linux-x64 = { asset_pattern = "pym-*-x86_64-linux-gnu.gem" }
+macos-arm64 = { asset_pattern = "pym-*-arm64-darwin.gem" }

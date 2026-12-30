@@ -58,9 +58,10 @@ class HeadlessTest < Minitest::Test
   end
 
   # The tests a push waits for take no pointer or focus from the person at a
-  # Linux desktop, so they get displays there too.
-  def test_the_tests_a_push_waits_for_get_displays_even_on_a_desktop
-    %w[test:at_once test:at_once:built].each { |task| assert wanted?({ "DISPLAY" => ":0" }, tasks: [task], usable: true), task }
+  # Linux desktop, so they get displays there too, and so do those that
+  # rake mutation runs, for a longer time.
+  def test_the_tests_a_push_waits_for_and_rake_mutations_get_displays_even_on_a_desktop
+    %w[test:at_once test:at_once:built mutation mutation[lib/lota/arg.rb]].each { |task| assert wanted?({ "DISPLAY" => ":0" }, tasks: [task], usable: true), task }
     refute wanted?({ "LOTA_HEADLESS" => "0" }, tasks: %w[test:at_once])
   end
 

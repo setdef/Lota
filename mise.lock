@@ -257,6 +257,34 @@ url = "https://github.com/setdef/Cutter/releases/download/v3.2.0/cutter-x64-ming
 url_api = "https://api.github.com/repos/setdef/Cutter/releases/assets/962737005"
 provenance = "github-attestations"
 
+[[tools."github:setdef/PokaYokeMutation"]]
+version = "0.4.1"
+backend = "github:setdef/PokaYokeMutation"
+specifiers = ["0.4.1"]
+
+[tools."github:setdef/PokaYokeMutation".options]
+asset_pattern = "pym-*-x86_64-linux-gnu.gem"
+
+[tools."github:setdef/PokaYokeMutation"."platforms.linux-x64"]
+checksum = "sha256:222ae8a1dc7cb31d89b7bdd78d171a148f6bc6601805fc18bc179b7f02a120d5"
+url = "https://github.com/setdef/PokaYokeMutation/releases/download/v0.4.1/pym-0.4.1-x86_64-linux-gnu.gem"
+url_api = "https://api.github.com/repos/setdef/PokaYokeMutation/releases/assets/963969810"
+provenance = "github-attestations"
+
+[[tools."github:setdef/PokaYokeMutation"]]
+version = "0.4.1"
+backend = "github:setdef/PokaYokeMutation"
+specifiers = ["0.4.1"]
+
+[tools."github:setdef/PokaYokeMutation".options]
+asset_pattern = "pym-*-arm64-darwin.gem"
+
+[tools."github:setdef/PokaYokeMutation"."platforms.macos-arm64"]
+checksum = "sha256:8fcd31e46c4c01d07b8f35c69d103e3bcfeceb3ecad65e5b89c18115a6b0f27a"
+url = "https://github.com/setdef/PokaYokeMutation/releases/download/v0.4.1/pym-0.4.1-arm64-darwin.gem"
+url_api = "https://api.github.com/repos/setdef/PokaYokeMutation/releases/assets/963968437"
+provenance = "github-attestations"
+
 [[tools.ninja]]
 version = "1.13.2"
 backend = "aqua:ninja-build/ninja"
