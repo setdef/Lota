@@ -1100,15 +1100,25 @@ module Lota
 
       def self.new_distance_joint: (Body body1, Body body2, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?bool? collide_connected) -> DistanceJoint
 
+      def self.new_friction_joint: (Body body1, Body body2, number_or_text x_a, number_or_text y_a, number_or_text x_b, number_or_text y_b, ?bool? collide_connected) -> FrictionJoint
+
       def self.new_gear_joint: (Joint joint1, Joint joint2, ?number_or_text? ratio, ?bool? collide_connected) -> GearJoint
 
       def self.new_motor_joint: (Body body1, Body body2, ?number_or_text? correction_factor, ?bool? collide_connected) -> MotorJoint
 
       def self.new_mouse_joint: (Body body, number_or_text x, number_or_text y) -> MouseJoint
 
+      def self.new_prismatic_joint: (Body body1, Body body2, number_or_text x_a, number_or_text y_a, number_or_text x_b, number_or_text y_b, number_or_text ax, number_or_text ay, ?bool? collide_connected, ?number_or_text? reference_angle) -> PrismaticJoint
+
       def self.new_pulley_joint: (Body body1, Body body2, number_or_text gx1, number_or_text gy1, number_or_text gx2, number_or_text gy2, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text? ratio, ?bool? collide_connected) -> PulleyJoint
 
+      def self.new_revolute_joint: (Body body1, Body body2, number_or_text x_a, number_or_text y_a, number_or_text x_b, number_or_text y_b, ?bool? collide_connected, ?number_or_text? reference_angle) -> RevoluteJoint
+
       def self.new_rope_joint: (Body body1, Body body2, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, number_or_text max_length, ?bool? collide_connected) -> RopeJoint
+
+      def self.new_weld_joint: (Body body1, Body body2, number_or_text x_a, number_or_text y_a, number_or_text x_b, number_or_text y_b, ?bool? collide_connected, ?number_or_text? reference_angle) -> WeldJoint
+
+      def self.new_wheel_joint: (Body body1, Body body2, number_or_text x_a, number_or_text y_a, number_or_text x_b, number_or_text y_b, number_or_text ax, number_or_text ay, ?bool? collide_connected) -> WheelJoint
 
       def self.meter: () -> Integer
 

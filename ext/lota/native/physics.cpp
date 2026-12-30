@@ -11,19 +11,12 @@
 #include "physics/box2d/Body.h"
 #include "physics/box2d/CircleShape.h"
 #include "physics/box2d/EdgeShape.h"
-#include "physics/box2d/FrictionJoint.h"
 #include "physics/box2d/Physics.h"
 #include "physics/box2d/PolygonShape.h"
-#include "physics/box2d/PrismaticJoint.h"
-#include "physics/box2d/RevoluteJoint.h"
 #include "physics/box2d/Shape.h"
-#include "physics/box2d/WeldJoint.h"
-#include "physics/box2d/WheelJoint.h"
 #include "physics/box2d/World.h"
 
-#include <array>
 #include <cstddef>
-#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -37,9 +30,7 @@ using box2d::Shape;
 using physics_module::argument;
 using physics_module::check;
 using physics_module::floats;
-using physics_module::numbers;
 using physics_module::present;
-using physics_module::take;
 
 namespace {
 
@@ -163,90 +154,6 @@ Shape *new_fixture(Body *body, Shape *shape, NumberOrText<double> density) {
   return physics()->newAttachedShape(body, shape, static_cast<float>(density.value));
 }
 
-// The joints' factories (wrap_Physics.cpp:492-775), each with its numbers
-// as LÖVE reads them for the form Lota::Physics's joint classes choose by
-// how many there are, as LÖVE chooses by lua_gettop.
-// The anchors of a revolute, friction, or weld joint: xA, yA, and xB, yB,
-// which are A's when only two numbers are given.
-std::array<float, 4> anchors_of(const std::vector<double> &a) {
-  if (a.size() >= 4) {
-    return take<4>(a, 0);
-  }
-  const auto [x, y] = take<2>(a, 0);
-  return {x, y, x, y};
-}
-
-box2d::RevoluteJoint *new_revolute_joint(Body *body1, Body *body2, Rice::Array anchors_given,
-                                         bool collide_connected,
-                                         std::optional<NumberOrText<double>> reference_angle) {
-  const Rice::Array anchors = std::move(anchors_given);
-  check(body1);
-  check(body2);
-  const auto [xA, yA, xB, yB] = anchors_of(numbers(anchors));
-  if (reference_angle.has_value()) {
-    return physics()->newRevoluteJoint(body1, body2, xA, yA, xB, yB, collide_connected,
-                                       static_cast<float>(reference_angle->value));
-  }
-  return physics()->newRevoluteJoint(body1, body2, xA, yA, xB, yB, collide_connected);
-}
-
-box2d::FrictionJoint *new_friction_joint(Body *body1, Body *body2, Rice::Array anchors_given,
-                                         bool collide_connected) {
-  const Rice::Array anchors = std::move(anchors_given);
-  check(body1);
-  check(body2);
-  const auto [xA, yA, xB, yB] = anchors_of(numbers(anchors));
-  return physics()->newFrictionJoint(body1, body2, xA, yA, xB, yB, collide_connected);
-}
-
-box2d::WeldJoint *new_weld_joint(Body *body1, Body *body2, Rice::Array anchors_given,
-                                 bool collide_connected,
-                                 std::optional<NumberOrText<double>> reference_angle) {
-  const Rice::Array anchors = std::move(anchors_given);
-  check(body1);
-  check(body2);
-  const auto [xA, yA, xB, yB] = anchors_of(numbers(anchors));
-  if (reference_angle.has_value()) {
-    return physics()->newWeldJoint(body1, body2, xA, yA, xB, yB, collide_connected,
-                                   static_cast<float>(reference_angle->value));
-  }
-  return physics()->newWeldJoint(body1, body2, xA, yA, xB, yB, collide_connected);
-}
-
-// The anchors and axis of a prismatic or wheel joint: xA, yA, xB, yB, ax,
-// ay, with B's anchor A's when only four numbers are given.
-std::array<float, 6> axis_anchors_of(const std::vector<double> &a) {
-  constexpr std::size_t both_anchors = 6;
-  if (a.size() >= both_anchors) {
-    return take<both_anchors>(a, 0);
-  }
-  const auto [x, y, ax, ay] = take<4>(a, 0);
-  return {x, y, x, y, ax, ay};
-}
-
-box2d::PrismaticJoint *new_prismatic_joint(Body *body1, Body *body2, Rice::Array anchors_given,
-                                           bool collide_connected,
-                                           std::optional<NumberOrText<double>> reference_angle) {
-  const Rice::Array anchors = std::move(anchors_given);
-  check(body1);
-  check(body2);
-  const auto [xA, yA, xB, yB, ax, ay] = axis_anchors_of(numbers(anchors));
-  if (reference_angle.has_value()) {
-    return physics()->newPrismaticJoint(body1, body2, xA, yA, xB, yB, ax, ay, collide_connected,
-                                        static_cast<float>(reference_angle->value));
-  }
-  return physics()->newPrismaticJoint(body1, body2, xA, yA, xB, yB, ax, ay, collide_connected);
-}
-
-box2d::WheelJoint *new_wheel_joint(Body *body1, Body *body2, Rice::Array anchors_given,
-                                   bool collide_connected) {
-  const Rice::Array anchors = std::move(anchors_given);
-  check(body1);
-  check(body2);
-  const auto [xA, yA, xB, yB, ax, ay] = axis_anchors_of(numbers(anchors));
-  return physics()->newWheelJoint(body1, body2, xA, yA, xB, yB, ax, ay, collide_connected);
-}
-
 // w_getDistance (wrap_Physics.cpp:777-780), through Physics::getDistance:
 // the distance between the Shapes and the two closest points.
 Rice::Array distance(Shape *shape_a, Shape *shape_b) {
@@ -281,19 +188,6 @@ void define_physics(const Rice::Module &native) {
                 owned)
       .function("new_fixture", &new_fixture, Rice::Arg("body"), Rice::Arg("shape"),
                 Rice::Arg("density"), owned)
-      .function("new_revolute_joint", &new_revolute_joint, Rice::Arg("body1"), Rice::Arg("body2"),
-                Rice::Arg("anchors"), Rice::Arg("collide_connected"),
-                Rice::Arg("reference_angle") = std::optional<NumberOrText<double>>(), owned)
-      .function("new_friction_joint", &new_friction_joint, Rice::Arg("body1"), Rice::Arg("body2"),
-                Rice::Arg("anchors"), Rice::Arg("collide_connected"), owned)
-      .function("new_weld_joint", &new_weld_joint, Rice::Arg("body1"), Rice::Arg("body2"),
-                Rice::Arg("anchors"), Rice::Arg("collide_connected"),
-                Rice::Arg("reference_angle") = std::optional<NumberOrText<double>>(), owned)
-      .function("new_prismatic_joint", &new_prismatic_joint, Rice::Arg("body1"), Rice::Arg("body2"),
-                Rice::Arg("anchors"), Rice::Arg("collide_connected"),
-                Rice::Arg("reference_angle") = std::optional<NumberOrText<double>>(), owned)
-      .function("new_wheel_joint", &new_wheel_joint, Rice::Arg("body1"), Rice::Arg("body2"),
-                Rice::Arg("anchors"), Rice::Arg("collide_connected"), owned)
       .function("distance", &distance, Rice::Arg("shape_a"), Rice::Arg("shape_b"));
 }
 

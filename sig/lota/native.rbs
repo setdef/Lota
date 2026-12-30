@@ -1728,16 +1728,6 @@ module Lota
 
       def self.new_fixture: (Body body, Shape shape, number_or_text density) -> Shape
 
-      def self.new_revolute_joint: (Body body1, Body body2, Array[number_or_text] anchors, bool collide_connected, ?(number_or_text)? reference_angle) -> RevoluteJoint
-
-      def self.new_friction_joint: (Body body1, Body body2, Array[number_or_text] anchors, bool collide_connected) -> FrictionJoint
-
-      def self.new_weld_joint: (Body body1, Body body2, Array[number_or_text] anchors, bool collide_connected, ?(number_or_text)? reference_angle) -> WeldJoint
-
-      def self.new_prismatic_joint: (Body body1, Body body2, Array[number_or_text] anchors, bool collide_connected, ?(number_or_text)? reference_angle) -> PrismaticJoint
-
-      def self.new_wheel_joint: (Body body1, Body body2, Array[number_or_text] anchors, bool collide_connected) -> WheelJoint
-
       def self.distance: (Shape shape_a, Shape shape_b) -> Array[Float]
     end
   end

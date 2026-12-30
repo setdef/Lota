@@ -328,8 +328,9 @@ module Lota
       #   Lota::Physics::RevoluteJoint.new(a, b, 10, 10, true)
       def self.new(body1, body2, *arguments)
         anchors, collide, angle = Joint.__send__(:anchored, arguments, 2, reference: true)
-        from_native(Native::Physics.new_revolute_joint(body1.__send__(:native), body2.__send__(:native), anchors, flag(collide, false),
-          angle))
+        x_a, y_a, x_b, y_b = anchors
+        from_native(Native::Physics.new_revolute_joint(body1.__send__(:native), body2.__send__(:native), x_a, y_a, x_b, y_b,
+          flag(collide, false), angle))
       end
 
       # How far the second Body has turned against the first, in radians, as a
@@ -527,7 +528,9 @@ module Lota
       #   Lota::Physics::FrictionJoint.new(a, b, 15, 15, true)
       def self.new(body1, body2, *arguments)
         anchors, collide = Joint.__send__(:anchored, arguments, 2)
-        from_native(Native::Physics.new_friction_joint(body1.__send__(:native), body2.__send__(:native), anchors, flag(collide, false)))
+        x_a, y_a, x_b, y_b = anchors
+        from_native(Native::Physics.new_friction_joint(body1.__send__(:native), body2.__send__(:native), x_a, y_a, x_b, y_b,
+          flag(collide, false)))
       end
 
       # The most force the joint applies, as a Float, matching
@@ -582,7 +585,9 @@ module Lota
       #   Lota::Physics::WeldJoint.new(a, b, 10, 10, true)
       def self.new(body1, body2, *arguments)
         anchors, collide, angle = Joint.__send__(:anchored, arguments, 2, reference: true)
-        from_native(Native::Physics.new_weld_joint(body1.__send__(:native), body2.__send__(:native), anchors, flag(collide, false), angle))
+        x_a, y_a, x_b, y_b = anchors
+        from_native(Native::Physics.new_weld_joint(body1.__send__(:native), body2.__send__(:native), x_a, y_a, x_b, y_b,
+          flag(collide, false), angle))
       end
 
       # The joint's spring stiffness, as a Float, matching
@@ -647,8 +652,9 @@ module Lota
       #   Lota::Physics::PrismaticJoint.new(a, b, 10, 10, 20, 20, true)
       def self.new(body1, body2, *arguments)
         anchors, collide, angle = Joint.__send__(:anchored, arguments, 4, reference: true)
-        from_native(Native::Physics.new_prismatic_joint(body1.__send__(:native), body2.__send__(:native), anchors, flag(collide, false),
-          angle))
+        x_a, y_a, x_b, y_b, ax, ay = anchors
+        from_native(Native::Physics.new_prismatic_joint(body1.__send__(:native), body2.__send__(:native), x_a, y_a, x_b, y_b, ax, ay,
+          flag(collide, false), angle))
       end
 
       # How far the second Body has slid along the axis, in pixels, as a
@@ -858,7 +864,9 @@ module Lota
       #   Lota::Physics::WheelJoint.new(a, b, 10, 10, 5, 5, true)
       def self.new(body1, body2, *arguments)
         anchors, collide = Joint.__send__(:anchored, arguments, 4)
-        from_native(Native::Physics.new_wheel_joint(body1.__send__(:native), body2.__send__(:native), anchors, flag(collide, false)))
+        x_a, y_a, x_b, y_b, ax, ay = anchors
+        from_native(Native::Physics.new_wheel_joint(body1.__send__(:native), body2.__send__(:native), x_a, y_a, x_b, y_b, ax, ay,
+          flag(collide, false)))
       end
 
       # How far the wheel has moved along the axis, in pixels, as a Float,
@@ -1300,8 +1308,9 @@ module Lota
 
     class Joint
       # LÖVE's choice of a joint factory's form by lua_gettop: the anchors,
-      # as +short+ numbers, or two more when given, whether the Bodies
-      # collide, and a reference angle, which comes only after both
+      # as +short+ numbers, where the first anchor is the second one too, or
+      # two more when given, then whether the Bodies collide, and a
+      # reference angle, which comes only after both
       # anchors, and which LÖVE reads with luaL_checknumber wherever
       # lua_gettop reaches it, so an explicit nil there is refused; a
       # factory with no reference angle reads nothing there.
@@ -1310,7 +1319,8 @@ module Lota
         ArgumentCount.check(arguments.size + 2, (short + 2)..(long + (reference ? 4 : 3)))
         count = (arguments.size >= long) ? long : short
         angle = (reference && count == long && arguments.size > count + 1) ? number(arguments[count + 1]) : nil
-        [arguments.first(count).map { |value| number(value) }, arguments[count], angle]
+        anchors = arguments.first(count).map { |value| number(value) }
+        [(count == long) ? anchors : anchors.first(2) + anchors, arguments[count], angle]
       end
 
       # A number a joint factory reads with luaL_checknumber.

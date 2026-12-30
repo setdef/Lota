@@ -1218,6 +1218,21 @@ class GeneratorTest < Minitest::Test
     assert_equal "Joint:getReactionForce is not readable", error.message
   end
 
+  # w_newFrictionJoint declares its second anchor for both of its forms, and
+  # reads it in one (wrap_Physics.cpp:530-543).
+  def test_a_variable_the_bound_form_reads_is_declared_where_it_reads_it
+    port = port("love.physics.newFrictionJoint", assume: { "lua_gettop(L) >= 6" => true })
+
+    assert_includes port.rbs, "number_or_text x_b, number_or_text y_b, ?bool? collide_connected) -> FrictionJoint"
+    refute_includes port.definition, "float xB"
+  end
+
+  # w_setX reads its number into a variable that the pointer's position filled
+  # (wrap_Mouse.cpp).
+  def test_a_variable_that_is_used_before_the_read_stays_where_it_is
+    assert_includes port("love.mouse.setX").definition, "instance()->getPosition(x, y);\nx = argument1.value;"
+  end
+
   # w_isConvex pushes a point's two coordinates, then reads the first from
   # beneath the second (wrap_Math.cpp:227-235).
   def test_an_element_is_the_one_pushed_at_its_place_on_the_stack

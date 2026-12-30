@@ -488,10 +488,29 @@ list: object,
     # the Array that Ruby passes for it.
     private def pruned_form
       return @patched.statements if @patched
-      return prune(@analysis.statements) unless @table_index
+      return declared_where_read(prune(@analysis.statements)) unless @table_index
 
       @table = TableArgument.new(@table_index, @helpers)
       @table.statements(prune(TableArgument.without_flags(positioned(@analysis.statements))))
+    end
+
+    # +nodes+, with each variable that LÖVE declares for both of its forms
+    # and the bound one then reads an argument into, as w_newFrictionJoint's
+    # xB is (wrap_Physics.cpp:530-543), declared where it's read. A read is
+    # used where its variable is, and clang-tidy's
+    # bugprone-easily-swappable-parameters refuses numbers that are each read
+    # in a statement of their own. A variable that something else uses first,
+    # as w_setX's x is filled with the pointer's position, stays as it
+    # is.
+    private def declared_where_read(nodes)
+      nodes.each_with_object([]) do |node, kept|
+        name = node.text[/\A(\w+)\s*=(?!=)/, 1]
+        reads = name && Calls.in(node.text).any? { |call| Analysis::READERS.key?(call.base_name) }
+        named = reads ? kept.select { |earlier| earlier.each_node.any? { |inner| inner.text.match?(/\b#{name}\b/) } } : []
+        declaration = named.first if named.one? && named.first.text.match?(/\A[\w:]+\s+#{name}\z/)
+        kept.delete(declaration) if declaration
+        kept << (declaration ? node.with(text: declaration.text.sub(/#{name}\z/, node.text)) : node)
+      end
     end
 
     # +nodes+, with the variable that the bound form gives a number written as

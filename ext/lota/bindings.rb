@@ -1180,34 +1180,28 @@ bound_by_hand "love.physics.newRectangleShape",
   reason: "reads its numbers at positions that depend on whether a Body comes first, as newCircleShape; " \
     "Lota::Physics::RectangleShape.new chooses its form by their count, and binds the numbers as an Array"
 bound_by_hand "love.physics.newEdgeShape",
-  reason: "reads its numbers at positions that depend on whether a Body comes first, as newCircleShape; Lota " \
-    "binds them as an Array"
+  reason: "raises TypeError for a missing vertex, as LÖVE's check does, where Rice raises ArgumentError for a " \
+    "missing argument, so Lota binds the numbers as an Array; one binding doesn't repay teaching the generator that"
 generate "love.physics.newPolygonShape", list: 2, assume: { "body" => true },
   reason: "Ruby passes nil for the Body of the form that LÖVE deprecated, which has none"
 generate "love.physics.newChainShape", list: 3, assume: { "body" => true },
   reason: "Ruby passes nil for the Body of the form that LÖVE deprecated, which has none"
 generate "love.physics.newDistanceJoint"
-bound_by_hand "love.physics.newFrictionJoint",
-  reason: "reads argument 5 as a number in one form and as a boolean in the other, choosing the form by " \
-    "lua_gettop, which counts an argument given as nil, where Rice passes one C++ type for each argument and nil " \
-    "as none; Lota::Physics::FrictionJoint.new chooses by the count of its numbers, which Lota binds as an Array"
+generate "love.physics.newFrictionJoint", assume: { "lua_gettop(L) >= 6" => true },
+  reason: "Ruby passes the first Body's anchor again for the form that takes one anchor for both"
 generate "love.physics.newGearJoint"
 generate "love.physics.newMotorJoint"
 generate "love.physics.newMouseJoint"
-bound_by_hand "love.physics.newPrismaticJoint",
-  reason: "reads argument 7 as a number or a boolean by its form, which it chooses by lua_gettop, as " \
-    "newFrictionJoint"
+generate "love.physics.newPrismaticJoint", assume: { "lua_gettop(L) >= 8" => true },
+  reason: "Ruby passes the first Body's anchor again for the form that takes one anchor for both"
 generate "love.physics.newPulleyJoint"
-bound_by_hand "love.physics.newRevoluteJoint",
-  reason: "reads argument 5 as a number or a boolean by its form, which it chooses by lua_gettop, as " \
-    "newFrictionJoint"
+generate "love.physics.newRevoluteJoint", assume: { "lua_gettop(L) >= 6" => true },
+  reason: "Ruby passes the first Body's anchor again for the form that takes one anchor for both"
 generate "love.physics.newRopeJoint"
-bound_by_hand "love.physics.newWeldJoint",
-  reason: "reads argument 5 as a number or a boolean by its form, which it chooses by lua_gettop, as " \
-    "newFrictionJoint"
-bound_by_hand "love.physics.newWheelJoint",
-  reason: "reads argument 7 as a number or a boolean by its form, which it chooses by lua_gettop, as " \
-    "newFrictionJoint"
+generate "love.physics.newWeldJoint", assume: { "lua_gettop(L) >= 6" => true },
+  reason: "Ruby passes the first Body's anchor again for the form that takes one anchor for both"
+generate "love.physics.newWheelJoint", assume: { "lua_gettop(L) >= 8" => true },
+  reason: "Ruby passes the first Body's anchor again for the form that takes one anchor for both"
 bound_by_hand "love.physics.getDistance",
   reason: "passes the lua_State to Physics::getDistance, which Lota's physics patch makes take two Shapes and " \
     "return the distance and points"

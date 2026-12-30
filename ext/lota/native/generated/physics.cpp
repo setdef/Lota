@@ -22,15 +22,20 @@
 #include "physics/box2d/Contact.h"
 #include "physics/box2d/DistanceJoint.h"
 #include "physics/box2d/EdgeShape.h"
+#include "physics/box2d/FrictionJoint.h"
 #include "physics/box2d/GearJoint.h"
 #include "physics/box2d/Joint.h"
 #include "physics/box2d/MotorJoint.h"
 #include "physics/box2d/MouseJoint.h"
 #include "physics/box2d/Physics.h"
 #include "physics/box2d/PolygonShape.h"
+#include "physics/box2d/PrismaticJoint.h"
 #include "physics/box2d/PulleyJoint.h"
+#include "physics/box2d/RevoluteJoint.h"
 #include "physics/box2d/RopeJoint.h"
 #include "physics/box2d/Shape.h"
+#include "physics/box2d/WeldJoint.h"
+#include "physics/box2d/WheelJoint.h"
 #include "physics/box2d/World.h"
 
 #include <array>
@@ -610,6 +615,63 @@ MouseJoint *w_newMouseJoint(Body *body, NumberOrText<double> x, NumberOrText<dou
   return j;
 }
 
+// love.physics.newRevoluteJoint: w_newRevoluteJoint (wrap_Physics.cpp:524-557).
+RevoluteJoint *w_newRevoluteJoint(Body *body1, Body *body2, NumberOrText<double> x_a,
+                                  NumberOrText<double> y_a, NumberOrText<double> x_b,
+                                  NumberOrText<double> y_b, BooleanArgument collide_connected,
+                                  std::optional<NumberOrText<double>> reference_angle) {
+  if (body1->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  if (body2->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  RevoluteJoint *j = nullptr;
+  if (reference_angle.has_value()) {
+    const float reference_angle_value =
+        static_cast<float>(required(reference_angle, "reference_angle").value);
+    j = instance()->newRevoluteJoint(body1, body2, static_cast<float>(x_a.value),
+                                     static_cast<float>(y_a.value), static_cast<float>(x_b.value),
+                                     static_cast<float>(y_b.value),
+                                     opt_boolean(collide_connected, false), reference_angle_value);
+  } else {
+    j = instance()->newRevoluteJoint(body1, body2, static_cast<float>(x_a.value),
+                                     static_cast<float>(y_a.value), static_cast<float>(x_b.value),
+                                     static_cast<float>(y_b.value),
+                                     opt_boolean(collide_connected, false));
+  }
+  return j;
+}
+
+// love.physics.newPrismaticJoint: w_newPrismaticJoint (wrap_Physics.cpp:559-596).
+PrismaticJoint *w_newPrismaticJoint(Body *body1, Body *body2, NumberOrText<double> x_a,
+                                    NumberOrText<double> y_a, NumberOrText<double> x_b,
+                                    NumberOrText<double> y_b, NumberOrText<double> ax,
+                                    NumberOrText<double> ay, BooleanArgument collide_connected,
+                                    std::optional<NumberOrText<double>> reference_angle) {
+  if (body1->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  if (body2->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  PrismaticJoint *j = nullptr;
+  if (reference_angle.has_value()) {
+    const float reference_angle_value =
+        static_cast<float>(required(reference_angle, "reference_angle").value);
+    j = instance()->newPrismaticJoint(
+        body1, body2, static_cast<float>(x_a.value), static_cast<float>(y_a.value),
+        static_cast<float>(x_b.value), static_cast<float>(y_b.value), static_cast<float>(ax.value),
+        static_cast<float>(ay.value), opt_boolean(collide_connected, false), reference_angle_value);
+  } else {
+    j = instance()->newPrismaticJoint(
+        body1, body2, static_cast<float>(x_a.value), static_cast<float>(y_a.value),
+        static_cast<float>(x_b.value), static_cast<float>(y_b.value), static_cast<float>(ax.value),
+        static_cast<float>(ay.value), opt_boolean(collide_connected, false));
+  }
+  return j;
+}
+
 // love.physics.newPulleyJoint: w_newPulleyJoint (wrap_Physics.cpp:598-620).
 PulleyJoint *w_newPulleyJoint(Body *body1, Body *body2, NumberOrText<double> gx1,
                               NumberOrText<double> gy1, NumberOrText<double> gx2,
@@ -645,6 +707,71 @@ GearJoint *w_newGearJoint(Joint *joint1, Joint *joint2, std::optional<NumberOrTe
   GearJoint *j = nullptr;
   j = instance()->newGearJoint(joint1, joint2, static_cast<float>(value_or(ratio, 1.0)),
                                opt_boolean(collide_connected, false));
+  return j;
+}
+
+// love.physics.newFrictionJoint: w_newFrictionJoint (wrap_Physics.cpp:638-665).
+FrictionJoint *w_newFrictionJoint(Body *body1, Body *body2, NumberOrText<double> x_a,
+                                  NumberOrText<double> y_a, NumberOrText<double> x_b,
+                                  NumberOrText<double> y_b, BooleanArgument collide_connected) {
+  if (body1->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  if (body2->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  FrictionJoint *j = nullptr;
+  j = instance()->newFrictionJoint(body1, body2, static_cast<float>(x_a.value),
+                                   static_cast<float>(y_a.value), static_cast<float>(x_b.value),
+                                   static_cast<float>(y_b.value),
+                                   opt_boolean(collide_connected, false));
+  return j;
+}
+
+// love.physics.newWeldJoint: w_newWeldJoint (wrap_Physics.cpp:667-700).
+WeldJoint *w_newWeldJoint(Body *body1, Body *body2, NumberOrText<double> x_a,
+                          NumberOrText<double> y_a, NumberOrText<double> x_b,
+                          NumberOrText<double> y_b, BooleanArgument collide_connected,
+                          std::optional<NumberOrText<double>> reference_angle) {
+  if (body1->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  if (body2->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  WeldJoint *j = nullptr;
+  if (reference_angle.has_value()) {
+    const float reference_angle_value =
+        static_cast<float>(required(reference_angle, "reference_angle").value);
+    j = instance()->newWeldJoint(body1, body2, static_cast<float>(x_a.value),
+                                 static_cast<float>(y_a.value), static_cast<float>(x_b.value),
+                                 static_cast<float>(y_b.value),
+                                 opt_boolean(collide_connected, false), reference_angle_value);
+  } else {
+    j = instance()->newWeldJoint(body1, body2, static_cast<float>(x_a.value),
+                                 static_cast<float>(y_a.value), static_cast<float>(x_b.value),
+                                 static_cast<float>(y_b.value),
+                                 opt_boolean(collide_connected, false));
+  }
+  return j;
+}
+
+// love.physics.newWheelJoint: w_newWheelJoint (wrap_Physics.cpp:702-734).
+WheelJoint *w_newWheelJoint(Body *body1, Body *body2, NumberOrText<double> x_a,
+                            NumberOrText<double> y_a, NumberOrText<double> x_b,
+                            NumberOrText<double> y_b, NumberOrText<double> ax,
+                            NumberOrText<double> ay, BooleanArgument collide_connected) {
+  if (body1->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  if (body2->body == nullptr) {
+    throw love::Exception("Attempt to use destroyed body.");
+  }
+  WheelJoint *j = nullptr;
+  j = instance()->newWheelJoint(
+      body1, body2, static_cast<float>(x_a.value), static_cast<float>(y_a.value),
+      static_cast<float>(x_b.value), static_cast<float>(y_b.value), static_cast<float>(ax.value),
+      static_cast<float>(ay.value), opt_boolean(collide_connected, false));
   return j;
 }
 
@@ -1157,6 +1284,9 @@ void define_generated_physics(const Rice::Module &native) {
       .function("new_distance_joint", &w_newDistanceJoint, Rice::Arg("body1"), Rice::Arg("body2"),
                 Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
                 Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
+      .function("new_friction_joint", &w_newFrictionJoint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("x_a"), Rice::Arg("y_a"), Rice::Arg("x_b"), Rice::Arg("y_b"),
+                Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
       .function("new_gear_joint", &w_newGearJoint, Rice::Arg("joint1"), Rice::Arg("joint2"),
                 Rice::Arg("ratio") = std::optional<NumberOrText<double>>(),
                 Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
@@ -1165,15 +1295,35 @@ void define_generated_physics(const Rice::Module &native) {
                 Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
       .function("new_mouse_joint", &w_newMouseJoint, Rice::Arg("body"), Rice::Arg("x"),
                 Rice::Arg("y"), Rice::Return().takeOwnership())
+      .function("new_prismatic_joint", &w_newPrismaticJoint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("x_a"), Rice::Arg("y_a"), Rice::Arg("x_b"), Rice::Arg("y_b"),
+                Rice::Arg("ax"), Rice::Arg("ay"),
+                Rice::Arg("collide_connected") = BooleanArgument(),
+                Rice::Arg("reference_angle") = std::optional<NumberOrText<double>>(),
+                Rice::Return().takeOwnership())
       .function("new_pulley_joint", &w_newPulleyJoint, Rice::Arg("body1"), Rice::Arg("body2"),
                 Rice::Arg("gx1"), Rice::Arg("gy1"), Rice::Arg("gx2"), Rice::Arg("gy2"),
                 Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
                 Rice::Arg("ratio") = std::optional<NumberOrText<double>>(),
                 Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
+      .function("new_revolute_joint", &w_newRevoluteJoint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("x_a"), Rice::Arg("y_a"), Rice::Arg("x_b"), Rice::Arg("y_b"),
+                Rice::Arg("collide_connected") = BooleanArgument(),
+                Rice::Arg("reference_angle") = std::optional<NumberOrText<double>>(),
+                Rice::Return().takeOwnership())
       .function("new_rope_joint", &w_newRopeJoint, Rice::Arg("body1"), Rice::Arg("body2"),
                 Rice::Arg("x1"), Rice::Arg("y1"), Rice::Arg("x2"), Rice::Arg("y2"),
                 Rice::Arg("max_length"), Rice::Arg("collide_connected") = BooleanArgument(),
                 Rice::Return().takeOwnership())
+      .function("new_weld_joint", &w_newWeldJoint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("x_a"), Rice::Arg("y_a"), Rice::Arg("x_b"), Rice::Arg("y_b"),
+                Rice::Arg("collide_connected") = BooleanArgument(),
+                Rice::Arg("reference_angle") = std::optional<NumberOrText<double>>(),
+                Rice::Return().takeOwnership())
+      .function("new_wheel_joint", &w_newWheelJoint, Rice::Arg("body1"), Rice::Arg("body2"),
+                Rice::Arg("x_a"), Rice::Arg("y_a"), Rice::Arg("x_b"), Rice::Arg("y_b"),
+                Rice::Arg("ax"), Rice::Arg("ay"),
+                Rice::Arg("collide_connected") = BooleanArgument(), Rice::Return().takeOwnership())
       .function("meter", &w_getMeter)
       .function("compute_linear_stiffness", &w_computeLinearStiffness, Rice::Arg("frequency"),
                 Rice::Arg("damping_ratio"), Rice::Arg("body1"),
