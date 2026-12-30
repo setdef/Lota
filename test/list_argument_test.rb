@@ -8,45 +8,47 @@
 require_relative "test_helper"
 require "lota/list_argument"
 
-# How a method that takes several values, or one Array of them, reads its
-# arguments, as LÖVE's isDown functions read theirs
-# (vendor/love/src/modules/keyboard/wrap_Keyboard.cpp, w_isDown).
-class ListArgumentTest < Minitest::Test
-  def read(*arguments)
-    Lota::ListArgument.read(arguments, method: "Lota::Keyboard.down?", expected: "string or table expected")
-  end
+module Lota
+  # How a method that takes several values, or one Array of them, reads its
+  # arguments, as LÖVE's isDown functions read theirs
+  # (vendor/love/src/modules/keyboard/wrap_Keyboard.cpp, w_isDown).
+  class ListArgumentTest < Minitest::Test
+    def read(*arguments)
+      ListArgument.read(arguments, method: "Lota::Keyboard.down?", expected: "string or table expected")
+    end
 
-  def test_several_arguments_are_the_values
-    assert_equal %i[a b], read(:a, :b)
-  end
+    def test_several_arguments_are_the_values
+      assert_equal %i[a b], read(:a, :b)
+    end
 
-  def test_an_array_is_the_values
-    assert_equal %i[a b], read(%i[a b])
-    assert_empty read([])
-  end
+    def test_an_array_is_the_values
+      assert_equal %i[a b], read(%i[a b])
+      assert_empty read([])
+    end
 
-  # istable asks only about the first argument, and the loop then reads
-  # the table alone, so LÖVE ignores what comes after it, and Lota refuses
-  # it (rule 44 of doc/contributors/design/translation.md).
-  def test_an_argument_after_an_array_is_refused
-    error = assert_raises(ArgumentError) { read(%i[a], :b) }
+    # istable asks only about the first argument, and the loop then reads
+    # the table alone, so LÖVE ignores what comes after it, and Lota refuses
+    # it (rule 44 of doc/contributors/design/translation.md).
+    def test_an_argument_after_an_array_is_refused
+      error = assert_raises(ArgumentError) { read(%i[a], :b) }
 
-    assert_equal "wrong number of arguments (given 2, expected 1)", error.message
-  end
+      assert_equal "wrong number of arguments (given 2, expected 1)", error.message
+    end
 
-  # The arguments a method reads ahead of its values count too.
-  def test_values_may_come_after_other_arguments_and_be_none
-    assert_equal [1, 2], Lota::ListArgument.values([[1, 2]], 2)
-    assert_empty Lota::ListArgument.values([])
-    error = assert_raises(ArgumentError) { Lota::ListArgument.values([[1, 2], 3], 2) }
+    # The arguments a method reads ahead of its values count too.
+    def test_values_may_come_after_other_arguments_and_be_none
+      assert_equal [1, 2], ListArgument.values([[1, 2]], 2)
+      assert_empty ListArgument.values([])
+      error = assert_raises(ArgumentError) { ListArgument.values([[1, 2], 3], 2) }
 
-    assert_equal "wrong number of arguments (given 4, expected 3)", error.message
-  end
+      assert_equal "wrong number of arguments (given 4, expected 3)", error.message
+    end
 
-  # luaL_argerror's words, with Lota's name for the method.
-  def test_no_arguments_raise_loves_error
-    error = assert_raises(ArgumentError) { read }
+    # luaL_argerror's words, with Lota's name for the method.
+    def test_no_arguments_raise_loves_error
+      error = assert_raises(ArgumentError) { read }
 
-    assert_equal "bad argument #1 to 'Lota::Keyboard.down?' (string or table expected)", error.message
+      assert_equal "bad argument #1 to 'Lota::Keyboard.down?' (string or table expected)", error.message
+    end
   end
 end
