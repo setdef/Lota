@@ -14,7 +14,6 @@
 #include "common/int.h"
 #include "common/math.h"
 #include "common/pixelformat.h"
-#include "data/ByteData.h"
 #include "filesystem/FileData.h"
 #include "graphics/Buffer.h"
 #include "graphics/Graphics.h"
@@ -612,20 +611,6 @@ love::graphics::GraphicsReadback *readback_texture_async(Texture *t, Rice::Array
                                        read.desty);
 }
 
-// GraphicsReadback:getBufferData and getImageData
-// (wrap_GraphicsReadback.cpp:64-76): what the readback read, or nil until
-// it completes (GraphicsReadback.cpp:121-133); a texture's readback has no
-// ByteData, and a buffer's no ImageData.
-love::data::ByteData *readback_buffer_data(const love::graphics::GraphicsReadback &readback) {
-  require_main_thread(MODULE);
-  return readback.getBufferData();
-}
-
-ImageData *readback_image_data(const love::graphics::GraphicsReadback &readback) {
-  require_main_thread(MODULE);
-  return readback.getImageData();
-}
-
 // Texture:newImageData (wrap_Texture.cpp:426-457) of the arguments after
 // the texture, as Lota::Graphics::Texture#new_image_data passes them: the
 // slice, counting from 1, read only for a texture that is not 2D; the
@@ -1137,9 +1122,7 @@ void define_texture(const Rice::Module &native) {
               Rice::Return().takeOwnership());
 
   // Its other methods are generated (ext/lota/native/generated/graphics_objects.cpp).
-  Methods(define_engine_class<love::graphics::GraphicsReadback>(native, "GraphicsReadback"))
-      .method("buffer_data", &readback_buffer_data)
-      .method("image_data", &readback_image_data);
+  define_engine_class<love::graphics::GraphicsReadback>(native, "GraphicsReadback");
 
   Methods(Rice::define_module_under(native, "Graphics"))
       .function("canvas_size", &canvas_size)

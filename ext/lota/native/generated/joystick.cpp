@@ -132,6 +132,12 @@ void w_Joystick_setPlayerIndex(Joystick &j, NumberOrText<int> index) {
   j.setPlayerIndex((index.value - 1));
 }
 
+// Joystick:getPlayerIndex: w_Joystick_getPlayerIndex (wrap_Joystick.cpp:192-198).
+int w_Joystick_getPlayerIndex(const Joystick &j) {
+  const int index = j.getPlayerIndex();
+  return index >= 0 ? index + 1 : index;
+}
+
 // Joystick:isGamepad: w_Joystick_isGamepad (wrap_Joystick.cpp:200-205).
 bool w_Joystick_isGamepad(const Joystick &j) { return j.isGamepad(); }
 
@@ -318,6 +324,7 @@ void define_generated_joystick(const Rice::Module &native) {
       .method("axes", &w_Joystick_getAxes)
       .method("hat", &w_Joystick_getHat, Rice::Arg("hatindex"))
       .method("set_player_index", &w_Joystick_setPlayerIndex, Rice::Arg("index"))
+      .method("player_index", &w_Joystick_getPlayerIndex)
       .method("gamepad?", &w_Joystick_isGamepad)
       .method("gamepad_type", &w_Joystick_getGamepadType)
       .method("gamepad_axis", &w_Joystick_getGamepadAxis, Rice::Arg("axis"))

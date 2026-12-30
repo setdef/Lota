@@ -415,47 +415,6 @@ Rice::Array file_read(File &file, const std::optional<TextOrNumber> &container,
   return results;
 }
 
-// w_File_getSize (wrap_File.cpp:51-73): +file+'s size, as an Array of
-// the Integer, or of luax_ioError's nil and message when the engine
-// cannot tell it or a Lua number could not hold it exactly (rule 4 of
-// doc/contributors/design/translation.md).
-Rice::Array file_size(File &file) {
-  love::int64 size = -1;
-  try {
-    size = file.getSize();
-  } catch (love::Exception &e) {
-    return io_error("%s", e.what());
-  }
-
-  // Push nil on failure or if size does not fit into a double precision floating-point number.
-  if (size == -1) {
-    return io_error("Could not determine file size.");
-  }
-  if (size >= LARGEST_EXACT_DOUBLE) {
-    return io_error("Size is too large.");
-  }
-  Rice::Array results;
-  results.push(static_cast<long long>(size), false);
-  return results;
-}
-
-// w_File_tell (wrap_File.cpp:213-225): where in +file+ the next read or
-// write is, as an Array of the Integer, or of luax_ioError's nil and
-// message (rule 4 of doc/contributors/design/translation.md).
-Rice::Array file_tell(File &file) {
-  const love::int64 pos = file.tell();
-  // Push nil on failure or if pos does not fit into a double precision floating-point number.
-  if (pos == -1) {
-    return io_error("Invalid position.");
-  }
-  if (pos >= LARGEST_EXACT_DOUBLE) {
-    return io_error("Number is too large.");
-  }
-  Rice::Array results;
-  results.push(static_cast<long long>(pos), false);
-  return results;
-}
-
 // w_File_seek (wrap_File.cpp:227-239): moves +file+ to +pos+, and
 // whether it could.
 bool file_seek(File &file, NumberOrText<double> pos) {
@@ -656,8 +615,6 @@ void define_filesystem(const Rice::Module &native) {
                 Rice::Arg("mountpoint"), Rice::Arg("append") = false);
 
   Methods(file_class)
-      .method("size", &file_size)
-      .method("tell", &file_tell)
       .method("seek", &file_seek, Rice::Arg("pos"))
       .method("read", &file_read, Rice::Arg("container") = std::optional<TextOrNumber>(),
               Rice::Arg("size") = NumberOrText<double>{-1.0})

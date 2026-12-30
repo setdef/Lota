@@ -242,6 +242,8 @@ module Lota
     class File
       def close: () -> bool
 
+      def size: () -> Array[Integer | nil | String]
+
       def open: (text_or_number mode) -> Array[bool | nil | String]
 
       def open?: () -> bool
@@ -249,6 +251,8 @@ module Lota
       def flush: () -> Array[bool | nil | String]
 
       def eof?: () -> bool
+
+      def tell: () -> Array[Integer | nil | String]
 
       def set_buffer: (text_or_number bufmode, ?number_or_text? size) -> Array[bool | nil | String]
 
@@ -507,6 +511,10 @@ module Lota
       def wait: () -> nil
 
       def update: () -> nil
+
+      def buffer_data: () -> ByteData?
+
+      def image_data: () -> ImageData?
     end
 
     class Mesh
@@ -878,6 +886,8 @@ module Lota
         def hat: (number_or_text hatindex) -> String
 
         def set_player_index: (number_or_text index) -> nil
+
+        def player_index: () -> Integer
 
         def gamepad?: () -> bool
 
@@ -1534,6 +1544,8 @@ module Lota
     end
 
     class Decoder
+      def decode: () -> SoundData?
+
       def clone: () -> Decoder
 
       def channel_count: () -> Integer

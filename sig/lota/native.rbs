@@ -269,11 +269,8 @@ module Lota
 
       def release: () -> bool
 
-      def size: () -> Array[Integer | nil | String]
-
-      def tell: () -> Array[Integer | nil | String]
-
       def seek: (number_or_text pos) -> bool
+
 
       def read: (?text_or_number? container, ?(number_or_text) size) -> Array[String | FileData | Integer | nil]
 
@@ -354,10 +351,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def buffer_data: () -> ByteData?
-
-      def image_data: () -> ImageData?
     end
 
     class Quad
@@ -754,8 +747,6 @@ module Lota
       def ==: (::Object other) -> bool
 
       def release: () -> bool
-
-      def decode: () -> SoundData?
     end
 
     class SoundData < Data::Data
@@ -1060,8 +1051,6 @@ module Lota
         def down?: (Array[number_or_text | Array[number_or_text]] | Array[number_or_text] buttons) -> bool
 
         def gamepad_down?: (Array[String] buttons) -> bool
-
-        def player_index: () -> Integer
 
         def gamepad_mapping: (text_or_number button) -> Array[String | Integer]
 

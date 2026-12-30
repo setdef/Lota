@@ -162,6 +162,11 @@ object:,
     # or of a boolean that is not true or false (check_boolean).
     RAISING_READ = /\b(?:required|check_boolean)\(/
 
+    # A number LÖVE writes in a comparison or a division, with what it
+    # limits or divides, a variable or a getter's call. A string literal
+    # matches first, so that a number in a message isn't one.
+    UNNAMED = %r{"(?:[^"\\]|\\.)*"|\b(?<subject>\w+)(?<read>\.value|\(\))?(?<between>\s*(?<operator>[<>]=?|/)\s*)(?<number>0x\h+|\d+(?:\.\d+)?)(?<suffix>[uUlLfF]*)\b}
+
     attr_reader :function, :native_name, :parameters, :self_parameter
 
     # [entry] The Survey::Entry of a readable wrap function.
@@ -186,6 +191,7 @@ object:,
 
       @native_name = native_name
       @form = binding.native
+      @nil_when = binding.nil_when
       @types = types
       @helpers = helpers
       @checks = checks
@@ -231,6 +237,7 @@ object:,
         lua = body.find { |line| line.match?(LUA_LEFT) }
         raise Unsupported, "#{@function.love_name} still reaches Lua after its port: #{lua.strip}" if lua
 
+        body = named_numbers(body)
         body.unshift(*helper_checks)
         # Room for the most values it returns, so Ruby keeps them in the
         # Array's own slot: grown by push past three, an Array moves them
@@ -376,7 +383,7 @@ object:,
     # pushes nil on a path (w_Decoder_decode).
     private def one_result_rbs
       types = results.map(&:last).uniq
-      types << "nil" if returns(@body).include?(0)
+      types << "nil" if returns(@body).include?(0) || @nil_when
       return types.first if types.size == 1
       raise Unsupported, "#{@function.love_name} returns #{types.join(' or ')}" unless types.size == 2 && types.include?("nil")
 
@@ -765,6 +772,24 @@ line: node.line,
       return emit_return(text, last: false) if text.match?(RAISES)
 
       ["#{declaration(rewrite(text))};"]
+    end
+
+    # +lines+, with each number clang-tidy's readability-magic-numbers refuses
+    # in a comparison or a division named for what it limits or divides, and
+    # the constants that name them first.
+    private def named_numbers(lines)
+      constants = {}
+      lines = lines.map do |line|
+        line.gsub(UNNAMED) do |text|
+          match = Regexp.last_match
+          next text if match[:number].nil? || Parameter::PLAIN_DEFAULTS.include?(match[:number])
+
+          name = "#{Rules.snake_case(match[:subject]).delete_prefix('get_')}_#{(match[:operator] == '/') ? 'divisor' : 'limit'}"
+          constants[name] = "#{match[:number]}#{match[:suffix]}"
+          "#{match[:subject]}#{match[:read]}#{match[:between]}#{name}"
+        end
+      end
+      constants.map { |name, number| "constexpr auto #{name} = #{number};" } + lines
     end
 
     # A guard helper's check, made where the wrap function calls it.
@@ -1353,6 +1378,7 @@ line: node.line,
 
         return expression_type(match[:rest])
       end
+      return expression_type(Regexp.last_match(1)) if text =~ /\A[^"?]+\?\s*([^:]+?)\s*:/m
       return expression_type(Regexp.last_match(1)) if text =~ /\A-\s*(\w.*)\z/m
       return expression_type(Regexp.last_match(1)) if text =~ %r{\A(\w+)\s*(?:\+|-(?!>)|\*|/)\s*\S.*\z}
       return expression_type(Regexp.last_match(1)) if text =~ %r{\A(.+\))\s*(?:\+|-(?!>)|\*|/)\s*\d+\z}

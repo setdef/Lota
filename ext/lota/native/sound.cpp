@@ -139,20 +139,6 @@ SoundData *new_sound_data(NumberOrText<int> samples, NumberOrText<int> sample_ra
 // everything it has left into the SoundData.
 SoundData *new_sound_data_from_decoder(Decoder &decoder) { return sound()->newSoundData(&decoder); }
 
-// w_Decoder_decode (wrap_Decoder.cpp:75-96): the next chunk the Decoder
-// decodes, as a new SoundData of the Decoder's format, or nullptr, which
-// Ruby receives as nil, once it has decoded everything.
-SoundData *decode(Decoder &decoder) {
-  const int decoded = decoder.decode();
-  if (decoded <= 0) {
-    return nullptr;
-  }
-  return sound()->newSoundData(
-      decoder.getBuffer(),
-      decoded / (decoder.getBitDepth() / bits_per_byte * decoder.getChannelCount()),
-      decoder.getSampleRate(), decoder.getBitDepth(), decoder.getChannelCount());
-}
-
 // The largest value of a 16-bit and of an 8-bit sample, as
 // wrap_SoundData.lua's typemaxvals (line 46) holds them.
 constexpr double int16_max = 0x7FFF;
@@ -278,8 +264,7 @@ bool is_open() { return love::Module::getInstance<Sound>(love::Module::M_SOUND) 
 
 void define_sound(const Rice::Module &native) {
   // Their other methods are generated (ext/lota/native/generated/sound.cpp).
-  Methods(define_engine_class<Decoder>(native, "Decoder"))
-      .method("decode", &decode, Rice::Return().takeOwnership());
+  define_engine_class<Decoder>(native, "Decoder");
   Methods(define_engine_class<SoundData, love::Data>(native, "SoundData"))
       .method("sample", &get_sample, Rice::Arg("i"),
               Rice::Arg("channel") = std::optional<NumberOnly<double>>())

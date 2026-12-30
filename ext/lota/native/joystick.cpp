@@ -193,13 +193,6 @@ bool is_gamepad_down(const Joystick &j, Rice::Array buttonlist) {
   return j.isGamepadDown(buttons);
 }
 
-// w_Joystick_getPlayerIndex (wrap_Joystick.cpp:192-198): the player's
-// number, counting from 1, or -1 for none, which LÖVE leaves as it is.
-int player_index(const Joystick &j) {
-  const int index = j.getPlayerIndex();
-  return index >= 0 ? index + 1 : index;
-}
-
 // w_Joystick_getGamepadMapping (wrap_Joystick.cpp:277-328): the input of
 // the joystick that the gamepad axis or button +gpbindstr+ is bound to, as
 // the input's type, its index, counting from 1, and for a hat its
@@ -273,7 +266,6 @@ void define_joystick(const Rice::Module &native) {
   Methods(define_engine_class<Joystick>(joystick, "Joystick"))
       .method("down?", &is_down, Rice::Arg("buttons"))
       .method("gamepad_down?", &is_gamepad_down, Rice::Arg("buttons"))
-      .method("player_index", &player_index)
       .method("gamepad_mapping", &gamepad_mapping, Rice::Arg("button"))
       .method("set_vibration", &set_vibration,
               Rice::Arg("left") = std::optional<NumberOrText<double>>(),

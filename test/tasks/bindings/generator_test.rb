@@ -1114,6 +1114,45 @@ class GeneratorTest < Minitest::Test
     assert_includes port("love.graphics.getLineStyle").definition, %(throw love::Exception("Unknown line style");)
   end
 
+  # clang-tidy refuses a number with no name above four. w_File_tell compares
+  # its position with the largest integer a double holds exactly
+  # (wrap_File.cpp:213-225), and w_Decoder_decode divides a bit depth by the
+  # bits of a byte (wrap_Decoder.cpp:75-96).
+  def test_a_number_in_the_body_is_named_for_what_it_limits_or_divides
+    tell = port("File:tell").definition
+
+    assert_includes tell, "constexpr auto pos_limit = 0x20000000000000LL;"
+    assert_includes tell, "if (pos >= pos_limit) {"
+
+    decode = port("Decoder:decode").definition
+
+    assert_includes decode, "constexpr auto bit_depth_divisor = 8;"
+    assert_includes decode, "t.getBitDepth() / bit_depth_divisor * t.getChannelCount()"
+  end
+
+  # A number clang-tidy lets stand, and one inside a message, stay as they are.
+  def test_a_number_that_needs_no_name_stays_as_it_is
+    refute_includes port("File:getSize").definition, "_limit = -1"
+    assert_includes port("Data:getSize").definition, "getSize()"
+  end
+
+  # w_Joystick_getPlayerIndex pushes index >= 0 ? index + 1 : index
+  # (wrap_Joystick.cpp:192-198).
+  def test_a_choice_between_two_values_has_the_type_of_the_first
+    assert_equal "def native: () -> Integer", port("Joystick:getPlayerIndex").rbs
+  end
+
+  # LÖVE's headers don't say that GraphicsReadback::getImageData returns a
+  # null pointer until the readback is complete (GraphicsReadback.cpp:128-133).
+  def test_an_object_listed_as_nil_at_times_is_typed_so
+    list = Bindings::BindingList.new
+    list.generate("GraphicsReadback:getImageData", nil_when: "the readback isn't complete")
+    port = BindingsHelper.generator(list:).ports.first
+
+    assert_equal "def image_data: () -> ImageData?", port.rbs
+    assert_raises(Bindings::BindingList::Invalid) { list.generate("Video:getSource", nil_when: " ") }
+  end
+
   # luaL_checklstring also writes the string's length into the variable
   # its third argument points to, as w_ByteData_setString reads its size
   # (wrap_ByteData.cpp:49-51). A port that made the string a parameter

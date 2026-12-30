@@ -52,6 +52,27 @@ Filesystem *instance() {
 // (vendor/love/src/modules/filesystem), with each read of the Lua
 // stack made a parameter and each push the result.
 
+// File:getSize: w_File_getSize (wrap_File.cpp:51-73).
+Rice::Array w_File_getSize(File &t) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  constexpr auto size_limit = 0x20000000000000LL;
+  love::int64 size = -1;
+  try {
+    size = t.getSize();
+  } catch (love::Exception &e) {
+    return io_error("%s", e.what());
+  }
+  if (size == -1) {
+    return io_error("Could not determine file size.");
+  }
+  if (size >= size_limit) {
+    return io_error("Size is too large.");
+  }
+  results.push(size, false);
+  return results;
+}
+
 // File:open: w_File_open (wrap_File.cpp:75-94).
 Rice::Array w_File_open(File &file, const TextOrNumber &mode) {
   constexpr long most_results = 2;
@@ -90,6 +111,22 @@ Rice::Array w_File_flush(File &file) {
 
 // File:isEOF: w_File_isEOF (wrap_File.cpp:206-211).
 bool w_File_isEOF(File &file) { return file.isEOF(); }
+
+// File:tell: w_File_tell (wrap_File.cpp:213-225).
+Rice::Array w_File_tell(File &file) {
+  constexpr long most_results = 2;
+  Rice::Array results(rb_ary_new_capa(most_results));
+  constexpr auto pos_limit = 0x20000000000000LL;
+  const love::int64 pos = file.tell();
+  if (pos == -1) {
+    return io_error("Invalid position.");
+  }
+  if (pos >= pos_limit) {
+    return io_error("Number is too large.");
+  }
+  results.push(pos, false);
+  return results;
+}
 
 // File:setBuffer: w_File_setBuffer (wrap_File.cpp:374-396).
 Rice::Array w_File_setBuffer(File &file, const TextOrNumber &bufmode,
@@ -397,10 +434,12 @@ void define_generated_filesystem(const Rice::Module &native) {
                 Rice::Return().takeOwnership());
   Methods(Rice::define_class_under<File>(native, "File"))
       .method("close", &w_File_close)
+      .method("size", &w_File_getSize)
       .method("open", &w_File_open, Rice::Arg("mode"))
       .method("open?", &w_File_isOpen)
       .method("flush", &w_File_flush)
       .method("eof?", &w_File_isEOF)
+      .method("tell", &w_File_tell)
       .method("set_buffer", &w_File_setBuffer, Rice::Arg("bufmode"),
               Rice::Arg("size") = std::optional<NumberOrText<double>>())
       .method("buffer", &w_File_getBuffer)

@@ -16,6 +16,7 @@
 #include "common/Exception.h"
 #include "common/int.h"
 #include "common/pixelformat.h"
+#include "data/ByteData.h"
 #include "graphics/Buffer.h"
 #include "graphics/Font.h"
 #include "graphics/GraphicsReadback.h"
@@ -29,6 +30,7 @@
 #include "graphics/Video.h"
 #include "graphics/renderstate.h"
 #include "graphics/vertex.h"
+#include "image/ImageData.h"
 #include "video/VideoStream.h"
 
 #include <algorithm>
@@ -231,6 +233,19 @@ void w_GraphicsReadback_wait(GraphicsReadback &t) {
 void w_GraphicsReadback_update(GraphicsReadback &t) {
   require_main_thread(MODULE);
   t.update();
+}
+
+// GraphicsReadback:getBufferData: w_GraphicsReadback_getBufferData
+// (wrap_GraphicsReadback.cpp:64-69).
+love::data::ByteData *w_GraphicsReadback_getBufferData(const GraphicsReadback &t) {
+  require_main_thread(MODULE);
+  return t.getBufferData();
+}
+
+// GraphicsReadback:getImageData: w_GraphicsReadback_getImageData (wrap_GraphicsReadback.cpp:71-76).
+love::image::ImageData *w_GraphicsReadback_getImageData(const GraphicsReadback &t) {
+  require_main_thread(MODULE);
+  return t.getImageData();
 }
 
 // Mesh:getVertexCount: w_Mesh_getVertexCount (wrap_Mesh.cpp:235-240).
@@ -1095,7 +1110,9 @@ void define_generated_graphics_objects(const Rice::Module &native) {
       .method("complete?", &w_GraphicsReadback_isComplete)
       .method("error?", &w_GraphicsReadback_hasError)
       .method("wait", &w_GraphicsReadback_wait)
-      .method("update", &w_GraphicsReadback_update);
+      .method("update", &w_GraphicsReadback_update)
+      .method("buffer_data", &w_GraphicsReadback_getBufferData)
+      .method("image_data", &w_GraphicsReadback_getImageData);
   Methods(Rice::define_class_under<Mesh>(native, "Mesh"))
       .method("set_attribute_enabled", &w_Mesh_setAttributeEnabled_set_attribute_enabled,
               Rice::Arg("name"), Rice::Arg("enable"))

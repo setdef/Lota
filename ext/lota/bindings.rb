@@ -805,13 +805,10 @@ generate "GraphicsReadback:isComplete"
 generate "GraphicsReadback:hasError"
 generate "GraphicsReadback:wait"
 generate "GraphicsReadback:update"
-bound_by_hand "GraphicsReadback:getBufferData",
-  reason: "pushes a null pointer, which luax_pushtype pushes as nil, until the readback completes, and always " \
-    "for a texture's readback (GraphicsReadback.cpp:121-133), and the generator types what luax_pushtype " \
-    "pushes as never nil; Lota binds the same call, typed as nil or a ByteData"
-bound_by_hand "GraphicsReadback:getImageData",
-  reason: "pushes a null pointer until the readback completes, and always for a buffer's readback, as " \
-    "GraphicsReadback:getBufferData; Lota binds the same call, typed as nil or an ImageData"
+generate "GraphicsReadback:getBufferData",
+  nil_when: "the readback isn't complete, or read a texture (GraphicsReadback.cpp:121-133)"
+generate "GraphicsReadback:getImageData",
+  nil_when: "the readback isn't complete, or read a buffer (GraphicsReadback.cpp:121-133)"
 bound_by_hand "love.graphics.readbackTextureAsync",
   reason: "reads its slice only for a texture that is not 2D, and its rectangle and destination only when " \
     "given, as love.graphics.readbackTexture; Lota binds the arguments after the texture as an Array, read " \
@@ -953,8 +950,7 @@ bound_by_hand "Joystick:isDown",
   reason: "reads its buttons in a loop over every argument, or from a table; Lota::Joystick::Joystick#down? " \
     "passes them as one Array"
 generate "Joystick:setPlayerIndex"
-bound_by_hand "Joystick:getPlayerIndex",
-  reason: "pushes index >= 0 ? index + 1 : index, whose type the generator cannot tell from the headers"
+generate "Joystick:getPlayerIndex"
 generate "Joystick:isGamepad"
 generate "Joystick:getGamepadType"
 generate "Joystick:getGamepadAxis"
@@ -1520,9 +1516,7 @@ bound_by_hand "love.sound.newSoundData",
   reason: "passes the lua_State to w_newDecoder, which the parser does not read; Lota binds the form with " \
     "numbers and the form with a Decoder, which Lota::Sound::SoundData.new makes first from a filename or a " \
     "FileData and the buffer size and stream type after it, through Lota::Sound::Decoder.new, as LÖVE does"
-bound_by_hand "Decoder:decode",
-  reason: "divides by the 8 bits of a byte, which clang-tidy's readability-magic-numbers refuses; Lota names " \
-    "it bits_per_byte"
+generate "Decoder:decode"
 generate "Decoder:clone"
 generate "SoundData:clone"
 generate "SoundData:slice"
@@ -1741,9 +1735,7 @@ bound_by_hand "Font:setFallbacks",
 generate "love.filesystem.openFile"
 generate "love.filesystem.openNativeFile"
 generate "File:close"
-bound_by_hand "File:getSize",
-  reason: "compares the size with the largest integer a double holds exactly, written as a number " \
-    "(0x20000000000000LL), which clang-tidy's readability-magic-numbers refuses; Lota names it"
+generate "File:getSize"
 generate "File:open"
 generate "File:isOpen"
 bound_by_hand "File:read",
@@ -1758,11 +1750,11 @@ bound_by_hand "File:lines",
     "Lota binds the iterator's class, which reads from the File and restores its position"
 generate "File:flush"
 generate "File:isEOF"
-bound_by_hand "File:tell",
-  reason: "compares the position with the largest integer a double holds exactly, as File:getSize does"
+generate "File:tell"
 bound_by_hand "File:seek",
-  reason: "compares the position with 2^53 written as a number, as File:getSize does, and casts it to " \
-    "uint64 with a C-style cast, which clang-tidy's modernize-avoid-c-style-cast refuses"
+  reason: "casts its position to uint64, which File::seek takes as an int64, a conversion clang-tidy's " \
+    "bugprone-narrowing-conversions refuses; Lota casts it to int64 once, which gives the same integer for each " \
+    "position LÖVE lets through, from 0 to 2^53"
 generate "File:setBuffer"
 generate "File:getBuffer"
 generate "File:getMode"

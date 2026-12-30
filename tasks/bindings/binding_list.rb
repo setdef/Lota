@@ -28,8 +28,10 @@ module Bindings
     # [reason] Why the form is limited, when it is.
     # [native] The form's name in Lota::Native, where it is one of several
     #   that Lota binds apart, or nil for the name the rules give.
-    class Generated < Data.define(:love_name, :arguments, :assume, :reason, :native)
-      def initialize(native: nil, **members)
+    # [nil_when] When the engine returns a null pointer for the object it
+    #   pushes, which LÖVE's headers don't say, or nil where it never does.
+    class Generated < Data.define(:love_name, :arguments, :assume, :reason, :native, :nil_when)
+      def initialize(native: nil, nil_when: nil, **members)
         super
       end
     end
@@ -66,12 +68,13 @@ module Bindings
     end
 
     # Lists +love_name+ for the generator.
-    def generate(love_name, arguments: nil, assume: {}, reason: nil, unraised: {}, left_out: {})
+    def generate(love_name, arguments: nil, assume: {}, reason: nil, nil_when: nil, unraised: {}, left_out: {})
       raise Invalid, "#{love_name} limits its form without a reason" if (arguments || assume.any?) && reason.nil?
+      raise Invalid, "#{love_name} returns nil without saying when" if nil_when&.strip&.empty?
 
       excuse(love_name, unraised)
       leave_out(love_name, left_out)
-      @generated << Generated.new(love_name:, arguments:, assume:, reason:)
+      @generated << Generated.new(love_name:, arguments:, assume:, reason:, nil_when:)
     end
 
     # Lists +love_name+ for the generator to bind once for each of its

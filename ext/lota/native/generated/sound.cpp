@@ -10,7 +10,10 @@
 #include "native/binding.hpp"
 #include "native/errors.hpp"
 
+#include "common/Exception.h"
+#include "common/Module.h"
 #include "sound/Decoder.h"
+#include "sound/Sound.h"
 #include "sound/SoundData.h"
 
 #include <optional>
@@ -23,6 +26,18 @@ namespace {
 // does inside namespace love::sound.
 using namespace love;
 using namespace love::sound;
+
+constexpr const char *MODULE = "Lota::Sound";
+
+// The sound module, as LÖVE's instance() macro reaches it
+// (wrap_Decoder.cpp:25), on any thread.
+Sound *instance() {
+  auto *instance = love::Module::getInstance<Sound>(love::Module::M_SOUND);
+  if (instance == nullptr) {
+    throw love::Exception("%s is not open.", MODULE);
+  }
+  return instance;
+}
 
 // SPDX-SnippetBegin
 // SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -50,6 +65,19 @@ int w_Decoder_getSampleRate(const Decoder &t) { return t.getSampleRate(); }
 
 // Decoder:getDuration: w_Decoder_getDuration (wrap_Decoder.cpp:68-73).
 double w_Decoder_getDuration(Decoder &t) { return t.getDuration(); }
+
+// Decoder:decode: w_Decoder_decode (wrap_Decoder.cpp:75-94).
+SoundData *w_Decoder_decode(Decoder &t) {
+  constexpr auto bit_depth_divisor = 8;
+  const int decoded = t.decode();
+  if (decoded > 0) {
+    SoundData *s = instance()->newSoundData(
+        t.getBuffer(), decoded / (t.getBitDepth() / bit_depth_divisor * t.getChannelCount()),
+        t.getSampleRate(), t.getBitDepth(), t.getChannelCount());
+    return s;
+  }
+  return nullptr;
+}
 
 // Decoder:seek: w_Decoder_seek (wrap_Decoder.cpp:96-107).
 void w_Decoder_seek(Decoder &t, NumberOrText<double> offset) {
@@ -90,6 +118,7 @@ SoundData *w_SoundData_slice(const SoundData &t, NumberOrText<int> start,
 
 void define_generated_sound(const Rice::Module &native) {
   Methods(Rice::define_class_under<Decoder>(native, "Decoder"))
+      .method("decode", &w_Decoder_decode, Rice::Return().takeOwnership())
       .method("clone", &w_Decoder_clone, Rice::Return().takeOwnership())
       .method("channel_count", &w_Decoder_getChannelCount)
       .method("bit_depth", &w_Decoder_getBitDepth)
