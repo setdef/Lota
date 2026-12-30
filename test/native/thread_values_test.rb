@@ -118,9 +118,10 @@ class ThreadValuesTest < Minitest::Test
     assert_equal ["Thread code", "2 + 2"], named_code(Lota::Data::ByteData.new("2 + 2"))
   end
 
-  # Ruby names the file by its real path, so that a backtrace leads there.
+  # Ruby names the file by its real path, so that a backtrace leads there:
+  # the folder as LÖVE gives it, with Windows' separators there.
   def test_a_file_of_the_game_is_named_by_its_real_path
-    path = File.join(EngineHelper::CONF, "conf.rb")
+    path = File.join(TestHome.system_path(EngineHelper::CONF), "conf.rb")
 
     assert_equal ["@#{path}", File.read(path)], named_code("conf.rb")
     assert_equal ["@#{path}", File.read(path)], named_code(Lota::Filesystem.open_file("conf.rb", :r).first)
