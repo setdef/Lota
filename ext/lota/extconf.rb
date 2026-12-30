@@ -18,23 +18,31 @@
 # [--enable-sanitizers] Build everything with ASan and UBSan.
 
 require "rbconfig"
+require_relative "no_build"
 require_relative "phone/target"
-
-# Whether the compiler is Apple's for a system whose macro +macro+ is set. A
-# Mac with no compiler builds for no phone, and mkmf raises there.
-def apple_target?(macro)
-  require "mkmf"
-  egrep_cpp(/^yes$/, "#include <TargetConditionals.h>\n#if #{macro}\nyes\n#endif\n")
-rescue RuntimeError
-  false
-end
 
 # The phone fledge ios project or fledge android project runs this for, or
 # nil on a desktop. phone/ios.rb or phone/android.rb builds the extension
 # for one.
-PHONE_TARGET = Lota::PhoneTarget.of(RbConfig::CONFIG.fetch("arch")) { |macro| apple_target?(macro) }
-if PHONE_TARGET
+PHONE_TARGET = Lota::PhoneTarget.of(RbConfig::CONFIG.fetch("arch")) do |macro|
   require "mkmf"
+  Lota::PhoneTarget.apple?(macro) { |source| egrep_cpp(/^yes$/, source) }
+end
+
+# The repository, or the installed gem: the directory that holds ext/.
+#
+# Only a clone can build for a desktop: the build needs LÖVE's sources from
+# vendor/, and its dependencies, love-apple-dependencies' frameworks from
+# vendor/ or on Linux the libraries `rake dependencies` builds, and the
+# source gem ships none of them. So it stops here, before mkmf, which some
+# Linux distributions package apart from Ruby, and before CMake and Rice.
+ROOT = File.expand_path("../..", __dir__)
+Lota::NoBuild.stop(ROOT) unless PHONE_TARGET || File.exist?(File.join(ROOT, "vendor/love/src/common/Object.h"))
+
+require "mkmf"
+require "shellwords"
+
+if PHONE_TARGET
   require_relative "phone/#{PHONE_TARGET[/\A[a-z]+/]}"
   return
 end
@@ -42,53 +50,6 @@ end
 # The Rice lota.gemspec pins. Its headers are what the extension compiles
 # against, so the version must match what binding.hpp specializes.
 RICE_VERSION = "4.12.0"
-
-# The computers that Lota has a build for, by RubyGems' platform, and the
-# oldest system each needs.
-BUILDS = {
-  "arm64-darwin" => "macOS 26 on Apple silicon",
-  "x86_64-linux-gnu" => "Linux with glibc 2.35, such as Ubuntu 22.04 and Debian 12",
-  "aarch64-linux-gnu" => "Linux with glibc 2.39, such as Ubuntu 24.04 and Debian 13",
-  "x64-mingw-ucrt" => "Windows 11 on x64",
-  "aarch64-mingw-ucrt" => "Windows 11 on ARM64",
-}.freeze
-
-# The repository, or the installed gem: the directory that holds ext/.
-#
-# Only a clone can build: the build needs LÖVE's sources from vendor/, and
-# its dependencies, love-apple-dependencies' frameworks from vendor/ or on
-# Linux the libraries `rake dependencies` builds, and the source gem ships
-# none of them. RubyGems and Bundler take the source gem on a computer that
-# Lota has no build for, and for a phone, so stopping here says which
-# computers it has one for. This comes before mkmf, which some Linux
-# distributions package apart from Ruby, and before CMake and Rice.
-ROOT = File.expand_path("../..", __dir__)
-unless File.exist?(File.join(ROOT, "vendor/love/src/common/Object.h"))
-  abort "Lota builds LÖVE's engine from vendor/love. Run git submodule update --init in #{ROOT}." if File.exist?(File.join(ROOT, ".git"))
-
-  require_relative "../../lib/lota/version"
-  local = Gem::Platform.local
-  platform = case local.os
-  when "darwin" then "#{local.cpu}-darwin"
-  when "linux" then local.version ? local.to_s : "#{local}-gnu"
-  else local.to_s
-  end
-  abort <<~MESSAGE
-    Lota #{Lota::VERSION} wasn't installed. This gem is for apps on phones, and for computers that Lota has no build for.
-
-    This computer's platform is #{platform}. Lota has builds for these, on the system named or a later one:
-
-    #{BUILDS.map { |name, system| "    #{name.ljust(20)}#{system}" }.join("\n")}
-
-    If #{platform} is one of them, your project's Gemfile.lock lacks it. In the project, run:
-
-        bundle lock --add-platform #{platform}
-        bundle install
-  MESSAGE
-end
-
-require "mkmf"
-require "shellwords"
 
 cmake = find_executable("cmake") or abort "Lota's extension builds with CMake, which is not on PATH."
 build = File.expand_path(with_config("cmake-build-dir", "build"))

@@ -119,6 +119,7 @@ def packages
         LICENSE
         LICENSES
         ext/lota/extconf.rb
+        ext/lota/no_build.rb
         ext/lota/CMakeLists.txt
         ext/lota/cmake
         ext/lota/engine

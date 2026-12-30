@@ -13,7 +13,6 @@ require "open3"
 # it sets it before any test starts, so none of them is left to have.
 require "openssl"
 require "rbconfig"
-require "lota/fuse"
 require "lota/version"
 
 # ext/lota/extconf.rb, run as RubyGems and rake-compiler run it: in a
@@ -171,60 +170,28 @@ class ExtconfTest < Minitest::Test
   # The files of extconf.rb's that a desktop's install of the source gem
   # loads, in +root+. Returns extconf.rb's path.
   def source_gem(root)
-    %w[ext/lota/phone/target.rb lib/lota/version.rb ext/lota/extconf.rb].map do |file|
+    %w[ext/lota/no_build.rb ext/lota/phone/target.rb lib/lota/version.rb ext/lota/extconf.rb].map do |file|
       write(root, file, File.read(File.join(ROOT, file)))
     end.last
   end
 
-  # What a Ruby for +platform+ prints as it installs the source gem, and its
-  # status. The Ruby has +mkmf+ in the place of its own, by default none, as
-  # Alpine's packages leave one.
-  def install_source_gem(root, platform, arch: platform, mkmf: "raise LoadError, 'cannot load such file -- mkmf'\n")
-    write(root, "mkmf.rb", mkmf)
-    ruby = write(root, "ruby.rb", <<~RUBY)
-      require "rbconfig"
-      RbConfig::CONFIG["arch"] = #{arch.inspect}
-      Gem::Platform.define_singleton_method(:local) { |*| new(#{platform.inspect}) }
-      load #{source_gem(root).inspect}
-    RUBY
-    Open3.capture2e(RbConfig.ruby, "-I", root, ruby, chdir: root)
-  end
-
   # The source gem ships without LÖVE's sources, and RubyGems takes it where
-  # no platform's gem fits, so gem install stops here.
-  def test_the_source_gem_says_which_computers_lota_has_a_build_for
+  # no platform's gem fits, so gem install stops here. This Ruby has no mkmf,
+  # as Alpine's packages leave one.
+  def test_the_source_gem_stops_before_it_needs_mkmf_or_a_compiler
     in_tree do |root|
-      output, status = install_source_gem(root, "x86_64-linux-musl")
+      script = source_gem(root)
+      write(root, "mkmf.rb", "raise LoadError, 'cannot load such file -- mkmf'\n")
+      ruby = write(root, "ruby.rb", <<~RUBY)
+        require "rbconfig"
+        RbConfig::CONFIG["arch"] = "x86_64-linux-musl"
+        load #{script.inspect}
+      RUBY
+      output, status = Open3.capture2e(RbConfig.ruby, "-I", root, ruby, chdir: root)
 
       refute status.success?
       assert_includes output, "Lota #{Lota::VERSION} wasn't installed."
-      assert_includes output, "This computer's platform is x86_64-linux-musl."
-      listed = output.scan(/^    (\S+) +(?:macOS|Linux|Windows) /).flatten
-
-      assert_equal Lota::Fuse::PLATFORMS, listed
       refute_path_exists File.join(root, "Makefile")
-    end
-  end
-
-  # A Gemfile.lock can lock the source gem alone on a computer that has a
-  # build, whose platform the message gives as RubyGems' gems have it.
-  def test_the_source_gem_says_how_to_get_a_build_that_a_lockfile_lacks
-    { "x86_64-linux" => "x86_64-linux-gnu", "x64-mingw-ucrt" => "x64-mingw-ucrt" }.each do |local, platform|
-      in_tree do |root|
-        output, = install_source_gem(root, local)
-
-        assert_includes output, "bundle lock --add-platform #{platform}\n"
-      end
-    end
-  end
-
-  # A Mac's Ruby and an iPhone's have one arch, and only a compiler tells
-  # them apart.
-  def test_the_source_gem_says_so_on_a_mac_with_no_compiler
-    in_tree do |root|
-      output, = install_source_gem(root, "x86_64-darwin-25", mkmf: "def egrep_cpp(*) = raise('You have to install development tools first.')\n")
-
-      assert_includes output, "This computer's platform is x86_64-darwin."
     end
   end
 
@@ -243,7 +210,7 @@ class ExtconfTest < Minitest::Test
   # phone scripts, and lib/lota/version.rb, pinning +pin+ (the text of
   # ext/lota/phone/engines.txt). Returns extconf.rb's path.
   def phone_gem(root, pin: "")
-    %w[extconf.rb phone/ios.rb phone/android.rb phone/engine.rb phone/extension.rb phone/target.rb].each do |file|
+    %w[extconf.rb no_build.rb phone/ios.rb phone/android.rb phone/engine.rb phone/extension.rb phone/target.rb].each do |file|
       write(root, "ext/lota/#{file}", File.read(File.join(ROOT, "ext/lota", file)))
     end
     write(root, "lib/lota/version.rb", File.read(File.join(ROOT, "lib/lota/version.rb")))
@@ -287,6 +254,13 @@ class ExtconfTest < Minitest::Test
     assert_equal "android-arm64-v8a", Lota::PhoneTarget.of("aarch64-linux-android")
     assert_equal "android-x86_64", Lota::PhoneTarget.of("x86_64-linux-android")
     assert_nil Lota::PhoneTarget.of("x86_64-linux")
+  end
+
+  def test_a_mac_with_no_compiler_builds_for_no_phone
+    require_relative "../../ext/lota/phone/target"
+
+    assert Lota::PhoneTarget.apple?("TARGET_OS_IOS") { |source| source.include?("\n#if TARGET_OS_IOS\nyes\n") }
+    refute Lota::PhoneTarget.apple?("TARGET_OS_IOS") { raise "You have to install development tools first." }
   end
 
   # fledge ios project runs extconf.rb under an iOS Ruby's rbconfig.rb, and

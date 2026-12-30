@@ -29,5 +29,15 @@ module Lota
 
       yield("TARGET_OS_SIMULATOR") ? "ios-arm64-simulator" : "ios-arm64"
     end
+
+    # Whether Apple's macro +macro+ is set, as the compiler has it. The block
+    # is given C that comes out of the preprocessor with a line +yes+ when it
+    # is, and returns whether it does. A Mac with no compiler builds for no
+    # phone, and mkmf raises there.
+    def self.apple?(macro)
+      yield "#include <TargetConditionals.h>\n#if #{macro}\nyes\n#endif\n"
+    rescue RuntimeError
+      false
+    end
   end
 end

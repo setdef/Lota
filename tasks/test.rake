@@ -75,6 +75,7 @@ UNIT_TESTS = %w[
   test/tasks/linux_packages_test.rb
   test/tasks/locked_gems_test.rb
   test/tasks/lovetest_delivery_test.rb
+  test/tasks/no_build_test.rb
   test/tasks/package_dependencies_test.rb
   test/tasks/native_format_pe_test.rb
   test/tasks/package_summary_test.rb

@@ -24,7 +24,7 @@ class ReleaseSourceGemTest < Minitest::Test
   # the real gemspec, README.rdoc, the executable it names, extconf.rb,
   # phone/engine.rb, and phone/target.rb, and a version file at 0.4.0.
   def clone(root)
-    %w[lota.gemspec README.rdoc exe/lota ext/lota/extconf.rb ext/lota/phone/engine.rb ext/lota/phone/target.rb].each do |path|
+    %w[lota.gemspec README.rdoc exe/lota ext/lota/extconf.rb ext/lota/no_build.rb ext/lota/phone/engine.rb ext/lota/phone/target.rb].each do |path|
       write(root, path, File.read(File.join(ROOT, path)))
     end
     write(root, "lib/lota/version.rb", "module Lota\n  VERSION = \"0.4.0\"\nend\n")
