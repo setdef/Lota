@@ -53,34 +53,23 @@ class LotaTest < Minitest::Test
     modules.each { |name, mod| assert_same mod, lota.public_send(name), name }
   end
 
-  # Every module Lota translates from LÖVE has an accessor; its native
-  # extension, its callbacks, its command line, the reader of the
-  # program's arguments, which boot.lua's own Lua calls and no game does,
-  # the methods every engine object has, what every record answers, its
-  # record of deprecated names, the translator of the engine's error messages, the restart that crosses exec, the maker of
-  # its raw pointers, and the screen it shows when it is given no game,
-  # which in LÖVE is a Lua file and no module
-  # (vendor/love/src/modules/love/nogame.lua), are not LÖVE modules.
+  # Every module Lota translates from LÖVE has an accessor. What a game can
+  # reach beside them isn't a LÖVE module.
   # Lota::Data is both LÖVE's root type Data and love.data's module
   # (doc/contributors/design/translation.md), so it has one.
   def test_no_module_lacks_an_accessor
     EngineHelper.open_window
     own = %w[
       Lota::Native
-      Lota::Callbacks
       Lota::DefaultCallbacks
       Lota::CLI
       Lota::App
       Lota::CacheFolder
-      Lota::Arg
       Lota::Object
       Lota::Record
       Lota::Deprecation
       Lota::Info
       Lota::ErrorMessage
-      Lota::Restart
-      Lota::Pointer
-      Lota::NoGame
     ]
     own.each { |name| assert Object.const_defined?(name), "#{name}, listed as Lota's own, is not defined" }
     modules = Lota.constants.map { |name| Lota.const_get(name) }.grep(Module)
@@ -104,11 +93,8 @@ class LotaTest < Minitest::Test
     end
 
     assert_equal %i[
-      Archive
-      Arg
       Audio
       Boot
-      Callbacks
       Data
       DefaultCallbacks
       Deprecation
@@ -124,12 +110,9 @@ class LotaTest < Minitest::Test
       Math
       Mouse
       Native
-      NoGame
       Object
       Physics
-      Pointer
       Record
-      Restart
       Sensor
       Settings
       Sound

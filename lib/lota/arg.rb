@@ -108,4 +108,5 @@ module Lota
     end
   end
   # SPDX-SnippetEnd
+  private_constant :Arg
 end

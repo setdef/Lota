@@ -53,4 +53,5 @@ module Lota
       loaded ? value.is_a?(::Fiddle::Pointer) : false
     end
   end
+  private_constant :Pointer
 end

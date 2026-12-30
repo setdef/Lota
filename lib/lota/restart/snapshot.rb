@@ -82,8 +82,8 @@ module Lota
         ::Object.private_instance_methods(false) | ::Object.public_instance_methods(false)
       end
 
-      # Lota's modules and classes, but Lota::Native's, the engine's, which
-      # keeps its own state, and Restart's, which carries the restart.
+      # Lota's modules and classes that a game can reach, but Lota::Native's,
+      # the engine's, which keeps its own state.
       private def lota_modules
         found = [] #: Array[Module]
         queue = [Lota] #: Array[Module]
@@ -97,7 +97,7 @@ module Lota
             # Ruby names a module as a constant first takes it.
             full_name = value.name #: String
             next unless full_name.start_with?("Lota::")
-            next if full_name.start_with?("Lota::Native", "Lota::Restart")
+            next if full_name.start_with?("Lota::Native")
 
             found << value
             queue << value

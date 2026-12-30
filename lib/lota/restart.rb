@@ -144,4 +144,5 @@ module Lota
       end
     end
   end
+  private_constant :Restart
 end

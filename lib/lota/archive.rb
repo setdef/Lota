@@ -324,4 +324,5 @@ module Lota
       raise unless whole?(folder, digest)
     end
   end
+  private_constant :Archive
 end

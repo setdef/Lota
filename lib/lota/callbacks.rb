@@ -372,6 +372,7 @@ module Lota
 
     # SPDX-SnippetEnd
   end
+  private_constant :Callbacks
 
   # The callbacks Lota defines itself, as callbacks.lua defines love.run
   # under "Default callbacks" (vendor/love/src/modules/love/callbacks.lua:
