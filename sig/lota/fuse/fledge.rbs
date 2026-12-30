@@ -3,31 +3,11 @@
 
 module Lota
   class Fuse
-    # The Fledge that Fuse builds with, a gem in a bundle of its own.
-    #
-    # Fledge's gem holds the whole of Fledge's app, its Ruby included, so
-    # Bundler installs that one gem and compiles nothing. The bundle has a
-    # folder of its own, with a Gemfile for the one release and, for the
-    # release Lota pins, a lockfile with the SHA-256 of its gem for each
-    # platform. Bundler refuses a file with another. The gem is kept in a
-    # cache, so later builds need no network for it, and this Ruby's own
-    # gems and commands stay as they are.
-    #
-    # === Example
-    #
-    #   fledge = Lota::Fuse::Fledge.new("dist/fuse-tools", ref: Lota::Fuse.fledge_ref)
-    #   fledge.write
-    #   system(fledge.settings, "bundle", "install", chdir: "dist/fuse-tools")
     class Fledge
-      # The gem server Fledge comes from.
       SERVER: String
 
-      # The path of the lockfile for FLEDGE_REF.
       LOCKFILE: String
 
-      # The folder that keeps the gem: <tt>lota/fledge</tt> in the
-      # XDG_CACHE_HOME of +env+, or in <tt>.cache</tt> in the home folder,
-      # beside Fledge's own cache.
       def self.cache: (?Hash[String, String] env) -> String
 
       @folder: String
@@ -36,24 +16,16 @@ module Lota
 
       @cache: String
 
-      # Prepares the bundle in +folder+ for the release of Fledge whose tag
-      # is +ref+, whose gem +cache+ keeps.
       def initialize: (String folder, ref: String, ?cache: String) -> void
 
-      # The release's number.
       def version: () -> String
 
-      # Writes the bundle's Gemfile, and its lockfile for the release that
-      # Lota pins, in place of what the folder holds.
       def write: () -> void
 
-      # The Bundler settings the bundle needs, as environment variables.
       def settings: () -> Hash[String, String]
 
-      # What Fuse says before Bundler installs the bundle.
       def announcement: () -> String
 
-      # What to do when Bundler can't install the bundle.
       def advice: () -> String
 
       private def pinned?: () -> bool

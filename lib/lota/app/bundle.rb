@@ -12,16 +12,29 @@ require_relative "exec"
 
 module Lota
   module App
-    # The gems that a game runs with on Lota's Ruby
-    # (sig/lota/app/bundle.rbs).
+    # The gems that a game runs with on Lota's Ruby, as its +Gemfile+ and
+    # +Gemfile.lock+ list them.
+    #
+    # The app's Bundler has set up the app's own gems by the time a game
+    # starts. Bundle has it set up the game's in the same process, as
+    # <tt>bundle exec</tt> does. Lota is among them, whether the +Gemfile+
+    # asks for it or not: the gem inside the app has the name, version, and
+    # platform of the one a +Gemfile.lock+ locks.
     class Bundle
+      # The error Bundle raises when a game's gems can't be set up, with a
+      # message for the game's developer.
       class Error < StandardError; end
 
+      # Prepares the bundle of the +Gemfile+ at +gemfile+, for a process
+      # that is to have +environment+, one of OwnRuby#environment's.
       def initialize(gemfile, environment)
         @gemfile = gemfile
         @environment = environment
       end
 
+      # Sets the bundle up in this process, and gives it the environment.
+      # Raises Error, saying which gem is missing and what to run, or
+      # that the game locks another version of Lota.
       def set_up
         check_lota
         ENV.replace(@environment.except("BUNDLE_LOCKFILE").merge("BUNDLE_GEMFILE" => @gemfile))

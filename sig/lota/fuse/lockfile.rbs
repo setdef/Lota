@@ -38,7 +38,7 @@ module Lota
 
       def self.without_checksums: (String text, String name) -> String
 
-      def self.checksums: (String text) { (String line) -> String } -> String
+      private def self.checksums: (String text) { (String line) -> String } -> String
 
       def versions: (String name) -> Array[String]
 
