@@ -126,6 +126,15 @@ class LotaGemTest < Minitest::Test
     assert_includes error.message, "cannot give them"
   end
 
+  # rake package:app, loaded once: Ruby's coverage counts only the last load
+  # of a file, so with a load for each test, the lines counted would be those
+  # that whichever test ran last had run.
+  def self.package_app_task
+    @package_app_task ||= Rake.with_application do
+      Rake.load_rakefile(File.expand_path("../../tasks/lota_gem.rake", __dir__))
+    end["package:app"]
+  end
+
   # Runs rake package:app with +arguments+, where LotaGem.new gives +built+,
   # and returns what it was given and what the task printed.
   def package_app(*, built:)
@@ -136,9 +145,10 @@ class LotaGemTest < Minitest::Test
     end
     out, err = capture_io do
       replacing(LotaGem, :new, replacement) do
-        Rake.with_application do |rake|
-          Rake.load_rakefile(File.expand_path("../../tasks/lota_gem.rake", __dir__))
-          rake["package:app"].invoke(*)
+        task = self.class.package_app_task
+        task.reenable
+        begin
+          task.invoke(*)
         rescue SystemExit => e
           warn "exited with #{e.status}"
         end
