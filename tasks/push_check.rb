@@ -45,10 +45,24 @@ require_relative "locked_gems"
 # second doesn't, or nobody could push from a busy computer. Headroom tells
 # them apart.
 class PushCheck
-  # One check: the rake task by +name+, and how many seconds it has, once
-  # the time is up, to end by itself and say what it didn't finish.
-  Step = Data.define(:name, :grace) do
-    def initialize(name:, grace: 0) = super
+  # One check: the rake task by +name+, how many seconds it has, once the
+  # time is up, to end by itself and say what it didn't finish, and whether
+  # it +loads_build+, what the build makes, and so waits for it.
+  Step = Data.define(:name, :grace, :loads_build) do
+    def initialize(name:, grace: 0, loads_build: false) = super
+  end
+
+  # A check that a push gets when its commits change one of +paths+, which a
+  # Regexp matches. In +name+, <tt>%<range>s</tt> stands for the commits, and
+  # <tt>%<tip>s</tt> for the last of them.
+  Trigger = Data.define(:paths, :name, :loads_build) do
+    def initialize(paths:, name:, loads_build: false) = super
+
+    # Whether +changed+, the paths of a push, call for this check.
+    def pulled_by?(changed) = changed.any? { |path| path.match?(paths) }
+
+    # The Step that checks the commits +range+, up to +tip+.
+    def step(range:, tip:) = Step.new(name: format(name, range:, tip:), loads_build:)
   end
 
   # The exit status of a check, and of rake push_check, that found no
@@ -60,7 +74,7 @@ class PushCheck
   ENDS = "LOTA_PUSH_CHECK_ENDS"
 
   # Every test but the unit tests, which names those it didn't finish.
-  TESTS = Step.new(name: "test:at_once:built", grace: 10)
+  TESTS = Step.new(name: "test:at_once:built", grace: 10, loads_build: true)
 
   # The check of what the tests ran, which starts once they have ended.
   COVERAGE = Step.new(name: "coverage:check")
@@ -101,12 +115,6 @@ class PushCheck
   ENGINE_LISTS = %r{\A(?:vendor/love\z|tasks/engine_sources(?:\.rb|_windows\.cmake)\z|tasks/engine\.rake\z|
     ext/lota/engine/sources_\w+\.cmake\z|mise\.(?:toml|lock)\z)}x
 
-  # The checks that each file a task generates is as the task writes it.
-  GENERATED_STEPS = {
-    BINDINGS => Step.new(name: "bindings:check"),
-    ENGINE_LISTS => Step.new(name: "engine:sources:check"),
-  }.freeze
-
   # A change that can change what the licensing check finds in a file that
   # did not change: the REUSE tool's settings, the texts of the licenses, or
   # how a Ruby file's header is laid out.
@@ -134,9 +142,16 @@ class PushCheck
   # names in about a second.
   CROSSLINT_STEP = Step.new(name: "lint:crosslint")
 
-  # The check of a change to Lota's C++, whatever it changes, since it reads
-  # every file in about a second.
-  CPP_STEP = Step.new(name: "cpp:format")
+  # The checks that only a push that changes what they read gets.
+  TRIGGERS = [
+    Trigger.new(paths: TYPED, name: "steep"),
+    Trigger.new(paths: FLOORS, name: "coverage:floors[%<range>s]"),
+    Trigger.new(paths: API, name: "api:check[%<tip>s]"),
+    Trigger.new(paths: RUBY, name: "release:ruby[%<tip>s]"),
+    Trigger.new(paths: BINDINGS, name: "bindings:check"),
+    Trigger.new(paths: ENGINE_LISTS, name: "engine:sources:check"),
+    Trigger.new(paths: CPP, name: "cpp:format"),
+  ].freeze
 
   # The check of +range+ in the checkout at +root+.
   def self.of(root, range)
@@ -191,12 +206,7 @@ class PushCheck
       ALIBI_STEP,
       CROSSLINT_STEP,
       CUTTER_STEP,
-      *(Step.new(name: "steep") if @changed.any? { |path| path.match?(TYPED) }),
-      *(Step.new(name: "coverage:floors[#{@range}]") if @changed.any? { |path| path.match?(FLOORS) }),
-      *api_check,
-      *(Step.new(name: "release:ruby[#{tip}]") if @changed.any? { |path| path.match?(RUBY) }),
-      *generated_checks,
-      *(CPP_STEP if @changed.any? { |path| path.match?(CPP) }),
+      *TRIGGERS.select { |trigger| trigger.pulled_by?(@changed) }.map { |trigger| trigger.step(range: @range, tip:) },
       Step.new(name: "red_before_green:apart[#{@range}]"),
     ]
   end
@@ -208,11 +218,11 @@ class PushCheck
     (@linter_changed || @changed.any? { |path| path.match?(LINT_SETTINGS) }) ? @known : @changed & @known
   end
 
-  # The CheckRun::Plan of these checks: TESTS loads what the build makes,
-  # so it waits for it, and COVERAGE reads what every check recorded.
+  # The CheckRun::Plan of these checks: one that loads what the build makes
+  # waits for it, and COVERAGE reads what every check recorded.
   def plan
-    CheckRun::Plan.new(build: BUILD, beside: steps - [TESTS], after: [TESTS], last: COVERAGE,
-      build_limit: BUILD_LIMIT, limit: LIMIT)
+    after, beside = steps.partition(&:loads_build)
+    CheckRun::Plan.new(build: BUILD, beside:, after:, last: COVERAGE, build_limit: BUILD_LIMIT, limit: LIMIT)
   end
 
   # Builds what the tests load and runs every check, as plan orders them,
@@ -248,20 +258,8 @@ class PushCheck
     :failed
   end
 
-  # The check that CHANGELOG.md marks each break of the API, at the commit
-  # the range ends at.
-  private def api_check
-    return [] unless @changed.any? { |path| path.match?(API) }
-
-    [Step.new(name: "api:check[#{tip}]")]
-  end
-
   # The commit the range ends at.
   private def tip = @range.split("..").last
-
-  private def generated_checks
-    GENERATED_STEPS.filter_map { |paths, step| step if @changed.any? { |path| path.match?(paths) } }
-  end
 
   # The licensing check, of what the REUSE tool finds and of the headers
   # rake reuse:normalize_ruby would rewrite, which reads the whole project
