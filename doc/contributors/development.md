@@ -173,7 +173,7 @@ bundle exec rake push_check
 
 First it builds what the tests load, as `rake sources:fetch` and `rake compile` do. That takes seconds when little changed, and many minutes on a computer that has never built Lota, so the build has an hour before `rake push_check` ends it as hung. On Windows, run it, or push, from a UCRT64 shell, whose `PATH` has the compiler ([windows.md](windows.md)).
 
-It runs these checks at once. `rake test:at_once` and clang-tidy read what the build makes, so they start once it ends. The others start with the build, so they cost a push little time beyond the build's:
+It runs these checks at once. `rake test:at_once`, `rake rbs:parity:built`, and clang-tidy read what the build makes, so they start once it ends. The others start with the build, so they cost a push little time beyond the build's:
 
 - RuboCop, `rake rubocop:changed`, over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or the gems RuboCop runs on;
 - the unit tests;
@@ -183,6 +183,8 @@ It runs these checks at once. `rake test:at_once` and clang-tidy read what the b
 - `rake lint:crosslint`, which fails files that no longer relate as `.config/crosslint/` says ([below](#how-files-relate));
 - `rake lint:cutter`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over `CHANGELOG.md`, `.config/cutter.yml`, the files that state Lota's version, and the workflows, by the rules that Cutter releases by ([releasing.md](releasing.md));
 - Steep, when they change `lib/`, `sig/`, `Steepfile`, or `Gemfile.lock`;
+- `rake rbs:parity:built`, once the build ends, when they change `lib/`, `sig/`, `ext/`, or what writes the bindings, which fails a method that has no signature and a signature that has no method. `rake rbs:parity` builds first, and then runs the same check;
+- `rake rdoc:coverage`, when they change the Ruby in `lib/`, `ext/`, or `examples/`, `sig/`, or `README.rdoc`, which fails a public class, module, constant, attribute, or method without documentation;
 - RubyCritic, `rake rubycritic`, when they change `lib/`, `sig/`, its settings, or `Gemfile.lock`;
 - `rake lint:workflows`, when they change `.github/workflows/` or `.github/actions/`, which runs actionlint and ShellCheck;
 - `rake api:check`, when they change `sig/` or `CHANGELOG.md`, which fails a break of the public API that the changelog doesn't mark ([releasing.md](releasing.md)). In a clone that lacks the tags of the last two releases, it fetches the releases' tags from GitHub first;

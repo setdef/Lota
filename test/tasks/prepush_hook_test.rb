@@ -48,6 +48,8 @@ class PrePushHookTest < Minitest::Test
     end
     task(:steep) { stand_in("steep") }
     task(:rubycritic) { stand_in("rubycritic") }
+    namespace(:rdoc) { task(:coverage) { stand_in("rdoc:coverage") } }
+    namespace(:rbs) { namespace(:parity) { task(:built) { stand_in("rbs:parity:built") } } }
     namespace(:lint) do
       task(:alibi) { stand_in("lint:alibi") }
       task(:crosslint) { stand_in("lint:crosslint") }
@@ -132,6 +134,8 @@ class PrePushHookTest < Minitest::Test
       "lint:alibi",
       "lint:crosslint",
       "lint:cutter",
+      "rbs:parity:built",
+      "rdoc:coverage",
       "red_before_green:apart[#{@base}..#{tip}]",
       "reuse:changed",
       "rubycritic",

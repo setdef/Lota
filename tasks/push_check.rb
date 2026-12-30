@@ -121,6 +121,15 @@ class PushCheck
   # A change that can put 1.0.0 or later on a Ruby that isn't released.
   RUBY = %r{\A(?:lib/lota/version\.rb|mise\.lock)\z}
 
+  # A change that can make sig/ and what Ruby says of lib/ and the extension
+  # disagree: either of them, what writes or builds the extension, or the
+  # tasks that compare them.
+  METHODS = %r{\A(?:lib/|sig/|ext/|vendor/love\z|tasks/(?:bindings[/.]|rbs_parity\.rb\z|steep\.rake\z)|Gemfile\.lock\z)}
+
+  # A change that can leave something without documentation: what RDoc
+  # reads, by the Rakefile, or its gem.
+  DOCUMENTED = %r{\A(?:(?:lib|ext|examples)/.+\.rb\z|sig/|README\.rdoc\z|Rakefile\z|\.rdoc_options\z|Gemfile\.lock\z)}
+
   # A change that can change what RubyCritic finds: the Ruby and the
   # signatures it reads, its settings, or its gems.
   CRITIQUED = %r{\A(?:lib/|sig/|\.rubycritic\.yml\z|Gemfile\.lock\z)}
@@ -147,6 +156,8 @@ class PushCheck
   # The checks that only a push that changes what they read gets.
   TRIGGERS = [
     Trigger.new(paths: TYPED, name: "steep"),
+    Trigger.new(paths: METHODS, name: "rbs:parity:built", loads_build: true),
+    Trigger.new(paths: DOCUMENTED, name: "rdoc:coverage"),
     Trigger.new(paths: CRITIQUED, name: "rubycritic"),
     Trigger.new(paths: WORKFLOWS, name: "lint:workflows"),
     Trigger.new(paths: FLOORS, name: "coverage:floors[%<range>s]"),

@@ -302,6 +302,30 @@ class PushCheckTest < Minitest::Test
     refute_includes names(%w[ext/lota/engine/dependencies_linux.cmake]), "engine:sources:check"
   end
 
+  # CI's quick gate compares sig/ with what Ruby says lib/ and the extension
+  # define, so a binding that one of them lacks would fail it.
+  def test_a_change_to_a_method_or_its_signature_compares_the_two
+    %w[
+      lib/lota/window.rb
+      sig/lota/window.rbs
+      ext/lota/native/window.cpp
+      ext/lota/bindings.rb
+      tasks/bindings/generator.rb
+      tasks/rbs_parity.rb
+      tasks/steep.rake
+      vendor/love
+      Gemfile.lock
+    ].each { |path| assert_includes check([path]).plan.after.map(&:name), "rbs:parity:built", path }
+    refute_includes names(%w[tasks/gate.rake README.md test/native/font_test.rb]), "rbs:parity:built"
+  end
+
+  def test_a_change_to_what_rdoc_reads_checks_that_all_of_it_is_documented
+    %w[lib/lota/app.rb ext/lota/phone/ios.rb sig/lota.rbs README.rdoc Rakefile Gemfile.lock].each do |path|
+      assert_includes names([path]), "rdoc:coverage", path
+    end
+    refute_includes names(%w[tasks/gate.rake test/version_test.rb ext/lota/native/font.cpp]), "rdoc:coverage"
+  end
+
   def test_a_change_to_a_workflow_checks_the_workflows
     assert_includes names(%w[.github/workflows/ci.yml]), "lint:workflows"
     assert_includes names(%w[.github/actionlint.yaml]), "lint:workflows"

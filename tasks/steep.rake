@@ -14,7 +14,10 @@ end
 
 namespace :rbs do
   desc "Check every signature has an implementation and every public method a signature"
-  task parity: :compile do
+  task parity: %w[compile rbs:parity:built]
+
+  # The same, for rake push_check, which has built the extension.
+  task "parity:built" do
     # sig/fiddle.rbs declares what Lota uses of Fiddle, which lib/ requires
     # only where a game asks for a pointer, so it is required here.
     ruby "-rfiddle", File.expand_path("rbs_parity.rb", __dir__), *%w[--sig sig --lib lib --native Lota::Native]
@@ -24,7 +27,5 @@ end
 desc "Run Steep type checker"
 task steep: %w[steep:check]
 
-namespace :lint do
-  desc "Run RBS linting (signature and implementation parity)"
-  task rbs: %w[rbs:parity]
-end
+desc "Run RBS linting (signature and implementation parity)"
+task "lint:rbs" => "rbs:parity"
