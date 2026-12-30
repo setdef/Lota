@@ -14,6 +14,7 @@ require "fileutils"
 require "minitest"
 require "tmpdir"
 require_relative "coverage_recorder"
+require_relative "left_state"
 require_relative "test_audio"
 require_relative "test_home"
 
@@ -71,3 +72,8 @@ module ProgramNamedForTest
   end
 end
 Minitest::Test.prepend(ProgramNamedForTest)
+
+# Fails a test that leaves the window, the environment, or anything else
+# that the tests of this process share other than it found it.
+LeftState.share
+Minitest::Test.prepend(LeftState::Check)

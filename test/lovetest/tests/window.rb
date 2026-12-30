@@ -20,9 +20,10 @@ require_relative "../lovetest_helper"
 # does around its whole run. None of them moves the pointer or types.
 class WindowTest < Lovetest::TestMethod
   # getIcon checks that no icon is set until setIcon sets one, and LÖVE
-  # has no way to unset it, so getIcon's test runs before setIcon's in
-  # the process's one window: alphabetical order puts the one first. No
-  # other test of Lota sets an icon.
+  # has no way to unset it. Under the lota program, where every test has the
+  # same window, getIcon's test runs before setIcon's: alphabetical order
+  # puts the one first. Elsewhere each has a process of its own
+  # (test/lovetest/window_test.rb).
   i_suck_and_my_tests_are_order_dependent!
 
   # The window as test/lovetest/conf.rb opens it, which every other suite
@@ -508,9 +509,9 @@ class WindowTest < Lovetest::TestMethod
   end
 
   # Translated to Ruby from love.test.window.setIcon
-  # (window.lua:305-310): setIcon becomes set_icon (rule 7). It runs
-  # after getIcon's test (see the order above), so the icon is set already,
-  # which changes nothing it checks.
+  # (window.lua:305-310): setIcon becomes set_icon (rule 7). Under the
+  # lota program it runs after getIcon's test (see the order above), so the
+  # icon is set already, which changes nothing it checks.
   def test_set_icon
     # check setting an icon returns the val
     icon = Lota::Image::ImageData.new("resources/love.png")

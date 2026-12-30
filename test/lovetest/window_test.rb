@@ -12,8 +12,12 @@ require_relative "../test_helper"
 require_relative "tests/window"
 require_relative "../native/native_helper"
 require_relative "../native/focus_for_tests"
+require_relative "../own_process"
 
 WindowTest.prepend(FocusForTests)
+
+# LÖVE has no way to unset the window's icon.
+WindowTest.prepend(OwnProcess.of(__FILE__, :test_get_icon, :test_set_icon))
 
 # Lövetest's window tests call setMode and updateMode with only the
 # settings they check, which LÖVE answers by making the window with its

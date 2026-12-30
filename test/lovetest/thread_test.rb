@@ -14,11 +14,7 @@ class ThreadLovetestTest < Minitest::Test
   include NativeHelper
 
   def test_lovetests_thread_tests_pass_in_a_ruby_of_their_own
-    # Ruby 4.1 runs RUBYOPT's -rbundler/setup only after the command line's
-    # -r (Feature #21951), so Bundler is set up before the test helper,
-    # which loads Minitest.
-    setup = ENV["BUNDLER_SETUP"] ? ["-r#{ENV['BUNDLER_SETUP']}"] : []
-    output, status = ruby_of_its_own(*setup, "-r", File.expand_path("../test_helper", __dir__),
+    output, status = ruby_of_its_own(*bundler, "-r", File.expand_path("../test_helper", __dir__),
       File.expand_path("tests/thread.rb", __dir__))
 
     assert_predicate status, :success?, output

@@ -41,6 +41,7 @@ UNIT_TESTS = %w[
   test/cli_test.rb
   test/fuse_node_test.rb
   test/fuser_test.rb
+  test/left_state_test.rb
   test/list_argument_test.rb
   test/lua_test.rb
   test/no_game_test.rb

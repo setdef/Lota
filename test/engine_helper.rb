@@ -7,6 +7,7 @@
 
 require "lota"
 require "stringio"
+require_relative "left_state"
 
 # Brings the engine up for tests that draw, as the lota program brings it up for
 # a game: with Lota::Boot, from the conf.rb that translates Lövetest's own
@@ -76,6 +77,7 @@ module EngineHelper
   private_class_method def self.boot
     Lota::Boot.new(CONF).init
     LotaNativeTest.stay_in_background if defined?(LotaNativeTest)
+    LeftState.share
     true
   end
 end

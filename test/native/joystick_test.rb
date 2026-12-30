@@ -8,6 +8,7 @@
 require_relative "native_helper"
 require_relative "../engine_helper"
 require_relative "../callback_helper"
+require_relative "../own_process"
 
 # A controller reaches a game as LÖVE gives it: the joystick callbacks
 # receive LÖVE's arguments, the Joystick first, and the same Joystick
@@ -22,6 +23,10 @@ require_relative "../callback_helper"
 class JoystickEventsTest < Minitest::Test
   include CallbackHelper
   include NativeHelper
+
+  # LÖVE has no way to take away a gamepad mapping.
+  prepend OwnProcess.of(__FILE__, :test_a_gamepad_mapping_is_set_read_and_saved_by_guid,
+    :test_gamepad_mappings_load_from_a_string_or_a_file)
 
   CALLBACKS = %i[
     joystickadded

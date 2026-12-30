@@ -100,6 +100,12 @@ module NativeHelper
     reader&.close
   end
 
+  # The options that set Bundler up in a Ruby that ruby_of_its_own starts
+  # with the test helper. Ruby 4.1 loads what RUBYOPT's -r names only after
+  # what the command line's does (Feature #21951), and the helper loads
+  # Minitest, which Bundler finds.
+  def bundler = ENV["BUNDLER_SETUP"] ? ["-r#{ENV['BUNDLER_SETUP']}"] : []
+
   # What +reader+ reads until the process +pid+ closes it. Once +timeout+
   # seconds pass first, as a deadlocked process would never end, it says
   # where the process hung, then kills it and every process under it
