@@ -402,11 +402,13 @@ jobs:
       # them, with a PATH of Ruby, Windows, Windows PowerShell, which the
       # desktop input lock speaks through, Git for Windows' commands, since
       # the gemspec the version test loads lists its files with git, and,
-      # last, MSYS2's, for the compiler and the tools some tests run.
-      # Lota loads its DLLs from its own directory, so none on the PATH
-      # answers for one of them ("Load Lota's DLLs" above). After them all
-      # comes the folder pip installs programs in, which has clang-format
-      # and the REUSE tool. GALLIUM_DRIVER
+      # last, the folder pip installs programs in, which has clang-format and
+      # the REUSE tool, and MSYS2's, for the compiler and the tools some
+      # tests run. pip's comes first of those two, since MSYS2's clang, on
+      # ARM64, has a clang-format of its own, which isn't the one mise.toml
+      # pins, and only the REUSE tool is in pip's folder alone. Lota loads
+      # its DLLs from its own directory, so none on the PATH answers for one
+      # of them ("Load Lota's DLLs" above). GALLIUM_DRIVER
       # chooses llvmpipe, as Fledge's Windows trial drew with it. The
       # runner's desktop is the job's alone, so it runs every test, those
       # that need the desktop to themselves among them, which the checks
@@ -420,8 +422,8 @@ jobs:
           LOTA_FOREGROUND_HELD: ${{ inputs.foreground_held }}
         run: |
           clean="$(cygpath -u "$(dirname "$(which ruby)")"):/c/Windows/system32:/c/Windows:/c/Windows/System32/WindowsPowerShell/v1.0:/c/Program Files/Git/cmd"
-          python_scripts="$(dirname "$(which clang-format)")"
-          PATH="$clean:$MINGW_PREFIX/bin:$python_scripts" ruby .github/windows_checks.rb tests tmp/windows-tests
+          python_scripts="$(dirname "$(which reuse)")"
+          PATH="$clean:$python_scripts:$MINGW_PREFIX/bin" ruby .github/windows_checks.rb tests tmp/windows-tests
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
