@@ -310,6 +310,30 @@ class CallbacksTest < Minitest::Test
     end
   end
 
+  # A message can lack any argument, as one that a game pushes with only a
+  # name does (love.event.push("focus")), and Lua then gives the callback nil.
+  def test_every_callback_receives_nil_for_what_its_message_lacks
+    (Lota::Callbacks::HANDLERS.keys - %i[quit resize lowmemory audiodisconnected]).each do |name|
+      received = nil
+      define_callback(name) { |*arguments| received = arguments }
+
+      Lota::Callbacks.handle(name)
+
+      assert_equal [nil] * Lota::Callbacks::HANDLERS.fetch(name).parameters.count { |kind, _| kind == :opt }, received, name
+    end
+  end
+
+  def test_the_resize_and_audiodisconnected_callbacks_receive_nil_for_what_their_messages_lack
+    received = {}
+    define_callback(:resize) { |*arguments| received[:resize] = arguments }
+    define_callback(:audiodisconnected) { |*arguments| received[:audiodisconnected] = arguments }
+
+    Lota::Callbacks.handle(:resize)
+    Lota::Callbacks.handle(:audiodisconnected)
+
+    assert_equal({ resize: [nil, nil], audiodisconnected: [nil] }, received)
+  end
+
   # debug.traceback's frames stand in for a message's, which has none.
   def test_a_message_that_is_no_exception_is_printed_with_where_it_was_printed
     out, = capture_io { Lota::Callbacks.error_printer("lost") }
