@@ -139,8 +139,8 @@ class NoGameRunTest < Minitest::Test
     output, status = start_with_no_game("escape", GAME, { "LOTA_NO_GAME_OS" => "Android" })
 
     assert_equal 0, status.exitstatus, output
-    assert_includes output, Lota::NoGame::PHONE_TEXTS.fetch("Android"), output
-    refute_includes output, Lota::NoGame::TEXT, output
+    assert_includes output, "Open or share a .lota file to play it.", output
+    refute_includes output, "Drop a .lota file", output
   end
 
   # Where the archive unpacks: a cache folder in the test's own folder.

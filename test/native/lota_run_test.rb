@@ -1087,7 +1087,9 @@ class LotaRunTest < Minitest::Test
         Lota::Native::Filesystem.set_source(ARGV[0])
         Lota::Filesystem.identity = "lota-unpack-test"
         Lota::Filesystem.write("saved.txt", "a score")
-        p Dir.children(Lota::Archive.new(ARGV[0]).unpack(ARGV[1])).sort
+        module Lota
+          p Dir.children(Archive.new(ARGV[0]).unpack(ARGV[1])).sort
+        end
         Lota::Filesystem.remove("saved.txt")
       RUBY
       output, status = ruby_of_its_own("-rlota", "-e", script, archive, cache, environment:)
@@ -1308,12 +1310,11 @@ class LotaRunTest < Minitest::Test
       ZipWriter.write(archive, entries)
       home = File.join(folder, "home")
       Dir.mkdir(home)
-      os, variable = if TestHome::LINUX then %w[Linux XDG_CACHE_HOME]
-      elsif TestHome::WINDOWS then %w[Windows LOCALAPPDATA]
-      else ["OS X", "CFFIXED_USER_HOME"]
+      variable, cache = if TestHome::LINUX then %w[XDG_CACHE_HOME lota/games]
+      elsif TestHome::WINDOWS then %w[LOCALAPPDATA Lota/Cache/games]
+      else %w[CFFIXED_USER_HOME Library/Caches/Lota/games]
       end
-      environment = { variable => home }
-      yield archive, environment, Lota::Archive.cache_directory(os, environment, home)
+      yield archive, { variable => home }, File.join(home, cache)
     end
   end
 
