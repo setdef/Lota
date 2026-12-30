@@ -8,6 +8,7 @@
 require_relative "test_helper"
 require_relative "engine_helper"
 require_relative "replaced_method"
+require "lota/app"
 require "lota/cli"
 
 # lota is always there, and each module has a lowercase accessor, so a
@@ -71,6 +72,8 @@ class LotaTest < Minitest::Test
       Lota::Callbacks
       Lota::DefaultCallbacks
       Lota::CLI
+      Lota::App
+      Lota::CacheFolder
       Lota::Arg
       Lota::Object
       Lota::Record

@@ -3,7 +3,7 @@
 
 module Lota
   module CLI
-    def self.call: (Array[String] argv) -> Integer
+    def self.call: (Array[String] argv) ?{ (Boot boot) -> void } -> Integer
 
     def self.usage: () -> String
 

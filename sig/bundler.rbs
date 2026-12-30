@@ -2,6 +2,23 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Bundler
+  class BundlerError < StandardError
+  end
+
+  class GemNotFound < BundlerError
+  end
+
+  class GitError < BundlerError
+  end
+
+  def self.default_gemfile: () -> Pathname
+
+  def self.original_env: () -> Hash[String, String]
+
+  def self.reset!: () -> void
+
+  def self.setup: () -> void
+
   class Settings
     def initialize: (?Pathname? root) -> void
 

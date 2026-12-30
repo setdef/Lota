@@ -1,0 +1,49 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module App
+    # The program that runs a command on Lota's Ruby.
+    #
+    # A game's tests, +irb+, and Bundler have to run on the Ruby that the
+    # game runs on, and a developer's shell finds the developer's. The gem
+    # +lota+ installs this program beside +lota+, which takes only what
+    # LÖVE's +love+ takes.
+    #
+    # === Example
+    #
+    #   # lota-exec bundle install
+    #   exit Lota::App::Exec.call(["bundle", "install"], commands: "/path/to/the/app")
+    module Exec
+      # What replaces a process with a program, as Kernel does.
+      interface _Exec
+        def exec: ([String, String] command, *String arguments) -> bot
+      end
+
+      # The program's name.
+      NAME: String
+
+      # The folder of Lota's Ruby files, which <tt>require "lota"</tt> finds
+      # in each Ruby that the command starts.
+      LIBRARY: String
+
+      # Becomes the command +words+, and so doesn't return. Prints the
+      # usage and returns 0 given <tt>--help</tt> or <tt>-h</tt>, or 2 given
+      # nothing. When the command can't run, prints why and returns 127 if
+      # there is none, and otherwise 126, as +env+ does.
+      #
+      # [commands] String path of the folder of the app's own programs.
+      # [ruby] The OwnRuby to run on.
+      # [kernel] What replaces the process, with +exec+.
+      def self.call: (Array[String] words, commands: String, ?ruby: OwnRuby, ?kernel: _Exec) -> Integer
+
+      # The environment +env+ for a command: that of OwnRuby#environment,
+      # with the app's programs, the commands of games' gems, and those of
+      # Lota's Ruby first on the PATH.
+      def self.environment: (Hash[String, String] env, String commands, OwnRuby ruby) -> Hash[String, String]
+
+      # The text <tt>--help</tt> prints.
+      def self.usage: () -> String
+    end
+  end
+end

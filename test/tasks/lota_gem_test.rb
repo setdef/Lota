@@ -1,0 +1,165 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#++
+
+require_relative "../test_helper"
+require "rubygems/package"
+require "tmpdir"
+require "rake"
+require_relative "../replaced_method"
+require_relative "../../tasks/gem_kind"
+require_relative "../../tasks/lota_gem"
+
+# LotaGem (rake package:app) writes the project of the gem that developers
+# install, as lota fuse writes a game's. Building it with the real Fledge,
+# installing it, and running a game from it is .github/app_gem.sh's, on a
+# computer that can build one.
+class LotaGemTest < Minitest::Test
+  include ReplacedMethod
+
+  FULL_NAME = "lota-#{Lota::VERSION}-arm64-darwin"
+
+  def setup
+    super
+    @out = Dir.mktmpdir("lota-gem-test")
+  end
+
+  def teardown
+    FileUtils.remove_entry(@out)
+    super
+  end
+
+  def app(library = File.join(@out, "#{FULL_NAME}.gem"))
+    LotaGem.new(library, @out, platform: "arm64-darwin")
+  end
+
+  # Writes a gem of Lota's name that holds +files+, and returns its path.
+  def gem(*files, name: FULL_NAME)
+    Dir.chdir(Dir.mktmpdir("gem", @out)) do
+      files.each do |file|
+        FileUtils.mkdir_p(File.dirname(file))
+        File.write(file, "{}")
+      end
+      spec = Gem::Specification.new("lota", Lota::VERSION) do |gem|
+        gem.platform = "arm64-darwin"
+        gem.summary = "A gem of Lota's tests"
+        gem.authors = ["Lota's tests"]
+        gem.files = files
+      end
+      path = File.join(@out, "#{name}.gem")
+      capture_io { Gem::Package.build(spec, true, false, path) }
+      path
+    end
+  end
+
+  # The gem of the app and the library gem have one file name, so only what
+  # is in them tells them apart.
+  def test_the_two_gems_of_one_name_are_told_apart_by_what_they_hold
+    assert GemKind.app?(gem("libexec/fledge.cfg", "libexec/lib/ruby/gems/4.1.0/gems/#{FULL_NAME}/notices.json"))
+    refute GemKind.app?(gem("lib/lota.rb", "notices.json"))
+  end
+
+  def test_the_app_is_a_console_app_of_two_programs_whose_gem_is_lota
+    nodes = app.__send__(:fledge_nodes, LotaGem::NAME, LotaGem::IDENTITY, LotaGem::IDENTITY).map(&:to_s)
+
+    assert_includes nodes, 'name "lota"'
+    assert_includes nodes, %(version "#{Lota::VERSION}")
+    assert_equal ['program "main.rb" name="lota"', 'program "exec.rb" name="lota-exec"'], nodes.grep(/\Aprogram /)
+    assert_includes nodes, "packages {\n    rubygems \"lota\"\n}"
+    assert_includes nodes, 'license "AGPL-3.0-or-later"'
+    assert_empty nodes.grep(/\A(?:kind|identifier) /), "a program node has these, and a console app needs neither"
+  end
+
+  def test_each_programs_script_is_ruby
+    LotaGem::PROGRAMS.each_value { |script| RubyVM::InstructionSequence.compile(script) }
+
+    assert_equal %w[main.rb exec.rb], LotaGem::PROGRAMS.keys
+  end
+
+  # Fledge, here, writes an app's archive and its two gems.
+  BUNDLE = <<~'RUBY'
+    lockfile = "#{ENV.fetch('BUNDLE_GEMFILE')}.lock"
+    if ARGV.first == "lock"
+      File.write(lockfile, "CHECKSUMS\n  bundler (9.9.9) sha256=ab\n  lota (VERSION-arm64-darwin)\n\nBUNDLED WITH\n  9.9.9\n")
+    elsif ARGV.first == "exec"
+      out = ARGV[ARGV.index("--out") + 1]
+      %w[lota-arm64-darwin.tar.gz lota-VERSION-arm64-darwin.gem lota-VERSION.gem].each do |name|
+        File.write(File.join(out, name), "")
+        File.write(File.join(out, "#{name}.sha256"), "")
+        puts File.join(out, name)
+      end
+    end
+  RUBY
+
+  def test_the_build_keeps_the_gem_of_this_platform_and_the_bundler_of_lotas_ruby
+    library = gem("notices.json", "LICENSES/AGPL-3.0-or-later.txt")
+    bundle = File.join(@out, "bundle.rb")
+    File.write(bundle, BUNDLE.gsub("VERSION", Lota::VERSION))
+    lota = app(library)
+    lota.instance_variable_set(:@bundle, [RbConfig.ruby, bundle])
+    lota.define_singleton_method(:write_notices) { |_gem| nil }
+    built = nil
+    capture_io { built = lota.call }
+
+    assert_equal File.join(@out, "#{FULL_NAME}.gem"), built
+    refute_path_exists File.join(@out, "lota-#{Lota::VERSION}.gem")
+    refute_path_exists File.join(@out, "lota-#{Lota::VERSION}.gem.sha256")
+    LotaGem::PROGRAMS.each { |file, script| assert_equal script, File.read(File.join(lota.project, file)) }
+    lockfile = File.read(File.join(lota.project, "Gemfile.lock"))
+
+    refute_match(/bundler|BUNDLED/, lockfile)
+    assert_match(/^  lota \(#{Lota::VERSION}-arm64-darwin\) sha256=\h{64}$/, lockfile)
+  end
+
+  # A build that shipped the app's gem in the place of the library would put
+  # a second Ruby in every app.
+  def test_the_gem_of_the_app_is_refused_where_the_library_goes
+    bundle = File.join(@out, "bundle.rb")
+    File.write(bundle, BUNDLE.gsub("VERSION", Lota::VERSION))
+    lota = app(gem("libexec/fledge.cfg"))
+    lota.instance_variable_set(:@bundle, [RbConfig.ruby, bundle])
+
+    error = assert_raises(Lota::Fuse::Error) { capture_io { lota.call } }
+    assert_includes error.message, "cannot give them"
+  end
+
+  # Runs rake package:app with +arguments+, where LotaGem.new gives +built+,
+  # and returns what it was given and what the task printed.
+  def package_app(*, built:)
+    given = nil
+    replacement = lambda do |*values|
+      given = values
+      built
+    end
+    out, err = capture_io do
+      replacing(LotaGem, :new, replacement) do
+        Rake.with_application do |rake|
+          Rake.load_rakefile(File.expand_path("../../tasks/lota_gem.rake", __dir__))
+          rake["package:app"].invoke(*)
+        rescue SystemExit => e
+          warn "exited with #{e.status}"
+        end
+      end
+    end
+    [given, out, err]
+  end
+
+  def test_the_task_builds_the_gem_from_the_library_it_is_given
+    given, out, = package_app("pkg/library.gem", built: Struct.new(:call).new("dist/gem/lota.gem"))
+
+    assert_equal [File.expand_path("pkg/library.gem"), "dist/gem"], given
+    assert_equal "✅ Built dist/gem/lota.gem\n", out
+  end
+
+  def test_the_task_says_why_it_built_nothing
+    refusing = Object.new
+    refusing.define_singleton_method(:call) { raise Lota::Fuse::Error, "found no installed gem" }
+    given, _, err = package_app(built: refusing)
+
+    assert_nil given.first
+    assert_equal "rake package:app: found no installed gem\nexited with 1\n", err
+  end
+end

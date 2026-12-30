@@ -35,6 +35,7 @@ TEST_SUITES = {
 # those. Every other test is an integration test: it needs the build, a
 # process of its own, or the machine.
 UNIT_TESTS = %w[
+  test/app_test.rb
   test/archive_test.rb
   test/arg_test.rb
   test/argument_count_test.rb

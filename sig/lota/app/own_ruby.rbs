@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module App
+    # The Ruby inside Lota's app.
+    #
+    # It has the gems it came with, Lota among them, in a folder of the app.
+    # The gems of games go in a folder of the developer's cache, so that a
+    # newer Lota finds them, and installing one changes nothing in the app.
+    class OwnRuby
+      # The names of the variables that change what a Ruby loads, and those
+      # that <tt>bundle exec</tt> gives a program.
+      ANOTHER_RUBYS: Regexp
+
+      # The folder of the gems it came with.
+      attr_reader folder: String
+
+      # Prepares the Ruby whose gems are in +folder+: by default the one
+      # that runs this.
+      def initialize: (?folder: String) -> void
+
+      # The folder for the gems of games, for this Ruby's ABI and platform:
+      # in <tt>lota/gems</tt> in the XDG_CACHE_HOME of +env+, or in
+      # <tt>.cache</tt> in the home folder.
+      #
+      # === Example
+      #
+      #   Lota::App::OwnRuby.new.gems # => "/home/you/.cache/lota/gems/4.1.0-x86_64-linux-gnu"
+      def gems: (?Hash[String, String] env) -> String
+
+      # The environment +env+ for a program on this Ruby: without the
+      # variables of another, with this one's commands first on the PATH,
+      # and with the gems in +folders+, the first of which is where RubyGems
+      # installs one.
+      def environment: (Hash[String, String] env, Array[String] folders) -> Hash[String, String]
+    end
+  end
+end

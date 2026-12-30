@@ -6,6 +6,7 @@
 #++
 
 require "fileutils"
+require_relative "../cache_folder"
 
 module Lota
   class Fuse
@@ -17,9 +18,7 @@ module Lota
       LOCKFILE = File.join(__dir__.to_s, "fledge.lock")
 
       def self.cache(env = ENV.to_h)
-        base = env["XDG_CACHE_HOME"].to_s
-        base = File.join(Dir.home, ".cache") if base.empty?
-        File.join(base, "lota", "fledge")
+        CacheFolder.of("fledge", env)
       end
 
       def initialize(folder, ref:, cache: Fledge.cache)

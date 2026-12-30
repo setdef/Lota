@@ -21,9 +21,34 @@ Fledge (github.com/setdef/Fledge) publishes a runtime for each platform: Ruby wi
 - On every platform its Ruby is one that Outfit builds, from the release of outfit-rb/builds that Fledge's `runtime/sources.yml` names. Lota's gems are built on the same version of Ruby, since a gem loads only in a Ruby of its ABI. Windows' is built with MinGW against the UCRT ("Windows builds with MinGW", below).
 - Fledge has two runtimes for each platform. Lota uses the default one, whose licenses ask for no more than notices. The opt-in runtime also holds what writes a Linux AppImage, and GMP, under the LGPL, and a compression module for a Windows setup program, under the CPL. Its licenses ask more of whoever distributes the app, and a game's developer is the one who distributes it, so `lota fuse` can't accept them on the developer's behalf.
 
+## Lota is an app
+
+A developer's Ruby can be of any version, and a game made on one Ruby and shipped on another can break only for its players. So Lota is itself a console app that Fledge packs, with the runtime that a game's app has, and Fledge writes it as the gem `lota`. The developer's Ruby installs the gem and starts the app, and does nothing else. `rake package:app` builds it (`tasks/lota_gem.rb`), from the library gem that [Platform gems](#platform-gems) describes, as `lota fuse` builds a game.
+
+Fledge's launcher sets the developer's Ruby environment aside while Ruby starts, and then gives it back, so that the programs an app starts find it. A game would find it too, and Bundler reads it again when it sets up a game's gems. So `Lota::App` takes those variables out before the game starts.
+
+What a game can `require` is what it can `require` in its players' app:
+
+- A game in a folder with a `Gemfile` has the gems of its bundle. `Lota::App::Bundle` has Bundler set them up in the same process. Starting Ruby again under `bundle exec` would take longer, and on Windows leave one more process between the shell and the game. Unlike the players' app, it has every group, as `bundle exec` has, since a game may load its developer's tools while it's made.
+- Any other game has Lota and the standard library. The gems that come with Ruby, such as `rake`, are in the runtime, but the app's bundle hides them, as a game's app does. A game in one file has no gems beside it or in it, so no `Gemfile` is read for one.
+
+A game's gems go in a folder of the developer's cache, `lota/gems`, with a folder in it for each ABI and platform. An app that installed gems into itself would lose them at the next upgrade.
+
+`lota` takes only what `love` takes, so running Bundler, tests, or `irb` on the same Ruby is a second program's, `lota-exec` (`Lota::App::Exec`). It has Bundler ignore the version in a lockfile's `BUNDLED WITH`: a Bundler that came with an older Ruby may fail on Ruby 4.1.
+
+### One name, two gems
+
+The library inside the app is a gem as well, with the same name, version, and platform as the app's gem. A `Gemfile.lock` that a developer's Bundler wrote locks `lota (VERSION-PLATFORM)`, and Bundler on Lota's Ruby finds a gem of exactly that name installed, so one lockfile serves both and nothing has to rewrite it.
+
+The price is two files with one name, and the wrong one in a game's app would put a second Ruby in it. So which is which never rests on a name or a folder:
+
+- `GemKind` tells them apart by what they hold.
+- `lota fuse` ships the library gem that the app keeps, never one from the game's `vendor/cache`. It writes that gem's SHA-256 into the project's lockfile, whatever the game's lockfile or a gem server gave, and Fledge takes only a file that matches.
+- A build that is given the app's gem as the library stops, since that gem has no manifest of Lota's notices at its top.
+
 ## Platform gems
 
-Lota publishes its native extension as a precompiled gem for each platform, with LÖVE's engine libraries beside it. A native gem has to match the Ruby it loads into, so each Lota gem names the Ruby versions it was built for, and a new Fledge Ruby needs a matching Lota gem first. Lota's continuous integration builds and publishes a gem for every supported platform, so precompiled gems are part of the product. The source gem refuses to build and points to them.
+Lota builds its native extension as a precompiled gem for each platform, the library gem, with LÖVE's engine libraries beside it. A native gem has to match the Ruby it loads into, so each Lota gem names the Ruby versions it was built for, and a new Fledge Ruby needs a matching Lota gem first. Lota's continuous integration builds and publishes a gem for every supported platform, so precompiled gems are part of the product. The source gem refuses to build and points to them.
 
 Lota runs on Ruby 4.1. `lota.gemspec` asks for 4.1.0 or later, and each precompiled gem also stops below 4.2 (`tasks/native_gem.rb`), so RubyGems refuses it on a preview of 4.1 and names what it takes. The maintainer chose 4.1 on 2026-11-09, while it was a preview. A player never meets that Ruby, since the app carries Fledge's. Lota's threads need it: Ruby 4.0 keeps one list for `rb_gc_register_address` that every Ractor changes with no lock, and Rice registers every object it holds there ([engine.md](engine.md), "Threads and Ractors"). Every 4.1 release has one ABI, so a gem built on 4.1.0 loads in each.
 
@@ -51,7 +76,7 @@ Lota builds LÖVE's engine and its libraries with MinGW, against the UCRT. A nat
 
 ## `lota` and `lota fuse`
 
-During development, `lota path/to/game` runs a game on the developer's own Ruby, as `love path/to/game` does ([game.md](game.md)). For release, `lota fuse` turns a game folder into a Fledge project and builds it. It:
+During development, `lota path/to/game` runs a game, as `love path/to/game` does ([game.md](game.md)). For release, `lota fuse` turns a game folder into a Fledge project and builds it. It:
 
 - reads the game's name and `t.identity` from `conf.rb`, without opening a window;
 - writes a Gemfile that pins `lota` to the running version, and another, for a bundle of its own, that pins Fledge to a release (`Lota::Fuse::FLEDGE_REF`), with a lockfile that has the SHA-256 of Fledge's gem for each platform ("How `lota fuse` gets Fledge", below);

@@ -27,6 +27,8 @@ module Lota
 
     attr_reader directory: String?
 
+    def folder: () -> String?
+
     attr_reader settings: Settings
 
     private def finish: (::Object? retval) -> Integer

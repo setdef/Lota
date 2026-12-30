@@ -117,6 +117,18 @@ module Lota
       self
     end
 
+    # The game's folder, as an absolute path, or +nil+ for a game in one
+    # file, a <tt>.lota</tt> or a Ruby file, and with no game.
+    #
+    # === Example
+    #
+    #   Lota::Boot.new(nil, ["games/pong"]).folder      # => "/home/you/games/pong"
+    #   Lota::Boot.new(nil, ["games/pong.lota"]).folder # => nil
+    def folder
+      directory = @directory
+      directory if directory && !@main_name && File.directory?(directory)
+    end
+
     # Reads the program's +arguments+ as love.boot does (boot.lua:74-87
     # and 98-128; Lota::Arg): the game is the folder +given+, or, unless
     # +game_set+, the one the arguments name, and the rest, without

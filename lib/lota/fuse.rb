@@ -69,10 +69,9 @@ module Lota
   # Fledge ships them, compiling those with extensions for its runtime.
   #
   # The Lota that the app ships is always the one that fuses it. The gem
-  # +lota+ that developers install holds Lota's whole app, its Ruby
-  # included, and has the name, version, and platform of the gem inside it
-  # that Fuse ships (doc/contributors/design/packaging.md, "One name, two
-  # gems"). So a gem of Lota's in the game's <tt>vendor/cache</tt> stays
+  # of Lota's app holds a whole Ruby, and has the name, version, and
+  # platform of the gem inside it that Fuse ships
+  # (doc/contributors/design/packaging.md, "One name, two gems"). So a gem of Lota's in the game's <tt>vendor/cache</tt> stays
   # behind, and the project's lockfile has the checksum of the gem that the
   # project holds, whatever the game's lockfile or a gem server says.
   #
