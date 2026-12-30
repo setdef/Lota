@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Lota is built on LÖVE's commit `b7fab9f65`, from 2026-12-29, where it was built on `ffdd3f481`, from 2026-12-22.
+
+### Fixed
+
+- On Vulkan, a texture wrapped with `:clampzero` reads as transparent past its edges, as on OpenGL and Metal. It could read as opaque black.
+
 ## [0.9.1] - 2026-12-26
 
 ### Changed

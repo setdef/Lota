@@ -42,6 +42,22 @@ class TextureTest < Minitest::Test
     Lota::Image::ImageData.new(Lovetest.resource("love.png"))
   end
 
+  def test_clamp_zero_reads_as_transparent_past_the_edges
+    data = Lota::Image::ImageData.new(1, 1)
+    data.pixel = 0, 0, 0, 1, 0, 1
+    texture = Lota::Graphics::Texture.new(data)
+    texture.filter = :nearest
+    texture.wrap = :clampzero
+    # A texel before the green one, the green one, and a texel after it.
+    image = drawn(3) do
+      Lota::Graphics.clear(1, 0, 0, 1)
+      Lota::Graphics.draw(texture, Lota::Graphics::Quad.new(-1, 0, 3, 1, texture))
+    end
+
+    red = [1.0, 0.0, 0.0, 1.0]
+    assert_equal [red, [0.0, 1.0, 0.0, 1.0], red], (0..2).map { |x| image.pixel(x, 0) }
+  end
+
   def test_a_texture_from_a_file_draws_the_files_pixels
     texture = Lota::Graphics::Texture.new("resources/love.png")
     image = drawn { Lota::Graphics.draw(texture) }
