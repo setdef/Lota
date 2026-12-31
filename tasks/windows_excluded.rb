@@ -155,14 +155,6 @@ module WindowsExcluded
       reason: "it runs Bundler's release task under #{NO_BUNDLE}"
     ),
     DesktopTests::Group.new(
-      file: "test/tasks/reuse_lint_test.rb",
-      tests: %w[
-        ReuseLintTest#test_a_tracked_file_whose_header_is_taken_out_fails
-        ReuseLintTest#test_a_staged_file_with_no_header_fails
-      ],
-      reason: "they expect a file's path from the checkout's root, and on Windows ReuseLint names its whole path"
-    ),
-    DesktopTests::Group.new(
       file: "test/tasks/windows_build_test.rb",
       tests: %w[
         WindowsBuildTest#test_the_dependencies_build_each_archive_with_its_options_and_then_are_current

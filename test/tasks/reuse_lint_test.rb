@@ -88,6 +88,18 @@ class ReuseLintTest < Minitest::Test
     end
   end
 
+  # The tool names a file that it checks alone as Windows does, whatever the
+  # path it was given.
+  def test_a_file_the_tool_names_with_windows_separators_is_named_with_slashes
+    in_tree do |dir|
+      project(dir)
+      says = [RbConfig.ruby, "-e", %q(puts 'sub\game.rb: a \ in the problem stays'), "--"]
+      lint = ReuseLint.new(dir, reuse: says, separator: "\\")
+
+      assert_equal ["sub/game.rb: a \\ in the problem stays"], lint.check_files(%w[game.rb])
+    end
+  end
+
   def test_the_files_given_are_checked_alone_and_those_git_does_not_know_are_left_out
     in_tree do |dir|
       project(dir)

@@ -25,9 +25,15 @@ class ReuseLint
   # Raised when the REUSE tool gives no report, or one of no file.
   class Failure < StandardError; end
 
+  # +path+ as Lota's checks print it: with slashes, where the REUSE tool
+  # writes +separator+, Windows' own, or nil.
+  def self.slashed(path, separator) = separator ? path.tr(separator, "/") : path
+
   # What the REUSE tool found: its JSON report, parsed, on the copy at
-  # +root+, whose paths it gives in full.
-  class Report < Data.define(:report, :root)
+  # +root+, whose paths it gives in full, with +separator+ between the folders.
+  class Report < Data.define(:report, :root, :separator)
+    def self.new(report:, root:, separator: File::ALT_SEPARATOR) = super
+
     # Whether every file complies.
     def compliant? = report.dig("summary", "compliant") == true
 
@@ -59,14 +65,16 @@ class ReuseLint
       (found.fetch("missing_copyright_info", []) | found.fetch("missing_licensing_info", [])).map { |path| relative(path) }.sort
     end
 
-    private def relative(path) = path.delete_prefix("#{root}/")
+    private def relative(path) = ReuseLint.slashed(path, separator).delete_prefix("#{root}/")
   end
 
   # [root] The checkout.
   # [reuse] The command that runs the REUSE tool.
-  def initialize(root, reuse: %w[reuse])
+  # [separator] What the tool writes between the folders of a path, beside /.
+  def initialize(root, reuse: %w[reuse], separator: File::ALT_SEPARATOR)
     @root = root
     @reuse = reuse
+    @separator = separator
   end
 
   # The paths of the files git knows, tracked or staged, that the working
@@ -112,10 +120,16 @@ class ReuseLint
       output, status = Open3.capture2e(*@reuse, "lint-file", *slice, chdir: @root)
       raise Failure, "reuse lint-file failed and said nothing" if output.empty? && !status.success?
 
-      output.lines(chomp: true)
+      output.lines(chomp: true).map { |line| from_root(line) }
     end
   rescue Errno::ENOENT => e
     raise Failure, "reuse lint-file didn't run (#{e.message}); bin/setup installs reuse"
+  end
+
+  # A "path: problem" line of reuse lint-file with its path as Lota prints it.
+  private def from_root(line)
+    path, colon, problem = line.partition(": ")
+    "#{ReuseLint.slashed(path, @separator)}#{colon}#{problem}"
   end
 
   # The REUSE tool's report on +copy+, which holds +count+ files. git
@@ -124,7 +138,7 @@ class ReuseLint
   private def report(copy, count)
     env = { "GIT_CEILING_DIRECTORIES" => File.dirname(copy) }
     output, error, = Open3.capture3(env, *@reuse, "lint", "--json", chdir: copy)
-    found = Report.new(report: JSON.parse(output), root: File.realpath(copy))
+    found = Report.new(report: JSON.parse(output), root: File.realpath(copy), separator: @separator)
     raise Failure, "reuse lint checked no file of the #{count} git knows" if count.positive? && found.files.zero?
 
     found

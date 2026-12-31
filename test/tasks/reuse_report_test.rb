@@ -47,4 +47,15 @@ class ReuseReportTest < Minitest::Test
 
     assert_equal %w[a.txt b.txt], report(problems:).missing
   end
+
+  # On Windows the tool lists a file in full with backslashes, and the copy's
+  # own path has slashes.
+  def test_a_full_path_with_windows_separators_is_named_from_the_checkouts_root
+    problems = { "missing_copyright_info" => ["C:\\copy\\sub\\game.rb"] }
+    found = ReuseLint::Report.new(root: "C:/copy", separator: "\\",
+      report: { "non_compliant" => problems, "files" => [], "summary" => {} })
+
+    assert_equal ["sub/game.rb"], found.missing
+    assert_equal ["missing_copyright_info: sub/game.rb"], found.problems
+  end
 end
