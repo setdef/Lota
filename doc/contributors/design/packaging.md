@@ -8,7 +8,7 @@ SPDX-License-Identifier: CC-BY-SA-4.0
 
 A player who downloads a LÖVE game never meets LÖVE or Lua. The developer "fuses" the game: they join the zipped game onto LÖVE's executable, which is a renamed `.exe` beside its DLLs on Windows, a renamed `.app` with the game inside on macOS, and an AppImage on Linux. At boot LÖVE notices that its own executable carries a game and runs it (`vendor/love/src/modules/love/boot.lua`, lines 76–96).
 
-A Lota game needs more: a Ruby interpreter, Ruby's standard library, the game's gems, Lota's native extension, and LÖVE's engine with its libraries. Almost no player has Ruby. A player of a Lota game still sees exactly what a player of a fused LÖVE game sees: an app to double-click, with nothing to install. Fledge builds that app ([ADR 010](../adr/010.md)). This document says what goes into it and how.
+A Lota game needs more: a Ruby interpreter, Ruby's standard library, the game's gems, Lota's native extension, and LÖVE's engine with its libraries. Almost no player has Ruby. A player of a Lota game still sees exactly what a player of a fused LÖVE game sees: an app to double-click, with nothing to install. Fledge builds that app ([ADR 018](../adr/018.md)). This document says what goes into it and how.
 
 ## The runtime
 
