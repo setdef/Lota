@@ -109,7 +109,7 @@ module Lota
           main = ::Object.new
           REQUIRES.each { |feature| require feature }
           main.singleton_class.const_set(:ARGV, Message.receive(arguments))
-          main.instance_eval(native.code, native.name.delete_prefix("@"), 1)
+          Lota::Thread.__send__(:evaluate, main, native.code, native.name.delete_prefix("@"))
         rescue *Callbacks::ERRORS => e
           error = e.full_message(highlight: false)
         ensure
@@ -121,5 +121,16 @@ module Lota
     private_constant :Body
 
     # SPDX-SnippetEnd
+  end
+end
+
+# Outside module Lota, since Ruby looks up the constants in code that is
+# evaluated from text where the call is: from Body.run, +Math+ would be
+# Lota::Math, and a private constant of Lota's would be in reach.
+class << Lota::Thread
+  # Runs +code+, a thread's, from the file named +name+, with +object+ as
+  # its +self+.
+  private def evaluate(object, code, name)
+    object.instance_eval(code, name, 1)
   end
 end

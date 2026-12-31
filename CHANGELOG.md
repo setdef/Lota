@@ -61,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A phone build of Lota's gem with Fledge 0.35.0 or later compiles for iOS. It stopped, and said that `vendor/love` was missing.
 - On Vulkan, a texture wrapped with `:clampzero` reads as transparent past its edges, as on OpenGL and Metal. It could read as opaque black.
+- **Breaking:** In a thread's code, `Math`, `Thread`, `Object`, and `Data` are Ruby's, as in your game's other files. They were `Lota::Math` and the like. If a thread's code has a name of Lota's without `Lota::`, such as `Timer`, write `Lota::Timer`.
 - `Lota::Graphics::GraphicsBuffer#format` raises `ThreadError` off the main thread, as the class's other methods do.
 - The changelog in a release's gems, and at its tag, has the release's changes under its version and date. They were under `[Unreleased]` there.
 

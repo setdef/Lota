@@ -159,6 +159,13 @@ class ThreadValuesTest < Minitest::Test
     assert_equal [false, nil], [thread.running?, thread.error]
   end
 
+  # As in a file of the game's.
+  def test_a_threads_code_finds_rubys_own_constants_and_none_of_lotas
+    run_here("Lota::Thread.channel('out').push([Math.sqrt(4), Thread.name, defined?(Timer), defined?(Native)])\n")
+
+    assert_equal [2.0, "Thread", nil, nil], Lota::Thread.channel("out").pop
+  end
+
   def test_a_thread_whose_code_raises_ends_with_the_errors_text
     raised, broken = run_here("\nraise 'boom'\n"), run_here("def\n")
 

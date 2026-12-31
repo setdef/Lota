@@ -4,5 +4,7 @@
 module Lota
   module Thread
     def self.channel: (text_or_number name) -> Channel
+
+    private def self.evaluate: (::Object object, String code, String name) -> ::Object?
   end
 end
