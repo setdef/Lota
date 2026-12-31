@@ -7,7 +7,7 @@
 
 If your game is in a GitHub repository, Lota's workflow can build it for iPhone and iPad on GitHub's Macs. You get a zipped Xcode project, the kit. To run it on a device, you need a Mac with Xcode and an Apple ID, and neither Ruby, Lota, nor Fledge.
 
-The kit is for iPhone and iPad only. For Android, or to change how Lota itself is built, [build the project by hand](phones.md). Phone and tablet support is experimental. [What differs on a phone](phone-behavior.md) lists what your game meets there, and [the known problems](phone-behavior.md#known-problems).
+The kit is for iPhone and iPad only, and for games without gems: its app has Lota alone, whatever the game's `Gemfile` lists. For Android, for a game with gems, or to change how Lota itself is built, [build the project by hand](phones.md). Phone and tablet support is experimental. [What differs on a phone](phone-behavior.md) lists what your game meets there, and [the known problems](phone-behavior.md#known-problems).
 
 ## Call the workflow
 
