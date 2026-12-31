@@ -66,6 +66,7 @@ UNIT_TESTS = %w[
   test/tasks/coverage_floors_test.rb
   test/tasks/cpp_result_test.rb
   test/tasks/executable_test.rb
+  test/tasks/headless_session_test.rb
   test/tasks/ios_build_test.rb
   test/tasks/ios_kit_layout_test.rb
   test/tasks/ios_kit_simulator_test.rb

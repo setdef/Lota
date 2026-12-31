@@ -277,4 +277,55 @@ class HeadlessTest < Minitest::Test
     assert_nil used
     assert_includes said, "bwrap is not installed"
   end
+
+  # The real computer, on programs that are this Ruby, so on every system
+  # (headless_session_test.rb stands in for it).
+  def test_the_computer_runs_waits_for_and_ends_programs
+    computer = Headless::Computer.new
+
+    assert_equal 3, computer.status(computer.spawn({}, RbConfig.ruby, "-e", "exit 3")).exitstatus
+    stopped = computer.spawn({ "SECONDS" => "60" }, RbConfig.ruby, "-e", "sleep Integer(ENV.fetch('SECONDS'))")
+    computer.kill("KILL", stopped)
+    assert_equal stopped, computer.reap(stopped)
+  end
+
+  def test_the_computer_answers_what_a_program_printed_and_whether_it_succeeded
+    computer = Headless::Computer.new
+
+    output, status = computer.capture({ "NAME" => "seen" }, RbConfig.ruby, "-e", "puts ENV['NAME']; warn 'no'; exit 2")
+    assert_equal ["seen\n", 2], [output, status.exitstatus]
+    assert computer.runs?(RbConfig.ruby, "-e", "puts 'quiet'")
+    refute computer.runs?(RbConfig.ruby, "-e", "exit 1")
+  end
+
+  def test_the_computer_answers_a_signal_with_what_it_is_given_and_says_what_did
+    computer = Headless::Computer.new
+    original = computer.trap("INT") { :first }
+
+    first = computer.trap("INT", original)
+
+    assert_equal :first, first.call
+  end
+
+  def test_the_computer_reads_its_files
+    computer = Headless::Computer.new
+
+    in_tree do |dir|
+      file = write(dir, "file")
+      assert computer.directory?(dir)
+      refute computer.directory?(file)
+      refute computer.socket?(file)
+      assert computer.device?(file)
+      refute computer.device?(File.join(dir, "none"))
+      assert_nil computer.which({ "PATH" => dir }, "none")
+      refute computer.held?(Headless::LAST + 1)
+    end
+  end
+
+  def test_the_computer_gives_a_block_its_time
+    computer = Headless::Computer.new
+
+    assert_equal :done, computer.within(60) { :done }
+    computer.pause(0)
+  end
 end
