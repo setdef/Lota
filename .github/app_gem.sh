@@ -6,13 +6,14 @@
 # with the Ruby on PATH, into an empty gem folder, and does with it what a
 # developer does: runs a game that opens a window, installs the gems of one
 # with a Gemfile with the ruby in the folder RUBY, runs it, runs its test
-# there, and fuses it. The Ruby on PATH can't be a 4.1, which could hide that
+# there, and makes an app of it with the fuser. The Ruby on PATH can't be a 4.1, which could hide that
 # something ran on it. It takes the network, and a window needs a display.
 #
-#   bash .github/app_gem.sh GEM RUBY [NAME=VALUE...]
+#   bash .github/app_gem.sh GEM RUBY FUSER [NAME=VALUE...]
 #
 # RUBY is a ruby of outfit-rb/builds, of the release that mise.toml pins. The
-# script works on a copy of it, and installs nothing in it.
+# script works on a copy of it, and installs nothing in it. FUSER is the
+# folder that has the fuser's archive.
 #
 # Each NAME=VALUE goes in the environment of the game with a window alone.
 # One gem of the game's compiles, unless NO_COMPILER is set.
@@ -22,8 +23,9 @@ set -euo pipefail
 
 gem_file=$1
 ruby_folder=$2
+fuser_folder=$3
 root=$PWD
-shift 2
+shift 3
 work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/app-gem.XXXXXX")
 case "$(uname -s)" in
   MINGW* | MSYS*)
@@ -33,6 +35,7 @@ case "$(uname -s)" in
     work=$(cygpath -m "$work")
     gem_file=$(cygpath -m "$gem_file")
     ruby_folder=$(cygpath -m "$ruby_folder")
+    fuser_folder=$(cygpath -m "$fuser_folder")
     root=$(cygpath -m "$root")
     ;;
   *) bat= ;;
@@ -152,9 +155,24 @@ grep -F "lota ($version" Gemfile.lock || fail "the lockfile has no Lota"
 expect 3 "ruby 4.1.0, dice 6, rainbow, compiled $compiled, lota the library" with_ruby "$theirs/bin/lota$bat" .
 expect 3 "ruby 4.1.0, dice 6, rainbow, compiled $compiled, lota the library" with_ruby ruby -S bundle exec lota .
 
-# The app of a game holds Lota once, and one Ruby.
-expect 0 "Built the app" with_ruby "$theirs/bin/lota$bat" fuse . --out "$work/fused"
-found=$(find "$work/fused" -path "$work/fused/fuse-*" -prune -o -type d -path '*/gems/*/gems/lota-[0-9]*' -prune -print)
+# The app that the fuser makes of that game, whose lockfile has the gem of
+# Lota's app, holds Lota once, and one Ruby.
+mkdir -p "$work/fuser"
+if [ -n "$bat" ]; then
+  tar="$(cygpath -u "$SYSTEMROOT")/System32/tar.exe"
+  (cd "$work/fuser" && "$tar" -xf "$(ls "$fuser_folder"/*.zip)")
+  "$tar" -c --format zip -f "$work/game.lota" Gemfile Gemfile.lock conf.rb main.rb gems
+else
+  tar -xzf "$(ls "$fuser_folder"/*.tar.gz)" -C "$work/fuser"
+  zip -q -r -X "$work/game.lota" Gemfile Gemfile.lock conf.rb main.rb gems
+fi
+case "$(uname -s)" in
+  Darwin) fuser=$(ls "$work"/fuser/*/*.app/Contents/MacOS/*) ;;
+  Linux) fuser="$(ls -d "$work"/fuser/*)/Lota Fuser" ;;
+  *) fuser="$(ls -d "$work"/fuser/*)/Lota Fuser.exe" ;;
+esac
+expect 0 "$work/fused/" "$fuser" --build "$work/game.lota" "$work/fused"
+found=$(find "$work/fused" -type d -path '*/gems/*/gems/lota-[0-9]*' -prune -print)
 [ "$(echo "$found" | wc -l)" -eq 1 ] || fail "the app holds other than one gem of Lota's: $found"
 [ -f "$found/notices.json" ] || fail "the app's Lota isn't the library"
 [ ! -e "$found/libexec" ] || fail "the app holds Lota's whole app, with a second Ruby"

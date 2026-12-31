@@ -38,7 +38,7 @@ The name comes from the Lota Bowl, a classic Indian magic trick: the magician em
 - To install Lota you need a Ruby of any version whose RubyGems is 3.2.3 or newer; `gem --version` prints it. The Ruby that comes with macOS has an older one. On Linux, a game with `gem "lota"` in its `Gemfile` needs RubyGems 3.3.21 or newer.
 - On Linux, a game needs an X11 or Wayland desktop with OpenGL, as a LÖVE game does.
 - On any other computer, such as an Intel Mac or one with Alpine Linux, `gem install` stops and lists the platforms Lota has.
-- Phones and tablets have no gem yet. A game builds for them with [Fledge](https://github.com/setdef/Fledge) and a clone of Lota, or for iPhone and iPad from your game's CI: [Building a game for iPhone, iPad, and Android](doc/guide/phones.md) has both routes. Games have run in the iOS Simulator, on Android emulators, on real iPads and iPhones, and on one Android phone.
+- Phones and tablets have no gem yet. A game builds for them with [Fledge](https://github.com/setdef/Fledge) and a clone of Lota, as [Building a game for iPhone, iPad, and Android](doc/guide/phones.md) shows, or for iPhone and iPad from [your game's CI](doc/guide/ios-kit.md). Games have run in the iOS Simulator, on Android emulators, on real iPads and iPhones, and on one Android phone.
 
 Every function in LÖVE's API is in Lota. A game's threads are Ruby Ractors, which Ruby still calls experimental: a thread's code runs in a Ractor of its own, and talks to the game through channels, as in LÖVE. The [changelog](CHANGELOG.md) lists what each release added.
 
@@ -167,6 +167,8 @@ Three things in it differ from Lua.
 - **Setters are writers.** `love.graphics.setColor(1, 1, 0)` is `Lota::Graphics.color = 1, 1, 0`, and getters drop `get`: `love.graphics.getWidth()` is `Lota::Graphics.width`.
 - **LÖVE's names for things are Symbols.** `"left"`, `"static"`, and `"escape"` are `:left`, `:static`, and `:escape`.
 
+[Your first game](doc/guide/first-game.md) builds a whole one, step by step.
+
 For whole games to read, Lota's repository holds Ruby translations of four published LÖVE games, which its CI runs frame for frame against the originals: the [arkanoid tutorial](test/games/arkanoid), [Gravity-Wars](test/games/gravity_wars), [KleleAtoms](test/games/klele_atoms), and [FLASH-BLIP](test/games/flash_blip).
 
 ## Gems, tests, and irb
@@ -239,7 +241,7 @@ LÖVE's filesystem reads from your game's folder and writes to a save folder. Lo
 | Linux | `$XDG_DATA_HOME/lota/<identity>`, or `~/.local/share/lota/<identity>` |
 | Windows | `%APPDATA%\Lota\<identity>` |
 
-LÖVE's `love` program saves in the same places, in a `LOVE` folder (`love` on Linux) instead of `Lota`. A game built with `lota fuse` ([below](#sharing-a-game)) saves where a fused LÖVE game saves, in `<identity>` directly under the same folder, without `Lota`: `%APPDATA%\<identity>` on Windows, for one. `Lota::Filesystem.save_directory` returns the path.
+LÖVE's `love` program saves in the same places, in a `LOVE` folder (`love` on Linux) instead of `Lota`. An app that the Lota Fuser makes of a game ([below](#sharing-a-game)) saves where a fused LÖVE game saves, in `<identity>` directly under the same folder, without `Lota`: `%APPDATA%\<identity>` on Windows, for one. `Lota::Filesystem.save_directory` returns the path.
 
 ## Errors
 
@@ -247,18 +249,22 @@ When your game raises an error, Lota prints it with its Ruby backtrace and shows
 
 ## Sharing a game
 
-`lota fuse` builds your game into an app that a player runs without Ruby, as LÖVE fuses a game into an executable of its own. Run it in the game's folder, or name the folder:
+A player needs neither Ruby nor Lota to play your game. The Lota Fuser makes it into an app that they download and run, as LÖVE fuses a game into an executable of its own. The fuser is an app too, for macOS, Windows, and Linux, in [each release](https://github.com/setdef/Lota/releases/latest).
+
+1. Put your game in one file. Compress what is in its folder into a `.zip`, with `main.rb` at the top, and name the file `Sample Game.lota`.
+2. Drop the `.lota` on the fuser's window. The app goes beside it, as an archive and as an installer: a `.dmg` on macOS, a setup program on Windows, or a `.deb` on Linux.
+
+[Sharing a game](doc/guide/sharing.md) has each step, and what a game with gems needs.
+
+The app is for the system that the fuser runs on. A CI service can make the apps for every system from a tag, signed with your identity, with the fuser's program:
 
 ```console
-$ lota fuse path/to/game --identifier com.example.SampleGame
-dist/Sample Game-x64-mingw-ucrt.zip
-dist/Sample Game-x64-mingw-ucrt-setup.exe
-Built the app for x64-mingw-ucrt only. Run lota fuse on each platform you ship for.
+$ "Lota Fuser" --build "Sample Game.lota" dist --identifier com.example.SampleGame --app-version 1.0.0
+/home/you/dist/Sample Game-x86_64-linux.tar.gz
+/home/you/dist/Sample Game-x86_64-linux.deb
 ```
 
-It builds for the computer it runs on, so build each platform's app on that platform. [Sharing a game](doc/guide/sharing.md) has what each platform gets, what `lota fuse` needs, signing and notarizing, leaving files out, and how it ships your gems.
-
-To build every platform's app at once, on a CI service, [the fuser's program makes apps from a `.lota`](doc/guide/sharing.md#making-apps-in-ci), signed with your identity, with no Ruby or Lota on the runner.
+[Making apps in CI](doc/guide/apps-in-ci.md) has the whole job for GitHub Actions.
 
 ## Documentation
 
@@ -266,12 +272,16 @@ To build every platform's app at once, on a CI service, [the fuser's program mak
 | --- | --- |
 | [lota.setdef.com/docs](https://lota.setdef.com/docs/) | The documentation site: this README, the guides, the API reference, the changelog, and the example games, for `trunk` and for each release from 0.1.2 on |
 | [`lib/`](lib) | The API reference in the source, for reading on GitHub. Most entries name the LÖVE function they translate |
+| [The guides](doc/guide/README.md) | A map of every guide, by what you want to do |
+| [Your first game](doc/guide/first-game.md) | A small game, built from an empty folder to an app that you can give away |
 | [Translating LÖVE code](doc/guide/translating.md) | Every naming rule, and how Lota differs from Lua where Ruby has no equivalent |
-| [Sharing a game](doc/guide/sharing.md) | What `lota fuse` writes for each platform, what it needs, signing and notarizing, leaving files out, how it ships your gems, and making every platform's app in CI |
+| [Sharing a game](doc/guide/sharing.md) | Making an app that players install, with or without gems, and checking it |
+| [Making apps in CI](doc/guide/apps-in-ci.md) | A GitHub Actions job that makes and signs an app for every system, and leaving files out of it |
+| [The command line](doc/guide/command-line.md) | What `lota`, the fuser's program, and an app's program take |
 | [Testing a game](doc/guide/testing.md) | Tests of your game's rules in plain Ruby, tests that run inside Lota, and a run of the whole game by a script |
 | [Making a game on Windows](doc/guide/windows.md) | Installing Lota on Windows, and the gems of a game that compile there |
-| [Building a game for iPhone, iPad, and Android](doc/guide/phones.md) | The experimental phone build: the iOS kit your game's CI can call, the build by hand for iOS and Android, devices, the App Store and Google Play, the notices an app carries, and what has run |
-| [Performance](doc/guide/performance.md) | What a frame of a published game costs in Lota and in LÖVE, how much of it is Ruby, what YJIT and ZJIT change, and how long the garbage collector pauses, from Lota's own benchmark |
+| [Building a game for iPhone, iPad, and Android](doc/guide/phones.md) | The experimental phone build by hand, on devices, and for the App Store and Google Play. [Building an iPhone and iPad kit in CI](doc/guide/ios-kit.md) has the kit that your game's CI can call |
+| [Performance](doc/guide/performance.md) | What a frame costs in Lota beside LÖVE, and what to do when a game is slow |
 | [LÖVE's wiki](https://love2d.org/wiki/Main_Page) | What each function does. Look up a Lota method under its LÖVE name |
 | [CHANGELOG](CHANGELOG.md) | What changed in each release |
 | [Agent skill](skills/lota-gamedev/SKILL.md) | A skill for coding agents that write Lota games: where the API is documented, what differs on phones, and how to test and ship. It is in the installed gem (`gem contents lota \| grep SKILL.md`). `gh skill install setdef/Lota lota-gamedev` installs it from the latest release, and `npx skills add setdef/Lota@vVERSION` from the release numbered `VERSION` |

@@ -105,13 +105,13 @@ jobs:
           project=$RUNNER_TEMP/$APP_NAME
           mkdir -p "$project/game"
           cp -R test/games/phone "$project/game/$APP_NAME"
-          # The Fledge lota fuse builds with.
-          fledge_version=$(ruby -Ilib -rlota/fuse -e 'module Lota; print Fuse.fledge_version(ENV); end')
+          # The Fledge that Lota's tools build with.
+          fledge_version=$(ruby -Ilib -rlota/fuse -e 'module Lota; print Fuse.fledge_version; end')
           cat > "$project/main.rb" <<'RUBY'
           # frozen_string_literal: true
 
-          # Starts the game in game/PhoneCheck as a fused game, as lota fuse's
-          # entry script does.
+          # Starts the game in game/PhoneCheck as a fused game, as the entry
+          # script of a fuser's app does.
           RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
           require "lota"
           exit Lota::Boot.new(File.join(__dir__, "game", "PhoneCheck"), ARGV, fused: true).call

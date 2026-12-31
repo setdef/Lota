@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# Runs test/games/fuse_sandbox's app, fused by lota fuse, under the macOS
-# App Sandbox, for .github/workflows/fuse.yml: it copies the app into
+# Runs the app that the fuser made of test/games/fuse_sandbox under the macOS
+# App Sandbox, for .github/fuser_apps.sh: it copies the app into
 # WORK, signs the copy again ad hoc with the hardened runtime, the App
 # Sandbox, and the two keys Fledge's signature carries
 # (doc/contributors/design/packaging.md, "Signing on macOS"), and runs it

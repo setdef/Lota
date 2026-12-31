@@ -32,8 +32,8 @@ engines=$(cd "$2" && pwd)
 work=$3
 repo=$(pwd)
 app=EngineMatch
-# The Fledge lota fuse builds with.
-fledge_ref=$(ruby -Ilib -rlota/fuse -e 'module Lota; print Fuse.fledge_ref(ENV); end')
+# The Fledge that Lota's tools build with.
+fledge_ref=$(ruby -Ilib -rlota/fuse -e 'module Lota; print Fuse::FLEDGE_REF; end')
 
 case "$phone" in
   ios) source_options="--with-lota-sdl3=$repo/tmp/ios/sdl3" ;;

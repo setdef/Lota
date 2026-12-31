@@ -6,7 +6,7 @@
 #++
 
 # test/games/fuse's game, with a gem of pure Ruby from its Gemfile, for
-# lota fuse's check on every platform (.github/workflows/fuse.yml).
+# the fuser's check on every platform (.github/workflows/fuse.yml).
 def Lota.conf(t)
   t.title = "Fuse Check Gems"
   t.identity = "FuseCheckGems"

@@ -6,7 +6,7 @@
 #++
 
 # test/games/fuse's game, with a gem of pure Ruby from a folder in the game
-# itself, named by its Gemfile's path:, for lota fuse's check on every
+# itself, named by its Gemfile's path:, for the fuser's check on every
 # platform (.github/workflows/fuse.yml).
 def Lota.conf(t)
   t.title = "Fuse Check Path Gems"

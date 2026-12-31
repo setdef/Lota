@@ -12,10 +12,10 @@ module Lota
     # platform of the build it locks, and the names of those from Git.
     #
     # A game that has a Gemfile was made with the versions its lockfile
-    # locks, so the project Fuse writes takes the lockfile with it (Fuse
-    # reads it to check it first). Bundler is not loaded to read it, since
+    # locks, so the project of its app takes the lockfile with it
+    # (Fuse::GameGems), and Fuser::Gems reads it to check it first. Bundler is not loaded to read it, since
     # Bundler's parser finds a Gemfile of its own to put a lockfile's paths
-    # under; the sections Fuse reads are lines of Bundler's fixed format
+    # under; the sections read here are lines of Bundler's fixed format
     # (Bundler::LockfileParser).
     #
     # === Example

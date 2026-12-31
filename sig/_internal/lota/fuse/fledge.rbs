@@ -12,13 +12,9 @@ module Lota
 
       @folder: String
 
-      @ref: String
-
       @cache: String
 
-      def initialize: (String folder, ref: String, ?cache: String) -> void
-
-      def version: () -> String
+      def initialize: (String folder, ?cache: String) -> void
 
       def write: () -> void
 
@@ -27,8 +23,6 @@ module Lota
       def announcement: () -> String
 
       def advice: () -> String
-
-      private def pinned?: () -> bool
 
       private def gemfile: () -> String
     end

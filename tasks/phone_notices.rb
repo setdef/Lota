@@ -12,13 +12,13 @@ require_relative "../lib/lota/notices"
 
 module Lota
   # The notices of a phone's app (rake ios:notices, rake android:notices),
-  # which lota fuse cannot write, since a phone's app links Lota from no
+  # which Lota::Fuse can't write, since a phone's app links Lota from no
   # gem's manifest: Fledge builds the extension as a framework on iOS and
   # as libfledgeext.lota.native.so on Android (doc/guide/phones.md).
   #
   # It writes NOTICES.txt at the top of the phone project, which Fledge puts
-  # in the app's +app+ folder beside the runtime's +notices+, as lota fuse
-  # writes a desktop app's. Its components are the works ext/lota/licenses.rb
+  # in the app's +app+ folder beside the runtime's +notices+, where a
+  # desktop's app has them. Its components are the works ext/lota/licenses.rb
   # records for the phone (Licensing#phone_works), through Licensing#notices,
   # and Lota::Notices writes the text, with the license texts of LICENSES and
   # ext/lota/licenses. A library whose license asks for its source, OpenAL
@@ -112,7 +112,7 @@ module Lota
     end
 
     # Lota::Notices, introduced as a phone project's notices rather than
-    # those lota fuse writes.
+    # a desktop app's.
     class Text < Notices
       # [task] The rake task that writes them.
       # [libraries] Where the app holds its native libraries.

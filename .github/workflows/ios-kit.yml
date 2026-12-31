@@ -8,10 +8,10 @@
 # what it checks).
 #
 # The project job lays the game out as a Fledge project (ipad/prepare.rb:
-# lota fuse's entry script, or the game's own program), with Lota from
+# the entry script of a fuser's app, or the game's own program), with Lota from
 # this checkout as a path gem and SDL's iOS host from the gem's
 # ext/lota/phone/host/ios, and has fledge ios project (the Fledge that
-# lota fuse builds with, Lota::Fuse.fledge_ref) write the Xcode project,
+# Lota's tools build with, Lota::Fuse::FLEDGE_REF) write the Xcode project,
 # which it zips with its symbolic links and uploads as the ios-kit
 # artifact. A
 # second, fresh runner without Lota, Fledge, or XcodeGen unpacks that zip,
@@ -55,7 +55,7 @@ on:
         type: string
         default: ""
       program:
-        description: The program Fledge runs, relative to game_path (empty to write one that boots the game fused, as lota fuse does)
+        description: The program Fledge runs, relative to game_path (empty to write one that boots the game fused, as a shipped game starts)
         type: string
         default: ""
       icon:
@@ -138,7 +138,7 @@ on:
         type: string
         default: ""
       program:
-        description: The program Fledge runs, relative to game_path (empty to write one that boots the game fused, as lota fuse does)
+        description: The program Fledge runs, relative to game_path (empty to write one that boots the game fused, as a shipped game starts)
         type: string
         default: ""
       icon:

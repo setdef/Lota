@@ -11,12 +11,12 @@
 #
 # A game repository holds a game folder, and Fledge builds a project: a
 # Gemfile, a fledge.kdl, and a program. With no program named, the kit's
-# project is the one lota fuse writes (lib/lota/fuse.rb): the game folder
+# project is laid out as the fuser's is (lib/lota/fuser.rb): the game folder
 # copied into game/NAME and an entry script, main.rb, that boots it
 # fused. With a program named, the project is the game folder itself and
 # Fledge runs that program, which boots the game as it likes. Either way
-# the kit adds Lota (KIT_LOTA_GEM, a path gem) and the Fledge lota fuse
-# builds with (Lota::Fuse.fledge_ref) to a Gemfile of its own, and, in
+# the kit adds Lota (KIT_LOTA_GEM, a path gem) and the Fledge that Lota's
+# tools build with (Lota::Fuse::FLEDGE_REF) to a Gemfile of its own, and, in
 # .lota-ios/, the iOS host Lota's gem carries (ext/lota/phone/host/ios),
 # with the kit's settings in it, and the app's icon.
 #
@@ -36,7 +36,7 @@ module Lota
     # The iOS host in Lota's gem, which a game's own phone project copies
     # (doc/guide/phones.md).
     HOST = File.expand_path("../ext/lota/phone/host/ios", __dir__)
-    # The folders of a game that never reach its app, as lota fuse leaves
+    # The folders of a game that never reach its app, as the fuser leaves
     # them out (Lota::Fuse::LEFT_OUT).
     LEFT_OUT = %w[.git .bundle vendor/bundle vendor/cache].freeze
     # A named program's project is the game folder, so the files that pin a
@@ -160,9 +160,8 @@ module Lota
       <<~RUBY
         # frozen_string_literal: true
 
-        # Written by the iOS kit's workflow, as lota fuse writes its entry
-        # script (lib/lota/fuse.rb). Starts the game in game/#{folder} as a
-        # fused game, as a shipped game starts.
+        # Written by the iOS kit's workflow. Starts the game in
+        # game/#{folder} fused, as a shipped game starts.
         RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
         require "lota"
         exit Lota::Boot.new(File.join(__dir__, "game", #{folder.inspect}), ARGV, fused: true).call
@@ -289,7 +288,7 @@ module Lota
       end
 
       lota_gem = env("KIT_LOTA_GEM")
-      fledge_ref = Fuse.fledge_ref(ENV)
+      fledge_ref = Fuse::FLEDGE_REF
       File.write(File.join(project, "Gemfile"), <<~RUBY)
         # frozen_string_literal: true
 
@@ -298,7 +297,7 @@ module Lota
         source "https://rubygems.org"
 
         gem "lota", path: #{lota_gem.inspect}
-        gem "fledge", #{fledge_ref.delete_prefix('v').inspect}, group: :development
+        gem "fledge", #{Fuse.fledge_version.inspect}, group: :development
       RUBY
       node = Fuse::Node
       program_node = { "kind" => "windowed", "identifier" => identifier, "icon" => "#{KIT_FOLDER}/icon" }

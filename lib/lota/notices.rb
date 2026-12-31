@@ -9,7 +9,7 @@ require "json"
 require_relative "version"
 
 module Lota
-  # The notices file an app built with <tt>lota fuse</tt> carries
+  # The notices file that every app Lota builds carries
   # (doc/contributors/design/packaging.md, "Licenses and notices").
   #
   # A fused game ships Lota and the libraries Lota's gem carries: LÖVE's
@@ -31,7 +31,7 @@ module Lota
   # Notices the components its own build carries.
   #
   # Use it through Lota::Fuse, which writes FILE into the project Fledge
-  # builds.
+  # builds. The fuser gives its own FILE to each app it makes.
   #
   # === Example
   #
@@ -177,9 +177,9 @@ module Lota
 
     private def introduction
       "Notices for Lota #{VERSION} and the libraries it ships\n\n" \
-        "lota fuse wrote this file as it built this app for #{@platform}. It names Lota and the libraries Lota's " \
-        "gem for #{@platform} carries, with the version of each where it is known, its licenses, and its notices " \
-        "of copyright, and ends with the text of every license it names. Each path is relative to the folder that " \
+        "This app is for #{@platform}. This file lists Lota and the libraries in Lota's gem for #{@platform}, " \
+        "with the version of each where it is known, its licenses, and its notices of copyright, and ends with the " \
+        "text of every license it lists. Each path is relative to the folder that " \
         "holds this file's folder. Fledge's notices#{separator}NOTICES.txt, in that folder, names Ruby and the rest " \
         "of the runtime the app runs on.\n"
     end

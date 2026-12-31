@@ -16,12 +16,11 @@ require_relative "../../tasks/gem_kind"
 require_relative "../../tasks/lota_gem"
 
 # LotaGem (rake package:app) writes the project of the gem that developers
-# install, as lota fuse writes a game's. Building it with the real Fledge,
+# install. Building it with the real Fledge,
 # installing it, and running a game from it is .github/app_gem.sh's, on a
 # computer that can build one.
 class LotaGemTest < Minitest::Test
-  # Building the app reads the conf.rb it writes for it, as lota fuse reads
-  # a game's, in this process, which defines Lota.conf. Booting reads no
+  # Building the app reads the conf.rb it writes for it in this process, which defines Lota.conf. Booting reads no
   # conf.rb while it is defined, so CallbackHelper takes it away again.
   include CallbackHelper
   include ReplacedMethod
@@ -81,7 +80,7 @@ class LotaGemTest < Minitest::Test
   end
 
   def test_the_app_is_a_console_app_of_one_program_whose_gem_is_lota
-    nodes = app.__send__(:fledge_nodes, LotaGem::NAME, LotaGem::IDENTITY, LotaGem::IDENTITY).map(&:to_s)
+    nodes = app.__send__(:fledge_nodes, LotaGem::NAME, LotaGem::IDENTITY).map(&:to_s)
 
     assert_includes nodes, 'name "lota"'
     assert_includes nodes, %(version "#{Lota::VERSION}")
@@ -170,7 +169,7 @@ class LotaGemTest < Minitest::Test
     lota.instance_variable_set(:@bundle, [RbConfig.ruby, bundle])
 
     error = assert_raises(LotaGem::Error) { capture_io { lota.call } }
-    assert_includes error.message, "cannot give them"
+    assert_includes error.message, "can't give it: the gem has no notices.json"
   end
 
   # rake package:app, loaded once: Ruby's coverage counts only the last load

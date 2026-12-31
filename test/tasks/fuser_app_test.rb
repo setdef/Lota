@@ -12,7 +12,7 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 
-# What the fuser app's project holds beyond lota fuse's: the fledge.kdl nodes
+# What the fuser app's project has beyond every app's: the fledge.kdl nodes
 # Fledge's guide asks of an app that builds apps, and an entry script that
 # makes an app when its program is given --build and starts the window
 # otherwise. Building it with the real Fledge, and making an app with it,
@@ -20,14 +20,22 @@ require "tmpdir"
 class FuserAppTest < Minitest::Test
   ROOT = File.expand_path("../..", __dir__)
 
-  # A FuserApp as #initialize leaves it, without the game it writes and
-  # locks.
+  def setup
+    super
+    @out = Dir.mktmpdir("lota-fuser-app-test")
+  end
+
+  def teardown
+    FileUtils.remove_entry(@out)
+    super
+  end
+
   def fuser_app
-    FuserApp.allocate.tap { |app| app.instance_variable_set(:@options, FuserApp.options("dist/fuser")) }
+    FuserApp.new(File.join(@out, "lota.gem"), @out)
   end
 
   def test_the_fuser_carries_fledge_and_its_downloads_and_is_offered_for_a_lota
-    nodes = fuser_app.__send__(:fledge_nodes, FuserApp::NAME, FuserApp::IDENTITY, FuserApp::IDENTITY).map(&:to_s)
+    nodes = fuser_app.__send__(:fledge_nodes, FuserApp::NAME, FuserApp::IDENTITY).map(&:to_s)
 
     assert_includes nodes, 'name "Lota Fuser"'
     assert_equal Release::APPS.fetch("fuser"), FuserApp::NAME, "a release publishes the fuser by its name"
@@ -51,11 +59,14 @@ class FuserAppTest < Minitest::Test
     end
   end
 
-  # Every app the fuser makes gets this Gemfile.
-  def test_the_fusers_gemfile_asks_for_lota_and_nothing_else
-    gemfile = fuser_app.__send__(:gemfile, FuserApp::IDENTITY, nil)
+  # Fuse gives the project a Gemfile that asks for Lota alone, which every
+  # app the fuser makes gets too.
+  def test_the_fuser_is_a_game_of_its_window_with_no_gems_of_its_own
+    app = fuser_app
+    game = app.instance_variable_get(:@directory)
 
-    assert_equal [%(gem "lota", "#{Lota::VERSION}")], gemfile.lines(chomp: true).grep(/gem /)
+    assert_equal File.join(@out, "fuser-game"), game
+    assert_equal FuserApp::GAME, Dir.children(game).to_h { |name| [name, File.read(File.join(game, name))] }
   end
 
   # Fledge, which here leaves in the cache it is given what the real one
@@ -65,7 +76,6 @@ class FuserAppTest < Minitest::Test
       fledge = File.join(folder, "bundle.rb")
       File.write(fledge, script)
       app = fuser_app
-      app.instance_variable_set(:@options, FuserApp.options(File.join(folder, "out")))
       into = File.join(folder, "downloads")
       app.__send__(:collect_downloads, [RbConfig.ruby, fledge], into, {})
       Dir.glob("**/*", base: into).select { |path| File.file?(File.join(into, path)) }.sort
@@ -96,7 +106,6 @@ class FuserAppTest < Minitest::Test
         puts Dir.children("downloads") unless ARGV.last.end_with?("main.rb")
       RUBY
       app = fuser_app
-      app.instance_variable_set(:@options, FuserApp.options(File.join(folder, "out")))
       project = File.join(folder, "project")
       FileUtils.mkdir_p(project)
       paths = nil

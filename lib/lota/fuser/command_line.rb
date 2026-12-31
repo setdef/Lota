@@ -11,7 +11,7 @@ module Lota
   class Fuser
     # Reads what the fuser's program is given after BUILD, as a CI pipeline
     # or a terminal gives it: the game in one file, the folder to write to,
-    # and what the app is to be, in <tt>lota fuse</tt>'s words.
+    # and what the app is to be.
     module CommandLine
       # What the fuser's program takes after BUILD.
       USAGE = <<~USAGE

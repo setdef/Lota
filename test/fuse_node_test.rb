@@ -9,7 +9,7 @@ require_relative "test_helper"
 require "lota/fuse"
 
 module Lota
-  # The part of KDL 2 that lota fuse writes fledge.kdl in.
+  # The part of KDL 2 that Lota's tools write fledge.kdl in.
   class FuseNodeTest < Minitest::Test
     Node = Fuse::Node
 

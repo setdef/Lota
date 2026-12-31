@@ -5,8 +5,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-# A game for lota fuse's check on every platform (.github/workflows/fuse.yml):
-# it names itself and the folder it saves in, which lota fuse reads, and
+# A game for the fuser's check on every platform (.github/workflows/fuse.yml):
+# it names itself and the folder it saves in, which the fuser reads, and
 # opens the window Lövetest's conf.lua opens (vendor/love/testing/conf.lua),
 # so the screenshot it saves can be compared with the one Lövetest's
 # captureScreenshot test expects.

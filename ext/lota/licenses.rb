@@ -30,7 +30,7 @@
 # The bundle matches its files against these entries in order, so a
 # library comes before LÖVE, whose own sources surround it.
 #
-# An app that lota fuse builds names what its gem carries in its notices
+# An app that Lota builds has notices that name what its gem carries
 # (Lota::Notices), from the manifest NativeGem writes into the gem from
 # these entries (Licensing#notices): each by its `title`, where the
 # record's name is not what the notices call it, with its `version` where

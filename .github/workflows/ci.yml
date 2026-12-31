@@ -10,10 +10,10 @@
 # The macOS, Linux, and Windows jobs run side by side.
 #
 # Every push also runs, as jobs of the same run, the checks of the
-# platforms Lota builds for without a gem, and of lota fuse: the phone
+# platforms Lota builds for without a gem, and of the fuser: the phone
 # route (phones.yml), the iOS kit as Lota's own CI calls it (ios-kit.yml),
-# and, once each platform's gem is built, lota fuse on all five with those
-# gems (fuse.yml). The iOS kit also runs as a game's CI calls it
+# and, once each platform's gem is built, the fuser on all five, built from
+# those gems (fuse.yml). The iOS kit also runs as a game's CI calls it
 # (ios-kit-caller.yml), and the phones' engines are built as a release
 # publishes them (phone-engine.yml). So every platform
 # Lota supports that GitHub's free runners can run is checked on
@@ -931,9 +931,9 @@ jobs:
       commit: ${{ needs.prepare.outputs.commit }}
       extensions: true
 
-  # lota fuse on each of the five platforms (fuse.yml), with the gems this
-  # run's gate and build jobs built, so it fuses with this commit's gems,
-  # never a release's.
+  # The fuser, Lota's app, and its gem on each of the five platforms
+  # (fuse.yml), built from the gems this run's gate and build jobs built, so
+  # they have this commit's code, never a release's.
   fuse:
     name: Fuse
     needs: [prepare, gate, linux-gate, windows-build]

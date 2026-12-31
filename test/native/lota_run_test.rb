@@ -790,9 +790,21 @@ class LotaRunTest < Minitest::Test
     end
   end
 
+  # lota had a command of that name, and has none now.
+  def test_a_game_in_a_folder_named_fuse_runs_as_any_other
+    Dir.mktmpdir("lota-run-test") do |directory|
+      Dir.mkdir(File.join(directory, "fuse"))
+      File.write(File.join(directory, "fuse", "conf.rb"), "def Lota.conf(t) = (t.modules.window = false)\n")
+      File.write(File.join(directory, "fuse", "main.rb"), "def Lota.load(arguments) = (p arguments; Lota::Event.quit(3))\n")
+      output, status = Dir.chdir(directory) { lota_run("fuse", "--level", "2") }
+
+      assert_equal [%(["--level", "2"]\n), 3], [output, status.exitstatus]
+    end
+  end
+
   # A game shipped fused into an application of its own saves where LÖVE's
   # fused game saves, without Lota's folder (doc/contributors/design/game.md),
-  # which is how the entry script lota fuse writes starts one.
+  # which is how the entry script of a game's app starts one.
   def test_a_fused_game_saves_where_loves_fused_game_saves
     in_game("conf.rb" => "def Lota.conf(t) = (t.identity = 'kleleatoms')\n",
       "main.rb" => "def Lota.load = (p [Lota::Filesystem.save_directory, Lota::Filesystem.fused?]; " \

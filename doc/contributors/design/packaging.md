@@ -19,11 +19,11 @@ Fledge (github.com/setdef/Fledge) publishes a runtime for each platform: Ruby wi
 - It runs Ruby on the process's main thread, as the engine needs ([engine.md](engine.md)).
 - The standard library ships whole, as LÖVE ships the whole of Lua's, because a game that requires a library and finds it missing is broken. Bundled gems ship only when the game's Gemfile asks for them.
 - On every platform its Ruby is one that Outfit builds, from the release of outfit-rb/builds that Fledge's `runtime/sources.yml` names. Lota's gems are built on the same version of Ruby, since a gem loads only in a Ruby of its ABI. Windows' is built with MinGW against the UCRT ("Windows builds with MinGW", below).
-- Fledge has two runtimes for each platform. Lota uses the default one, whose licenses ask for no more than notices. The opt-in runtime also holds what writes a Linux AppImage, and GMP, under the LGPL, and another compression module for a Windows setup program, under the CPL, which makes one about a seventh smaller. Its licenses ask more of whoever distributes the app, and a game's developer is the one who distributes it, so `lota fuse` can't accept them on the developer's behalf.
+- Fledge has two runtimes for each platform. Lota uses the default one, whose licenses ask for no more than notices. The opt-in runtime also holds what writes a Linux AppImage, and GMP, under the LGPL, and another compression module for a Windows setup program, under the CPL, which makes one about a seventh smaller. Its licenses ask more of whoever distributes the app, and a game's developer is the one who distributes it, so Lota's tools can't accept them on the developer's behalf.
 
 ## Lota is an app
 
-A developer's Ruby can be of any version, and a game made on one Ruby and shipped on another can break only for its players. So Lota is itself a console app that Fledge packs, with the runtime that a game's app has, and Fledge writes it as the gem `lota`. The developer's Ruby installs the gem and starts the app, and does nothing else. `rake package:app` builds it (`tasks/lota_gem.rb`), from the library gem that [Platform gems](#platform-gems) describes, as `lota fuse` builds a game.
+A developer's Ruby can be of any version, and a game made on one Ruby and shipped on another can break only for its players. So Lota is itself a console app that Fledge packs, with the runtime that a game's app has, and Fledge writes it as the gem `lota`. The developer's Ruby installs the gem and starts the app, and does nothing else. `rake package:app` builds it (`tasks/lota_gem.rb`), from the library gem that [Platform gems](#platform-gems) describes ([The apps that Lota builds](#the-apps-that-lota-builds)).
 
 Fledge's launcher sets the developer's Ruby environment aside while Ruby starts, and then gives it back, so that the programs an app starts find it. A game would find it too, and Bundler reads it again when it sets up a game's gems. So `Lota::App` takes those variables out before the game starts.
 
@@ -52,7 +52,7 @@ The library inside the app is a gem as well, with the same name, version, and pl
 The price is two files with one name, and the wrong one in a game's app would put a second Ruby in it. So which is which never rests on a name or a folder:
 
 - `GemKind` tells them apart by what they hold.
-- `lota fuse` ships the library gem that the app keeps, never one from the game's `vendor/cache`. It writes that gem's SHA-256 into the project's lockfile, whatever the game's lockfile or a gem server gave, and Fledge takes only a file that matches.
+- The fuser ships the library gem that it keeps, never one from the game's `vendor/cache`. It writes that gem's SHA-256 into the project's lockfile, whatever the game's lockfile or a gem server gave, and Fledge takes only a file that matches.
 - A build that is given the app's gem as the library stops, since that gem has no manifest of Lota's notices at its top.
 - A release refuses a library gem (`Release#assemble`).
 
@@ -78,7 +78,7 @@ macOS 26 is the minimum because the Ruby in Fledge's Mac runtime is built for it
 
 Intel Macs and musl Linux wait: Fledge builds no Intel Mac runtime, and few players run Alpine.
 
-Phones and tablets are a target: iPhones, iPads, and Android phones and tablets are among the largest places games are played. Fledge builds a gem's native extension as a library of the app's own, a framework on iOS, which Ruby loads when the game requires it, and Lota's phone build compiles LÖVE's engine for each iOS slice and Android ABI, against libraries built for each. No Lota gem targets a phone yet, and `lota fuse` builds only for the computer it runs on, so a phone app is built from a clone of Lota, as `doc/guide/phones.md` describes. The app is the Xcode or Gradle project Fledge writes, with the hosts in Lota's gem (`ext/lota/phone/host`) laid over it, and the developer builds and signs it in their own tools. On iOS, sound plays through Apple's OpenAL framework, as in LÖVE's iOS build, so no LGPL code is in an iOS app. An iOS app holds one copy of SDL, which the host starts the app with and the extension draws with: Fledge makes a framework of `libSDL3.a`, as of any static library an extension links from outside its gem's folder, and both link it. LÖVE's engine and its other libraries need one another, so the extension links them from the folder it builds in, and they are in it alone (`ext/lota/phone/ios.rb`). Neither phone restarts a game by `exec`: iOS lets no app run a program, and on Android a process that replaces itself with `exec` is no longer run as the app (Fledge's docs/contributors/design/phone-runtimes.md, "The ruby program on Android"). So `Lota::Event.restart` runs a phone game again in its process, as it runs every game ([game.md](game.md), "Restarting").
+Phones and tablets are a target: iPhones, iPads, and Android phones and tablets are among the largest places games are played. Fledge builds a gem's native extension as a library of the app's own, a framework on iOS, which Ruby loads when the game requires it, and Lota's phone build compiles LÖVE's engine for each iOS slice and Android ABI, against libraries built for each. No Lota gem targets a phone yet, and the fuser makes apps only for the computer it runs on, so a phone app is built from a clone of Lota, as `doc/guide/phones.md` describes. The app is the Xcode or Gradle project Fledge writes, with the hosts in Lota's gem (`ext/lota/phone/host`) laid over it, and the developer builds and signs it in their own tools. On iOS, sound plays through Apple's OpenAL framework, as in LÖVE's iOS build, so no LGPL code is in an iOS app. An iOS app holds one copy of SDL, which the host starts the app with and the extension draws with: Fledge makes a framework of `libSDL3.a`, as of any static library an extension links from outside its gem's folder, and both link it. LÖVE's engine and its other libraries need one another, so the extension links them from the folder it builds in, and they are in it alone (`ext/lota/phone/ios.rb`). Neither phone restarts a game by `exec`: iOS lets no app run a program, and on Android a process that replaces itself with `exec` is no longer run as the app (Fledge's docs/contributors/design/phone-runtimes.md, "The ruby program on Android"). So `Lota::Event.restart` runs a phone game again in its process, as it runs every game ([game.md](game.md), "Restarting").
 
 ## Windows builds with MinGW
 
@@ -88,31 +88,32 @@ Lota builds LÖVE's engine and its libraries with MinGW, against the UCRT. A nat
 - Ruby's MinGW import library exports some of Windows' own functions, such as `Sleep`, under Ruby's DLL. So each extension links kernel32 first, and the gem build refuses a binary that takes a kernel32 function from Ruby, or imports a DLL that is neither the gem's, Ruby's, nor one of Windows' own (`NativeFormat::PE`).
 - A build that differs from LÖVE's own can behave differently. [windows.md](../windows.md) says how CI and a Windows PC check it.
 
-## `lota` and `lota fuse`
+## `lota`
 
-During development, `lota path/to/game` runs a game, as `love path/to/game` does ([game.md](game.md)). For release, `lota fuse` turns a game folder into a Fledge project and builds it. It:
+`lota path/to/game` runs a game, as `love path/to/game` does ([game.md](game.md)), and `lota` takes nothing that `love` doesn't. LÖVE has no command that makes an app of a game, and Lota's is an app of its own, the fuser ([A game in one file](#a-game-in-one-file)). Releases up to 0.10 had the command `lota fuse`, so someone who types it where nothing is called `fuse` reads what to do instead. The no-game screen would open a window and not say it. A game in a folder of that name runs as any other.
 
-- reads the game's name and `t.identity` from `conf.rb`, without opening a window;
-- writes a Gemfile that pins `lota` to the running version, and another, for a bundle of its own, that pins Fledge to a release (`Lota::Fuse::FLEDGE_REF`), with a lockfile that has the SHA-256 of Fledge's gem for each platform ("How `lota fuse` gets Fledge", below);
-- writes an entry script that turns YJIT on where the runtime has it and boots the game as a fused game, `exit Lota::Boot.new(game_dir, ARGV, fused: true).call` (Fledge's launcher does not turn YJIT on);
-- writes `fledge.kdl`, which lists the game in `ship-ignored` so that the app holds what the game's own `.gitignore` ignores, and, where there is no Git to ask, has Fledge build a copy of the project that is in no repository and has no `.gitignore`, since Fledge stops when it can't ask Git what one ignores. On a Mac without Apple's command line tools, `/usr/bin/git` exists and only offers to install them, so it doesn't count as Git;
-- copies the game into a folder named for its identity, so a game without `t.identity` does not save under Fledge's `app` folder name ([game.md](game.md));
-- never uses the game's `t.version` as the app's version, because `t.version` names the version of LÖVE the game was written for;
-- writes the app's notices (below);
-- runs `fledge build`, passes `--sign` and Fledge's other signing options along, and prints the paths Fledge reports;
-- says that it built the app for this computer's platform only.
+## What an app's project has
 
-`lota fuse` builds an app only for the platform it runs on. A developer builds each platform's app on that platform, or on a continuous integration runner for it. Fledge can build for another platform (`fledge build --target`), from a lockfile that locks every gem for it, and `lota fuse` puts only the Lota gem of its own platform in the project.
+Fledge builds a project, with a `Gemfile`, a lockfile, and an entry script, and a game's folder is none of those. `Lota::Fuse`'s own methods say what every app's project has, and the fuser (`Lota::Fuser`) writes the project of a game's app with them. The project:
 
-The app gets the default group of the game's Gemfile, as Fledge decides for every app, and the groups that Bundler's `with` names for the game's folder. `lota fuse` doesn't add a rule about groups.
+- has the game in a folder named for its identity, so a game without `t.identity` does not save under Fledge's `app` folder name ([game.md](game.md));
+- starts from an entry script that turns YJIT on where the runtime has it, since Fledge's launcher doesn't, and boots the game as a fused game, `exit Lota::Boot.new(game_dir, ARGV, fused: true).call`;
+- lists the game in `ship-ignored` of its `fledge.kdl`, so that the app holds what the game's own `.gitignore` ignores;
+- never has the game's `t.version` for the app's version, because `t.version` names the version of LÖVE the game was written for.
 
-### How `lota fuse` gets Fledge
+An app runs only on the platform it was built on. Fledge can build for another platform (`fledge build --target`), from a lockfile that locks every gem for it, and an app's project has only the Lota gem of the platform it is built on. A developer who wants every platform's app has a continuous integration runner of each.
 
-Fledge's gem holds the whole Fledge app, its Ruby included, and depends on no other gem, so Bundler installs one file and compiles nothing. The bundle is apart from the project's, or the app would ship a second Ruby. The gem goes into a cache of Lota's (`BUNDLE_PATH`), not among the developer's gems, where its `fledge` command would come before one they installed another way.
+The app gets the default group of the game's Gemfile, as Fledge decides for every app, and the groups that Bundler's `with` names for the game's folder. Lota doesn't add a rule about groups.
+
+An app carries a Ruby interpreter, the standard library, and LÖVE's engine, so it is larger than a fused LÖVE game: about 93 MB unpacked on macOS, as a spike measured it before 2026-11-02, with no run cited.
+
+## The apps that Lota builds
+
+The fuser, Lota's app, and the gem that developers install are apps too, which `rake fuser`, `rake player`, and `rake package:app` build. None has a gem beside Lota, so an instance of `Lota::Fuse` builds them all from a folder that the task writes, with a `Gemfile` that asks for Lota alone, and each task adds what its app has beyond that (`tasks/fuser_app.rb`, `tasks/player_app.rb`, `tasks/lota_gem.rb`).
+
+They can't be built with the fuser, since one of them is the fuser. So the build has Bundler get Fledge, from a bundle of its own that pins a release (`Lota::Fuse::FLEDGE_REF`), with a lockfile that has the SHA-256 of Fledge's gem for each platform. Fledge's gem holds the whole Fledge app, its Ruby included, and depends on no other gem, so Bundler installs one file and compiles nothing. The bundle is apart from the project's, or the app would ship a second Ruby. The gem goes into a cache of Lota's (`BUNDLE_PATH`), not among the contributor's gems, where its `fledge` command would come before one they installed another way.
 
 Fledge's guide for a tool that builds apps has it download the release's archive instead, check it against `SHA256SUMS`, and unpack it. The gem is the same app from the same release. With it, Bundler does the download, the retries, the time limits, the proxy, and the check of the SHA-256, all of which Lota would otherwise have code for, and a file that RubyGems.org served in the place of Fledge's would differ from the checksum in Lota's lockfile. A gem of Fledge's among Lota's own dependencies would go into every app.
-
-A fused game carries a Ruby interpreter, the standard library, and LÖVE's engine, so it is larger than a fused LÖVE game: about 93 MB unpacked on macOS, as a spike measured it before 2026-11-02, with no run cited.
 
 ## Checking an app
 
@@ -128,7 +129,7 @@ The modules open as they do for a player, on SDL's `dummy` video driver and Open
 
 ## A game in one file
 
-A LÖVE game can also be handed out as a `.love`, its folder zipped, which LÖVE's own app plays when it is opened with it or dropped on its "no game" screen (`vendor/love/src/modules/love/boot.lua`, lines 52–60). A Lota game is handed out the same way, as a `.lota`, as the maintainer decided on 2026-11-13. [sharing.md](../../guide/sharing.md) says how to make one and what Lota refuses in one.
+A LÖVE game can also be handed out as a `.love`, its folder zipped, which LÖVE's own app plays when it is opened with it or dropped on its "no game" screen (`vendor/love/src/modules/love/boot.lua`, lines 52–60). A Lota game is handed out the same way, as a `.lota`, as the maintainer decided on 2026-11-13. [sharing.md](../../guide/sharing.md) says how to make one, and [files.md](../../guide/files.md) what Lota refuses in one.
 
 `lota game.lota` plays one (`Lota::Archive`). The engine reads the archive through PhysFS, as LÖVE's does, and Lota unpacks it whole into a cache folder and runs the game's Ruby from there. Ruby's `require` loads code only from real files, and Fledge runs no program through a virtual filesystem, so the game's `require`, `require_relative`, `__dir__`, `File`, and error messages behave as they do from its folder. A hook on `require` that read the zip in place would have to rewrite `require_relative`, would give `__dir__` a path `File` cannot open, and would lose the highlighted line in error messages.
 
@@ -143,7 +144,7 @@ The fuser asks Fledge for one installer for each system, a `.dmg`, a setup progr
 
 ### A game with gems
 
-The fuser makes an app of a game that asks for gems from the project that `lota fuse` writes for one (`Fuse::GameGems`), and has the Bundler in its Fledge lock it, with `fledge bundle`. Fledge then gets the gems, checks each against the lockfile, and compiles those that have to be. So a gem reaches an app in one way, whoever makes the app.
+For a game that asks for gems, the fuser writes a project that evaluates the game's `Gemfile` and starts from its lockfile (`Fuse::GameGems`), and has the Bundler in its Fledge lock it, with `fledge bundle`. Fledge then gets the gems, checks each against the lockfile, and compiles those that have to be.
 
 These ways of getting the gems into the app lost:
 
@@ -160,19 +161,19 @@ Which groups an app gets is in the `Gemfile` and in no lockfile, so the fuser ha
 
 Android has no drop and no path to hand a program, and installs only a signed APK. Its player app (`rake android:player`) is a Fledge phone project with a host of its own, Lota's Android host with one more activity, since a game's app must open no file. LÖVE's Android app hands `love` the `content://` URI, which LÖVE reads through SDL. Lota's activity hands Lota a copy instead: Lota unpacks a game from a file it reads by path, and the copy keeps the file's name, which the game saves under. Android matches a file by its type, has none for `.lota`, and often gives a URI without the file's name, so the app is offered for every file of unknown type.
 
-The player app looks for no game added to it, as LÖVE's app finds a fused game. On macOS, Fledge seals every app it signs without a developer's identity, and a downloaded app whose seal an edit broke is refused as damaged, with no way past, where an intact sealed app gets the ordinary refusal for an unsigned one ([Fledge's research note](https://github.com/setdef/Fledge/blob/trunk/doc/contributors/research/2026-11-13-mac-seal.md)). So a game is made into an app by the fuser or `lota fuse`, never by hand as LÖVE's wiki describes.
+The player app looks for no game added to it, as LÖVE's app finds a fused game. On macOS, Fledge seals every app it signs without a developer's identity, and a downloaded app whose seal an edit broke is refused as damaged, with no way past, where an intact sealed app gets the ordinary refusal for an unsigned one ([Fledge's research note](https://github.com/setdef/Fledge/blob/trunk/doc/contributors/research/2026-11-13-mac-seal.md)). So the fuser makes a game into an app, and nobody does it by hand as LÖVE's wiki describes.
 
 ## Signing on macOS
 
 The macOS app is code-signed with the hardened runtime. Ruby's JITs mark memory executable with plain `mprotect` rather than `MAP_JIT`, so Fledge's signature carries `com.apple.security.cs.allow-unsigned-executable-memory` and `com.apple.security.cs.disable-library-validation`. LÖVE's own macOS build already declares the first (`vendor/love/platform/xcode/love.entitlements`). YJIT runs under both, signed ad hoc. Whether notarization accepts them under a Developer ID signature is confirmed when Lota first signs one.
 
-Under the macOS App Sandbox, a fused game runs with YJIT on and no entitlement but `com.apple.security.app-sandbox`, and saves inside its container, as a sandboxed LÖVE game does. It restarts in its process, as every game does, which matters there: on macOS 15 the sandbox kills a restart by `exec` ([game.md](game.md), "Restarting"). `lota fuse` does not add the sandbox entitlement. A developer who wants it gives it to Fledge in a project of their own (`macos { entitlements }`).
+Under the macOS App Sandbox, a fused game runs with YJIT on and no entitlement but `com.apple.security.app-sandbox`, and saves inside its container, as a sandboxed LÖVE game does. It restarts in its process, as every game does, which matters there: on macOS 15 the sandbox kills a restart by `exec` ([game.md](game.md), "Restarting"). The fuser doesn't add the sandbox entitlement. A developer who wants it gives it to Fledge in a project of their own (`macos { entitlements }`).
 
 ## Licenses and notices
 
 Lota is AGPL-3.0-or-later; LÖVE's Zlib license permits that. A fused game ships Lota itself, and with it Lota's license, so a developer who distributes a game offers Lota's Corresponding Source. Fledge is MIT-licensed, and asks only that its notices stay in the app.
 
-`lota fuse` writes `NOTICES.txt` from the gem the app ships: Lota's own license statement, then each library that gem carries, with its licenses and copyright notices, and the text of each license. No option changes it.
+`Lota::Fuse` writes the `NOTICES.txt` of Lota's own apps from the library gem they ship: Lota's license statement, then each library that gem has in it, with its licenses and copyright notices, and the text of each license. The fuser gives its own `NOTICES.txt` to each app it makes, since that app has the very gem that the fuser has, at the same path. No option changes it.
 
 - OpenAL Soft is LGPL, so it ships as a separate library a player can replace, with its source archive inside the app.
 - FreeType's license asks for a credit in a product's documentation, so the notices carry one.

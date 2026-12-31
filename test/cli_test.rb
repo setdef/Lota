@@ -7,6 +7,7 @@
 
 require_relative "test_helper"
 require "lota/cli"
+require "tmpdir"
 
 module Lota
   # The lota program's own arguments, which it reads before any game, as
@@ -38,6 +39,20 @@ module Lota
         "which contains a main.rb file\n"
       assert_includes stdout, "    lota path/to/packagedgame.lota  runs the packaged game from the provided .lota file\n"
       assert_includes stdout, "    lota path/to/file.rb            runs the game from the given .rb file\n"
+    end
+
+    # Someone may type the command that Lota had. The game is one in a
+    # folder of that name, as with any other word.
+    def test_the_word_fuse_with_no_game_of_that_name_says_what_makes_an_app
+      Dir.mktmpdir do |folder|
+        Dir.chdir(folder) do
+          stdout, stderr, status = lota("fuse", "path/to/game", "--identifier", "com.example.Game")
+
+          assert_equal ["", 1], [stdout, status]
+          assert_equal "lota: found no game at fuse. Lota's fuser makes a game into an app: " \
+            "https://github.com/setdef/Lota/blob/trunk/doc/guide/sharing.md\n", stderr
+        end
+      end
     end
 
     # love.cpp reads --version and --help only as the program's first

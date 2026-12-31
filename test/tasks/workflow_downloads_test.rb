@@ -23,10 +23,10 @@ class WorkflowDownloadsTest < Minitest::Test
 
   # A command that builds or runs what a job tests, though it may download
   # on its way.
-  BUILD = %r{
-    \bfledge\s+(?:(?:ios|android)\s+project|build)\b | \bexe/lota\s+fuse\b | \b(?:FuserApp|PlayerApp)\.new |
+  BUILD = /
+    \bfledge\s+(?:(?:ios|android)\s+project|build)\b | \b(?:FuserApp|PlayerApp)\.new | --build\b |
     \bgradlew\b | \bbuild\[@\] | \brake\b
-  }x
+  /x
 
   def yaml(path) = YAML.safe_load_file(File.join(ROOT, path), aliases: true)
 
@@ -53,12 +53,8 @@ class WorkflowDownloadsTest < Minitest::Test
     joined.lines(chomp: true).reject { |line| line.strip.start_with?("#") }
   end
 
-  # The no-compiler job installs Git before it checks bin/retry out, so
-  # its script spells out the waits.
-  def spelled_out?(script) = script.include?("install || { sleep 60; install; } || { sleep 180; install; }")
-
   def test_every_download_in_a_script_goes_through_retry
-    bare = scripts.reject { |_, script| spelled_out?(script) }.flat_map do |path, script|
+    bare = scripts.flat_map do |path, script|
       commands(script).grep(DOWNLOAD).reject { |line| line.include?("bin/retry") }
         .map { |line| "#{path}: #{line.strip}" }
     end

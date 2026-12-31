@@ -39,8 +39,8 @@ work=$4
 repo=$(pwd)
 app=${APP_NAME:-PhoneCheck}
 identifier=${APP_IDENTIFIER:-com.example.$app}
-# The Fledge lota fuse builds with.
-fledge_ref=$(ruby -Ilib -rlota/fuse -e 'module Lota; print Fuse.fledge_ref(ENV); end')
+# The Fledge that Lota's tools build with.
+fledge_ref=$(ruby -Ilib -rlota/fuse -e 'module Lota; print Fuse::FLEDGE_REF; end')
 
 case "$phone" in
   ios) targets="ios-arm64 ios-arm64-simulator" ;;
@@ -71,7 +71,7 @@ fi
 cat > "$project/main.rb" <<RUBY
 # frozen_string_literal: true
 
-# Boots the game as the entry script lota fuse writes does.
+# Boots the game as the entry script of a fuser's app does.
 RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
 require "lota"
 exit Lota::Boot.new(File.join(__dir__, "game", "$app"), ARGV, fused: true).call

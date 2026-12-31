@@ -74,7 +74,7 @@ class LotaGem < NoGameApp
   end
 
   # Writes the project of a game, with SCRIPT in place of the game's.
-  private def write_project(settings, gem, gems)
+  private def write_project(settings, gem)
     super
     File.write(File.join(project, "main.rb"), SCRIPT)
   end
@@ -89,7 +89,7 @@ class LotaGem < NoGameApp
   end
 
   # The nodes of a console app, of which Fledge writes a gem.
-  private def fledge_nodes(name, identity, folder)
+  private def fledge_nodes(name, folder)
     spec = Gem::Specification.load(SPECIFICATION)
     kept = super.reject { |node| %w[kind identifier].include?(node.name) }
     [

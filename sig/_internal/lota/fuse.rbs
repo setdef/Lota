@@ -6,37 +6,7 @@ module Lota
     class Error < StandardError
     end
 
-    class Options < ::Data
-      attr_reader out: String
-
-      attr_reader sign: String?
-
-      attr_reader sign_command: String?
-
-      attr_reader notarize: String?
-
-      attr_reader identifier: String?
-
-      attr_reader app_version: String?
-
-      attr_reader icon: String?
-
-      attr_reader exclude: Array[String]
-
-      def self.new: (out: String, sign: String?, sign_command: String?, notarize: String?, identifier: String?, app_version: String?, icon: String?, exclude: Array[String]) -> instance
-    end
-
-    NO_PATTERNS: Array[String]
-
-    DEFAULT_OPTIONS: { out: String, sign: String?, sign_command: String?, notarize: String?, identifier: String?, app_version: String?, icon: String?, exclude: Array[String] }
-
-    def self.options: (?out: String, ?sign: String?, ?sign_command: String?, ?notarize: String?, ?identifier: String?, ?app_version: String?, ?icon: String?, ?exclude: Array[String]) -> Options
-
     FLEDGE_REF: String
-
-    FLEDGE_REF_VARIABLE: String
-
-    FLEDGE_RELEASE: Regexp
 
     IDENTIFIER_PREFIX: String
 
@@ -56,17 +26,13 @@ module Lota
 
     LEFT_OUT: Array[String]
 
-    REQUIRED: Array[String]
-
-    VERSION_FILE: Regexp
-
-    EXCLUDE_FLAGS: Integer
-
-    NAMED_LEFT_OUT: Integer
-
     @directory: String
 
-    @options: Options
+    @out: String
+
+    @identifier: String
+
+    @app_version: String
 
     @platform: String
 
@@ -74,21 +40,13 @@ module Lota
 
     @bundle: Array[String]?
 
-    @left_out: Array[String]
+    def initialize: (String path, out: String, identifier: String, app_version: String, ?platform: String, ?gem_file: String?, ?bundle: Array[String]?) -> void
 
-    @matched: Array[String]
-
-    def initialize: (String path, ?Options options, ?platform: String, ?gem_file: String?, ?bundle: Array[String]?) -> void
+    attr_reader out: String
 
     def call: () -> Array[String]
 
     LOCKING: String
-
-    COMPILERS: String
-
-    COMPILER: String
-
-    def out: () -> String
 
     def project: () -> String
 
@@ -104,34 +62,9 @@ module Lota
 
     def self.platform_name: (String platform) -> String?
 
-    def self.fledge_ref: (?Hash[String, String] env) -> String
-
-    def self.fledge_version: (?Hash[String, String] env) -> String
-
-    private def check_game: () -> void
-
-    private def check_exclude: () -> void
-
-    private def version_file: () -> String?
-
-    private def leaves_out?: (String pattern, String relative) -> bool
-
-
-    private def excludes?: (String pattern, String relative, directory: bool) -> bool
-
-    private def report_left_out: () -> void
-
-    private def excluded?: (String source) -> bool
-
-    private def read_settings: () -> Settings
+    def self.fledge_version: () -> String
 
     private def lota_platform: () -> String
-
-    private def read_gems: (String platform) -> GameGems?
-
-    private def check_lockfile: (Lockfile locked, String path, String platform) -> void
-
-    private def buildable: () { (String folder) -> Array[String] } -> Array[String]
 
     def self.drop_gitignores: (String folder) -> void
 
@@ -143,27 +76,19 @@ module Lota
 
     private def bundler: () -> Array[String]
 
-    private def write_project: (Settings settings, String gem, GameGems? gems) -> void
+    private def write_project: (Settings settings, String gem) -> void
+
+    WRITTEN: String
+
+    GEMFILE: String
 
     private def pin_lota: (String gem) -> void
-
-    private def write_bundle_config: () -> void
-
-    private def identity: (Settings settings) -> String
-
-    private def name: (Settings settings) -> String
 
     def self.identity: (Settings settings, String path) -> String
 
     def self.app_name: (Settings settings, String fallback) -> String
 
-    private def copy_game: (String from, String to) -> void
-
-    private def gemfile: (String folder, GameGems? gems) -> String
-
-    private def fledge_kdl: (String name, String identity, String folder) -> String
-
-    private def fledge_nodes: (String name, String identity, String folder) -> Array[Node]
+    private def fledge_nodes: (String name, String folder) -> Array[Node]
 
     def self.fledge_nodes: (String name, String identifier, String folder, ?version: String?, ?icon: String?) -> Array[Node]
 
@@ -173,9 +98,7 @@ module Lota
 
     private def run: (Array[String] bundle, *String arguments, folder: String, step: String, why: String, ?settings: Hash[String, String]) -> void
 
-    private def build: (Array[String] bundle, String folder, Hash[String, String] settings, ?why: String?) -> Array[String]
-
-    private def environment: (String folder) -> Hash[String, String?]
+    private def build: (Array[String] bundle, String folder, Hash[String, String] settings) -> Array[String]
 
     def self.environment: (String folder) -> Hash[String, String?]
   end

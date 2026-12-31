@@ -10,6 +10,7 @@ require "rbconfig"
 require "tmpdir"
 require_relative "archive"
 require_relative "fuse"
+require_relative "fuse/signing"
 require_relative "fuser/command_line"
 require_relative "fuser/gems"
 require_relative "notices"
@@ -30,8 +31,7 @@ module Lota
   # The new app runs only on the system it was made on.
   #
   # A game whose Gemfile asks for gems needs them in its app, and Gems says
-  # which and writes the project for them, as <tt>lota fuse</tt> does. The
-  # fuser has the Bundler of its Fledge lock the project (<tt>fledge
+  # which and writes the project for them. The fuser has the Bundler of its Fledge lock the project (<tt>fledge
   # bundle</tt>), and Fledge gets the gems and compiles those that have to
   # be. That needs the network, and what the gems need. Every other game
   # gets the fuser's Gemfile, and Lota alone.
@@ -44,8 +44,8 @@ module Lota
   # settings LÖVE's defaults, as LÖVE starts a game whose conf.lua raised
   # with the name and identity it gave the game before (boot.lua:394-396
   # and 440-442), so the app is made, as fusing a LÖVE game runs none of
-  # its code, and shows the error when it starts; and writes the project as
-  # <tt>lota fuse</tt> writes one for a game without a Gemfile: the game,
+  # its code, and shows the error when it starts; and writes the project:
+  # the game,
   # without its <tt>.gitignore</tt> files, for which Fledge would run Git,
   # in a folder named for its identity (Fuse.folder_name), so it saves
   # where LÖVE's fused game saves (doc/contributors/design/game.md),
@@ -297,8 +297,7 @@ module Lota
 
     # Writes the project in the folder +project+, with the game unpacked
     # in +game+ whose conf.rb leaves +settings+. The app of a game with a
-    # Gemfile leaves out Bundler's folders, as that of <tt>lota fuse</tt>
-    # does.
+    # Gemfile leaves out the folders of Fuse::LEFT_OUT.
     private def write_project(project, game, settings)
       identity = Fuse.identity(settings, @archive)
       name = Fuse.app_name(settings, File.basename(@archive, File.extname(@archive)))

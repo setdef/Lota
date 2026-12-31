@@ -151,7 +151,7 @@ class InProcessRestartTest < Minitest::Test
     assert_equal Array.new(loads.size) { |index| (index + 1).to_s }, loads.map { |fields| fields["ruby_runs"] }, "the same Ruby"
   end
 
-  # The entry script lota fuse writes, as a phone's kit writes one too,
+  # The entry script of a game's app, as a phone's kit writes one too,
   # boots the game with Lota::Boot#call, which restarts it in the process,
   # so on Windows too the process stays.
   def test_a_fused_games_entry_script_restarts_the_game_in_its_process

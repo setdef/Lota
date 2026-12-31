@@ -10,7 +10,7 @@ require "json"
 require "lota/notices"
 
 module Lota
-  # Lota::Notices writes the notices file lota fuse puts in an app
+  # Lota::Notices writes the notices file that is in every app
   # (doc/contributors/design/packaging.md): Lota's own license statement, always, then each
   # component the gem's manifest names, and the text of every license. The
   # components here are the shapes NativeGem writes into each platform's
@@ -129,7 +129,7 @@ module Lota
       assert_includes text, "  In this app: #{gem.tr('/', '\\')}\n"
       assert_includes text, "Compiled into Lota's extension, #{gem.tr('/', '\\')}\\lib\\lota\\native.so:"
       assert_includes text, "  Source: #{gem.tr('/', '\\')}\\sources\\openal-soft-1.24.3.tar.bz2\n"
-      assert_includes text, "the libraries Lota's gem for x64-mingw-ucrt carries"
+      assert_includes text, "the libraries in Lota's gem for x64-mingw-ucrt"
     end
 
     # FreeType's license asks a binary's documentation to credit it

@@ -6,7 +6,7 @@
 #++
 
 # test/games/fuse's game, with a gem whose C extension compiles on the
-# building computer, for lota fuse's check on every platform
+# building computer, for the fuser's check on every platform
 # (.github/workflows/fuse.yml).
 def Lota.conf(t)
   t.title = "Fuse Check Native"

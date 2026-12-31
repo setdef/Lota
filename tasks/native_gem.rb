@@ -80,7 +80,7 @@ require_relative "source_archive"
 # sources/, from where rake sources:fetch keeps it, checked against the
 # SHA-256 the record gives; the build stops without it.
 #
-# An app that lota fuse builds ships the gem, and its notices
+# An app that Lota builds ships the gem, and its notices
 # (Lota::Notices) name what the gem carries, so the gem carries their
 # manifest, Licensing::NOTICES: the works the bundle carries and each
 # library beside it, from the same record and the same linker's map as
@@ -271,7 +271,7 @@ class NativeGem
     raise PackageCheck::Failure, e.message
   end
 
-  # Writes the manifest of what the gem carries, from which lota fuse
+  # Writes the manifest of what the gem carries, from which Lota::Fuse
   # writes an app's notices (Licensing#notices), as Licensing::NOTICES.
   private def stage_notices(stage, works, companions, frameworks)
     manifest = @licensing.notices(bundle: @bundle, works:, companions:,

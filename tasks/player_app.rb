@@ -10,8 +10,7 @@ require_relative "no_game_app"
 # Builds Lota's app, which plays a game in one file, a .lota, or a game's
 # folder, opened with it or dropped on its no-game screen, as LÖVE's own
 # app plays a .love (doc/contributors/design/packaging.md, "A game in one
-# file"). It is built as lota fuse builds a game, with Lota::Fuse and the
-# Fledge it pins, from a folder of its own that holds no game: its entry
+# file"). It is built with Lota::Fuse and the Fledge it pins, from a folder of its own that holds no game: its entry
 # script starts the game whose path its program is given, as a file
 # manager gives the path of a file opened with it on Windows and Linux, or
 # the file macOS opened it with, which arrives as an Apple event, and with
@@ -25,7 +24,7 @@ require_relative "no_game_app"
 # LÖVE's app is named for the engine and known by the identifier
 # org.love2d.love, so Lota's is named Lota and known by org.setdef.lota,
 # the prefix Lota's phone host shares (ext/lota/phone/host). Its
-# fledge.kdl adds what lota fuse never writes: what the app opens, as
+# fledge.kdl adds what a game's never has: what the app opens, as
 # LÖVE's app opens a .love on every system and a folder on macOS
 # (vendor/love/platform/xcode/macosx/love-macosx.plist,
 # CFBundleDocumentTypes, and platform/unix/love.desktop.in, whose MimeType
@@ -91,8 +90,8 @@ class PlayerApp < NoGameApp
     [GAME_FILE, *(@platform.include?("darwin") ? [GAME_FOLDER_TYPE] : [])]
   end
 
-  # lota fuse's nodes, with what the app opens.
-  private def fledge_nodes(name, identity, folder)
+  # Every app's nodes, with what the app opens.
+  private def fledge_nodes(name, folder)
     [*super, *file_associations]
   end
 

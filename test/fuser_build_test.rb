@@ -118,6 +118,23 @@ module Lota
       assert_equal signing, @fuser.record.fetch("arguments")[3...-1]
     end
 
+    # A command has spaces and quotes, and Fledge takes one from the
+    # environment too.
+    def test_a_sign_command_reaches_fledge_as_one_argument_or_in_the_environment
+      command = 'signtool sign /fd sha256 /tr "http://timestamp.example.com" %1'
+      main(GAME, "--sign-command", command)
+
+      assert_equal ["--sign-command", command], @fuser.record.fetch("arguments")[3...-1]
+
+      ENV["FLEDGE_SIGN_COMMAND"] = "sign-it %1"
+      main(GAME)
+
+      assert_equal "sign-it %1", @fuser.record.fetch("environment").fetch("FLEDGE_SIGN_COMMAND")
+      assert_empty @fuser.record.fetch("arguments")[3...-1]
+    ensure
+      ENV.delete("FLEDGE_SIGN_COMMAND")
+    end
+
     def test_a_game_that_names_nothing_is_named_for_its_archive
       main({ "main.rb" => "\n" })
 

@@ -227,7 +227,7 @@ Work.new(name: source.name, sources: [], gem: nil,
   LOTA = "Lota"
 
   # Where a gem keeps the manifest of what it carries, relative to the
-  # gem, which <tt>lota fuse</tt> writes an app's notices from.
+  # gem, which Lota::Fuse writes an app's notices from.
   NOTICES = "notices.json"
 
   # The manifest, as a Hash for JSON, of what a gem carries, for an app's

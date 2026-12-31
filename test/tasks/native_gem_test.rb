@@ -192,7 +192,7 @@ module Lota
       assert_empty toml.lines.grep(/\A#   /)
     end
 
-    # The gem carries the manifest lota fuse writes an app's notices from
+    # The gem carries the manifest that Lota::Fuse writes an app's notices from
     # (Lota::Notices): the works the linker put in the bundle, but Lota's
     # own, and each framework or library, OpenAL Soft's with its source
     # archive, and Lota::Notices reads it and the gem's LICENSES whole.

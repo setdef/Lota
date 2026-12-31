@@ -9,8 +9,8 @@ require "digest"
 require_relative "../lib/lota/version"
 require_relative "../tasks/lovetest_image"
 
-# Checks what the app lota fuse built from one of the games in GAMES did
-# when the fuse workflow ran it (.github/workflows/fuse.yml): that it quit
+# Checks what the app that the fuser made of one of the games in GAMES did
+# when it ran (.github/fuser_apps.sh): that it quit
 # with 3, for test/games/fuse that it restarted once, as LÖVE's fused game
 # restarts, and saved a screenshot that is, by Lövetest's rule, the image
 # Lövetest's captureScreenshot test expects (tasks/lovetest_image.rb), ran
@@ -25,7 +25,7 @@ require_relative "../tasks/lovetest_image"
 #
 #   ruby .github/fuse_check.rb STATUS OUTPUT_FILE GAME [ERROR_FILE BACKEND]
 #
-# With notices first, it checks the notices lota fuse wrote into the app
+# With notices first, it checks the notices that every app has
 # (Lota::Notices) instead, in FOLDER, the folder of the app that holds its
 # app folder (NAME.app/Contents/Resources on macOS), built for PLATFORM:
 # that app/NOTICES.txt is there, opens with Lota's own license statement,
@@ -36,9 +36,8 @@ require_relative "../tasks/lovetest_image"
 #
 #   ruby .github/fuse_check.rb notices FOLDER PLATFORM
 
-# Each game in test/games the workflow fuses, and test/games/fuser, which
-# the fuser app makes into an app (Lota::Fuser), and as played for Lota's
-# app playing it: its identity, and the lines
+# Each game in test/games that the fuser makes an app of, and played, for
+# Lota's app playing test/games/fuser: its identity, and the lines
 # it prints that only its gems can print, or that say a gem its app leaves
 # out is not there.
 GAMES = {
@@ -83,7 +82,7 @@ def notices_checks(folder, platform)
   sha256 = text[/openal-soft-1\.24\.3\.tar\.bz2, SHA-256 (\h{64}),/, 1]
   {
     "the app holds app/NOTICES.txt" => true,
-    "it was written for #{platform}" => text.include?("as it built this app for #{platform}."),
+    "it was written for #{platform}" => text.include?("\n\nThis app is for #{platform}. "),
     "it opens with Lota's own license statement" => text.include?(
       "\n\nLota #{Lota::VERSION}\n  Copyright 2026 setdef <kerrick@setdef.com>\n" \
         "  License: AGPL-3.0-or-later, the GNU Affero General Public License, version 3 or any later version\n"

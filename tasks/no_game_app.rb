@@ -9,9 +9,9 @@ require "fileutils"
 require "lota/fuse"
 
 module Lota
-  # An app that ships Lota and no game of its own, built as lota fuse builds
-  # a game, with Lota::Fuse and the Fledge it pins. Lota::Fuse builds a game's
-  # folder, so this writes one that names the app and never runs. A subclass
+  # An app that ships Lota and no game of its own, built with Lota::Fuse and
+  # the Fledge it pins. Lota::Fuse builds a game's folder, so this writes one
+  # that names the app and never runs. A subclass
   # gives the app its entry script and its nodes of fledge.kdl.
   class ::NoGameApp < Fuse
     # Prepares to build the app +name+, of the +identity+ and +identifier+
@@ -24,12 +24,11 @@ module Lota
       FileUtils.rm_rf(folder)
       FileUtils.mkdir_p(folder)
       files(name, identity).each { |file, text| File.write(File.join(folder, file), text) }
-      options = Fuse.options(out: File.expand_path(out), identifier:, app_version: Lota::VERSION)
-      super(folder, options, platform:, gem_file:)
+      super(folder, out:, identifier:, app_version: Lota::VERSION, platform:, gem_file:)
     end
 
     # The files of the folder that stands in for a game: its conf.rb names the
-    # app, and its main.rb, which Lota::Fuse asks of every game, never runs.
+    # app, and its main.rb, which every game has, never runs.
     private def files(name, identity)
       {
         "conf.rb" => <<~RUBY,

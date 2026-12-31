@@ -1,104 +1,80 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
-# lota fuse, for real, on each platform Lota ships a gem for
-# (doc/contributors/design/packaging.md): on a runner of that platform it
-# installs Lota's gem for it, fuses a game with this commit's lota fuse, which
-# installs Fledge's gem and runs fledge build, then unpacks the app it built
-# under a folder named with a space, and runs it with no Ruby on its PATH and an
-# environment of only the system's own variables. Each game plays a sound,
-# saves a file, and quits with 3; the check reads that it ran fused and saved
-# under its identity alone, where LÖVE's fused game saves
-# (doc/contributors/design/game.md). test/games/fuse first restarts once, as
-# LÖVE's fused game restarts, and the check reads that the value crossed and
-# that the run after it was the same process, as it restarts in its process
-# on every system. It then opens a window, draws the screen Lövetest's
-# captureScreenshot test captures, and saves a screenshot, which the check
-# compares with Lövetest's expected image by Lövetest's rule. A runner has no
-# GPU, so it draws with Metal on macOS and on Mesa's llvmpipe elsewhere; the
-# other games open no window. The entry script this commit's lota fuse
-# writes calls the gem's Lota::Restart, so it fuses with gems of the same
-# commit. Every app's notices are checked in the archive a player unpacks: the
-# NOTICES.txt lota fuse writes, with Lota's own license statement, each library
-# the gem carries, FreeType's credit, OpenAL Soft's source archive, and every
-# path it names in the app.
+# The apps that Lota builds, and the apps that the fuser makes of games, for
+# real, on each platform Lota ships a gem for
+# (doc/contributors/design/packaging.md, doc/contributors/ci.md).
 #
-# Four games are fused on every platform: test/games/fuse, with no
-# Gemfile; test/games/fuse_gems, whose Gemfile asks for a gem of pure Ruby
-# and whose committed Gemfile.lock locks an older version than the
-# Gemfile allows, which the app must load;
-# test/games/fuse_path_gems, whose Gemfile names a gem of pure Ruby in a
-# folder of the game by path:; and test/games/fuse_native,
-# whose Gemfile asks for Lota, from the game's vendor/cache, and for
-# fast_blank, whose C extension compiles on the runner with the compiler
-# it has: Xcode's command line tools on macOS, GCC on Ubuntu, and the
-# MSYS2 toolchain the job sets up on Windows (UCRT64 on x64,
-# CLANGARM64 on ARM64). Its lockfile is written here, as the game's
-# developer writes one, once Lota's gem is in its vendor/cache. On macOS,
-# test/games/fuse's job also fuses test/games/fuse_sandbox, which opens
-# no window, and runs it under the App Sandbox, where it must restart in
-# its process (.github/sandbox_run.sh).
+# The job fuser builds the fuser from the library gem, as rake fuser does,
+# and makes games of test/games into apps with it, as a job of a game's
+# developer does. .github/fuser_apps.sh says what it checks of each:
 #
-# The fuser app (Lota::Fuser) is checked beside them, as a fifth game: it
-# is built as rake fuser builds it, from the installed gem and the Fledge
-# lota fuse builds with, and its program, given --build and a .lota of
-# test/games/fuser with only the system's own PATH and variables, makes
-# that game into an app with the Fledge and the runtime it carries, while
-# every request to the network fails, and must write the system's installer
-# beside it. That app is checked
-# and run as a fused game is, and on macOS both apps' seals are checked.
-# The fuser then makes test/games/fuse_gems and fuse_path_gems into apps,
-# with the network, and each app must load its gems. With a request to the
-# network that fails, it must say that it couldn't reach a server.
-# What the fuser itself is, the archive a person downloads, is kept as an
-# artifact, fuser-PLATFORM, which a release publishes.
+# - test/games/fuser has no Gemfile, and is made with no network.
+# - test/games/fuse has none either. It restarts once, opens a window, draws
+#   the screen Lövetest's captureScreenshot test captures, and saves a
+#   screenshot, which the check compares with Lövetest's expected image by
+#   Lövetest's rule. A runner has no GPU, so it draws with Metal on macOS and
+#   on Mesa's llvmpipe elsewhere. The other games open no window.
+# - test/games/fuse_gems asks for a gem of pure Ruby, and its committed
+#   Gemfile.lock locks an older version than the Gemfile allows, which the
+#   app must load.
+# - test/games/fuse_path_gems has a gem of pure Ruby in a folder of its own,
+#   named by path:, and another in its development group, which the app must
+#   leave out.
+# - test/games/fuse_native asks for Lota, from its vendor/cache, and for
+#   fast_blank, whose C extension compiles on the runner with the compiler it
+#   has: Xcode's command line tools on macOS, GCC on Ubuntu, and the MSYS2
+#   toolchain the job sets up on Windows (UCRT64 on x64, CLANGARM64 on ARM64).
+#   Its lockfile is written here, as the game's developer writes one.
+# - test/games/fuse_sandbox runs on macOS alone, under the App Sandbox, where
+#   it must restart in its process (.github/sandbox_run.sh).
 #
-# Lota's own app, which plays a .lota as LÖVE's app plays a .love, is the
-# sixth, player: it is built as rake player builds it, from the installed
-# gem, and plays a .lota of test/games/fuser given to its program with no
-# Ruby on its PATH, which must run unfused from the folder Lota unpacks it
-# into and save under Lota's folder (fuse_check.rb's played). Given
-# nothing, it must still show its no-game screen ten seconds on, on macOS
-# and Linux; a Windows runner has no OpenGL the screen can draw with. Its
-# notices are checked as a fused game's are. The app itself
-# is kept as an artifact, player-PLATFORM, which a release publishes.
+# On x86_64 Linux, the fuser then runs in a container that has neither Git nor
+# a compiler (.github/bare_fuser.sh). What the fuser itself is, the archive and
+# the installer a person downloads, is kept as an artifact, fuser-PLATFORM,
+# which a release publishes. The apps are kept as fused-PLATFORM.
+#
+# Lota's own app, which plays a .lota as LÖVE's app plays a .love, is the job
+# player's: it is built as rake player builds it, and plays a .lota of
+# test/games/fuser given to its program with no Ruby on its PATH, which must
+# run unfused from the folder Lota unpacks it into and save under Lota's
+# folder (fuse_check.rb's played). Given nothing, it must still show its
+# no-game screen ten seconds on, on macOS and Linux; a Windows runner has no
+# OpenGL the screen can draw with. Its notices are checked as a game's app's
+# are. The app itself is kept as an artifact, player-PLATFORM, which a release
+# publishes.
 #
 # The gem that developers install, Lota's app with its Ruby in it, is built
 # from the same library gem, as rake package:app builds it, on each platform
 # (the job app-gem). A runner with a Ruby other than 4.1 then installs it,
-# does what a developer does with it (.github/app_gem.sh), and keeps it as
-# the artifact verified-app-gem-PLATFORM, which a release publishes.
+# does what a developer does with it, as far as an app that the fuser makes of
+# a game whose lockfile has that gem (.github/app_gem.sh), and keeps it as the
+# artifact verified-app-gem-PLATFORM, which a release publishes.
 #
 # On Linux and Windows the sound plays through OpenAL Soft's null backend,
 # since those runners have no audio device. A macOS runner has a virtual
-# one, so there the app runs as a player's would, without ALSOFT_DRIVERS,
+# one, so there an app runs as a player's would, without ALSOFT_DRIVERS,
 # and the check reads OpenAL Soft's log (ALSOFT_LOGLEVEL=3) for CoreAudio,
 # its backend named core, and a device opened through it.
-#
-# Another job runs lota fuse in a container that has Ruby, and neither Git
-# nor a compiler. There it must fuse a game that has no gem to compile, and
-# fail on test/games/fuse_native and say what to install, as a developer
-# without a compiler sees it.
 #
 # CI (ci.yml) calls it on every push, once its gate and build jobs have
 # built each platform's library gem, with this_run, so the gems are that
 # run's lota-PLATFORM artifacts, checked against their .sha256 files. Run by
 # hand, the gems are the lota-PLATFORM artifacts of the CI run gems_run
 # names, checked the same way. A release has none of them: its gem of the
-# same name holds the app. lota fuse runs from this checkout (ruby -I lib), and ships the installed gem whose version
-# is that file's, as a developer's would, so the gems have to be of that
-# version. What each job built is kept as an artifact, fused-GAME-PLATFORM:
-# the archive a player unpacks, and on Windows the setup program, on
-# macOS the disk image, and for the fuser's game on Linux the .deb.
+# same name holds the app. Lota's tools run from this checkout (ruby -I lib),
+# with the compiled files of the installed gem, so the gems have to be of the
+# version that lib/lota/version.rb has.
 #
-# Run by hand with game_repository, it fuses that public repository's
-# game instead, with identifier for its --identifier, and keeps what it
-# built as fused-game-PLATFORM without running it, since a game that
-# draws needs a GPU.
+# Run by hand with game_repository, the fuser makes an app of that public
+# repository's game instead, with identifier, icon, and app_version for its
+# options of those names, and keeps it as fused-PLATFORM without running it,
+# since a game that draws needs a GPU, but on x64 Windows (the step Draw the
+# game).
 #
 # Linux builds on Ubuntu 24.04, since Fledge's Linux runtime needs glibc
-# 2.39 (its README, Compatibility), which Lota's gem, built on 22.04 for
-# glibc 2.35, runs on too.
+# 2.39 on ARM64 (its README, Compatibility), which Lota's gem, built on 22.04
+# for glibc 2.35, runs on too.
 
 name: Fuse
 
@@ -106,7 +82,7 @@ on:
   workflow_call:
     inputs:
       this_run:
-        description: Fuse with the lota-PLATFORM artifacts the calling run's jobs uploaded
+        description: Build with the lota-PLATFORM artifacts the calling run's jobs uploaded
         type: boolean
         default: false
       commit:
@@ -116,11 +92,11 @@ on:
   workflow_dispatch:
     inputs:
       gems_run:
-        description: A CI run whose lota-PLATFORM artifacts to fuse with, of the version lib/lota/version.rb has
+        description: A CI run whose lota-PLATFORM artifacts to build with, of the version lib/lota/version.rb has
         type: string
         required: true
       game_repository:
-        description: A public repository (OWNER/NAME) holding a game to fuse instead of test/games/fuse, which is built but not run
+        description: A public repository (OWNER/NAME) holding a game to make an app of instead of Lota's own test games
         type: string
         default: ""
       game_ref:
@@ -132,15 +108,15 @@ on:
         type: string
         default: "."
       identifier:
-        description: The app's identifier, for lota fuse --identifier (empty for its placeholder)
+        description: The app's identifier, for the fuser's --identifier (empty for its placeholder)
         type: string
         default: ""
       icon:
-        description: The game's icon files without their extension, for lota fuse --icon (empty for none)
+        description: The game's icon files without their extension, for the fuser's --icon (empty for none)
         type: string
         default: ""
       app_version:
-        description: The app's version, for lota fuse --app-version (empty for Fledge's)
+        description: The app's version, for the fuser's --app-version (empty for Fledge's)
         type: string
         default: ""
       game_env:
@@ -157,12 +133,12 @@ defaults:
     shell: bash
 
 jobs:
-  fuse:
-    name: Fuse ${{ matrix.game }} (${{ matrix.target.platform }})
+  fuser:
+    name: Make apps with the fuser (${{ matrix.target.platform }})
     strategy:
       fail-fast: false
       matrix:
-        target:
+        target: &targets
           - runner: macos-26
             platform: arm64-darwin
           - runner: ubuntu-24.04
@@ -173,15 +149,12 @@ jobs:
             platform: x64-mingw-ucrt
           - runner: windows-11-arm
             platform: aarch64-mingw-ucrt
-        # The games in test/games, or game_repository's, called game.
-        game: ${{ fromJSON(inputs.game_repository && '["game"]' || '["fuse", "fuse_gems", "fuse_path_gems", "fuse_native", "fuser", "player"]') }}
     runs-on: ${{ matrix.target.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 120
     env:
       PLATFORM: ${{ matrix.target.platform }}
       GEMS_RUN: ${{ inputs.gems_run }}
-      GAME_NAME: ${{ matrix.game }}
-      GAME: ${{ inputs.game_repository && format('game-source/{0}', inputs.game_path) || format('test/games/{0}', matrix.game) }}
+      GAME_PATH: ${{ inputs.game_path }}
       IDENTIFIER: ${{ inputs.identifier }}
       GAME_ENV: ${{ inputs.game_env }}
       ICON: ${{ inputs.icon }}
@@ -206,82 +179,79 @@ jobs:
       # repository, so only that submodule is fetched, at depth 1.
       - name: Fetch Lövetest's resources and expected images
         timeout-minutes: 20
-        if: matrix.game == 'fuse'
+        if: ${{ !inputs.game_repository }}
         run: bin/retry git submodule update --init --depth 1 vendor/love
 
-      # The OpenGL and EGL libraries SDL opens, which a desktop has and a
-      # runner does not; Lota loads without a display. test/games/fuse
-      # opens a window, so its job gets a desktop's display server too,
-      # Xvfb with Openbox, and Mesa's OpenGL, as the Linux delivery jobs
-      # do.
-      - name: Install OpenGL's libraries
+      # What a desktop has and a runner does not: the OpenGL and EGL libraries
+      # SDL opens, and a display server for test/games/fuse, Xvfb with Openbox,
+      # with Mesa's OpenGL, as the Linux delivery jobs have.
+      - name: Install a display and OpenGL
         timeout-minutes: 30
         if: runner.os == 'Linux'
         run: |
-          bin/retry bash -eo pipefail -c 'sudo apt-get update && sudo apt-get install --assume-yes libgl1 libegl1'
-          [ "$GAME_NAME" != fuse ] || bin/retry bash -eo pipefail -c 'sudo apt-get update && bin/apt-packages list display | xargs sudo apt-get install --assume-yes'
+          bin/retry bash -eo pipefail -c 'sudo apt-get update && bin/apt-packages list display | xargs sudo apt-get install --assume-yes libgl1 libegl1'
 
       - name: Start Xvfb and Openbox
         timeout-minutes: 5
-        if: runner.os == 'Linux' && matrix.game == 'fuse'
+        if: runner.os == 'Linux'
         run: |
           Xvfb :99 -screen 0 1280x1024x24 &
           sleep 3
           DISPLAY=:99 openbox &
           echo "DISPLAY=:99" >> "$GITHUB_ENV"
 
-      # The compiler and make that compile a gem of a game's with a C
-      # extension, on Windows: MSYS2's, of the kind Ruby is built with (UCRT64's GCC on x64, CLANGARM64's clang
-      # on ARM64). setup-msys2 downloads MSYS2's base from GitHub's releases
-      # each time, so a failed attempt is tried again four minutes later, as
-      # windows.yml tries it.
-      - id: toolchain
-        if: runner.os == 'Windows' && (matrix.game == 'fuse_native' || inputs.game_repository)
+      # MSYS2, with the packages that doc/guide/windows.md names for a gem that
+      # compiles: make, and the compiler of the kind Ruby is built with, UCRT64's
+      # GCC on x64 and CLANGARM64's clang on ARM64. It has Mesa too, since
+      # test/games/fuse draws, a runner has no GPU, and Windows' own OpenGL is
+      # 1.1, which LÖVE's renderer refuses. setup-msys2 downloads MSYS2's base
+      # from GitHub's releases each time, so a failed attempt is tried again four
+      # minutes later, as windows.yml tries it.
+      - id: msys2
+        if: runner.os == 'Windows'
         continue-on-error: true
         uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
-        with: &toolchain
+        with: &msys2
           msystem: ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'UCRT64' || 'CLANGARM64' }}
-          location: ${{ runner.temp }}/toolchain
+          path-type: inherit
+          location: ${{ runner.temp }}/msys2
           install: make
-          pacboy: ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'gcc:p' || 'clang:p lld:p' }}
+          pacboy: mesa:p ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'gcc:p' || 'clang:p lld:p llvm-tools:p' }}
       - name: Wait before setting MSYS2 up again
         timeout-minutes: 10
-        if: runner.os == 'Windows' && steps.toolchain.outcome == 'failure'
+        if: runner.os == 'Windows' && steps.msys2.outcome == 'failure'
         shell: pwsh
         run: |
           Start-Sleep -Seconds 240
-          Remove-Item -Recurse -Force "$env:RUNNER_TEMP\toolchain" -ErrorAction SilentlyContinue
-      - id: toolchain_again
-        if: runner.os == 'Windows' && steps.toolchain.outcome == 'failure'
+          Remove-Item -Recurse -Force "$env:RUNNER_TEMP\msys2" -ErrorAction SilentlyContinue
+      - id: msys2_again
+        if: runner.os == 'Windows' && steps.msys2.outcome == 'failure'
         uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
-        with: *toolchain
+        with: *msys2
 
-      # MSYS2's compiler and make go on the PATH, for RubyGems, and its
-      # folder is named for Fledge. Ruby's bin folder goes on after them,
-      # so it stays first.
-      - name: Put MSYS2's compiler on the PATH
+      # Its folder isn't MSYS2's default, C:\msys64, where Fledge would find it.
+      - name: Name MSYS2's folder for Fledge
         timeout-minutes: 5
-        if: runner.os == 'Windows' && (matrix.game == 'fuse_native' || inputs.game_repository)
+        if: runner.os == 'Windows'
         env:
-          MSYS2: ${{ steps.toolchain.outputs.msys2-location || steps.toolchain_again.outputs.msys2-location }}
-          MSYSTEM_FOLDER: ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'ucrt64' || 'clangarm64' }}
-        run: |
-          msys=$(cygpath -w "$MSYS2")
-          printf '%s\n' "$msys\\usr\\bin" "$msys\\$MSYSTEM_FOLDER\\bin" >> "$GITHUB_PATH"
-          echo "MSYS2_PATH=$msys" >> "$GITHUB_ENV"
+          MSYS2: ${{ steps.msys2.outputs.msys2-location || steps.msys2_again.outputs.msys2-location }}
+        run: echo "MSYS2_PATH=$(cygpath -w "$MSYS2")" >> "$GITHUB_ENV"
 
-      - uses: ./.github/actions/mise
+      - &ruby
+        uses: ./.github/actions/mise
         timeout-minutes: 20
         with:
           install_args: github:outfit-rb/builds
 
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - &download-library
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: inputs.this_run
         with:
           name: lota-${{ matrix.target.platform }}
           path: ${{ runner.temp }}/gems
 
-      - name: Get Lota's gem for this platform, check it, and install it
+      - &library
+        name: Get Lota's gem for this platform, check it, and install it
         timeout-minutes: 20
         env:
           GH_TOKEN: ${{ github.token }}
@@ -300,139 +270,113 @@ jobs:
           ruby tasks/gem_command.rb install --local "$gems"/lota-*-"$PLATFORM".gem
           ruby tasks/gem_command.rb list lota
 
-      # As the README's Installation has a game with a Gemfile take Lota:
-      # its gem in the game's vendor/cache, then the bundle locked.
-      - name: Lock the game's gems, as its developer would
-        timeout-minutes: 20
-        if: matrix.game == 'fuse_native'
+      # windows_checks.rb gathers opengl32.dll, Mesa's software OpenGL
+      # (llvmpipe), and the DLLs it needs into a folder of their own, which
+      # fuser_apps.sh copies beside an app's program, where SDL's
+      # LoadLibrary("OPENGL32.DLL") finds it before System32's.
+      - name: Gather Mesa's OpenGL
+        timeout-minutes: 5
+        if: runner.os == 'Windows' && !inputs.game_repository
+        shell: msys2 {0}
         run: |
-          mkdir -p "$GAME/vendor/cache"
-          cp "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem "$GAME/vendor/cache/"
-          (cd "$GAME" && BUNDLE_GEMFILE="$PWD/Gemfile" "$OLDPWD/bin/retry" bundle lock)
-          cat "$GAME/Gemfile.lock"
+          mkdir -p "$RUNNER_TEMP/mesa"
+          ruby .github/windows_checks.rb mesa "$(cygpath -m "$MINGW_PREFIX/bin")" "$(cygpath -m "$RUNNER_TEMP/mesa")"
 
-      - name: lota fuse
+      - name: Build the fuser
         timeout-minutes: 20
-        if: matrix.game != 'fuser' && matrix.game != 'player'
-        run: |
-          start=$(date +%s)
-          options=(--out "$RUNNER_TEMP/dist")
-          [ -z "$IDENTIFIER" ] || options+=(--identifier "$IDENTIFIER")
-          [ -z "$ICON" ] || options+=(--icon "$ICON")
-          [ -z "$APP_VERSION" ] || options+=(--app-version "$APP_VERSION")
-          ruby -I lib exe/lota fuse "$GAME" "${options[@]}" | tee "$RUNNER_TEMP/fuse.out"
-          echo "lota fuse took $(( $(date +%s) - start )) s"
-          echo "--- the project lota fuse wrote"
-          project="$RUNNER_TEMP/dist/fuse-project"
-          for file in Gemfile Gemfile.lock fledge.kdl main.rb; do echo "=== $file"; cat "$project/$file"; done
-          echo "=== NOTICES.txt"; head -c 4000 "$project/NOTICES.txt"; echo
-          find "$project" -path "$project/vendor" -prune -o -type f -print
-          ls -la "$RUNNER_TEMP/dist"
-
-      # The fuser makes the app the steps below check, beside the .lota in
-      # dist, as it makes one for a person who drops a game on it. Nothing
-      # listens where https_proxy points, so a build that asked the network
-      # for anything would fail.
-      - name: Build the fuser, and make test/games/fuser into an app with it
-        timeout-minutes: 20
-        if: matrix.game == 'fuser'
         run: |
           gem=$(ls "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem)
           ruby -I lib -r ./tasks/fuser_app -e 'FuserApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/fuser"
-          cat "$RUNNER_TEMP/fuser/fuse-project/fledge.kdl" "$RUNNER_TEMP/fuser/fuse-project/main.rb"
-          apps="$RUNNER_TEMP/run/My Apps"
-          dist="$RUNNER_TEMP/dist"
-          lota="$dist/Sample Game.lota"
-          mkdir -p "$apps" "$dist"
-          # Fledge names the folder NAME-PLATFORM, with Linux's platform
-          # without -gnu.
-          folder="${PLATFORM%-gnu}"
+          for file in Gemfile Gemfile.lock fledge.kdl main.rb; do echo "=== $file"; cat "$RUNNER_TEMP/fuser/fuse-project/$file"; done
+          ls -la "$RUNNER_TEMP/fuser"
+          place="$RUNNER_TEMP/place/My Apps"
+          mkdir -p "$place"
           if [ "$RUNNER_OS" = Windows ]; then
-            systar="$(cygpath -u "$SYSTEMROOT")/System32/tar.exe"
-            (cd "$apps" && "$systar" -xf "$(cygpath -w "$(ls "$RUNNER_TEMP"/fuser/*.zip)")")
-            (cd test/games/fuser && "$systar" -c --format zip -f "$(cygpath -w "$lota")" conf.rb main.rb lib)
+            (cd "$place" && "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -w "$(ls "$RUNNER_TEMP"/fuser/*.zip)")")
           else
-            tar -xzf "$(ls "$RUNNER_TEMP"/fuser/*.tar.gz)" -C "$apps"
-            (cd test/games/fuser && zip -q -r -X "$lota" .)
+            tar -xzf "$(ls "$RUNNER_TEMP"/fuser/*.tar.gz)" -C "$place"
           fi
-          root=$(ls -d "$apps"/*-"$folder")
-          name=$(basename "$root"); name="${name%-"$folder"}"
-          case "$RUNNER_OS" in
-            macOS) program="$root/$name.app/Contents/MacOS/$name"; codesign --verify --deep --strict --verbose=2 "$root/$name.app" ;;
-            Windows) program="$root/$name.exe" ;;
-            *) program="$root/$name" ;;
-          esac
-          if [ "$RUNNER_OS" = Windows ]; then
-            system=$(cygpath -u "$SYSTEMROOT")
-            (cd / && env -i SystemRoot="$SYSTEMROOT" SystemDrive="$SYSTEMDRIVE" windir="$SYSTEMROOT" PATH="$system/System32:$system" \
-              USERPROFILE="$USERPROFILE" APPDATA="$APPDATA" LOCALAPPDATA="$LOCALAPPDATA" TEMP="$RUNNER_TEMP" TMP="$RUNNER_TEMP" \
-              https_proxy=http://127.0.0.1:9 "$program" --build "$lota")
-          else
-            (cd / && env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$HOME" https_proxy=http://127.0.0.1:9 "$program" --build "$lota")
-          fi
-          ls -la "$dist"
-          case "$RUNNER_OS" in
-            macOS) installer=.dmg ;;
-            Windows) installer=-setup.exe ;;
-            *) installer=.deb ;;
-          esac
-          [ -f "$dist/Fuser Check-$folder$installer" ] || { echo "::error::the fuser wrote no $installer"; exit 1; }
-          made=$(ls -d "$dist"/*-"$folder")
-          made_name=$(basename "$made"); made_name="${made_name%-"$folder"}"
-          [ "$RUNNER_OS" != macOS ] || codesign --verify --deep --strict --verbose=2 "$made/$made_name.app"
-          case "$RUNNER_OS" in
-            macOS) program="$made/$made_name.app/Contents/MacOS/$made_name" ;;
-            Windows) program="$made/$made_name.exe" ;;
-            *) program="$made/$made_name" ;;
-          esac
-          status=0
-          "$program" --lota-check > "$RUNNER_TEMP/check.out" 2>&1 || status=$?
-          cat "$RUNNER_TEMP/check.out"
-          [ "$status" = 0 ] && grep -F "The game's code loads" "$RUNNER_TEMP/check.out"
 
-      - name: Make games with gems into apps with the fuser
+      # The game asks for Lota, which no gem server here has, so its gem goes in
+      # the game's vendor/cache.
+      - name: Lock the gems of test/games/fuse_native, as its developer would
         timeout-minutes: 20
-        if: matrix.game == 'fuser'
+        if: ${{ !inputs.game_repository }}
         run: |
-          folder="${PLATFORM%-gnu}"
-          # The program of the app that Fledge wrote in the folder $1.
-          program_in() {
-            local root name
-            root=$(ls -d "$1"/*-"$folder")
-            name=$(basename "$root"); name="${name%-"$folder"}"
-            case "$RUNNER_OS" in
-              macOS) echo "$root/$name.app/Contents/MacOS/$name" ;;
-              Windows) echo "$root/$name.exe" ;;
-              *) echo "$root/$name" ;;
-            esac
-          }
-          fuser=$(program_in "$RUNNER_TEMP/run/My Apps")
-          work="$RUNNER_TEMP/with-gems"
-          mkdir -p "$work"
-          for game in fuse_gems fuse_path_gems; do
-            if [ "$RUNNER_OS" = Windows ]; then
-              (cd "test/games/$game" && files=(*) && "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -c --format zip -f "$(cygpath -w "$work/$game.lota")" "${files[@]}")
-            else
-              (cd "test/games/$game" && zip -q -r -X "$work/$game.lota" .)
-            fi
-          done
-          status=0
-          https_proxy=http://127.0.0.1:9 "$fuser" --build "$work/fuse_gems.lota" "$work/offline" > "$work/offline.out" 2>&1 || status=$?
-          cat "$work/offline.out"
-          [ "$status" = 1 ] && [ ! -e "$work/offline" ]
-          grep -F "Bundler couldn't reach a server" "$work/offline.out"
-          check() {
-            "$fuser" --build "$work/$1.lota" "$work/$1"
-            status=0
-            "$(program_in "$work/$1")" --lota-check > "$work/$1.out" 2>&1 || status=$?
-            cat "$work/$1.out"
-            [ "$status" = 0 ] && grep -F "the app's gems: $2, lota." "$work/$1.out"
-          }
-          check fuse_gems rainbow
-          check fuse_path_gems sample_helper
+          game=test/games/fuse_native
+          mkdir -p "$game/vendor/cache"
+          cp "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem "$game/vendor/cache/"
+          (cd "$game" && BUNDLE_GEMFILE="$PWD/Gemfile" "$OLDPWD/bin/retry" bundle lock)
+          cat "$game/Gemfile.lock"
+
+      - name: Make apps of games, and check and run each
+        timeout-minutes: 60
+        if: ${{ !inputs.game_repository }}
+        run: |
+          games=(fuser fuse fuse_gems fuse_path_gems fuse_native)
+          case "$RUNNER_OS" in
+            macOS)
+              games+=(fuse_sandbox)
+              export SOUND=core
+              ;;
+            Windows)
+              MESA=$(cygpath -u "$RUNNER_TEMP")/mesa
+              export MESA
+              ;;
+          esac
+          bash .github/fuser_apps.sh "$RUNNER_TEMP/place/My Apps" "$PLATFORM" "$RUNNER_TEMP/apps" "${games[@]}"
+
+      # The image has no C compiler or make, and no Git. The game is one as a
+      # developer has it, with a file that git ignores and the game needs.
+      - name: Make apps with no Git and no compiler
+        timeout-minutes: 30
+        if: ${{ matrix.target.platform == 'x86_64-linux-gnu' && !inputs.game_repository }}
+        env:
+          IMAGE: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+        run: |
+          game="$RUNNER_TEMP/Plain Game"
+          mkdir -p "$game" "$RUNNER_TEMP/bare"
+          echo "built.txt" > "$game/.gitignore"
+          echo "ignored by git, and shipped" > "$game/built.txt"
+          cat > "$game/conf.rb" <<'RUBY'
+          def Lota.conf(t)
+            t.modules.window = false
+          end
+          RUBY
+          cat > "$game/main.rb" <<'RUBY'
+          def Lota.load(_arguments)
+            puts File.read(File.join(__dir__, "built.txt"))
+            Lota::Event.quit(3)
+          end
+          RUBY
+          (cd "$game" && zip -q -r -X "$RUNNER_TEMP/bare/Plain Game.lota" .)
+          bin/retry docker pull --quiet "$IMAGE"
+          docker run --rm --volume "$PWD:$PWD:ro" --volume "$RUNNER_TEMP:$RUNNER_TEMP" --workdir "$PWD" "$IMAGE" \
+            bash .github/bare_fuser.sh "$(ls "$RUNNER_TEMP"/place/*/*/"Lota Fuser")" "$RUNNER_TEMP/bare/Plain Game.lota" \
+            "$RUNNER_TEMP/apps/games/fuse_native.lota" "$RUNNER_TEMP/bare"
+
+      - name: Make an app of the game in game_repository
+        timeout-minutes: 30
+        if: inputs.game_repository
+        env:
+          GAME_REPOSITORY: ${{ inputs.game_repository }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/apps/made/game"
+          lota="$RUNNER_TEMP/$(basename "$GAME_REPOSITORY").lota"
+          git -c core.autocrlf=false -C "game-source/$GAME_PATH" archive --format=zip --output "$lota" HEAD .
+          options=()
+          [ -z "$IDENTIFIER" ] || options+=(--identifier "$IDENTIFIER")
+          [ -z "$ICON" ] || options+=(--icon "$ICON")
+          [ -z "$APP_VERSION" ] || options+=(--app-version "$APP_VERSION")
+          case "$RUNNER_OS" in
+            macOS) program=$(ls "$RUNNER_TEMP"/place/*/*/*.app/Contents/MacOS/"Lota Fuser") ;;
+            Windows) program=$(ls "$RUNNER_TEMP"/place/*/*/"Lota Fuser.exe") ;;
+            *) program=$(ls "$RUNNER_TEMP"/place/*/*/"Lota Fuser") ;;
+          esac
+          "$program" --build "$lota" "$RUNNER_TEMP/apps/made/game" ${options[@]+"${options[@]}"}
+          ls -la "$RUNNER_TEMP/apps/made/game"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: matrix.game == 'fuser'
         with:
           name: fuser-${{ matrix.target.platform }}
           path: |
@@ -443,11 +387,136 @@ jobs:
             ${{ runner.temp }}/fuser/fuse-project/Gemfile.lock
           if-no-files-found: error
 
+      # Another repository's game draws, and a runner has no GPU and only
+      # Windows' OpenGL 1.1, so on x64 Windows Mesa's software OpenGL,
+      # llvmpipe, from the runner's MSYS2, goes beside the program, where
+      # SDL's LoadLibrary("OPENGL32.DLL") finds it first, as Fledge's
+      # Windows trial ran a Lota game. The game runs for 20 seconds; what it
+      # printed, screenshots of the desktop, and any PNG it says it saved
+      # are kept, since its shaders compile only once it draws. game_env's
+      # variables reach it; it may run 50 seconds and quit by itself.
+      - name: Draw the game with Mesa's llvmpipe
+        if: inputs.game_repository && matrix.target.platform == 'x64-mingw-ucrt'
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          C:\msys64\usr\bin\pacman.exe -S --noconfirm --needed mingw-w64-ucrt-x86_64-mesa | Out-Host
+          $zip = Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/apps/made/game" -Filter '*.zip' | Select-Object -First 1
+          $place = Join-Path $env:RUNNER_TEMP 'draw'
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $place
+          $root = Join-Path $place $zip.BaseName
+          $program = Get-ChildItem -LiteralPath $root -Filter '*.exe' | Select-Object -First 1
+          $bin = 'C:\msys64\ucrt64\bin'
+          foreach ($pattern in 'opengl32.dll', 'libgallium_wgl.dll', 'libffi-*.dll', 'libgcc_s_seh-1.dll', 'libiconv-2.dll', 'libintl-8.dll',
+              'libLLVM*.dll', 'libSPIRV-Tools*.dll', 'libstdc++-6.dll', 'libsystre-0.dll', 'libtre-5.dll', 'libwinpthread-1.dll',
+              'libxml2*.dll', 'libzstd.dll', 'zlib1.dll') {
+            Get-ChildItem -LiteralPath $bin -Filter $pattern | ForEach-Object { Copy-Item $_.FullName $root; Write-Host "beside the program: $($_.Name)" }
+          }
+          $results = Join-Path $env:RUNNER_TEMP 'apps\draw'
+          New-Item -ItemType Directory -Force $results | Out-Null
+          $system = $env:SystemRoot
+          $start = [Diagnostics.ProcessStartInfo]::new($program.FullName)
+          $start.UseShellExecute = $false
+          $start.RedirectStandardOutput = $true
+          $start.RedirectStandardError = $true
+          $start.WorkingDirectory = $system
+          $start.Environment.Clear()
+          $variables = @{
+            SystemRoot = $system; SystemDrive = $env:SystemDrive; windir = $system
+            PATH = "$system\System32;$system;$system\System32\Wbem"
+            USERPROFILE = $env:USERPROFILE; APPDATA = $env:APPDATA; LOCALAPPDATA = $env:LOCALAPPDATA
+            TEMP = $env:RUNNER_TEMP; TMP = $env:RUNNER_TEMP; ALSOFT_DRIVERS = 'null'; GALLIUM_DRIVER = 'llvmpipe'
+            # llvmpipe's linear rasterizer, from Mesa 25, reads the wrong uniform array and matrix elements.
+            LP_PERF = 'no_rast_linear'
+          }
+          foreach ($name in $variables.Keys) { $start.Environment[$name] = $variables[$name] }
+          foreach ($pair in ($env:GAME_ENV -split '\s+' | Where-Object { $_ })) {
+            $name, $value = $pair -split '=', 2
+            $start.Environment[$name] = $value
+            Write-Host "game_env: $name=$value"
+          }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $icon = [Drawing.Icon]::ExtractAssociatedIcon($program.FullName)
+          $icon.ToBitmap().Save((Join-Path $results 'exe-icon.png'), [Drawing.Imaging.ImageFormat]::Png)
+          Write-Host "the program's icon: $($icon.Width)x$($icon.Height), kept as exe-icon.png"
+          $begun = Get-Date
+          $process = [Diagnostics.Process]::Start($start)
+          $out = $process.StandardOutput.ReadToEndAsync()
+          $err = $process.StandardError.ReadToEndAsync()
+          foreach ($second in 5, 15, 30, 45) {
+            $wait = $begun.AddSeconds($second) - (Get-Date)
+            if ($wait.TotalMilliseconds -gt 0) { Start-Sleep -Milliseconds $wait.TotalMilliseconds }
+            if ($process.HasExited) { break }
+            $bounds = [Windows.Forms.SystemInformation]::VirtualScreen
+            $bitmap = [Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
+            $bitmap.Save((Join-Path $results "desktop-$($second)s.png"), [Drawing.Imaging.ImageFormat]::Png)
+            $graphics.Dispose(); $bitmap.Dispose()
+            if ($second -eq 5) {
+              $process.Refresh()
+              Write-Host "main window title: '$($process.MainWindowTitle)'"
+              $process.Modules | Where-Object { $_.ModuleName -match 'opengl32|gallium|vulkan|OpenAL' } | ForEach-Object { Write-Host "loaded: $($_.FileName)" }
+            }
+          }
+          $left = 50000 - ((Get-Date) - $begun).TotalMilliseconds
+          if (-not $process.WaitForExit([Math]::Max(0, [int]$left))) { $process.Kill($true); Write-Host 'still running after 50 s: stopped' }
+          $process.WaitForExit()
+          Write-Host "exit status: $($process.ExitCode) after $([int]((Get-Date) - $begun).TotalSeconds) s"
+          Write-Host "--- stdout"; Write-Host $out.Result
+          Write-Host "--- stderr"; Write-Host $err.Result
+          Set-Content -LiteralPath (Join-Path $results 'output.txt') -Value "exit status: $($process.ExitCode)`n$($out.Result)`n--- stderr`n$($err.Result)"
+          foreach ($match in [regex]::Matches("$($out.Result)`n$($err.Result)", '[A-Za-z]:[\\/][^\r\n"]*?\.png')) {
+            if (Test-Path -LiteralPath $match.Value) { Copy-Item -LiteralPath $match.Value $results; Write-Host "kept: $($match.Value)" }
+          }
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: fused-${{ matrix.target.platform }}
+          path: |
+            ${{ runner.temp }}/apps/made/*/*.zip
+            ${{ runner.temp }}/apps/made/*/*.tar.gz
+            ${{ runner.temp }}/apps/made/*/*-setup.exe
+            ${{ runner.temp }}/apps/made/*/*.dmg
+            ${{ runner.temp }}/apps/made/*/*.deb
+            ${{ runner.temp }}/apps/draw
+          # Archives and installers are compressed already.
+          compression-level: 0
+          if-no-files-found: error
+
+  player:
+    name: Build Lota's app (${{ matrix.target.platform }})
+    if: ${{ !inputs.game_repository }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: *targets
+    runs-on: ${{ matrix.target.runner }}
+    timeout-minutes: 60
+    env:
+      PLATFORM: ${{ matrix.target.platform }}
+      GEMS_RUN: ${{ inputs.gems_run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+
+      - &opengl
+        name: Install OpenGL's libraries
+        timeout-minutes: 20
+        if: runner.os == 'Linux'
+        run: bin/retry bash -eo pipefail -c 'sudo apt-get update && sudo apt-get install --assume-yes libgl1 libegl1'
+
+      - *ruby
+      - *download-library
+      - *library
+
       # Lota's app plays a .lota given to its program, and shows its
       # no-game screen given nothing.
       - name: Build Lota's app, and play a game with it
         timeout-minutes: 30
-        if: matrix.game == 'player'
         run: |
           gem=$(ls "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem)
           ruby -I lib -r lota -r ./tasks/player_app -e 'PlayerApp.new(ARGV[0], ARGV[1]).call' "$gem" "$RUNNER_TEMP/player"
@@ -510,13 +579,11 @@ jobs:
             kill "$screen"
             echo "Lota's app given nothing still shows its no-game screen after 10 s"
           fi
-          # What the notices' check reads, as a fused game's archive.
-          mkdir -p "$RUNNER_TEMP/dist"
-          cp "$RUNNER_TEMP"/player/*-"$folder".* "$RUNNER_TEMP/dist/"
-          ls -la "$RUNNER_TEMP/dist"
+          resources=$root
+          [ "$RUNNER_OS" != macOS ] || resources="$root/$name.app/Contents/Resources"
+          ruby .github/fuse_check.rb notices "$resources" "$PLATFORM"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: matrix.game == 'player'
         with:
           name: player-${{ matrix.target.platform }}
           path: |
@@ -527,362 +594,6 @@ jobs:
             ${{ runner.temp }}/player/fuse-project/Gemfile.lock
           if-no-files-found: error
 
-      # The notices lota fuse wrote into the app (Lota::Notices), read from
-      # the archive a player unpacks: in the folder that holds the app's
-      # app folder, which on macOS is the bundle's Contents/Resources.
-      - name: Check the app's notices on macOS or Linux
-        timeout-minutes: 5
-        if: runner.os != 'Windows'
-        run: |
-          archive=$(ls "$RUNNER_TEMP"/dist/*.tar.gz)
-          place="$RUNNER_TEMP/notices"
-          mkdir -p "$place"
-          tar -xzf "$archive" -C "$place"
-          base=$(basename "$archive" .tar.gz)
-          root="$place/$base"
-          [ "$RUNNER_OS" != macOS ] || root="$root/${base%-"$PLATFORM"}.app/Contents/Resources"
-          ruby .github/fuse_check.rb notices "$root" "$PLATFORM"
-
-      - name: Check the app's notices on Windows
-        timeout-minutes: 5
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $zip = Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/dist" -Filter '*.zip' | Select-Object -First 1
-          $place = Join-Path $env:RUNNER_TEMP 'notices'
-          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $place
-          ruby .github/fuse_check.rb notices (Join-Path $place $zip.BaseName) $env:PLATFORM
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Run the app on macOS or Linux, with no Ruby on its PATH
-        timeout-minutes: 10
-        if: runner.os != 'Windows' && !inputs.game_repository && matrix.game != 'player'
-        run: |
-          archive=$(ls "$RUNNER_TEMP"/dist/*.tar.gz)
-          place="$RUNNER_TEMP/run/My Games"
-          mkdir -p "$place" "$RUNNER_TEMP/empty"
-          tar -xzf "$archive" -C "$place"
-          root="$place/$(basename "$archive" .tar.gz)"
-          # Fledge names the archive NAME-PLATFORM, with Linux's platform
-          # without -gnu.
-          name=$(basename "$root"); name="${name%-"${PLATFORM%-gnu}"}"
-          if [ "$RUNNER_OS" = macOS ]; then
-            program="$root/$name.app/Contents/MacOS/$name"
-            audio=(ALSOFT_LOGLEVEL=3)
-            backend=("$RUNNER_TEMP/run.err" core)
-          else
-            program="$root/$name"
-            audio=(ALSOFT_DRIVERS=null)
-            backend=()
-          fi
-          display=()
-          [ -z "${DISPLAY:-}" ] || display=(DISPLAY="$DISPLAY")
-          set +e
-          (cd / && env -i PATH="$RUNNER_TEMP/empty" HOME="$HOME" "${display[@]}" "${audio[@]}" "$program" > "$RUNNER_TEMP/run.out" 2> "$RUNNER_TEMP/run.err")
-          status=$?
-          set -e
-          echo "exit status: $status"; echo "--- stdout"; cat "$RUNNER_TEMP/run.out"; echo "--- stderr"; cat "$RUNNER_TEMP/run.err"
-          ruby .github/fuse_check.rb "$status" "$RUNNER_TEMP/run.out" "$GAME_NAME" "${backend[@]}"
-
-      # A Mac app sold through the App Store runs in the App Sandbox, where
-      # macOS 15 kills a process that replaces itself with exec, and a game
-      # restarts in its process (doc/contributors/design/game.md,
-      # "Restarting"). test/games/fuse_sandbox, fused as the other games
-      # are, restarts once under the sandbox and must run again in its
-      # process (.github/sandbox_run.sh).
-      - name: Run a fused game under the App Sandbox on macOS
-        timeout-minutes: 10
-        if: runner.os == 'macOS' && matrix.game == 'fuse' && !inputs.game_repository
-        run: |
-          ruby -I lib exe/lota fuse test/games/fuse_sandbox --out "$RUNNER_TEMP/sandbox-dist"
-          archive=$(ls "$RUNNER_TEMP"/sandbox-dist/*.tar.gz)
-          place="$RUNNER_TEMP/sandbox-run/My Games"
-          mkdir -p "$place"
-          tar -xzf "$archive" -C "$place"
-          bash .github/sandbox_run.sh "$(ls -d "$place"/*/*.app)" "$RUNNER_TEMP/sandbox"
-
-      # test/games/fuse draws, and a runner has no GPU, and Windows' own
-      # OpenGL is 1.1, which LÖVE's renderer refuses. So, as windows.yml
-      # runs Lota's tests, it draws on Mesa's software OpenGL, llvmpipe,
-      # from MSYS2 (UCRT64 on x64, CLANGARM64 on ARM64), set up only once
-      # the app is built, so nothing of it reaches the app. windows_checks.rb
-      # gathers opengl32.dll and the DLLs it needs into a folder of their
-      # own, which the next step copies beside the app's program, where
-      # SDL's LoadLibrary("OPENGL32.DLL") finds it before System32's.
-      # setup-msys2 downloads MSYS2's base from GitHub's releases each
-      # time, so a failed attempt is tried again four minutes later, as
-      # windows.yml tries it.
-      - id: msys2
-        if: runner.os == 'Windows' && matrix.game == 'fuse'
-        continue-on-error: true
-        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
-        with: &msys2
-          msystem: ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'UCRT64' || 'CLANGARM64' }}
-          path-type: inherit
-          location: ${{ runner.temp }}/mesa-msys2
-          pacboy: mesa:p ${{ matrix.target.platform == 'x64-mingw-ucrt' && 'binutils:p' || 'llvm-tools:p' }}
-      - name: Wait before setting MSYS2 up again
-        timeout-minutes: 10
-        if: runner.os == 'Windows' && matrix.game == 'fuse' && steps.msys2.outcome == 'failure'
-        shell: pwsh
-        run: |
-          Start-Sleep -Seconds 240
-          Remove-Item -Recurse -Force "$env:RUNNER_TEMP\mesa-msys2" -ErrorAction SilentlyContinue
-      - if: runner.os == 'Windows' && matrix.game == 'fuse' && steps.msys2.outcome == 'failure'
-        uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e # v2.35.0
-        with: *msys2
-
-      - name: Gather Mesa's OpenGL
-        timeout-minutes: 5
-        if: runner.os == 'Windows' && matrix.game == 'fuse'
-        shell: msys2 {0}
-        run: |
-          mkdir -p "$RUNNER_TEMP/mesa"
-          ruby .github/windows_checks.rb mesa "$(cygpath -m "$MINGW_PREFIX/bin")" "$(cygpath -m "$RUNNER_TEMP/mesa")"
-
-      # With Mesa beside it, GALLIUM_DRIVER chooses llvmpipe, and LP_PERF
-      # turns off its linear rasterizer, as windows.yml has its tests draw.
-      - name: Run the app on Windows, with no Ruby on its PATH
-        timeout-minutes: 10
-        if: runner.os == 'Windows' && !inputs.game_repository && matrix.game != 'player'
-        shell: pwsh
-        run: |
-          $zip = Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/dist" -Filter '*.zip' | Select-Object -First 1
-          $place = Join-Path $env:RUNNER_TEMP 'run\My Games'
-          New-Item -ItemType Directory -Force $place | Out-Null
-          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $place
-          $name = $zip.BaseName -replace "-$([regex]::Escape($env:PLATFORM))$", ''
-          $program = Join-Path (Join-Path $place $zip.BaseName) "$name.exe"
-          $mesa = Join-Path $env:RUNNER_TEMP 'mesa'
-          if (Test-Path -LiteralPath $mesa) { Copy-Item (Join-Path $mesa '*') (Split-Path $program) }
-          $system = $env:SystemRoot
-          $start = [Diagnostics.ProcessStartInfo]::new($program)
-          $start.UseShellExecute = $false
-          $start.RedirectStandardOutput = $true
-          $start.RedirectStandardError = $true
-          $start.WorkingDirectory = $system
-          $start.Environment.Clear()
-          $variables = @{
-            SystemRoot = $system; SystemDrive = $env:SystemDrive; windir = $system
-            PATH = "$system\System32;$system;$system\System32\Wbem"
-            USERPROFILE = $env:USERPROFILE; APPDATA = $env:APPDATA; LOCALAPPDATA = $env:LOCALAPPDATA
-            TEMP = $env:RUNNER_TEMP; TMP = $env:RUNNER_TEMP; ALSOFT_DRIVERS = 'null'
-          }
-          if (Test-Path -LiteralPath $mesa) { $variables.GALLIUM_DRIVER = 'llvmpipe'; $variables.LP_PERF = 'no_rast_linear' }
-          foreach ($name in $variables.Keys) { $start.Environment[$name] = $variables[$name] }
-          $process = [Diagnostics.Process]::Start($start)
-          $out = $process.StandardOutput.ReadToEndAsync()
-          $err = $process.StandardError.ReadToEndAsync()
-          if (-not $process.WaitForExit(120000)) { $process.Kill($true); throw "$name.exe still ran after 120 s" }
-          $process.WaitForExit()
-          Set-Content -LiteralPath "$env:RUNNER_TEMP/run.out" -Value $out.Result -NoNewline
-          Write-Host "exit status: $($process.ExitCode)"
-          Write-Host "--- stdout"; Write-Host $out.Result
-          Write-Host "--- stderr"; Write-Host $err.Result
-          ruby .github/fuse_check.rb $process.ExitCode "$env:RUNNER_TEMP/run.out" $env:GAME_NAME
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      # Another repository's game draws, and a runner has no GPU and only
-      # Windows' OpenGL 1.1, so on x64 Windows Mesa's software OpenGL,
-      # llvmpipe, from the runner's MSYS2, goes beside the program, where
-      # SDL's LoadLibrary("OPENGL32.DLL") finds it first, as Fledge's
-      # Windows trial ran a Lota game. The game runs for 20 seconds; what it
-      # printed, screenshots of the desktop, and any PNG it says it saved
-      # are kept, since its shaders compile only once it draws. game_env's
-      # variables reach it; it may run 50 seconds and quit by itself.
-      - name: Draw the game with Mesa's llvmpipe
-        if: inputs.game_repository && matrix.target.platform == 'x64-mingw-ucrt'
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          C:\msys64\usr\bin\pacman.exe -S --noconfirm --needed mingw-w64-ucrt-x86_64-mesa | Out-Host
-          $zip = Get-ChildItem -LiteralPath "$env:RUNNER_TEMP/dist" -Filter '*.zip' | Select-Object -First 1
-          $place = Join-Path $env:RUNNER_TEMP 'draw'
-          Expand-Archive -LiteralPath $zip.FullName -DestinationPath $place
-          $root = Join-Path $place $zip.BaseName
-          $program = Get-ChildItem -LiteralPath $root -Filter '*.exe' | Select-Object -First 1
-          $bin = 'C:\msys64\ucrt64\bin'
-          foreach ($pattern in 'opengl32.dll', 'libgallium_wgl.dll', 'libffi-*.dll', 'libgcc_s_seh-1.dll', 'libiconv-2.dll', 'libintl-8.dll',
-              'libLLVM*.dll', 'libSPIRV-Tools*.dll', 'libstdc++-6.dll', 'libsystre-0.dll', 'libtre-5.dll', 'libwinpthread-1.dll',
-              'libxml2*.dll', 'libzstd.dll', 'zlib1.dll') {
-            Get-ChildItem -LiteralPath $bin -Filter $pattern | ForEach-Object { Copy-Item $_.FullName $root; Write-Host "beside the program: $($_.Name)" }
-          }
-          $results = Join-Path $env:RUNNER_TEMP 'dist\draw'
-          New-Item -ItemType Directory -Force $results | Out-Null
-          $system = $env:SystemRoot
-          $start = [Diagnostics.ProcessStartInfo]::new($program.FullName)
-          $start.UseShellExecute = $false
-          $start.RedirectStandardOutput = $true
-          $start.RedirectStandardError = $true
-          $start.WorkingDirectory = $system
-          $start.Environment.Clear()
-          $variables = @{
-            SystemRoot = $system; SystemDrive = $env:SystemDrive; windir = $system
-            PATH = "$system\System32;$system;$system\System32\Wbem"
-            USERPROFILE = $env:USERPROFILE; APPDATA = $env:APPDATA; LOCALAPPDATA = $env:LOCALAPPDATA
-            TEMP = $env:RUNNER_TEMP; TMP = $env:RUNNER_TEMP; ALSOFT_DRIVERS = 'null'; GALLIUM_DRIVER = 'llvmpipe'
-            # llvmpipe's linear rasterizer, from Mesa 25, reads the wrong uniform array and matrix elements.
-            LP_PERF = 'no_rast_linear'
-          }
-          foreach ($name in $variables.Keys) { $start.Environment[$name] = $variables[$name] }
-          foreach ($pair in ($env:GAME_ENV -split '\s+' | Where-Object { $_ })) {
-            $name, $value = $pair -split '=', 2
-            $start.Environment[$name] = $value
-            Write-Host "game_env: $name=$value"
-          }
-          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $icon = [Drawing.Icon]::ExtractAssociatedIcon($program.FullName)
-          $icon.ToBitmap().Save((Join-Path $results 'exe-icon.png'), [Drawing.Imaging.ImageFormat]::Png)
-          Write-Host "the program's icon: $($icon.Width)x$($icon.Height), kept as exe-icon.png"
-          $begun = Get-Date
-          $process = [Diagnostics.Process]::Start($start)
-          $out = $process.StandardOutput.ReadToEndAsync()
-          $err = $process.StandardError.ReadToEndAsync()
-          foreach ($second in 5, 15, 30, 45) {
-            $wait = $begun.AddSeconds($second) - (Get-Date)
-            if ($wait.TotalMilliseconds -gt 0) { Start-Sleep -Milliseconds $wait.TotalMilliseconds }
-            if ($process.HasExited) { break }
-            $bounds = [Windows.Forms.SystemInformation]::VirtualScreen
-            $bitmap = [Drawing.Bitmap]::new($bounds.Width, $bounds.Height)
-            $graphics = [Drawing.Graphics]::FromImage($bitmap)
-            $graphics.CopyFromScreen($bounds.Location, [Drawing.Point]::Empty, $bounds.Size)
-            $bitmap.Save((Join-Path $results "desktop-$($second)s.png"), [Drawing.Imaging.ImageFormat]::Png)
-            $graphics.Dispose(); $bitmap.Dispose()
-            if ($second -eq 5) {
-              $process.Refresh()
-              Write-Host "main window title: '$($process.MainWindowTitle)'"
-              $process.Modules | Where-Object { $_.ModuleName -match 'opengl32|gallium|vulkan|OpenAL' } | ForEach-Object { Write-Host "loaded: $($_.FileName)" }
-            }
-          }
-          $left = 50000 - ((Get-Date) - $begun).TotalMilliseconds
-          if (-not $process.WaitForExit([Math]::Max(0, [int]$left))) { $process.Kill($true); Write-Host 'still running after 50 s: stopped' }
-          $process.WaitForExit()
-          Write-Host "exit status: $($process.ExitCode) after $([int]((Get-Date) - $begun).TotalSeconds) s"
-          Write-Host "--- stdout"; Write-Host $out.Result
-          Write-Host "--- stderr"; Write-Host $err.Result
-          Set-Content -LiteralPath (Join-Path $results 'output.txt') -Value "exit status: $($process.ExitCode)`n$($out.Result)`n--- stderr`n$($err.Result)"
-          foreach ($match in [regex]::Matches("$($out.Result)`n$($err.Result)", '[A-Za-z]:[\\/][^\r\n"]*?\.png')) {
-            if (Test-Path -LiteralPath $match.Value) { Copy-Item -LiteralPath $match.Value $results; Write-Host "kept: $($match.Value)" }
-          }
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: fused-${{ matrix.game }}-${{ matrix.target.platform }}
-          path: |
-            ${{ runner.temp }}/dist/*.zip
-            ${{ runner.temp }}/dist/*.tar.gz
-            ${{ runner.temp }}/dist/*-setup.exe
-            ${{ runner.temp }}/dist/*.dmg
-            ${{ runner.temp }}/dist/*.deb
-            ${{ runner.temp }}/dist/fuse-project/Gemfile.lock
-            ${{ runner.temp }}/dist/draw
-          if-no-files-found: error
-
-  # A developer with Ruby, and neither Git nor a compiler: a Debian image,
-  # which has no C compiler or make, with only the OpenGL libraries Lota
-  # loads and the Ruby mise.toml pins added. Git is there for the checkout
-  # alone, and removed before lota fuse runs. A game with no gem to compile
-  # must fuse, though it is in a repository and has a .gitignore, and run.
-  # With a gem to compile, lota fuse must fail as Fledge compiles the gem
-  # for the app's Ruby, after Fledge names it, and say what to install.
-  no-compiler:
-    name: Fuse with no Git and no compiler (x86_64-linux-gnu)
-    if: inputs.this_run
-    runs-on: ubuntu-24.04
-    container: debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
-    timeout-minutes: 50
-    env:
-      GAME: test/games/fuse_native
-    steps:
-      - name: Install Git and OpenGL's libraries, and no compiler
-        timeout-minutes: 20
-        run: |
-          # bin/retry's waits, spelled out: it is not checked out yet.
-          install() {
-            apt-get update && apt-get install --assume-yes --no-install-recommends git ca-certificates curl libgl1 libegl1
-          }
-          install || { sleep 60; install; } || { sleep 180; install; }
-          for tool in cc gcc clang make; do
-            if command -v "$tool"; then echo "::error::the container has $tool"; exit 1; fi
-          done
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.commit }}
-          persist-credentials: false
-
-      - uses: ./.github/actions/mise
-        timeout-minutes: 20
-        with:
-          install_args: github:outfit-rb/builds
-
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: lota-x86_64-linux-gnu
-          path: ${{ runner.temp }}/gems
-
-      - name: Get Lota's gem for this platform, check it, install it, and lock the game's gems
-        timeout-minutes: 20
-        run: |
-          version=$(sed -n 's/^ *VERSION = "\(.*\)"$/\1/p' lib/lota/version.rb)
-          gem="lota-$version-x86_64-linux-gnu.gem"
-          gems="$RUNNER_TEMP/gems"
-          (cd "$gems" && sha256sum --check "$gem.sha256")
-          gem install --local "$gems/$gem"
-          mkdir -p "$GAME/vendor/cache"
-          cp "$gems/$gem" "$GAME/vendor/cache/"
-          (cd "$GAME" && BUNDLE_GEMFILE="$PWD/Gemfile" "$OLDPWD/bin/retry" bundle lock)
-
-      # A game as a developer has it whose Git is inside another program:
-      # in a repository, with a file that git ignores and the game needs.
-      - name: Write a game with no gem to compile, and remove Git
-        timeout-minutes: 5
-        run: |
-          game="$RUNNER_TEMP/Plain Game"
-          git init --quiet "$game"
-          echo "built.txt" > "$game/.gitignore"
-          echo "ignored by git, and shipped" > "$game/built.txt"
-          cat > "$game/conf.rb" <<'RUBY'
-          def Lota.conf(t)
-            t.modules.window = false
-          end
-          RUBY
-          cat > "$game/main.rb" <<'RUBY'
-          def Lota.load(_arguments)
-            puts File.read(File.join(__dir__, "built.txt"))
-            Lota::Event.quit(3)
-          end
-          RUBY
-          apt-get remove --assume-yes git
-          # The shell remembers where it found git.
-          hash -r
-          if command -v git; then echo "::error::the container still has Git"; exit 1; fi
-
-      - name: lota fuse makes an app of a game with no gem to compile
-        timeout-minutes: 20
-        run: |
-          game="$RUNNER_TEMP/Plain Game"
-          ruby -I lib exe/lota fuse "$game" --out "$game/dist"
-          mkdir -p "$RUNNER_TEMP/plain"
-          tar -xzf "$game"/dist/*.tar.gz -C "$RUNNER_TEMP/plain"
-          status=0
-          printed=$(ALSOFT_DRIVERS=null "$RUNNER_TEMP/plain/Plain Game-x86_64-linux/Plain Game") || status=$?
-          echo "exit status: $status, printed: $printed"
-          [ "$status" = 3 ] && [ "$printed" = "ignored by git, and shipped" ]
-
-      - name: lota fuse fails on a gem to compile, and says what to install
-        timeout-minutes: 10
-        run: |
-          set +e
-          ruby -I lib exe/lota fuse "$GAME" --out "$RUNNER_TEMP/dist" > "$RUNNER_TEMP/fuse.out" 2> "$RUNNER_TEMP/fuse.err"
-          status=$?
-          set -e
-          echo "exit status: $status"; echo "--- stdout"; cat "$RUNNER_TEMP/fuse.out"; echo "--- stderr"; cat "$RUNNER_TEMP/fuse.err"
-          [ "$status" = 1 ] || { echo "::error::lota fuse exited with $status, not 1"; exit 1; }
-          grep -F "lota fuse: fledge build failed" "$RUNNER_TEMP/fuse.err"
-          grep -F "A gem with a C extension compiles on this computer, which needs a C compiler" "$RUNNER_TEMP/fuse.err"
-
   # The gem that developers install, built from this run's library gem
   # (tasks/lota_gem.rb).
   app-gem:
@@ -891,17 +602,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: &targets
-          - runner: macos-26
-            platform: arm64-darwin
-          - runner: ubuntu-24.04
-            platform: x86_64-linux-gnu
-          - runner: ubuntu-24.04-arm
-            platform: aarch64-linux-gnu
-          - runner: windows-2025
-            platform: x64-mingw-ucrt
-          - runner: windows-11-arm
-            platform: aarch64-mingw-ucrt
+        target: *targets
     runs-on: ${{ matrix.target.runner }}
     timeout-minutes: 50
     steps:
@@ -910,11 +611,7 @@ jobs:
           ref: ${{ inputs.commit }}
           persist-credentials: false
 
-      # The OpenGL and EGL libraries SDL opens as Lota loads.
-      - name: Install OpenGL's libraries
-        timeout-minutes: 20
-        if: runner.os == 'Linux'
-        run: bin/retry bash -eo pipefail -c 'sudo apt-get update && sudo apt-get install --assume-yes libgl1 libegl1'
+      - *opengl
 
       - uses: ./.github/actions/mise
         timeout-minutes: 20
@@ -951,7 +648,7 @@ jobs:
   # beside it, off the PATH, until the script gets to a game with gems.
   installed-app-gem:
     name: Install the app's gem with Ruby 3.4 (${{ matrix.target.platform }})
-    needs: app-gem
+    needs: [app-gem, fuser]
     strategy:
       fail-fast: false
       matrix:
@@ -974,6 +671,11 @@ jobs:
         with:
           name: app-gem-${{ matrix.target.platform }}
           path: ${{ runner.temp }}/gem
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fuser-${{ matrix.target.platform }}
+          path: ${{ runner.temp }}/fuser
 
       - name: Install a display and OpenGL, and start it
         timeout-minutes: 30
@@ -1021,8 +723,8 @@ jobs:
       # Vulkan can't present on Xvfb, so its drivers are hidden, and
       # llvmpipe's linear rasterizer, from Mesa 25, reads the wrong uniform
       # array and matrix elements.
-      - name: Check the gem is the one that was built, install it, run games with it, and fuse one
-        timeout-minutes: 25
+      - name: Check the gem is the one that was built, install it, run games with it, and make an app of one
+        timeout-minutes: 30
         run: |
           sum() { if command -v sha256sum > /dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
           (cd "$RUNNER_TEMP/gem" && sum --check ./*.sha256)
@@ -1035,7 +737,7 @@ jobs:
               export MESA NO_COMPILER=1
               ;;
           esac
-          bash .github/app_gem.sh "$(ls "$RUNNER_TEMP"/gem/lota-*-"$PLATFORM".gem)" "$RUNNER_TEMP/outfit" ${variables[@]+"${variables[@]}"}
+          bash .github/app_gem.sh "$(ls "$RUNNER_TEMP"/gem/lota-*-"$PLATFORM".gem)" "$RUNNER_TEMP/outfit" "$RUNNER_TEMP/fuser" ${variables[@]+"${variables[@]}"}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

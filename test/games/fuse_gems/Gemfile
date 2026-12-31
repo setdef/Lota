@@ -5,10 +5,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-# A gem of pure Ruby from RubyGems.org, for lota fuse's check
-# (.github/workflows/fuse.yml). It does not ask for Lota, which lota fuse
+# A gem of pure Ruby from RubyGems.org, for the fuser's check
+# (.github/workflows/fuse.yml). It does not ask for Lota, which the fuser
 # adds. Gemfile.lock locks rainbow 3.0.0, older than the newest version
-# this allows, so the app's rainbow says whether lota fuse kept the game's
+# this allows, so the app's rainbow says whether the fuser kept the game's
 # lockfile or resolved its gems anew.
 source "https://rubygems.org"
 

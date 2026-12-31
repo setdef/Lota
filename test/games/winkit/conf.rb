@@ -6,7 +6,7 @@
 #++
 
 # The diagnostics game of the Windows kit (tasks/windows_kit/), which the
-# kit runs fused, built with lota fuse, on a real Windows PC. It opens no
+# kit runs as an app of its own, on a real Windows PC. It opens no
 # window at boot: main.rb opens one itself, so that a computer that
 # refuses the renderer gets the engine's message on standard output and
 # an exit status of 4, rather than a message box that waits for a click.

@@ -52,7 +52,6 @@ class AtOnce
   SLICES = {
     "test/native/lota_run_test.rb" => 14,
     "test/native/thread_module_test.rb" => 3,
-    "test/fuse_test.rb" => 6,
     "test/tasks/native_gem_test.rb" => 3,
   }.freeze
 

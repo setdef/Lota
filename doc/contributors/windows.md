@@ -38,7 +38,7 @@ The **Windows build** job runs once for x64 and once for ARM64:
 
 ## The Windows delivery job
 
-Back in `ci.yml`, the **Windows delivery** job installs the gem the build job built, on a runner that built nothing, and runs from it the games the macOS and Linux delivery jobs run, Lövetest among them ([ci.md](ci.md), "The gem's checks"). `fuse.yml` then fuses four games with the gem and runs the apps.
+Back in `ci.yml`, the **Windows delivery** job installs the gem the build job built, on a runner that built nothing, and runs from it the games the macOS and Linux delivery jobs run, Lövetest among them ([ci.md](ci.md), "The gem's checks"). `fuse.yml` then builds the fuser from the gem, makes games into apps with it, and runs the apps.
 
 A runner has no GPU, so the job puts Mesa's OpenGL beside Ruby's program. It takes the DLLs from the build job, which keeps them as the artifact `mesa-PLATFORM`, so Lövetest draws with the Mesa the build job's tests drew with, and the runner sets up without MSYS2. The delivery check lets a module load from Ruby's folder, so it can't tell a DLL of Lota's that Mesa also carries from one the gem holds. The build job's closure check, which runs where there is no Mesa, is what fails a gem that needs a DLL it lacks.
 

@@ -7,18 +7,8 @@ module Lota
 
     def self.usage: () -> String
 
-    module FuseCommand
-      PHONES: Array[String]
+    FUSER: String
 
-      VALUES: Hash[String, Symbol]
-
-      REPEATED: Hash[String, Symbol]
-
-      def self.call: (Array[String] argv) -> void
-
-      def self.parse: (Array[String] argv) -> [String, Hash[Symbol, String | Array[String]]]
-
-      def self.usage: () -> String
-    end
+    private def self.refuse: (String message) -> Integer
   end
 end

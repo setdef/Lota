@@ -16,7 +16,7 @@ module Lota
   # quits (doc/contributors/design/game.md).
   #
   # Lota::Boot is what an entry script calls, and it calls this. The +lota+
-  # program, <tt>lota fuse</tt>, and the fuser ask this for more: a game's
+  # program, Lota::Fuse, and the fuser ask this for more: a game's
   # folder, its settings, and the identity it saves under. Tests that draw
   # use init alone, to open a window from a conf.rb.
   #
@@ -433,8 +433,7 @@ module Lota
     # require the files beside it, then configures, and returns the
     # settings. It opens no module and no window, so a tool can read a
     # game's name and identity where no window can open, as
-    # <tt>lota fuse</tt> does. Raises what conf.rb or <tt>Lota.conf</tt>
-    # raised.
+    # the fuser does. Raises what conf.rb or <tt>Lota.conf</tt> raised.
     #
     # === Example
     #
@@ -582,9 +581,8 @@ module Lota
     # described for the private identity method above: the folder's name
     # without leading dots or its last extension, with every other dot an
     # underscore, or <tt>"lotagame"</tt> when that leaves nothing.
-    # <tt>lota fuse</tt> names the folder it copies such a game into after
-    # it, so the fused game saves under the name the +lota+ program gave
-    # it.
+    # The fuser names the folder of such a game in its app after it, so the
+    # fused game saves under the name the +lota+ program gave it.
     #
     # === Example
     #

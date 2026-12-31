@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **Breaking:** `lota fuse`. `lota` takes what `love` takes, and `lota fuse` runs the game in a folder named `fuse`, or says what to do instead. The fuser makes the same apps, from the game in one file, on a computer that has neither Ruby nor Lota. Zip the game's folder as a `.lota`, download the fuser from the release, and drop the `.lota` on it, or run its program with `--build GAME.lota` ([Sharing a game](doc/guide/sharing.md), [The fuser's program](doc/guide/command-line.md#the-fusers-program)). For each option of `lota fuse`:
+  - `--identifier`, `--app-version`, `--icon`, `--sign`, `--sign-command`, and `--notarize` are options of the fuser's program, with the same values.
+  - For `--out DIR`, give the fuser's program the folder after the `.lota`. Without one, the app goes in the folder of the `.lota`, where `lota fuse` wrote to `dist`.
+  - For `--exclude PATTERN`, leave the files out of the `.lota`. `git archive` leaves out what your `.gitattributes` marks `export-ignore` ([Leave files out of the app](doc/guide/apps-in-ci.md#leave-files-out-of-the-app)).
+  - Nothing replaces the variable `LOTA_FLEDGE_REF`. The fuser builds with the Fledge that is in it, so to build with another, use the fuser of another release of Lota.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added

@@ -10,7 +10,7 @@ require "tmpdir"
 require_relative "../../tasks/player_app"
 
 # PlayerApp (rake player) writes the project of Lota's app, which plays a
-# .lota, as lota fuse writes a game's, with what LÖVE's app opens and an
+# .lota, with what LÖVE's app opens and an
 # entry script that starts the game it is given or the no-game screen.
 # Building it with the real Fledge, and starting the app, is a run of its
 # own on a computer that can build one.
@@ -31,7 +31,7 @@ class PlayerAppTest < Minitest::Test
 
   # The app's nodes in fledge.kdl, each as it is written there.
   def nodes(platform = "x86_64-linux-gnu")
-    app(platform).__send__(:fledge_nodes, PlayerApp::NAME, PlayerApp::IDENTITY, PlayerApp::IDENTITY).map(&:to_s)
+    app(platform).__send__(:fledge_nodes, PlayerApp::NAME, PlayerApp::IDENTITY).map(&:to_s)
   end
 
   # What the app opens on +platform+.
