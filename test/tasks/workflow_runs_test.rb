@@ -239,4 +239,13 @@ class WorkflowRunsTest < Minitest::Test
     %w[new-tests.yml mutation.yml].each { |file| refute_includes followed, workflow(file).fetch("name") }
     [/red_before_green/, /rake mutation(?!:)/].each { |check| refute_match check, YAML.dump(workflow("quick-gate.yml")) }
   end
+
+  # A raised limit breaks trunk, so the build cop follows the workflow that
+  # checks it, which needs every commit that may have had the limit lower.
+  def test_the_quick_gate_fails_a_push_that_raises_the_limit_of_rake_mutation
+    steps = workflow("quick-gate.yml").dig("jobs", "linux", "steps")
+
+    assert_includes steps.map { |step| step["run"] }, "bundle exec rake mutation:limit"
+    assert_equal 0, steps.first.dig("with", "fetch-depth")
+  end
 end

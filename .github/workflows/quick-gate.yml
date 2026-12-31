@@ -73,9 +73,12 @@ jobs:
       LOTA_PARITY_DISPLAY: ":98"
       LOTA_GATE_DISPLAYS: ":99 :97 :96 :98"
     steps:
+      # The history too: the limit of rake mutation is compared with each
+      # one before it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Fetch the submodules
         timeout-minutes: 20
@@ -83,6 +86,10 @@ jobs:
 
       - uses: ./.github/actions/linux-build
         timeout-minutes: 45
+
+      - name: Check that the limit of mutation testing didn't rise
+        timeout-minutes: 5
+        run: bundle exec rake mutation:limit
 
       - name: Run the quick gate
         timeout-minutes: 50
