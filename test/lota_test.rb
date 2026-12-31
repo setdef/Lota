@@ -116,6 +116,13 @@ class LotaTest < Minitest::Test
     ], reached.sort
   end
 
+  # An entry script starts a game with these two, and Lota's own programs ask
+  # Lota::BootSequence for the rest.
+  def test_an_entry_script_makes_a_boot_and_calls_it
+    assert_empty Lota::Boot.singleton_methods(false)
+    assert_equal %i[call], Lota::Boot.public_instance_methods(false)
+  end
+
   def test_a_callback_defined_through_lota_is_a_method_on_lota
     def lota.lota_test_callback(value) = value * 2
 

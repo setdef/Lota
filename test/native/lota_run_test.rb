@@ -925,7 +925,7 @@ class LotaRunTest < Minitest::Test
 
       assert_predicate status, :success?, output
       notice = "Using deprecated field window.highdpi (replaced by t.highdpi in Lota.conf)"
-      assert_match(%r{\ALota - Warning: \S+/lib/lota/boot\.rb:\d+: #{Regexp.escape(notice)}\ntrue\n\z}, output)
+      assert_match(%r{\ALota - Warning: \S+/lib/lota/boot_sequence\.rb:\d+: #{Regexp.escape(notice)}\ntrue\n\z}, output)
     end
     in_game("main.rb" => main) do |directory|
       output, status = lota_run(directory)

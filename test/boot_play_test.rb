@@ -10,7 +10,7 @@ require_relative "callback_helper"
 require_relative "replaced_method"
 
 module Lota
-  # Boot plays a game as boot.lua's root function does (boot.lua:483-530):
+  # BootSequence plays a game as boot.lua's root function does (boot.lua:483-530):
   # frame after frame, until one returns a value, with what a game raises
   # handed to its error handler. test/native/lota_run_test.rb plays whole
   # games in programs of their own; these games open nothing.
@@ -18,9 +18,9 @@ module Lota
     include CallbackHelper
     include ReplacedMethod
 
-    # A Boot whose game has no conf.rb, no main.rb, and no engine. Each of
+    # A BootSequence whose game has no conf.rb, no main.rb, and no engine. Each of
     # +boots+ and +starts+ is what those steps do.
-    class Game < Lota::Boot
+    class Game < BootSequence
       def initialize(arguments = [], boots: -> {}, starts: -> {})
         super("games/pong", arguments)
         @boots = boots

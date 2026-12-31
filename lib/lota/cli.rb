@@ -43,7 +43,7 @@ module Lota
     # <tt>lota fuse</tt> still builds a game into an app, until a game is
     # made into one only from an app Lota publishes (FuseCommand).
     #
-    # Yields the Lota::Boot of the game before it runs the game, given a
+    # Yields the Lota::BootSequence of the game before it runs the game, given a
     # block.
     def self.call(argv)
       case argv.first
@@ -58,7 +58,7 @@ module Lota
         0
       else
         require "lota"
-        boot = Lota::Boot.new(nil, argv)
+        boot = BootSequence.new(nil, argv)
         yield boot if block_given?
         boot.call
       end

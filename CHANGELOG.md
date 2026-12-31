@@ -14,7 +14,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - On a computer that Lota has no build for, `gem install` lists the platforms that it has builds for.
-- `Lota::Boot#folder`, the folder of a game that isn't in one file.
 - On Windows, an app turns YJIT on, as it does on macOS and Linux.
 
 ### Changed
@@ -47,6 +46,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `Lota::Event.poll`, `Lota::Event.push`, and your callbacks themselves, such as `Lota.keypressed(:space)`, for `Lota::Callbacks`.
   - `Lota.restart` and `Lota::Event.restart` for `Lota::Restart`.
   - `Fiddle::Pointer.new` for `Lota::Pointer`.
+  - `Lota::Boot#call`, which goes on to run the game, for `Lota::Boot#init`, and nothing for `Lota::Boot#configure`, `Lota::Boot#read_settings`, `Lota::Boot#settings`, `Lota::Boot#directory`, and `Lota::Boot.folder_identity`. `Lota.conf` receives the settings that they gave.
   - `Lota::Boot.new(nil)` for `Lota::Boot.no_game`, and `Lota::Boot.new`, which decodes a `file://` URI, for `Lota::Boot.uridecode`. Nothing for `Lota::Boot::MODULES`.
   - `Lota::Thread::Channel#push` and `pop` for `Lota::Thread.carry`, `Lota::Thread.share`, `Lota::Thread.receive`, and `Lota::Thread::Carried`, and `Lota::Thread::Thread#start` for `Lota::Thread::Thread::Body`.
   - `Lota::Boot` for `Lota::Arg`, `Lota::Archive`, and `Lota::NoGame`, which it uses to start a game.

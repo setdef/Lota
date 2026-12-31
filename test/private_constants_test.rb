@@ -12,7 +12,6 @@ require_relative "test_helper"
 class PrivateConstantsTest < Minitest::Test
   INTERNAL = {
     Lota::Audio => %i[EFFECT_SETTINGS],
-    Lota::Boot => %i[MODULES],
     Lota::Data => %i[Packing],
     Lota::Filesystem => %i[BINARY_MAGIC WRONG_MODE],
     Lota::Graphics => %i[RenderTargets SCREENSHOT_TARGETS TextureSettings],

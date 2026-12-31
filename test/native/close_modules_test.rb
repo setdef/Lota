@@ -25,10 +25,11 @@ class CloseModulesTest < Minitest::Test
     require "lota_native_test"
     $stdout.sync = true
     def boot
-      Lota::Boot.new(#{EngineHelper::CONF.dump}).init
+      Lota.boot
       LotaNativeTest.stay_in_background
     end
     module Lota
+      def self.boot = BootSequence.new(#{EngineHelper::CONF.dump}).init
       MODULES = Native.constants.map { |name| Native.const_get(name) }.select { |value| value.respond_to?(:open?) }
       def self.still_open = MODULES.select(&:open?)
       def self.close = Native.close_modules

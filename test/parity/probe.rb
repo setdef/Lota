@@ -684,7 +684,9 @@ Time.singleton_class.prepend(Parity::Probe::Clock)
 Lota::Timer.singleton_class.prepend(Parity::Probe::Delta)
 Lota.singleton_class.prepend(Parity::Probe::Callbacks)
 Lota::Window.singleton_class.prepend(Parity::Probe::Desktop) unless Parity::Probe::DESKTOP.empty?
-Lota::Boot.prepend(Parity::Probe::SeedBeforeMain)
+module Lota
+  BootSequence.prepend(Parity::Probe::SeedBeforeMain)
+end
 Lota::Thread::Thread.prepend(Parity::Probe::Threads)
 Parity::Probe::Timing.diagnose if Parity::Probe::TIMES
 at_exit { Parity::Probe.report }

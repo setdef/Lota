@@ -43,6 +43,7 @@ module Lota
         error.set_backtrace([
           "/game/main.rb:3:in 'Lota.update'",
           "/lota/lib/lota/callbacks.rb:56:in 'Lota::Callbacks.call'",
+          "/lota/lib/lota/boot_sequence.rb:119:in 'Lota::BootSequence#call'",
           "/lota/lib/lota/boot.rb:119:in 'Lota::Boot#call'",
           "/lota/exe/lota:5:in '<main>'",
         ])
@@ -93,6 +94,7 @@ module Lota
         stack traceback:
         \t/game/main.rb:3:in 'Lota.update'
         \t/lota/lib/lota/callbacks.rb:56:in 'Lota::Callbacks.call'
+        \t/lota/lib/lota/boot_sequence.rb:119:in 'Lota::BootSequence#call'
         \t/lota/lib/lota/boot.rb:119:in 'Lota::Boot#call'
       OUT
     end

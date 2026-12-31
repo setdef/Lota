@@ -200,6 +200,5 @@ class AppBundleTest < Minitest::Test
     out, err, status = lota("game/roll.rb")
 
     assert_equal ["cannot load such file -- sample_dice", 3], [out.lines(chomp: true).first, status], err
-    assert_nil Lota::Boot.new(nil, ["game.lota"]).folder
   end
 end

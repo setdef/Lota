@@ -52,7 +52,7 @@ module Lota
     # when +chosen+.
     private def calls_of_boot(chosen:)
       calls = []
-      boot = Lota::Boot.new(__dir__)
+      boot = BootSequence.new(__dir__)
       boot.settings.audio.mixwithsystem = false
       Replaced.replacements = {
         apply_bundle_category: -> { calls.push(:apply_bundle_category) && chosen },

@@ -82,7 +82,7 @@ module Lota
     # background for good (LotaNativeTest.stay_in_background), and its
     # windows never take focus but where a test asks for it.
     private_class_method def self.boot
-      Lota::Boot.new(CONF).init
+      BootSequence.new(CONF).init
       LotaNativeTest.stay_in_background if defined?(LotaNativeTest)
       LeftState.share
       true

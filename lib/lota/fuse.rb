@@ -27,7 +27,7 @@ module Lota
   #
   # Fuse writes that project and has Fledge build it. It reads the game's
   # name and <tt>t.identity</tt> from conf.rb without opening a window
-  # (Lota::Boot#read_settings), copies the game into a folder named for
+  # (Lota::BootSequence#read_settings), copies the game into a folder named for
   # its identity, so the fused game saves where LÖVE's fused game saves
   # (doc/contributors/design/game.md), writes a Gemfile that pins Lota to this
   # version, puts the installed Lota gem in the project's <tt>vendor/cache</tt>,
@@ -472,7 +472,7 @@ module Lota
     # The game's settings, as its conf.rb leaves them, read without
     # opening a window.
     private def read_settings
-      Boot.new(@directory).read_settings
+      BootSequence.new(@directory).read_settings
     rescue StandardError, ScriptError => e
       raise Error, "#{File.join(@directory, 'conf.rb')} raised #{e.class}: #{e.message}"
     end
@@ -711,7 +711,7 @@ module Lota
     end
 
     # The game's identity: its <tt>t.identity</tt>, or the name
-    # the +lota+ program gives a game that sets none (Boot.folder_identity).
+    # the +lota+ program gives a game that sets none (BootSequence.folder_identity).
     private def identity(settings)
       Fuse.identity(settings, @directory)
     end
@@ -725,7 +725,7 @@ module Lota
     # The identity of a game at +path+, a folder or a game in one file,
     # whose conf.rb leaves +settings+: its <tt>t.identity</tt>, or else the
     # name the +lota+ program gives a game at +path+ that sets none
-    # (Boot.folder_identity).
+    # (BootSequence.folder_identity).
     #
     # === Example
     #
@@ -735,7 +735,7 @@ module Lota
       identity = identity.to_s if identity.is_a?(Symbol)
       return identity if identity.is_a?(String) && !identity.strip.empty?
 
-      Boot.folder_identity(path)
+      BootSequence.folder_identity(path)
     end
 
     # The name of the app of a game whose conf.rb leaves +settings+: the

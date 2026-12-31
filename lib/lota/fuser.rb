@@ -33,7 +33,7 @@ module Lota
   # app it builds from: it unpacks the archive with Lota::Archive, through
   # the engine's filesystem, as the +lota+ program unpacks one, and refuses
   # what Lota::Archive refuses; reads the game's conf.rb without opening a
-  # window (Lota::Boot#read_settings), or, when it raises, leaves the
+  # window (Lota::BootSequence#read_settings), or, when it raises, leaves the
   # settings LÖVE's defaults, as LÖVE starts a game whose conf.lua raised
   # with the name and identity it gave the game before (boot.lua:394-396
   # and 440-442), so the app is made, as fusing a LÖVE game runs none of
@@ -227,7 +227,7 @@ module Lota
       end
       # The filesystem names a source it mounted in its own form, which may
       # not be the path given, and none that it could not mount, so
-      # Lota::Boot#unpack asks only whether it names one.
+      # Lota::BootSequence#unpack asks only whether it names one.
       raise Error, "#{@archive} is not a game in one file: it cannot be read as a zip." if Filesystem.source.empty?
 
       Archive.new(@archive).unpack(cache)
@@ -260,7 +260,7 @@ module Lota
     # holds.
     private def read_settings(game)
       @conf_error = nil
-      Boot.new(game).read_settings
+      BootSequence.new(game).read_settings
     rescue StandardError, ScriptError => e
       @conf_error = e
       Settings.new

@@ -139,20 +139,25 @@ class SettingsTest < Minitest::Test
     assert_raises(NoMethodError) { settings.window <= 1 }
   end
 
-  # The modules Lota::Boot knows, in the order it opens them.
-  class KnownModules < Lota::Boot
-    def self.names = MODULES.keys
+  # The modules Lota::BootSequence knows, in the order it opens them.
+  module ::Lota
+    class KnownModules < BootSequence
+      def self.names = MODULES.keys
+    end
+    private_constant :KnownModules
+
+    SettingsTest::KNOWN_MODULES = KnownModules.names
   end
 
   # Every module boot.lua lists in its settings has a switch, and every
-  # module it opens is one Lota::Boot knows, in boot.lua's order.
+  # module it opens is one Lota::BootSequence knows, in boot.lua's order.
   def test_the_module_switches_match_boot_lua
     boot_lua = File.read(File.expand_path("../vendor/love/src/modules/love/boot.lua", __dir__))
     defaults = boot_lua[/modules = \{(.*?)\}/m, 1].scan(/(\w+) = true/).flatten.map(&:to_sym)
     order = boot_lua[/for k,v in ipairs\{(.*?)\} do/m, 1].scan(/"(\w+)"/).flatten.map(&:to_sym)
 
     assert_equal defaults.sort, settings.modules.instance_variables.map { |name| name.to_s.delete_prefix("@").to_sym }.sort
-    assert_equal order, KnownModules.names
+    assert_equal order, KNOWN_MODULES
   end
 
   # The settings boot.lua gives love.conf, and those its boot reads of them

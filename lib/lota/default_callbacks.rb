@@ -138,7 +138,7 @@ module Lota
     # game has none, puts the mouse and the drawing state back as they start and
     # shows the error in white, in LÖVE's default font at 15 pixels, on LÖVE's
     # blue: the word "Error", the error's text, and its backtrace under
-    # "Traceback", without the frames of Lota's boot.rb, as LÖVE leaves out
+    # "Traceback", without the frames of Lota's boot files, as LÖVE leaves out
     # those of its boot.lua. Where LÖVE shows a Lua traceback, Lota shows
     # Ruby's backtrace. When no window can open it shows the error in a
     # message box instead and returns +nil+, and without the window module
@@ -222,7 +222,7 @@ module Lota
       err << "\n"
 
       trace.each_line(chomp: true) do |l|
-        next if l.empty? || l.match?(/boot.rb/)
+        next if l.empty? || l.match?(/boot(?:_sequence)?.rb/)
 
         err << l.sub("stack traceback:", "Traceback\n")
       end

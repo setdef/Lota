@@ -11,12 +11,12 @@ require_relative "replaced_method"
 require "tmpdir"
 
 module Lota
-  # Lota::Boot configures a game as love.init does
+  # BootSequence configures a game as love.init does
   # (vendor/love/src/modules/love/boot.lua:175-259): it loads conf.rb unless
   # Lota.conf is already defined, then calls Lota.conf with the settings,
   # and keeps any error for later. Opening the window is
   # test/native/lota_run_test.rb's to prove, in a process of its own.
-  class BootTest < Minitest::Test
+  class BootSequenceTest < Minitest::Test
     include CallbackHelper
     include ReplacedMethod
 
@@ -35,11 +35,11 @@ module Lota
     end
 
     def boot
-      @boot ||= Lota::Boot.new(@directory)
+      @boot ||= BootSequence.new(@directory)
     end
 
     def test_the_directory_is_the_absolute_path_of_the_folder
-      assert_equal File.expand_path("games/pong"), Lota::Boot.new("games/pong").directory
+      assert_equal File.expand_path("games/pong"), BootSequence.new("games/pong").directory
     end
 
     # love.boot takes the game from the program's arguments (boot.lua:74-128):
@@ -47,20 +47,20 @@ module Lota
     # of the rest, which are the game's. Given none, it looks in no folder,
     # not even the one it runs in.
     def test_given_no_folder_the_game_is_the_one_the_arguments_name
-      boot = Lota::Boot.new(nil, ["--renderers", "opengl", "games/pong", "level2", "--fused"])
+      boot = BootSequence.new(nil, ["--renderers", "opengl", "games/pong", "level2", "--fused"])
 
       assert_equal File.expand_path("games/pong"), boot.directory
       assert_equal ["games/pong", %w[level2]], [boot.instance_variable_get(:@path), boot.instance_variable_get(:@arguments)]
       assert_equal %w[--renderers opengl games/pong level2 --fused], boot.instance_variable_get(:@raw_arguments)
       assert boot.instance_variable_get(:@fused)
-      assert_nil Lota::Boot.new(nil).directory
-      assert_nil Lota::Boot.new(nil, ["--fused"]).directory
+      assert_nil BootSequence.new(nil).directory
+      assert_nil BootSequence.new(nil, ["--fused"]).directory
     end
 
     # A folder given is the game, as a fused game's is, so the arguments
     # name none, and --game is the game's own (boot.lua:74-81).
     def test_given_a_folder_the_arguments_are_read_for_options_only
-      boot = Lota::Boot.new("games/pong", ["--game", "games/chess", "--console", "level2"])
+      boot = BootSequence.new("games/pong", ["--game", "games/chess", "--console", "level2"])
 
       assert_equal File.expand_path("games/pong"), boot.directory
       assert_equal %w[--game games/chess level2], boot.instance_variable_get(:@arguments)
@@ -74,7 +74,7 @@ module Lota
     def test_a_ruby_file_runs_in_the_place_of_main_rb
       write("menu.rb", "puts 'menu'\n")
       write("conf.rb", "def Lota.conf(t)\n  t.window.width = 640\nend\n")
-      boot = Lota::Boot.new(nil, [File.join(@directory, "menu.rb"), "level2"])
+      boot = BootSequence.new(nil, [File.join(@directory, "menu.rb"), "level2"])
 
       assert_equal File.realpath(@directory), File.realpath(boot.directory)
       assert_equal "menu.rb", File.basename(boot.__send__(:main_file))
@@ -88,19 +88,27 @@ module Lota
       assert boot.__send__(:no_game_code?), "conf.rb alone is no code to run for a game named by its Ruby file"
     end
 
+    # Lota's app reads the Gemfile in a game's folder, and a game in one file
+    # has none.
+    def test_only_a_game_that_is_a_folder_has_one
+      assert_equal File.expand_path(@directory), BootSequence.new(nil, [@directory]).folder
+      assert_nil BootSequence.new(nil, ["game.lota"]).folder
+      assert_nil BootSequence.new(nil).folder
+    end
+
     # boot.lua decodes a game given as a file:// URI (lines 103-105 and
     # 32-36), and leaves a content:// one as it is, for Android.
     def test_a_file_uri_names_the_path_it_encodes
-      assert_equal File.expand_path("/games/my pong"), Lota::Boot.new(nil, ["file:///games/my%20pong"]).directory
-      assert_equal "content://a/b%20c", Lota::Boot.new(nil, ["content://a/b%20c"]).directory
-      assert_equal "caf\u00e9", File.basename(Lota::Boot.new(nil, ["file:///games/caf%C3%A9"]).directory)
+      assert_equal File.expand_path("/games/my pong"), BootSequence.new(nil, ["file:///games/my%20pong"]).directory
+      assert_equal "content://a/b%20c", BootSequence.new(nil, ["content://a/b%20c"]).directory
+      assert_equal "caf\u00e9", File.basename(BootSequence.new(nil, ["file:///games/caf%C3%A9"]).directory)
     end
 
     # LÖVE given no game looks in no folder for one (boot.lua:156-170), not
     # even the one it runs in.
     def test_with_no_game_there_is_no_folder_and_conf_rb_beside_it_is_not_loaded
       write("conf.rb", "raise 'conf.rb was loaded'\n")
-      no_game = Lota::Boot.new(nil)
+      no_game = BootSequence.new(nil)
 
       assert_nil no_game.directory
       Dir.chdir(@directory) { assert_nil no_game.configure }
@@ -111,13 +119,13 @@ module Lota
     # ahead of whatever was there, so it is the game's.
     def test_a_game_dropped_on_the_no_game_screen_is_the_game_it_restarts_into
       dropped = { "_noGameRestartInfo" => { "gamepath" => "games/pong" } }
-      no_game = Lota::Boot.new(nil, ["level2"])
+      no_game = BootSequence.new(nil, ["level2"])
       no_game.__send__(:start_dropped_game, dropped)
 
       assert_equal File.expand_path("games/pong"), no_game.directory
       assert_equal ["games/pong", ["level2"]], [no_game.instance_variable_get(:@path), no_game.instance_variable_get(:@arguments)]
 
-      with_game = Lota::Boot.new("games/chess", ["level2"])
+      with_game = BootSequence.new("games/chess", ["level2"])
       with_game.__send__(:start_dropped_game, dropped)
 
       assert_equal File.expand_path("games/pong"), with_game.directory
@@ -135,7 +143,7 @@ module Lota
         { "_noGameRestartInfo" => "games/pong" },
         { "_noGameRestartInfo" => { "gamepath" => 1.0 } },
       ].each do |value|
-        no_game = Lota::Boot.new(nil)
+        no_game = BootSequence.new(nil)
         no_game.__send__(:start_dropped_game, value)
 
         assert_nil no_game.directory, value.inspect
@@ -230,10 +238,10 @@ module Lota
 
     # boot.lua:136-148, with Lota's name for a name left empty.
     def test_a_folder_identity_is_its_name_as_boot_lua_makes_it
-      assert_equal "pong", Lota::Boot.folder_identity("games/pong")
-      assert_equal "sample", Lota::Boot.folder_identity("games/.sample.game")
-      assert_equal "a_b", Lota::Boot.folder_identity("/x/a.b.love")
-      assert_equal "lotagame", Lota::Boot.folder_identity("/x/...")
+      assert_equal "pong", BootSequence.folder_identity("games/pong")
+      assert_equal "sample", BootSequence.folder_identity("games/.sample.game")
+      assert_equal "a_b", BootSequence.folder_identity("/x/a.b.love")
+      assert_equal "lotagame", BootSequence.folder_identity("/x/...")
     end
 
     # LÖVE's require looks in the game's folder before anywhere else but
@@ -270,7 +278,7 @@ module Lota
     # LÖVE's --renderers and --excluderenderers, each names with commas
     # between them, win over the settings (boot.lua:290-325).
     def test_the_arguments_renderers_win_over_the_settings
-      @boot = Lota::Boot.new(@directory, ["--renderers", "opengl,,metal,vulkan", "--excluderenderers", "metal"])
+      @boot = BootSequence.new(@directory, ["--renderers", "opengl,,metal,vulkan", "--excluderenderers", "metal"])
       boot.settings.graphics.renderers = [:vulkan]
       boot.settings.graphics.excluderenderers = [:vulkan]
 
@@ -336,7 +344,7 @@ module Lota
     # A path that is neither folder nor file, once a game is the source, has
     # nothing to unpack.
     def test_a_path_to_nothing_unpacks_nothing_once_a_source_is_set
-      missing = Lota::Boot.new(File.join(@directory, "gone"))
+      missing = BootSequence.new(File.join(@directory, "gone"))
       source = @directory
       replacing(Lota::Filesystem, :source, -> { source }) { assert_nil missing.__send__(:unpack) }
     end
@@ -345,7 +353,7 @@ module Lota
     # name is then the one Ruby was given.
     def test_with_no_game_and_no_program_path_the_save_folder_is_named_for_rubys_program_name
       replacing(Native::Filesystem, :executable_path, -> { "" }) do
-        assert_equal Lota::Boot.folder_identity($PROGRAM_NAME), Lota::Boot.new(nil).__send__(:identity)
+        assert_equal BootSequence.folder_identity($PROGRAM_NAME), BootSequence.new(nil).__send__(:identity)
       end
     end
 
