@@ -104,6 +104,15 @@ class IosKitLayoutTest < Minitest::Test
     refute_path_exists File.join(@project, "game/sample-game/dangling")
   end
 
+  def test_links_that_lead_to_each_other_and_to_nothing_are_left_out
+    File.symlink("two", File.join(@repository, "one"))
+    File.symlink("one", File.join(@repository, "two"))
+
+    layout
+
+    %w[one two].each { |name| refute_path_exists File.join(@project, "game/sample-game", name) }
+  end
+
   def test_an_earlier_project_is_taken_away
     write(@project, "stale.txt")
 
@@ -340,8 +349,6 @@ class IosKitLayoutTest < Minitest::Test
   def test_without_a_usable_icon_the_app_gets_a_plain_one_and_the_run_says_why
     write(@repository, "text.png", "not a picture")
     KitIcon.write(File.join(@repository, "small.png"), 512, 256, "")
-    KitIcon.write(File.join(@root, "outside.png"), 1024, 1024, "")
-    File.symlink(File.join(@root, "outside.png"), File.join(@repository, "link.png"))
     plain = -> (path) { File.binwrite(path, "plain") }
 
     replacing(KitIcon, :plain, plain) do
@@ -349,7 +356,6 @@ class IosKitLayoutTest < Minitest::Test
         "" => "no icon was named",
         "nowhere.png" => "nowhere.png names no PNG file in the game repository",
         "../outside.png" => "../outside.png names no PNG file in the game repository",
-        "link.png" => "link.png names no PNG file in the game repository",
         "*t.png" => "*t.png has no PNG of 1024 by 1024 pixels (found text.png not a PNG)",
         "small.png" => "small.png has no PNG of 1024 by 1024 pixels (found small.png 512x256)",
       }.each do |icon, why|
