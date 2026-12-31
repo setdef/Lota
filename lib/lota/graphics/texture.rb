@@ -155,8 +155,8 @@ module Lota
       end
 
       # The texture's width and height, as width and height measure them,
-      # as an Array (rule 4 of doc/contributors/design/translation.md), matching
-      # Texture:getDimensions (src/modules/graphics/wrap_Texture.cpp,
+      # as an Array (rule 4 of doc/contributors/design/translation.md),
+      # matching Texture:getDimensions (src/modules/graphics/wrap_Texture.cpp,
       # w_Texture_getDimensions).
       #
       # === Example
@@ -167,8 +167,8 @@ module Lota
       end
 
       # The Integer depth of a volume texture, in layers, at +mipmap+, as
-      # width measures it, and 1 for any other texture, matching
-      # Texture:getDepth (src/modules/graphics/wrap_Texture.cpp,
+      # width measures it, and 1 for any other texture,
+      # matching Texture:getDepth (src/modules/graphics/wrap_Texture.cpp,
       # w_Texture_getDepth).
       #
       # === Example
@@ -223,9 +223,9 @@ module Lota
       end
 
       # The texture's pixel_width and pixel_height as an Array (rule 4 of
-      # doc/contributors/design/translation.md), matching
-      # Texture:getPixelDimensions (src/modules/graphics/wrap_Texture.cpp,
-      # w_Texture_getPixelDimensions).
+      # doc/contributors/design/translation.md),
+      # matching Texture:getPixelDimensions
+      # (src/modules/graphics/wrap_Texture.cpp, w_Texture_getPixelDimensions).
       #
       # === Example
       #
@@ -234,8 +234,8 @@ module Lota
         @native.pixel_dimensions(mipmap)
       end
 
-      # The Float DPI scale the texture was made with, matching
-      # Texture:getDPIScale (src/modules/graphics/wrap_Texture.cpp,
+      # The Float DPI scale the texture was made with,
+      # matching Texture:getDPIScale (src/modules/graphics/wrap_Texture.cpp,
       # w_Texture_getDPIScale).
       #
       # === Example
@@ -256,8 +256,8 @@ module Lota
         @native.texture_type.to_sym
       end
 
-      # The texture's pixel format, as a Symbol such as +:rgba8+, matching
-      # Texture:getFormat (src/modules/graphics/wrap_Texture.cpp,
+      # The texture's pixel format, as a Symbol such as +:rgba8+,
+      # matching Texture:getFormat (src/modules/graphics/wrap_Texture.cpp,
       # w_Texture_getFormat).
       #
       # === Example
@@ -313,8 +313,8 @@ module Lota
         Lota::Image::ImageData.__send__(:from_native, native)
       end
 
-      # Whether the texture's pixels are linear, not sRGB, matching
-      # Texture:isFormatLinear (src/modules/graphics/wrap_Texture.cpp,
+      # Whether the texture's pixels are linear, not sRGB,
+      # matching Texture:isFormatLinear (src/modules/graphics/wrap_Texture.cpp,
       # w_Texture_isFormatLinear).
       #
       # === Example
@@ -335,9 +335,9 @@ module Lota
         @native.compressed?
       end
 
-      # Whether a compute shader can write to the texture, matching
-      # Texture:isComputeWritable (src/modules/graphics/wrap_Texture.cpp,
-      # w_Texture_isComputeWritable).
+      # Whether a compute shader can write to the texture,
+      # matching Texture:isComputeWritable
+      # (src/modules/graphics/wrap_Texture.cpp, w_Texture_isComputeWritable).
       #
       # === Example
       #
@@ -426,11 +426,11 @@ module Lota
         [min.to_sym, mag.to_sym, anisotropy]
       end
 
-      # Sets how the texture blends between its mipmaps, matching
-      # Texture:setMipmapFilter (src/modules/graphics/wrap_Texture.cpp,
-      # w_Texture_setMipmapFilter): +:linear+ or +:nearest+, alone or in an
-      # Array with the Float sharpness (0 by default), or +nil+ to stop
-      # using its mipmaps.
+      # Sets how the texture blends between its mipmaps,
+      # matching Texture:setMipmapFilter
+      # (src/modules/graphics/wrap_Texture.cpp, w_Texture_setMipmapFilter):
+      # +:linear+ or +:nearest+, alone or in an Array with the Float sharpness
+      # (0 by default), or +nil+ to stop using its mipmaps.
       #
       # A texture drawn smaller than its size samples the mipmap nearest
       # that size, so it does not shimmer as it would sampling the full
@@ -452,9 +452,9 @@ module Lota
 
       # The mipmap filter, as a Symbol, +:none+ when the texture does not
       # use its mipmaps, and the Float sharpness, as an Array (rule 4 of
-      # doc/contributors/design/translation.md), matching
-      # Texture:getMipmapFilter (src/modules/graphics/wrap_Texture.cpp,
-      # w_Texture_getMipmapFilter).
+      # doc/contributors/design/translation.md),
+      # matching Texture:getMipmapFilter
+      # (src/modules/graphics/wrap_Texture.cpp, w_Texture_getMipmapFilter).
       #
       # === Example
       #
@@ -465,8 +465,8 @@ module Lota
         end
       end
 
-      # Sets how the texture repeats past its edges, matching
-      # Texture:setWrap (src/modules/graphics/wrap_Texture.cpp,
+      # Sets how the texture repeats past its edges,
+      # matching Texture:setWrap (src/modules/graphics/wrap_Texture.cpp,
       # w_Texture_setWrap): +:clamp+, +:repeat+, +:mirroredrepeat+, or
       # +:clampzero+ horizontally, alone or in an Array with the mode
       # vertically and in depth (each the first by default).
@@ -543,8 +543,8 @@ module Lota
         @native.generate_mipmaps
       end
 
-      # Replaces pixels of the texture with an ImageData's, matching
-      # Texture:replacePixels (src/modules/graphics/wrap_Texture.cpp,
+      # Replaces pixels of the texture with an ImageData's,
+      # matching Texture:replacePixels (src/modules/graphics/wrap_Texture.cpp,
       # w_Texture_replacePixels).
       #
       # [imagedata] Lota::Image::ImageData of the new pixels, in the

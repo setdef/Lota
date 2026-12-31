@@ -63,8 +63,8 @@ module Lota
         @native.degree
       end
 
-      # A new curve, the derivative of this one, matching
-      # BezierCurve:getDerivative
+      # A new curve, the derivative of this one,
+      # matching BezierCurve:getDerivative
       # (src/modules/math/wrap_BezierCurve.cpp:43-50): the velocity along
       # this curve, as a curve of one degree less.
       #
@@ -95,8 +95,8 @@ module Lota
         @native.control_point(index)
       end
 
-      # Moves the control point at +index+ to +x+ and +y+, matching
-      # BezierCurve:setControlPoint
+      # Moves the control point at +index+ to +x+ and +y+,
+      # matching BezierCurve:setControlPoint
       # (src/modules/math/wrap_BezierCurve.cpp:69-81), which takes the
       # three as one Array (rule 6 of doc/contributors/design/translation.md).
       #
@@ -111,8 +111,8 @@ module Lota
         @native.set_control_point(index, x, y)
       end
 
-      # Adds a control point at +x+ and +y+, at +index+, matching
-      # BezierCurve:insertControlPoint
+      # Adds a control point at +x+ and +y+, at +index+,
+      # matching BezierCurve:insertControlPoint
       # (src/modules/math/wrap_BezierCurve.cpp:83-95).
       #
       # [x] Float or Integer.
@@ -128,8 +128,8 @@ module Lota
         @native.insert_control_point(x, y, index)
       end
 
-      # Removes the control point at +index+, counted from 1, matching
-      # BezierCurve:removeControlPoint
+      # Removes the control point at +index+, counted from 1,
+      # matching BezierCurve:removeControlPoint
       # (src/modules/math/wrap_BezierCurve.cpp:97-107).
       #
       # Raises RuntimeError, with LÖVE's message, for a curve with no
@@ -142,8 +142,8 @@ module Lota
         @native.remove_control_point(index)
       end
 
-      # How many control points it has, as an Integer, matching
-      # BezierCurve:getControlPointCount
+      # How many control points it has, as an Integer,
+      # matching BezierCurve:getControlPointCount
       # (src/modules/math/wrap_BezierCurve.cpp:109-114).
       #
       # === Example
@@ -153,8 +153,8 @@ module Lota
         @native.control_point_count
       end
 
-      # Moves every control point by +dx+ and +dy+, matching
-      # BezierCurve:translate (src/modules/math/wrap_BezierCurve.cpp:
+      # Moves every control point by +dx+ and +dy+,
+      # matching BezierCurve:translate (src/modules/math/wrap_BezierCurve.cpp:
       # 116-123).
       #
       # === Example
@@ -187,8 +187,8 @@ module Lota
       end
 
       # The point +t+ of the way along the curve, from 0 at its start to 1
-      # at its end, as an Array of its x and y Floats, matching
-      # BezierCurve:evaluate (src/modules/math/wrap_BezierCurve.cpp:
+      # at its end, as an Array of its x and y Floats,
+      # matching BezierCurve:evaluate (src/modules/math/wrap_BezierCurve.cpp:
       # 145-158), which returns both (rule 4 of
       # doc/contributors/design/translation.md).
       #

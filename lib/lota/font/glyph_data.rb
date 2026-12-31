@@ -97,8 +97,9 @@ module Lota
         @native.width
       end
 
-      # The height of its pixels, as an Integer, matching
-      # GlyphData:getHeight (src/modules/font/wrap_GlyphData.cpp:49-54).
+      # The height of its pixels, as an Integer,
+      # matching GlyphData:getHeight
+      # (src/modules/font/wrap_GlyphData.cpp:49-54).
       #
       # === Example
       #
@@ -108,8 +109,9 @@ module Lota
       end
 
       # The width and height of its pixels, as an Array of two Integers
-      # (rule 4 of doc/contributors/design/translation.md), matching
-      # GlyphData:getDimensions (src/modules/font/wrap_GlyphData.cpp:56-62).
+      # (rule 4 of doc/contributors/design/translation.md),
+      # matching GlyphData:getDimensions
+      # (src/modules/font/wrap_GlyphData.cpp:56-62).
       #
       # === Example
       #
@@ -118,8 +120,9 @@ module Lota
         @native.dimensions
       end
 
-      # The code point of the glyph, as an Integer, matching
-      # GlyphData:getGlyph (src/modules/font/wrap_GlyphData.cpp:64-70).
+      # The code point of the glyph, as an Integer,
+      # matching GlyphData:getGlyph
+      # (src/modules/font/wrap_GlyphData.cpp:64-70).
       #
       # A TrueType rasterizer makes each glyph from the font's own index
       # of it, not from a character, so its glyphs answer 0, as they do in
@@ -132,8 +135,8 @@ module Lota
         @native.glyph
       end
 
-      # The glyph's character, as a String, matching
-      # GlyphData:getGlyphString
+      # The glyph's character, as a String,
+      # matching GlyphData:getGlyphString
       # (src/modules/font/wrap_GlyphData.cpp:72-78): for a glyph whose code
       # point is 0, as #glyph says a TrueType glyph's is, the one character
       # NUL, as in LÖVE.

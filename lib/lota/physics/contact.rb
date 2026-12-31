@@ -78,8 +78,8 @@ module Lota
         @native.touching?
       end
 
-      # Whether the Contact takes part in the step, matching
-      # Contact:isEnabled.
+      # Whether the Contact takes part in the step,
+      # matching Contact:isEnabled.
       #
       # === Example
       #
@@ -88,9 +88,9 @@ module Lota
         @native.enabled?
       end
 
-      # Sets whether the Contact takes part in the step, matching
-      # Contact:setEnabled. Raises TypeError unless +enabled+ is +true+ or
-      # +false+.
+      # Sets whether the Contact takes part in the step,
+      # matching Contact:setEnabled. Raises TypeError unless +enabled+ is
+      # +true+ or +false+.
       #
       # === Example
       #
@@ -99,8 +99,8 @@ module Lota
         @native.set_enabled(enabled)
       end
 
-      # The friction between the Shapes, as a Float, matching
-      # Contact:getFriction.
+      # The friction between the Shapes, as a Float,
+      # matching Contact:getFriction.
       #
       # === Example
       #
@@ -118,8 +118,8 @@ module Lota
         @native.set_friction(friction)
       end
 
-      # Puts back the friction the Shapes give, matching
-      # Contact:resetFriction.
+      # Puts back the friction the Shapes give,
+      # matching Contact:resetFriction.
       #
       # === Example
       #
@@ -128,8 +128,8 @@ module Lota
         @native.reset_friction
       end
 
-      # The restitution between the Shapes, as a Float, matching
-      # Contact:getRestitution.
+      # The restitution between the Shapes, as a Float,
+      # matching Contact:getRestitution.
       #
       # === Example
       #
@@ -138,8 +138,8 @@ module Lota
         @native.restitution
       end
 
-      # Sets the restitution between the Shapes, matching
-      # Contact:setRestitution.
+      # Sets the restitution between the Shapes,
+      # matching Contact:setRestitution.
       #
       # === Example
       #
@@ -148,8 +148,8 @@ module Lota
         @native.set_restitution(restitution)
       end
 
-      # Puts back the restitution the Shapes give, matching
-      # Contact:resetRestitution.
+      # Puts back the restitution the Shapes give,
+      # matching Contact:resetRestitution.
       #
       # === Example
       #
@@ -168,8 +168,8 @@ module Lota
         @native.tangent_speed
       end
 
-      # Sets the speed of the surfaces along their tangent, matching
-      # Contact:setTangentSpeed.
+      # Sets the speed of the surfaces along their tangent,
+      # matching Contact:setTangentSpeed.
       #
       # === Example
       #

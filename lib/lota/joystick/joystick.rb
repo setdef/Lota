@@ -54,9 +54,10 @@ module Lota
         joystick
       end
 
-      # Whether the device is still connected, matching
-      # Joystick:isConnected. A Joystick outlives its device: when a device
-      # with the same GUID connects again, LÖVE gives it the same Joystick.
+      # Whether the device is still connected,
+      # matching Joystick:isConnected. A Joystick outlives its device: when a
+      # device with the same GUID connects again, LÖVE gives it the same
+      # Joystick.
       #
       # === Example
       #
@@ -121,8 +122,8 @@ module Lota
         [state.to_s.to_sym, percent.is_a?(Integer) ? percent : nil]
       end
 
-      # How the device is connected, matching
-      # Joystick:getDeviceConnectionState: +:unknown+, +:wired+, or
+      # How the device is connected,
+      # matching Joystick:getDeviceConnectionState: +:unknown+, +:wired+, or
       # +:wireless+.
       #
       # === Example
@@ -161,8 +162,8 @@ module Lota
         @native.button_count
       end
 
-      # How many hats (directional pads) the device has, matching
-      # Joystick:getHatCount.
+      # How many hats (directional pads) the device has,
+      # matching Joystick:getHatCount.
       #
       # === Example
       #
@@ -171,8 +172,8 @@ module Lota
         @native.hat_count
       end
 
-      # The value of axis +axis+, counting from 1, from -1 to 1, matching
-      # Joystick:getAxis; 0 for an axis the device does not have.
+      # The value of axis +axis+, counting from 1, from -1 to 1,
+      # matching Joystick:getAxis; 0 for an axis the device does not have.
       #
       # === Example
       #
@@ -181,8 +182,8 @@ module Lota
         @native.axis(axis)
       end
 
-      # The value of every axis, in order, as an Array of Floats, matching
-      # Joystick:getAxes.
+      # The value of every axis, in order, as an Array of Floats,
+      # matching Joystick:getAxes.
       #
       # === Example
       #
@@ -191,9 +192,9 @@ module Lota
         @native.axes
       end
 
-      # The direction hat +hat+, counting from 1, points in, matching
-      # Joystick:getHat: +:c+ (centered), +:u+, +:r+, +:d+, +:l+, +:ru+,
-      # +:rd+, +:lu+, or +:ld+.
+      # The direction hat +hat+, counting from 1, points in,
+      # matching Joystick:getHat: +:c+ (centered), +:u+, +:r+, +:d+, +:l+,
+      # +:ru+, +:rd+, +:lu+, or +:ld+.
       #
       # === Example
       #
@@ -202,8 +203,8 @@ module Lota
         @native.hat(hat).to_sym
       end
 
-      # Whether any of +buttons+, counting from 1, is down, matching
-      # Joystick:isDown.
+      # Whether any of +buttons+, counting from 1, is down,
+      # matching Joystick:isDown.
       #
       # [buttons] Integers, or one Array of them, as LÖVE takes a table;
       #   an empty one is +false+.
@@ -258,9 +259,9 @@ module Lota
         @native.gamepad_type.to_sym
       end
 
-      # The value of the gamepad axis +axis+, matching
-      # Joystick:getGamepadAxis: from -1 to 1 for a stick, and from 0 to 1
-      # for a trigger.
+      # The value of the gamepad axis +axis+,
+      # matching Joystick:getGamepadAxis: from -1 to 1 for a stick, and from 0
+      # to 1 for a trigger.
       #
       # [axis] +:leftx+, +:lefty+, +:rightx+, +:righty+, +:triggerleft+, or
       #   +:triggerright+; Strings work too.
@@ -275,8 +276,8 @@ module Lota
         @native.gamepad_axis(EnumName.of(axis))
       end
 
-      # Whether any of the gamepad's +buttons+ is down, matching
-      # Joystick:isGamepadDown.
+      # Whether any of the gamepad's +buttons+ is down,
+      # matching Joystick:isGamepadDown.
       #
       # [buttons] Symbols such as +:a+, +:b+, +:x+, +:y+, +:back+,
       #   +:guide+, +:start+, +:leftstick+, +:rightstick+,
@@ -324,8 +325,8 @@ module Lota
         @native.gamepad_mapping_string
       end
 
-      # Whether the device can rumble, matching
-      # Joystick:isVibrationSupported.
+      # Whether the device can rumble,
+      # matching Joystick:isVibrationSupported.
       #
       # === Example
       #
@@ -335,8 +336,8 @@ module Lota
       end
 
       # Rumbles the device's left and right motors, from 0 to 1, for
-      # +duration+ seconds, or stops them when +left+ is +nil+, matching
-      # Joystick:setVibration. Returns whether the device took it.
+      # +duration+ seconds, or stops them when +left+ is +nil+,
+      # matching Joystick:setVibration. Returns whether the device took it.
       #
       # [left] Float strength of the left motor, or +nil+ to stop.
       # [right] Float strength of the right motor; +left+'s when +nil+.
@@ -361,9 +362,9 @@ module Lota
         @native.set_vibration(left, right, duration || -1.0)
       end
 
-      # The strengths of the left and right motors, matching
-      # Joystick:getVibration, which LÖVE 12 deprecated: it always returns
-      # zeros.
+      # The strengths of the left and right motors,
+      # matching Joystick:getVibration, which LÖVE 12 deprecated: it always
+      # returns zeros.
       #
       # === Example
       #
@@ -372,8 +373,8 @@ module Lota
         @native.vibration
       end
 
-      # Whether the gamepad has the sensor +sensor_type+, matching
-      # Joystick:hasSensor.
+      # Whether the gamepad has the sensor +sensor_type+,
+      # matching Joystick:hasSensor.
       #
       # [sensor_type] +:accelerometer+ or +:gyroscope+; Strings work too.
       #
@@ -386,8 +387,8 @@ module Lota
         @native.sensor?(EnumName.of(sensor_type))
       end
 
-      # Whether the gamepad's sensor +sensor_type+ is on, matching
-      # Joystick:isSensorEnabled.
+      # Whether the gamepad's sensor +sensor_type+ is on,
+      # matching Joystick:isSensorEnabled.
       #
       # === Example
       #
@@ -396,8 +397,8 @@ module Lota
         @native.sensor_enabled?(EnumName.of(sensor_type))
       end
 
-      # Turns the gamepad's sensor on or off, matching
-      # Joystick:setSensorEnabled. A sensor sends the
+      # Turns the gamepad's sensor on or off,
+      # matching Joystick:setSensorEnabled. A sensor sends the
       # +joysticksensorupdated+ callback only while it is on.
       #
       # [setting] The sensor's type and whether it is on, as an Array
@@ -429,8 +430,8 @@ module Lota
       end
 
       # The joystick's place in Lota::Joystick.joysticks, counting from 1,
-      # or +nil+ once it is disconnected, matching
-      # Joystick:getConnectedIndex.
+      # or +nil+ once it is disconnected,
+      # matching Joystick:getConnectedIndex.
       #
       # === Example
       #

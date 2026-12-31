@@ -366,8 +366,8 @@ module Lota
 
     # Calls the block with +arguments+ while no other thread, in any
     # Ractor, can call perform_atomic on the Data, and returns what the
-    # block returns, matching
-    # Data:performAtomic (src/modules/data/wrap_Data.cpp,
+    # block returns,
+    # matching Data:performAtomic (src/modules/data/wrap_Data.cpp,
     # w_Data_performAtomic), whose function becomes the block (rule 12 of
     # doc/contributors/design/translation.md).
     #
@@ -465,9 +465,9 @@ module Lota
     end
 
     # +count+ unsigned 16-bit integers from byte +offset+, in the
-    # machine's byte order, as an Array of Integers, matching
-    # Data:getUInt16 (src/modules/data/wrap_Data.cpp, w_Data_getUInt16),
-    # as #float reads them.
+    # machine's byte order, as an Array of Integers,
+    # matching Data:getUInt16 (src/modules/data/wrap_Data.cpp,
+    # w_Data_getUInt16), as #float reads them.
     #
     # === Example
     #
@@ -477,9 +477,9 @@ module Lota
     end
 
     # +count+ unsigned 32-bit integers from byte +offset+, in the
-    # machine's byte order, as an Array of Integers, matching
-    # Data:getUInt32 (src/modules/data/wrap_Data.cpp, w_Data_getUInt32),
-    # as #float reads them.
+    # machine's byte order, as an Array of Integers,
+    # matching Data:getUInt32 (src/modules/data/wrap_Data.cpp,
+    # w_Data_getUInt32), as #float reads them.
     #
     # === Example
     #

@@ -375,8 +375,8 @@ module Lota
         @native.set_relative(enable)
       end
 
-      # Whether the Source is relative to the listener, matching
-      # Source:isRelative (src/modules/audio/wrap_Source.cpp,
+      # Whether the Source is relative to the listener,
+      # matching Source:isRelative (src/modules/audio/wrap_Source.cpp,
       # w_Source_isRelative).
       #
       # === Example
@@ -386,8 +386,8 @@ module Lota
         @native.relative?
       end
 
-      # Sets the Source's least and greatest volume, matching
-      # Source:setVolumeLimits (src/modules/audio/wrap_Source.cpp,
+      # Sets the Source's least and greatest volume,
+      # matching Source:setVolumeLimits (src/modules/audio/wrap_Source.cpp,
       # w_Source_setVolumeLimits), as an Array of two Floats (rule 6 of
       # doc/contributors/design/translation.md), which bound the volume distance
       # and cones leave it.
@@ -414,12 +414,12 @@ module Lota
         @native.volume_limits
       end
 
-      # Sets the distances the Source's volume falls between, matching
-      # Source:setAttenuationDistances (src/modules/audio/wrap_Source.cpp,
-      # w_Source_setAttenuationDistances): the Float reference distance,
-      # within which it plays at full volume, and the greatest distance,
-      # beyond which it falls no further, as an Array (rule 6 of
-      # doc/contributors/design/translation.md).
+      # Sets the distances the Source's volume falls between,
+      # matching Source:setAttenuationDistances
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setAttenuationDistances):
+      # the Float reference distance, within which it plays at full volume, and
+      # the greatest distance, beyond which it falls no further, as an Array
+      # (rule 6 of doc/contributors/design/translation.md).
       #
       # How the volume falls between them is Lota::Audio.distance_model.
       # Raises RuntimeError with LÖVE's message for a negative distance,
@@ -434,9 +434,9 @@ module Lota
       end
 
       # The reference and greatest distances, as an Array of two Floats
-      # (rule 4 of doc/contributors/design/translation.md), matching
-      # Source:getAttenuationDistances (src/modules/audio/wrap_Source.cpp,
-      # w_Source_getAttenuationDistances).
+      # (rule 4 of doc/contributors/design/translation.md),
+      # matching Source:getAttenuationDistances
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getAttenuationDistances).
       #
       # === Example
       #
@@ -445,8 +445,8 @@ module Lota
         @native.attenuation_distances
       end
 
-      # Sets how fast the Source's volume falls with distance, matching
-      # Source:setRolloff (src/modules/audio/wrap_Source.cpp,
+      # Sets how fast the Source's volume falls with distance,
+      # matching Source:setRolloff (src/modules/audio/wrap_Source.cpp,
       # w_Source_setRolloff): 1 as the distance model has it, more to fall
       # faster, 0 not to fall.
       #
@@ -470,8 +470,8 @@ module Lota
         @native.rolloff
       end
 
-      # Sets how much the air muffles the Source with distance, matching
-      # Source:setAirAbsorption (src/modules/audio/wrap_Source.cpp,
+      # Sets how much the air muffles the Source with distance,
+      # matching Source:setAirAbsorption (src/modules/audio/wrap_Source.cpp,
       # w_Source_setAirAbsorption): 0, none, by default, up to 10.
       #
       # Raises RuntimeError with LÖVE's message for a negative factor, and
@@ -719,8 +719,8 @@ module Lota
         Lua.check_number(value)
       end
 
-      # How the Source holds its sound, as a Symbol, matching
-      # Source:getType (src/modules/audio/wrap_Source.cpp,
+      # How the Source holds its sound, as a Symbol,
+      # matching Source:getType (src/modules/audio/wrap_Source.cpp,
       # w_Source_getType): <tt>:static</tt>, <tt>:stream</tt>, or
       # <tt>:queue</tt> (rules 9 and 34 of
       # doc/contributors/design/translation.md).

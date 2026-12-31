@@ -85,8 +85,9 @@ module Lota
 
       # SPDX-SnippetEnd
 
-      # The height of its tallest glyph, as an Integer, matching
-      # Rasterizer:getHeight (src/modules/font/wrap_Rasterizer.cpp:35-40).
+      # The height of its tallest glyph, as an Integer,
+      # matching Rasterizer:getHeight
+      # (src/modules/font/wrap_Rasterizer.cpp:35-40).
       #
       # === Example
       #
@@ -95,9 +96,10 @@ module Lota
         @native.height
       end
 
-      # The advance of its widest glyph, as an Integer, matching
-      # Rasterizer:getAdvance (src/modules/font/wrap_Rasterizer.cpp:42-47):
-      # how far the pen moves after drawing it.
+      # The advance of its widest glyph, as an Integer,
+      # matching Rasterizer:getAdvance
+      # (src/modules/font/wrap_Rasterizer.cpp:42-47): how far the pen moves
+      # after drawing it.
       #
       # === Example
       #
@@ -161,8 +163,8 @@ module Lota
         GlyphData.__send__(:from_native, glyph_native)
       end
 
-      # How many glyphs it has, as an Integer, matching
-      # Rasterizer:getGlyphCount
+      # How many glyphs it has, as an Integer,
+      # matching Rasterizer:getGlyphCount
       # (src/modules/font/wrap_Rasterizer.cpp:94-99).
       #
       # === Example

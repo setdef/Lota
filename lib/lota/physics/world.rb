@@ -69,8 +69,8 @@ module Lota
       # (#callbacks=). While it runs, the World is #locked?, and a Body,
       # Shape, Joint, or the World destroyed is destroyed once the step
       # ends, as in LÖVE. An error a callback raises leaves the step where
-      # it was raised and comes out of #update, as a Lua error comes out of
-      # World:update, and the World stays #locked?, as LÖVE's does. One
+      # it was raised and comes out of #update, as a Lua error comes out
+      # of World:update, and the World stays #locked?, as LÖVE's does. One
       # raised from post_solve, which Box2D calls inside its solver, ends
       # the program instead, as it ends LÖVE's: on its way out of the
       # solver, Box2D's check of its own memory fails, and LÖVE makes that
@@ -98,8 +98,8 @@ module Lota
         @native.callbacks
       end
 
-      # Sets the World's four contact callbacks, matching
-      # World:setCallbacks (src/modules/physics/box2d/wrap_World.cpp,
+      # Sets the World's four contact callbacks,
+      # matching World:setCallbacks (src/modules/physics/box2d/wrap_World.cpp,
       # w_World_setCallbacks; World.cpp, World::ContactCallback), whose
       # four functions rule 6 of doc/contributors/design/translation.md makes
       # one Array.
@@ -177,8 +177,8 @@ module Lota
         @native.bodies.map { |body| Body.__send__(:from_native, body) }
       end
 
-      # How many Bodies are in the World, as an Integer, matching
-      # World:getBodyCount.
+      # How many Bodies are in the World, as an Integer,
+      # matching World:getBodyCount.
       #
       # === Example
       #
@@ -197,8 +197,8 @@ module Lota
         @native.joints.map { |joint| Physics.__send__(:joint, joint) }
       end
 
-      # How many Joints are in the World, as an Integer, matching
-      # World:getJointCount.
+      # How many Joints are in the World, as an Integer,
+      # matching World:getJointCount.
       #
       # === Example
       #
@@ -217,8 +217,8 @@ module Lota
         @native.contacts.map { |contact| Contact.__send__(:from_native, contact) }
       end
 
-      # How many Contacts the World has, as an Integer, matching
-      # World:getContactCount.
+      # How many Contacts the World has, as an Integer,
+      # matching World:getContactCount.
       #
       # === Example
       #
@@ -227,8 +227,8 @@ module Lota
         @native.contact_count
       end
 
-      # The gravity, as an Array of its x and y Floats, matching
-      # World:getGravity.
+      # The gravity, as an Array of its x and y Floats,
+      # matching World:getGravity.
       #
       # === Example
       #
@@ -269,8 +269,8 @@ module Lota
         @native.sleeping_allowed?
       end
 
-      # Sets whether Bodies at rest may sleep, matching
-      # World:setSleepingAllowed. Raises TypeError unless +allowed+ is
+      # Sets whether Bodies at rest may sleep,
+      # matching World:setSleepingAllowed. Raises TypeError unless +allowed+ is
       # +true+ or +false+.
       #
       # === Example
@@ -280,8 +280,8 @@ module Lota
         @native.set_sleeping_allowed(allowed)
       end
 
-      # Whether the World is in the middle of #update, matching
-      # World:isLocked.
+      # Whether the World is in the middle of #update,
+      # matching World:isLocked.
       #
       # === Example
       #
@@ -323,10 +323,10 @@ module Lota
         @native.query_shapes_in_area(x1, y1, x2, y2, [call, *arguments])
       end
 
-      # #query_shapes_in_area by its old name, matching
-      # World:queryBoundingBox, which LÖVE 12 renames
-      # World:queryShapesInArea; its first use prints LÖVE's notice, with
-      # Lota's names.
+      # #query_shapes_in_area by its old name,
+      # matching World:queryBoundingBox, which LÖVE 12
+      # renames World:queryShapesInArea; its first use prints LÖVE's notice,
+      # with Lota's names.
       #
       # === Example
       #

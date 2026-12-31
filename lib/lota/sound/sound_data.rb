@@ -115,8 +115,8 @@ module Lota
         @native.channel_count
       end
 
-      # How many bits each sample has, as an Integer, 8 or 16, matching
-      # SoundData:getBitDepth as LÖVE runs it, in its LuaJIT code
+      # How many bits each sample has, as an Integer, 8 or 16,
+      # matching SoundData:getBitDepth as LÖVE runs it, in its LuaJIT code
       # (src/modules/sound/wrap_SoundData.lua).
       #
       # === Example
@@ -148,8 +148,8 @@ module Lota
         @native.sample_count
       end
 
-      # How many seconds the sound lasts, as a Float, matching
-      # SoundData:getDuration as LÖVE runs it, in its LuaJIT code
+      # How many seconds the sound lasts, as a Float,
+      # matching SoundData:getDuration as LÖVE runs it, in its LuaJIT code
       # (src/modules/sound/wrap_SoundData.lua).
       #
       # === Example
@@ -159,9 +159,9 @@ module Lota
         @native.duration
       end
 
-      # Sample +i+ of the sound, from -1 to 1, as a Float, matching
-      # SoundData:getSample as LÖVE runs it, in the LuaJIT code that takes
-      # over from its C++ (src/modules/sound/wrap_SoundData.lua).
+      # Sample +i+ of the sound, from -1 to 1, as a Float,
+      # matching SoundData:getSample as LÖVE runs it, in the LuaJIT code that
+      # takes over from its C++ (src/modules/sound/wrap_SoundData.lua).
       #
       # [i] Float or Integer position of the sample, rounded down: of the
       #   sample frame when +channel+ is given, and among every channel's
@@ -210,8 +210,8 @@ module Lota
       end
 
       # Copies +count+ sample frames of +source+, from frame +source_start+,
-      # into this SoundData from frame +destination_start+, matching
-      # SoundData:copyFrom (src/modules/sound/wrap_SoundData.cpp,
+      # into this SoundData from frame +destination_start+,
+      # matching SoundData:copyFrom (src/modules/sound/wrap_SoundData.cpp,
       # w_SoundData_copyFrom).
       #
       # [source] Lota::Sound::SoundData with as many channels.

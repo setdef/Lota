@@ -43,8 +43,8 @@ module Lota
     attr_reader :native
     protected :native
 
-    # LÖVE's name for this object's type, as a String, matching
-    # Object:type (src/common/runtime.cpp, w__type).
+    # LÖVE's name for this object's type, as a String,
+    # matching Object:type (src/common/runtime.cpp, w__type).
     #
     # It is the name of LÖVE's class, not Ruby's: a canvas is a
     # <tt>"Texture"</tt>, and a font a <tt>"Font"</tt>. It answers after

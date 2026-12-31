@@ -217,8 +217,8 @@ module Lota
           "'location' field containing a binding location number value.", where:)
       end
 
-      # Replaces elements of the buffer, matching
-      # GraphicsBuffer:setArrayData
+      # Replaces elements of the buffer,
+      # matching GraphicsBuffer:setArrayData
       # (src/modules/graphics/wrap_Buffer.cpp, w_Buffer_setArrayData).
       # Its first argument is itself an Array or a Data, so it stays a
       # method rather than a writer (rule 6 of
@@ -269,8 +269,8 @@ module Lota
         @native.clear(offset, size)
       end
 
-      # The Integer number of elements the buffer holds, matching
-      # GraphicsBuffer:getElementCount
+      # The Integer number of elements the buffer holds,
+      # matching GraphicsBuffer:getElementCount
       # (src/modules/graphics/wrap_Buffer.cpp, w_Buffer_getElementCount).
       #
       # === Example
@@ -291,8 +291,8 @@ module Lota
         @native.element_stride
       end
 
-      # The Integer bytes the whole buffer takes, matching
-      # GraphicsBuffer:getSize (src/modules/graphics/wrap_Buffer.cpp,
+      # The Integer bytes the whole buffer takes,
+      # matching GraphicsBuffer:getSize (src/modules/graphics/wrap_Buffer.cpp,
       # w_Buffer_getSize).
       #
       # === Example
@@ -315,8 +315,8 @@ module Lota
         end
       end
 
-      # Whether the buffer was made for a use, matching
-      # GraphicsBuffer:isBufferType
+      # Whether the buffer was made for a use,
+      # matching GraphicsBuffer:isBufferType
       # (src/modules/graphics/wrap_Buffer.cpp, w_Buffer_isBufferType).
       #
       # [type] +:vertex+, +:index+, +:texel+, +:shaderstorage+, or
@@ -332,9 +332,9 @@ module Lota
         @native.buffer_type?(EnumName.of(type))
       end
 
-      # The name the buffer was given with +debugname+, or +nil+, matching
-      # GraphicsBuffer:getDebugName (src/modules/graphics/wrap_Buffer.cpp,
-      # w_Buffer_getDebugName).
+      # The name the buffer was given with +debugname+, or +nil+,
+      # matching GraphicsBuffer:getDebugName
+      # (src/modules/graphics/wrap_Buffer.cpp, w_Buffer_getDebugName).
       #
       # === Example
       #

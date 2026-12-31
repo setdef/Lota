@@ -63,10 +63,10 @@ module Lota
         @native.filename
       end
 
-      # The file's extension, without its dot, matching
-      # FileData:getExtension (src/modules/filesystem/wrap_FileData.cpp,
-      # w_FileData_getExtension), or an empty String when its name has
-      # none.
+      # The file's extension, without its dot,
+      # matching FileData:getExtension
+      # (src/modules/filesystem/wrap_FileData.cpp, w_FileData_getExtension), or
+      # an empty String when its name has none.
       #
       # === Example
       #

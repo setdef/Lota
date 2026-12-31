@@ -95,9 +95,9 @@ module Lota
         "wrong argument type #{sync.class} (expected Lota::Audio::Source or Lota::Video::VideoStream or nil)"
       end
 
-      # The path the stream was made from, as a String, matching
-      # VideoStream:getFilename (src/modules/video/wrap_VideoStream.cpp,
-      # w_VideoStream_getFilename).
+      # The path the stream was made from, as a String,
+      # matching VideoStream:getFilename
+      # (src/modules/video/wrap_VideoStream.cpp, w_VideoStream_getFilename).
       #
       # === Example
       #

@@ -108,8 +108,8 @@ module Lota
         end
       end
 
-      # A random number from a normal distribution, matching
-      # RandomGenerator:randomNormal, in the FFI code LÖVE runs under
+      # A random number from a normal distribution,
+      # matching RandomGenerator:randomNormal, in the FFI code LÖVE runs under
       # LuaJIT (src/modules/math/wrap_RandomGenerator.lua:82-93).
       #
       # [stddev] Float or Integer standard deviation, 1 when +nil+.
@@ -156,8 +156,8 @@ module Lota
         @native.seed
       end
 
-      # Where the generator is in its sequence, as a String, matching
-      # RandomGenerator:getState
+      # Where the generator is in its sequence, as a String,
+      # matching RandomGenerator:getState
       # (src/modules/math/wrap_RandomGenerator.cpp:111-116).
       #
       # It is a hexadecimal number, such as
@@ -170,8 +170,8 @@ module Lota
         @native.state
       end
 
-      # Returns the generator to a place in its sequence, matching
-      # RandomGenerator:setState
+      # Returns the generator to a place in its sequence,
+      # matching RandomGenerator:setState
       # (src/modules/math/wrap_RandomGenerator.cpp:104-109).
       #
       # [state] String a #state returned.

@@ -221,9 +221,9 @@ module Lota
         @native.flush
       end
 
-      # Sets the texture the sprites are drawn from, matching
-      # SpriteBatch:setTexture (src/modules/graphics/wrap_SpriteBatch.cpp,
-      # w_SpriteBatch_setTexture).
+      # Sets the texture the sprites are drawn from,
+      # matching SpriteBatch:setTexture
+      # (src/modules/graphics/wrap_SpriteBatch.cpp, w_SpriteBatch_setTexture).
       #
       # Raises TypeError for a +texture+ that is not a Texture,
       # RuntimeError with LÖVE's message for a texture of another kind, such
@@ -239,9 +239,9 @@ module Lota
         @native.set_texture(texture.native)
       end
 
-      # The Lota::Graphics::Texture the sprites are drawn from, matching
-      # SpriteBatch:getTexture (src/modules/graphics/wrap_SpriteBatch.cpp,
-      # w_SpriteBatch_getTexture).
+      # The Lota::Graphics::Texture the sprites are drawn from,
+      # matching SpriteBatch:getTexture
+      # (src/modules/graphics/wrap_SpriteBatch.cpp, w_SpriteBatch_getTexture).
       #
       # === Example
       #
@@ -288,9 +288,9 @@ module Lota
         @native.color
       end
 
-      # The Integer number of sprites in the batch, matching
-      # SpriteBatch:getCount (src/modules/graphics/wrap_SpriteBatch.cpp,
-      # w_SpriteBatch_getCount).
+      # The Integer number of sprites in the batch,
+      # matching SpriteBatch:getCount
+      # (src/modules/graphics/wrap_SpriteBatch.cpp, w_SpriteBatch_getCount).
       #
       # === Example
       #

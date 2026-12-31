@@ -141,8 +141,8 @@ module Lota
       end
 
       # The width and height in pixels, as an Array of two Integers (rule 4 of
-      # doc/contributors/design/translation.md), matching
-      # ImageData:getDimensions as LÖVE runs it, in its LuaJIT code
+      # doc/contributors/design/translation.md),
+      # matching ImageData:getDimensions as LÖVE runs it, in its LuaJIT code
       # (src/modules/image/wrap_ImageData.lua).
       #
       # === Example
@@ -163,8 +163,8 @@ module Lota
         @native.format.to_sym
       end
 
-      # Sets whether the pixels hold linear rather than sRGB color, matching
-      # ImageData:setLinear (src/modules/image/wrap_ImageData.cpp,
+      # Sets whether the pixels hold linear rather than sRGB color,
+      # matching ImageData:setLinear (src/modules/image/wrap_ImageData.cpp,
       # w_ImageData_setLinear). It must be +true+ or +false+.
       #
       # === Example
@@ -176,8 +176,8 @@ module Lota
         @native.set_linear(linear == true)
       end
 
-      # Whether the pixels hold linear rather than sRGB color, matching
-      # ImageData:isLinear (src/modules/image/wrap_ImageData.cpp,
+      # Whether the pixels hold linear rather than sRGB color,
+      # matching ImageData:isLinear (src/modules/image/wrap_ImageData.cpp,
       # w_ImageData_isLinear).
       #
       # === Example
@@ -283,8 +283,8 @@ module Lota
       end
 
       # Calls the block with each pixel's position and color in a
-      # rectangle, and sets the pixel to the color it returns, matching
-      # ImageData:mapPixel as LÖVE runs it, in its LuaJIT code
+      # rectangle, and sets the pixel to the color it returns,
+      # matching ImageData:mapPixel as LÖVE runs it, in its LuaJIT code
       # (src/modules/image/wrap_ImageData.lua), whose function becomes
       # the block (rule 12 of doc/contributors/design/translation.md).
       #

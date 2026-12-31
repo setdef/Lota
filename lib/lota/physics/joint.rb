@@ -12,9 +12,9 @@ module Lota
     #
     # Each Joint is of one of its subclasses, made by that class's +new+.
     # Each method raises RuntimeError ("Attempt to use destroyed joint.")
-    # once the Joint is destroyed, but #destroyed? and #destroy. LÖVE's
-    # Joint:getType is #get_type, and a Joint has no +type+ (rules 34 and 41 of
-    # doc/contributors/design/translation.md).
+    # once the Joint is destroyed, but #destroyed? and #destroy.
+    # LÖVE's Joint:getType is #get_type, and a Joint has no +type+ (rules 34
+    # and 41 of doc/contributors/design/translation.md).
     #
     # === Example
     #
@@ -44,8 +44,8 @@ module Lota
         native.get_type.to_sym
       end
 
-      # The two Bodies the Joint joins, as an Array, matching
-      # Joint:getBodies.
+      # The two Bodies the Joint joins, as an Array,
+      # matching Joint:getBodies.
       #
       # === Example
       #
@@ -55,8 +55,8 @@ module Lota
       end
 
       # Where the Joint holds each Body, in the World's coordinates, as an
-      # Array of the first anchor's x and y and the second's, matching
-      # Joint:getAnchors.
+      # Array of the first anchor's x and y and the second's,
+      # matching Joint:getAnchors.
       #
       # === Example
       #
@@ -85,8 +85,8 @@ module Lota
         native.reaction_torque(dt)
       end
 
-      # Whether the two Bodies collide with each other, matching
-      # Joint:getCollideConnected.
+      # Whether the two Bodies collide with each other,
+      # matching Joint:getCollideConnected.
       #
       # === Example
       #
@@ -95,8 +95,8 @@ module Lota
         native.collide_connected
       end
 
-      # The value the game attached to the Joint, or +nil+, matching
-      # Joint:getUserData.
+      # The value the game attached to the Joint, or +nil+,
+      # matching Joint:getUserData.
       #
       # === Example
       #
@@ -167,8 +167,8 @@ module Lota
         @native.length
       end
 
-      # Sets the distance the joint keeps between its anchors, matching
-      # DistanceJoint:setLength.
+      # Sets the distance the joint keeps between its anchors,
+      # matching DistanceJoint:setLength.
       #
       # === Example
       #
@@ -177,8 +177,8 @@ module Lota
         @native.set_length(length)
       end
 
-      # The joint's spring stiffness, as a Float, matching
-      # DistanceJoint:getStiffness.
+      # The joint's spring stiffness, as a Float,
+      # matching DistanceJoint:getStiffness.
       #
       # === Example
       #
@@ -187,8 +187,8 @@ module Lota
         @native.stiffness
       end
 
-      # Sets the joint's spring stiffness, matching
-      # DistanceJoint:setStiffness.
+      # Sets the joint's spring stiffness,
+      # matching DistanceJoint:setStiffness.
       #
       # === Example
       #
@@ -197,8 +197,8 @@ module Lota
         @native.set_stiffness(stiffness)
       end
 
-      # The joint's spring damping, as a Float, matching
-      # DistanceJoint:getDamping.
+      # The joint's spring damping, as a Float,
+      # matching DistanceJoint:getDamping.
       #
       # === Example
       #
@@ -240,8 +240,8 @@ module Lota
         @native.target
       end
 
-      # Moves the point the joint pulls its Body toward, matching
-      # MouseJoint:setTarget, whose two values rule 6 of
+      # Moves the point the joint pulls its Body toward,
+      # matching MouseJoint:setTarget, whose two values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
       #
       # === Example
@@ -252,8 +252,8 @@ module Lota
         @native.set_target(x, y)
       end
 
-      # The most force the joint pulls with, as a Float, matching
-      # MouseJoint:getMaxForce.
+      # The most force the joint pulls with, as a Float,
+      # matching MouseJoint:getMaxForce.
       #
       # === Example
       #
@@ -262,8 +262,8 @@ module Lota
         @native.max_force
       end
 
-      # Sets the most force the joint pulls with, matching
-      # MouseJoint:setMaxForce.
+      # Sets the most force the joint pulls with,
+      # matching MouseJoint:setMaxForce.
       #
       # === Example
       #
@@ -272,8 +272,8 @@ module Lota
         @native.set_max_force(force)
       end
 
-      # The joint's spring stiffness, as a Float, matching
-      # MouseJoint:getStiffness.
+      # The joint's spring stiffness, as a Float,
+      # matching MouseJoint:getStiffness.
       #
       # === Example
       #
@@ -293,8 +293,8 @@ module Lota
         @native.set_stiffness(stiffness)
       end
 
-      # The joint's spring damping, as a Float, matching
-      # MouseJoint:getDamping.
+      # The joint's spring damping, as a Float,
+      # matching MouseJoint:getDamping.
       #
       # === Example
       #
@@ -362,9 +362,9 @@ module Lota
         @native.motor_enabled?
       end
 
-      # Starts or stops the joint's motor, matching
-      # RevoluteJoint:setMotorEnabled. Raises TypeError unless +enabled+ is
-      # +true+ or +false+.
+      # Starts or stops the joint's motor,
+      # matching RevoluteJoint:setMotorEnabled. Raises TypeError unless
+      # +enabled+ is +true+ or +false+.
       #
       # === Example
       #
@@ -373,8 +373,8 @@ module Lota
         @native.set_motor_enabled(enabled)
       end
 
-      # The speed the joint's motor drives at, as a Float, matching
-      # RevoluteJoint:getMotorSpeed.
+      # The speed the joint's motor drives at, as a Float,
+      # matching RevoluteJoint:getMotorSpeed.
       #
       # === Example
       #
@@ -383,8 +383,8 @@ module Lota
         @native.motor_speed
       end
 
-      # Sets the speed the joint's motor drives at, matching
-      # RevoluteJoint:setMotorSpeed.
+      # Sets the speed the joint's motor drives at,
+      # matching RevoluteJoint:setMotorSpeed.
       #
       # === Example
       #
@@ -393,8 +393,8 @@ module Lota
         @native.set_motor_speed(speed)
       end
 
-      # The most torque the joint's motor applies, as a Float, matching
-      # RevoluteJoint:getMaxMotorTorque.
+      # The most torque the joint's motor applies, as a Float,
+      # matching RevoluteJoint:getMaxMotorTorque.
       #
       # === Example
       #
@@ -403,8 +403,8 @@ module Lota
         @native.max_motor_torque
       end
 
-      # Sets the most torque the joint's motor applies, matching
-      # RevoluteJoint:setMaxMotorTorque.
+      # Sets the most torque the joint's motor applies,
+      # matching RevoluteJoint:setMaxMotorTorque.
       #
       # === Example
       #
@@ -414,8 +414,8 @@ module Lota
       end
 
       # The torque the joint's motor applied over a step, given the inverse of
-      # its length in seconds, as a Float, matching
-      # RevoluteJoint:getMotorTorque.
+      # its length in seconds, as a Float,
+      # matching RevoluteJoint:getMotorTorque.
       #
       # === Example
       #
@@ -424,8 +424,8 @@ module Lota
         @native.motor_torque(inv_dt)
       end
 
-      # Whether the joint holds its Bodies within its limits, matching
-      # RevoluteJoint:areLimitsEnabled.
+      # Whether the joint holds its Bodies within its limits,
+      # matching RevoluteJoint:areLimitsEnabled.
       #
       # === Example
       #
@@ -434,9 +434,9 @@ module Lota
         @native.limits_enabled?
       end
 
-      # Turns the joint's limits on or off, matching
-      # RevoluteJoint:setLimitsEnabled. Raises TypeError unless +enabled+ is
-      # +true+ or +false+.
+      # Turns the joint's limits on or off,
+      # matching RevoluteJoint:setLimitsEnabled. Raises TypeError unless
+      # +enabled+ is +true+ or +false+.
       #
       # === Example
       #
@@ -445,8 +445,8 @@ module Lota
         @native.set_limits_enabled(enabled)
       end
 
-      # The joint's lower limit, as a Float, matching
-      # RevoluteJoint:getLowerLimit.
+      # The joint's lower limit, as a Float,
+      # matching RevoluteJoint:getLowerLimit.
       #
       # === Example
       #
@@ -464,8 +464,8 @@ module Lota
         @native.set_lower_limit(limit)
       end
 
-      # The joint's upper limit, as a Float, matching
-      # RevoluteJoint:getUpperLimit.
+      # The joint's upper limit, as a Float,
+      # matching RevoluteJoint:getUpperLimit.
       #
       # === Example
       #
@@ -493,8 +493,8 @@ module Lota
         @native.limits
       end
 
-      # Sets the joint's lower and upper limits at once, matching
-      # RevoluteJoint:setLimits, whose two values rule 6 of
+      # Sets the joint's lower and upper limits at once,
+      # matching RevoluteJoint:setLimits, whose two values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
       #
       # === Example
@@ -533,8 +533,8 @@ module Lota
           flag(collide, false)))
       end
 
-      # The most force the joint applies, as a Float, matching
-      # FrictionJoint:getMaxForce.
+      # The most force the joint applies, as a Float,
+      # matching FrictionJoint:getMaxForce.
       #
       # === Example
       #
@@ -543,8 +543,8 @@ module Lota
         @native.max_force
       end
 
-      # Sets the most force the joint applies, matching
-      # FrictionJoint:setMaxForce.
+      # Sets the most force the joint applies,
+      # matching FrictionJoint:setMaxForce.
       #
       # === Example
       #
@@ -553,8 +553,8 @@ module Lota
         @native.set_max_force(force)
       end
 
-      # The most torque the joint applies, as a Float, matching
-      # FrictionJoint:getMaxTorque.
+      # The most torque the joint applies, as a Float,
+      # matching FrictionJoint:getMaxTorque.
       #
       # === Example
       #
@@ -563,8 +563,8 @@ module Lota
         @native.max_torque
       end
 
-      # Sets the most torque the joint applies, matching
-      # FrictionJoint:setMaxTorque.
+      # Sets the most torque the joint applies,
+      # matching FrictionJoint:setMaxTorque.
       #
       # === Example
       #
@@ -590,8 +590,8 @@ module Lota
           flag(collide, false), angle))
       end
 
-      # The joint's spring stiffness, as a Float, matching
-      # WeldJoint:getStiffness.
+      # The joint's spring stiffness, as a Float,
+      # matching WeldJoint:getStiffness.
       #
       # === Example
       #
@@ -667,8 +667,8 @@ module Lota
         @native.joint_translation
       end
 
-      # How fast the second Body slides along the axis, as a Float, matching
-      # PrismaticJoint:getJointSpeed.
+      # How fast the second Body slides along the axis, as a Float,
+      # matching PrismaticJoint:getJointSpeed.
       #
       # === Example
       #
@@ -677,8 +677,8 @@ module Lota
         @native.joint_speed
       end
 
-      # Whether the joint's motor runs, matching
-      # PrismaticJoint:isMotorEnabled.
+      # Whether the joint's motor runs,
+      # matching PrismaticJoint:isMotorEnabled.
       #
       # === Example
       #
@@ -687,9 +687,9 @@ module Lota
         @native.motor_enabled?
       end
 
-      # Starts or stops the joint's motor, matching
-      # PrismaticJoint:setMotorEnabled. Raises TypeError unless +enabled+ is
-      # +true+ or +false+.
+      # Starts or stops the joint's motor,
+      # matching PrismaticJoint:setMotorEnabled. Raises TypeError unless
+      # +enabled+ is +true+ or +false+.
       #
       # === Example
       #
@@ -698,8 +698,8 @@ module Lota
         @native.set_motor_enabled(enabled)
       end
 
-      # The speed the joint's motor drives at, as a Float, matching
-      # PrismaticJoint:getMotorSpeed.
+      # The speed the joint's motor drives at, as a Float,
+      # matching PrismaticJoint:getMotorSpeed.
       #
       # === Example
       #
@@ -708,8 +708,8 @@ module Lota
         @native.motor_speed
       end
 
-      # Sets the speed the joint's motor drives at, matching
-      # PrismaticJoint:setMotorSpeed.
+      # Sets the speed the joint's motor drives at,
+      # matching PrismaticJoint:setMotorSpeed.
       #
       # === Example
       #
@@ -718,8 +718,8 @@ module Lota
         @native.set_motor_speed(speed)
       end
 
-      # The most force the joint's motor applies, as a Float, matching
-      # PrismaticJoint:getMaxMotorForce.
+      # The most force the joint's motor applies, as a Float,
+      # matching PrismaticJoint:getMaxMotorForce.
       #
       # === Example
       #
@@ -728,8 +728,8 @@ module Lota
         @native.max_motor_force
       end
 
-      # Sets the most force the joint's motor applies, matching
-      # PrismaticJoint:setMaxMotorForce.
+      # Sets the most force the joint's motor applies,
+      # matching PrismaticJoint:setMaxMotorForce.
       #
       # === Example
       #
@@ -739,8 +739,8 @@ module Lota
       end
 
       # The force the joint's motor applied over a step, given the inverse of
-      # its length in seconds, as a Float, matching
-      # PrismaticJoint:getMotorForce.
+      # its length in seconds, as a Float,
+      # matching PrismaticJoint:getMotorForce.
       #
       # === Example
       #
@@ -749,8 +749,8 @@ module Lota
         @native.motor_force(inv_dt)
       end
 
-      # Whether the joint holds its Bodies within its limits, matching
-      # PrismaticJoint:areLimitsEnabled.
+      # Whether the joint holds its Bodies within its limits,
+      # matching PrismaticJoint:areLimitsEnabled.
       #
       # === Example
       #
@@ -759,9 +759,9 @@ module Lota
         @native.limits_enabled?
       end
 
-      # Turns the joint's limits on or off, matching
-      # PrismaticJoint:setLimitsEnabled. Raises TypeError unless +enabled+ is
-      # +true+ or +false+.
+      # Turns the joint's limits on or off,
+      # matching PrismaticJoint:setLimitsEnabled. Raises TypeError unless
+      # +enabled+ is +true+ or +false+.
       #
       # === Example
       #
@@ -770,8 +770,8 @@ module Lota
         @native.set_limits_enabled(enabled)
       end
 
-      # The joint's lower limit, as a Float, matching
-      # PrismaticJoint:getLowerLimit.
+      # The joint's lower limit, as a Float,
+      # matching PrismaticJoint:getLowerLimit.
       #
       # === Example
       #
@@ -789,8 +789,8 @@ module Lota
         @native.set_lower_limit(limit)
       end
 
-      # The joint's upper limit, as a Float, matching
-      # PrismaticJoint:getUpperLimit.
+      # The joint's upper limit, as a Float,
+      # matching PrismaticJoint:getUpperLimit.
       #
       # === Example
       #
@@ -818,8 +818,8 @@ module Lota
         @native.limits
       end
 
-      # Sets the joint's lower and upper limits at once, matching
-      # PrismaticJoint:setLimits, whose two values rule 6 of
+      # Sets the joint's lower and upper limits at once,
+      # matching PrismaticJoint:setLimits, whose two values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
       #
       # === Example
@@ -879,8 +879,8 @@ module Lota
         @native.joint_translation
       end
 
-      # How fast the wheel moves along the axis, as a Float, matching
-      # WheelJoint:getJointSpeed.
+      # How fast the wheel moves along the axis, as a Float,
+      # matching WheelJoint:getJointSpeed.
       #
       # === Example
       #
@@ -898,9 +898,9 @@ module Lota
         @native.motor_enabled?
       end
 
-      # Starts or stops the joint's motor, matching
-      # WheelJoint:setMotorEnabled. Raises TypeError unless +enabled+ is
-      # +true+ or +false+.
+      # Starts or stops the joint's motor,
+      # matching WheelJoint:setMotorEnabled. Raises TypeError unless +enabled+
+      # is +true+ or +false+.
       #
       # === Example
       #
@@ -909,8 +909,8 @@ module Lota
         @native.set_motor_enabled(enabled)
       end
 
-      # The speed the joint's motor drives at, as a Float, matching
-      # WheelJoint:getMotorSpeed.
+      # The speed the joint's motor drives at, as a Float,
+      # matching WheelJoint:getMotorSpeed.
       #
       # === Example
       #
@@ -919,8 +919,8 @@ module Lota
         @native.motor_speed
       end
 
-      # Sets the speed the joint's motor drives at, matching
-      # WheelJoint:setMotorSpeed.
+      # Sets the speed the joint's motor drives at,
+      # matching WheelJoint:setMotorSpeed.
       #
       # === Example
       #
@@ -929,8 +929,8 @@ module Lota
         @native.set_motor_speed(speed)
       end
 
-      # The most torque the joint's motor applies, as a Float, matching
-      # WheelJoint:getMaxMotorTorque.
+      # The most torque the joint's motor applies, as a Float,
+      # matching WheelJoint:getMaxMotorTorque.
       #
       # === Example
       #
@@ -939,8 +939,8 @@ module Lota
         @native.max_motor_torque
       end
 
-      # Sets the most torque the joint's motor applies, matching
-      # WheelJoint:setMaxMotorTorque.
+      # Sets the most torque the joint's motor applies,
+      # matching WheelJoint:setMaxMotorTorque.
       #
       # === Example
       #
@@ -969,8 +969,8 @@ module Lota
         @native.spring_stiffness
       end
 
-      # Sets the suspension's spring stiffness, as #stiffness= does, matching
-      # WheelJoint:setSpringStiffness.
+      # Sets the suspension's spring stiffness, as #stiffness= does,
+      # matching WheelJoint:setSpringStiffness.
       #
       # === Example
       #
@@ -989,8 +989,8 @@ module Lota
         @native.spring_damping
       end
 
-      # Sets the suspension's spring damping, as #damping= does, matching
-      # WheelJoint:setSpringDamping.
+      # Sets the suspension's spring damping, as #damping= does,
+      # matching WheelJoint:setSpringDamping.
       #
       # === Example
       #
@@ -999,8 +999,8 @@ module Lota
         @native.set_spring_damping(damping)
       end
 
-      # The joint's spring stiffness, as a Float, matching
-      # WheelJoint:getStiffness.
+      # The joint's spring stiffness, as a Float,
+      # matching WheelJoint:getStiffness.
       #
       # === Example
       #
@@ -1018,8 +1018,8 @@ module Lota
         @native.set_stiffness(stiffness)
       end
 
-      # The joint's spring damping, as a Float, matching
-      # WheelJoint:getDamping.
+      # The joint's spring damping, as a Float,
+      # matching WheelJoint:getDamping.
       #
       # === Example
       #
@@ -1066,8 +1066,8 @@ module Lota
       end
 
       # Where the rope hangs from, in the World's coordinates, as an Array of
-      # the first anchor's x and y and the second's, matching
-      # PulleyJoint:getGroundAnchors.
+      # the first anchor's x and y and the second's,
+      # matching PulleyJoint:getGroundAnchors.
       #
       # === Example
       #
@@ -1141,8 +1141,8 @@ module Lota
         @native.set_ratio(ratio)
       end
 
-      # The two Joints the gear links, as an Array, matching
-      # GearJoint:getJoints.
+      # The two Joints the gear links, as an Array,
+      # matching GearJoint:getJoints.
       #
       # === Example
       #
@@ -1176,8 +1176,8 @@ module Lota
         @native.max_length
       end
 
-      # Sets the most the joint lets its anchors apart, matching
-      # RopeJoint:setMaxLength.
+      # Sets the most the joint lets its anchors apart,
+      # matching RopeJoint:setMaxLength.
       #
       # === Example
       #
@@ -1203,8 +1203,8 @@ module Lota
       end
 
       # The offset the joint drives the second Body to, in the first Body's
-      # frame, as an Array of its x and y, matching
-      # MotorJoint:getLinearOffset.
+      # frame, as an Array of its x and y,
+      # matching MotorJoint:getLinearOffset.
       #
       # === Example
       #
@@ -1213,8 +1213,8 @@ module Lota
         @native.linear_offset
       end
 
-      # Sets the offset the joint drives the second Body to, matching
-      # MotorJoint:setLinearOffset, whose two values rule 6 of
+      # Sets the offset the joint drives the second Body to,
+      # matching MotorJoint:setLinearOffset, whose two values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
       #
       # === Example
@@ -1235,8 +1235,8 @@ module Lota
         @native.angular_offset
       end
 
-      # Sets the angle the joint turns the second Body to, matching
-      # MotorJoint:setAngularOffset.
+      # Sets the angle the joint turns the second Body to,
+      # matching MotorJoint:setAngularOffset.
       #
       # === Example
       #
@@ -1245,8 +1245,8 @@ module Lota
         @native.set_angular_offset(offset)
       end
 
-      # The most force the joint applies, as a Float, matching
-      # MotorJoint:getMaxForce.
+      # The most force the joint applies, as a Float,
+      # matching MotorJoint:getMaxForce.
       #
       # === Example
       #
@@ -1255,8 +1255,8 @@ module Lota
         @native.max_force
       end
 
-      # Sets the most force the joint applies, matching
-      # MotorJoint:setMaxForce.
+      # Sets the most force the joint applies,
+      # matching MotorJoint:setMaxForce.
       #
       # === Example
       #
@@ -1265,8 +1265,8 @@ module Lota
         @native.set_max_force(force)
       end
 
-      # The most torque the joint applies, as a Float, matching
-      # MotorJoint:getMaxTorque.
+      # The most torque the joint applies, as a Float,
+      # matching MotorJoint:getMaxTorque.
       #
       # === Example
       #
@@ -1275,8 +1275,8 @@ module Lota
         @native.max_torque
       end
 
-      # Sets the most torque the joint applies, matching
-      # MotorJoint:setMaxTorque.
+      # Sets the most torque the joint applies,
+      # matching MotorJoint:setMaxTorque.
       #
       # === Example
       #

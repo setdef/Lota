@@ -95,8 +95,8 @@ module Lota
         @native.set_string(string, offset.nil? ? 0 : offset)
       end
 
-      # Writes 32-bit floats from a byte offset, matching
-      # ByteData:setFloat (src/modules/data/wrap_ByteData.cpp:66-101),
+      # Writes 32-bit floats from a byte offset,
+      # matching ByteData:setFloat (src/modules/data/wrap_ByteData.cpp:66-101),
       # which takes the offset and the values as one Array (rule 6 of
       # doc/contributors/design/translation.md).
       #
@@ -117,9 +117,9 @@ module Lota
         @native.set_float(offset, values)
       end
 
-      # Writes 64-bit floats from a byte offset, matching
-      # ByteData:setDouble (src/modules/data/wrap_ByteData.cpp:103-106),
-      # as #float= writes.
+      # Writes 64-bit floats from a byte offset,
+      # matching ByteData:setDouble
+      # (src/modules/data/wrap_ByteData.cpp:103-106), as #float= writes.
       #
       # === Example
       #
@@ -129,9 +129,9 @@ module Lota
         @native.set_double(offset, values)
       end
 
-      # Writes signed 8-bit integers from a byte offset, matching
-      # ByteData:setInt8 (src/modules/data/wrap_ByteData.cpp:108-111), as
-      # #float= writes. LÖVE casts each number to the type in C, which
+      # Writes signed 8-bit integers from a byte offset,
+      # matching ByteData:setInt8 (src/modules/data/wrap_ByteData.cpp:108-111),
+      # as #float= writes. LÖVE casts each number to the type in C, which
       # keeps the low bits of the 32-bit integer the number truncates to.
       #
       # === Example
@@ -142,10 +142,11 @@ module Lota
         @native.set_int8(offset, values)
       end
 
-      # Writes unsigned 8-bit integers from a byte offset, matching
-      # ByteData:setUInt8 (src/modules/data/wrap_ByteData.cpp:113-116), as
-      # #int8= writes. Rule 36 of doc/contributors/design/translation.md spells
-      # LÖVE's UInt as C's uint, one word.
+      # Writes unsigned 8-bit integers from a byte offset,
+      # matching ByteData:setUInt8
+      # (src/modules/data/wrap_ByteData.cpp:113-116), as #int8= writes. Rule 36
+      # of doc/contributors/design/translation.md spells LÖVE's UInt as C's
+      # uint, one word.
       #
       # === Example
       #

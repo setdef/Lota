@@ -67,8 +67,8 @@ module Lota
         first.__send__(:native)
       end
 
-      # The Body the Shape is attached to, or +nil+, matching
-      # Shape:getBody.
+      # The Body the Shape is attached to, or +nil+,
+      # matching Shape:getBody.
       #
       # === Example
       #
@@ -167,8 +167,8 @@ module Lota
         native.set_friction(friction)
       end
 
-      # The restitution, how much it bounces, as a Float, matching
-      # Shape:getRestitution.
+      # The restitution, how much it bounces, as a Float,
+      # matching Shape:getRestitution.
       #
       # === Example
       #
@@ -196,8 +196,8 @@ module Lota
         native.category
       end
 
-      # Puts the Shape in the +categories+, from 1 to 16, matching
-      # Shape:setCategory, whose several values rule 6 of
+      # Puts the Shape in the +categories+, from 1 to 16,
+      # matching Shape:setCategory, whose several values rule 6 of
       # doc/contributors/design/translation.md makes one Array, as it does
       # LÖVE's table of them.
       #
@@ -222,8 +222,8 @@ module Lota
         native.mask
       end
 
-      # Sets the categories the Shape does not collide with, matching
-      # Shape:setMask, as #category= reads them.
+      # Sets the categories the Shape does not collide with,
+      # matching Shape:setMask, as #category= reads them.
       #
       # === Example
       #
@@ -288,10 +288,10 @@ module Lota
         self
       end
 
-      # Whether the point +x+, +y+ is inside the Shape, matching
-      # Shape:testPoint: where its Body is, or, given an angle and a point,
-      # with the Shape placed at +x+, +y+ turned by +angle+ and +px+, +py+
-      # the point.
+      # Whether the point +x+, +y+ is inside the Shape,
+      # matching Shape:testPoint: where its Body is, or, given an angle and a
+      # point, with the Shape placed at +x+, +y+ turned by +angle+ and +px+,
+      # +py+ the point.
       #
       # === Examples
       #
@@ -303,10 +303,10 @@ module Lota
       end
 
       # Where the ray from +x1+, +y1+ to +x2+, +y2+, as far as
-      # +max_fraction+ of its length, hits the Shape, matching
-      # Shape:rayCast: an Array of the normal's x and y and the fraction of
-      # the ray at the hit, or an empty Array when it misses (rule 4 of
-      # doc/contributors/design/translation.md).
+      # +max_fraction+ of its length, hits the Shape,
+      # matching Shape:rayCast: an Array of the normal's x and y and the
+      # fraction of the ray at the hit, or an empty Array when it misses (rule
+      # 4 of doc/contributors/design/translation.md).
       #
       # [arguments] The child to cast against, counting from 1, or the
       #   Shape's own x, y, and angle to place it at, then the child.
@@ -345,8 +345,8 @@ module Lota
       end
 
       # The center of mass, the mass, and the inertia the Shape would have
-      # at +density+, as an Array of four Floats, matching
-      # Shape:computeMass.
+      # at +density+, as an Array of four Floats,
+      # matching Shape:computeMass.
       #
       # === Example
       #
@@ -365,8 +365,8 @@ module Lota
         native.mass_data
       end
 
-      # The value the game attached to the Shape, or +nil+, matching
-      # Shape:getUserData.
+      # The value the game attached to the Shape, or +nil+,
+      # matching Shape:getUserData.
       #
       # === Example
       #
@@ -464,8 +464,8 @@ module Lota
         @native.point
       end
 
-      # Moves the circle's center in its Body's frame, matching
-      # CircleShape:setPoint, whose two values rule 6 of
+      # Moves the circle's center in its Body's frame,
+      # matching CircleShape:setPoint, whose two values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
       #
       # === Example
@@ -510,8 +510,8 @@ module Lota
         from_native(Native::Physics.new_polygon_shape(body, ListArgument.values(numbers, body ? 1 : 0).flatten))
       end
 
-      # Each vertex's x and y, in its Body's frame, as one Array, matching
-      # PolygonShape:getPoints.
+      # Each vertex's x and y, in its Body's frame, as one Array,
+      # matching PolygonShape:getPoints.
       #
       # === Example
       #
@@ -520,8 +520,8 @@ module Lota
         @native.points
       end
 
-      # Whether the polygon is convex, as Box2D needs it to be, matching
-      # PolygonShape:validate.
+      # Whether the polygon is convex, as Box2D needs it to be,
+      # matching PolygonShape:validate.
       #
       # === Example
       #
@@ -598,8 +598,8 @@ module Lota
         @native.set_next_vertex(x, y)
       end
 
-      # The vertex before the edge, as an Array of its x and y, matching
-      # EdgeShape:getPreviousVertex.
+      # The vertex before the edge, as an Array of its x and y,
+      # matching EdgeShape:getPreviousVertex.
       #
       # === Example
       #
@@ -608,8 +608,8 @@ module Lota
         @native.previous_vertex
       end
 
-      # Sets the vertex before the edge, matching
-      # EdgeShape:setPreviousVertex, whose two values rule 6 of
+      # Sets the vertex before the edge,
+      # matching EdgeShape:setPreviousVertex, whose two values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
       #
       # === Example
@@ -659,8 +659,8 @@ module Lota
         from_native(Native::Physics.new_chain_shape(body, loop, ListArgument.values(coordinates, body ? 2 : 1).flatten))
       end
 
-      # Each vertex's x and y, in its Body's frame, as one Array, matching
-      # ChainShape:getPoints.
+      # Each vertex's x and y, in its Body's frame, as one Array,
+      # matching ChainShape:getPoints.
       #
       # === Example
       #
@@ -669,8 +669,8 @@ module Lota
         @native.points
       end
 
-      # How many vertices the chain has, as an Integer, matching
-      # ChainShape:getVertexCount.
+      # How many vertices the chain has, as an Integer,
+      # matching ChainShape:getVertexCount.
       #
       # === Example
       #
@@ -714,8 +714,8 @@ module Lota
         @native.next_vertex
       end
 
-      # Sets the vertex after the chain's last, matching
-      # ChainShape:setNextVertex, whose two values rule 6 of
+      # Sets the vertex after the chain's last,
+      # matching ChainShape:setNextVertex, whose two values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
       #
       # === Example
@@ -736,8 +736,8 @@ module Lota
         @native.previous_vertex
       end
 
-      # Sets the vertex before the chain's first, matching
-      # ChainShape:setPreviousVertex, whose two values rule 6 of
+      # Sets the vertex before the chain's first,
+      # matching ChainShape:setPreviousVertex, whose two values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
       #
       # === Example

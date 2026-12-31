@@ -16,9 +16,10 @@ module Lota
     # it and collides.
     #
     # Each method raises RuntimeError ("Attempt to use destroyed body.")
-    # once the Body is destroyed, but #destroyed? and #destroy. LÖVE's
-    # Body:getType and setType are #get_type and #set_type, and a Body has
-    # no +type+ (rules 34 and 41 of doc/contributors/design/translation.md).
+    # once the Body is destroyed, but #destroyed? and #destroy.
+    # LÖVE's Body:getType and setType are #get_type and #set_type, and a Body
+    # has no +type+ (rules 34 and 41 of
+    # doc/contributors/design/translation.md).
     #
     # === Example
     #
@@ -93,8 +94,8 @@ module Lota
         @native.set_y(y)
       end
 
-      # The position, as an Array of its x and y Floats, matching
-      # Body:getPosition.
+      # The position, as an Array of its x and y Floats,
+      # matching Body:getPosition.
       #
       # === Example
       #
@@ -186,8 +187,8 @@ module Lota
         @native.get_type.to_sym
       end
 
-      # Sets whether the Body is static, dynamic, or kinematic, matching
-      # Body:setType, with a Symbol (rules 9 and 34 of
+      # Sets whether the Body is static, dynamic, or kinematic,
+      # matching Body:setType, with a Symbol (rules 9 and 34 of
       # doc/contributors/design/translation.md).
       #
       # === Example
@@ -197,8 +198,8 @@ module Lota
         @native.set_type(EnumName.of(type))
       end
 
-      # Whether the Body takes part in the simulation, matching
-      # Body:isActive.
+      # Whether the Body takes part in the simulation,
+      # matching Body:isActive.
       #
       # === Example
       #
@@ -216,8 +217,8 @@ module Lota
         @native.awake?
       end
 
-      # Sets whether the Body takes part in the World, matching
-      # Body:setActive, which calls the engine's Body::setEnabled. An
+      # Sets whether the Body takes part in the World,
+      # matching Body:setActive, which calls the engine's Body::setEnabled. An
       # inactive Body neither moves nor collides. Raises TypeError unless
       # +active+ is +true+ or +false+.
       #
@@ -296,8 +297,8 @@ module Lota
         @native.set_sleeping_allowed(allowed)
       end
 
-      # Whether one of the Body's Shapes touches one of +other+'s, matching
-      # Body:isTouching.
+      # Whether one of the Body's Shapes touches one of +other+'s,
+      # matching Body:isTouching.
       #
       # === Example
       #
@@ -315,8 +316,8 @@ module Lota
         World.__send__(:from_native, @native.world)
       end
 
-      # The Body's first Shape, or +nil+ when it has none, matching
-      # Body:getShape.
+      # The Body's first Shape, or +nil+ when it has none,
+      # matching Body:getShape.
       #
       # === Example
       #
@@ -334,9 +335,9 @@ module Lota
         @native.shapes.map { |shape| Physics.__send__(:shape, shape) }
       end
 
-      # The Body's Shapes, as #shapes gives them, matching
-      # Body:getFixtures, which LÖVE 12 deprecates for Body:getShapes and
-      # whose first use prints LÖVE's notice, with Lota's names.
+      # The Body's Shapes, as #shapes gives them,
+      # matching Body:getFixtures, which LÖVE 12 deprecates for Body:getShapes
+      # and whose first use prints LÖVE's notice, with Lota's names.
       #
       # === Example
       #
@@ -347,8 +348,8 @@ module Lota
         shapes
       end
 
-      # The Joints attached to the Body, as an Array, matching
-      # Body:getJoints.
+      # The Joints attached to the Body, as an Array,
+      # matching Body:getJoints.
       #
       # === Example
       #
@@ -357,8 +358,8 @@ module Lota
         @native.joints.map { |joint| Physics.__send__(:joint, joint) }
       end
 
-      # The Contacts of the Body's Shapes, as an Array, matching
-      # Body:getContacts.
+      # The Contacts of the Body's Shapes, as an Array,
+      # matching Body:getContacts.
       #
       # === Example
       #
@@ -457,8 +458,8 @@ module Lota
       end
 
       # The velocity of the Body's point at the world point +x+, +y+, as
-      # an Array of its x and y, matching
-      # Body:getLinearVelocityFromWorldPoint.
+      # an Array of its x and y,
+      # matching Body:getLinearVelocityFromWorldPoint.
       #
       # === Example
       #
@@ -525,8 +526,8 @@ module Lota
         @native.mass_data
       end
 
-      # Sets the center of mass, the mass, and the inertia, matching
-      # Body:setMassData, whose four values rule 6 of
+      # Sets the center of mass, the mass, and the inertia,
+      # matching Body:setMassData, whose four values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
       #
       # === Example
@@ -537,8 +538,8 @@ module Lota
         @native.set_mass_data(x, y, mass, inertia)
       end
 
-      # Puts back the mass the Body's Shapes give it, matching
-      # Body:resetMassData.
+      # Puts back the mass the Body's Shapes give it,
+      # matching Body:resetMassData.
       #
       # === Example
       #
@@ -557,8 +558,8 @@ module Lota
         @native.custom_mass_data?
       end
 
-      # How much the Body's turning slows by itself, as a Float, matching
-      # Body:getAngularDamping.
+      # How much the Body's turning slows by itself, as a Float,
+      # matching Body:getAngularDamping.
       #
       # === Example
       #
@@ -567,8 +568,8 @@ module Lota
         @native.angular_damping
       end
 
-      # Sets how fast the Body's spin slows, matching
-      # Body:setAngularDamping.
+      # Sets how fast the Body's spin slows,
+      # matching Body:setAngularDamping.
       #
       # === Example
       #
@@ -577,8 +578,8 @@ module Lota
         @native.set_angular_damping(damping)
       end
 
-      # How fast the Body turns, in radians a second, as a Float, matching
-      # Body:getAngularVelocity.
+      # How fast the Body turns, in radians a second, as a Float,
+      # matching Body:getAngularVelocity.
       #
       # === Example
       #
@@ -587,8 +588,8 @@ module Lota
         @native.angular_velocity
       end
 
-      # Sets how fast the Body spins, in radians a second, matching
-      # Body:setAngularVelocity.
+      # Sets how fast the Body spins, in radians a second,
+      # matching Body:setAngularVelocity.
       #
       # === Example
       #
@@ -597,8 +598,8 @@ module Lota
         @native.set_angular_velocity(velocity)
       end
 
-      # How much gravity the Body feels, as a Float, matching
-      # Body:getGravityScale.
+      # How much gravity the Body feels, as a Float,
+      # matching Body:getGravityScale.
       #
       # === Example
       #
@@ -616,8 +617,8 @@ module Lota
         @native.set_gravity_scale(scale)
       end
 
-      # How much the Body's movement slows by itself, as a Float, matching
-      # Body:getLinearDamping.
+      # How much the Body's movement slows by itself, as a Float,
+      # matching Body:getLinearDamping.
       #
       # === Example
       #
@@ -626,8 +627,8 @@ module Lota
         @native.linear_damping
       end
 
-      # Sets how much the Body's movement slows by itself, matching
-      # Body:setLinearDamping.
+      # Sets how much the Body's movement slows by itself,
+      # matching Body:setLinearDamping.
       #
       # === Example
       #
@@ -676,8 +677,9 @@ module Lota
         @native.apply_force(fx, fy, arguments)
       end
 
-      # Kicks the Body with the impulse +jx+, +jy+, matching
-      # Body:applyLinearImpulse, as #apply_force reads its +arguments+.
+      # Kicks the Body with the impulse +jx+, +jy+,
+      # matching Body:applyLinearImpulse, as #apply_force reads its
+      # +arguments+.
       #
       # === Example
       #
@@ -687,8 +689,8 @@ module Lota
         @native.apply_linear_impulse(jx, jy, arguments)
       end
 
-      # Spins the Body with the angular impulse +impulse+, matching
-      # Body:applyAngularImpulse.
+      # Spins the Body with the angular impulse +impulse+,
+      # matching Body:applyAngularImpulse.
       #
       # [awake] Whether to wake the Body if it sleeps; a sleeping Body
       #   left asleep does not spin. Anything but +true+ or +false+,
@@ -702,8 +704,8 @@ module Lota
         @native.apply_angular_impulse(impulse, awake)
       end
 
-      # Twists the Body with the torque +torque+, matching
-      # Body:applyTorque, as #apply_angular_impulse reads +awake+.
+      # Twists the Body with the torque +torque+,
+      # matching Body:applyTorque, as #apply_angular_impulse reads +awake+.
       #
       # === Examples
       #
@@ -713,8 +715,8 @@ module Lota
         @native.apply_torque(torque, awake)
       end
 
-      # The value the game attached to the Body, or +nil+, matching
-      # Body:getUserData.
+      # The value the game attached to the Body, or +nil+,
+      # matching Body:getUserData.
       #
       # === Example
       #
@@ -742,8 +744,8 @@ module Lota
         @native.destroyed?
       end
 
-      # Destroys the Body, its Shapes, and its Joints, matching
-      # Body:destroy, after the step when its World is updating.
+      # Destroys the Body, its Shapes, and its Joints,
+      # matching Body:destroy, after the step when its World is updating.
       #
       # === Example
       #

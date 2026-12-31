@@ -103,11 +103,11 @@ module Lota
         end
       end
 
-      # Sets the Source that plays the Video's sound, matching
-      # Video:setSource (src/modules/graphics/wrap_Video.lua,
-      # Video:setSource): a Lota::Audio::Source, which the picture then
-      # keeps time to, or +nil+ for none, after which the stream keeps time
-      # on its own clock again.
+      # Sets the Source that plays the Video's sound,
+      # matching Video:setSource
+      # (src/modules/graphics/wrap_Video.lua, Video:setSource): a
+      # Lota::Audio::Source, which the picture then keeps time to, or +nil+ for
+      # none, after which the stream keeps time on its own clock again.
       #
       # Raises TypeError for anything else, and ThreadError off the main
       # thread.
@@ -189,8 +189,8 @@ module Lota
 
       # SPDX-SnippetEnd
 
-      # The Lota::Video::VideoStream the Video draws, matching
-      # Video:getStream (src/modules/graphics/wrap_Video.cpp,
+      # The Lota::Video::VideoStream the Video draws,
+      # matching Video:getStream (src/modules/graphics/wrap_Video.cpp,
       # w_Video_getStream).
       #
       # === Example
@@ -223,8 +223,8 @@ module Lota
         @native.width
       end
 
-      # The Video's height in units, as an Integer, matching
-      # Video:getHeight (src/modules/graphics/wrap_Video.cpp,
+      # The Video's height in units, as an Integer,
+      # matching Video:getHeight (src/modules/graphics/wrap_Video.cpp,
       # w_Video_getHeight).
       #
       # === Example
@@ -235,8 +235,8 @@ module Lota
       end
 
       # The Video's width and height in units, as an Array of two Integers
-      # (rule 4 of doc/contributors/design/translation.md), matching
-      # Video:getDimensions (src/modules/graphics/wrap_Video.cpp,
+      # (rule 4 of doc/contributors/design/translation.md),
+      # matching Video:getDimensions (src/modules/graphics/wrap_Video.cpp,
       # w_Video_getDimensions).
       #
       # === Example
@@ -246,8 +246,8 @@ module Lota
         @native.dimensions
       end
 
-      # The pixels across each frame, as an Integer, matching
-      # Video:getPixelWidth (src/modules/graphics/wrap_Video.cpp,
+      # The pixels across each frame, as an Integer,
+      # matching Video:getPixelWidth (src/modules/graphics/wrap_Video.cpp,
       # w_Video_getPixelWidth).
       #
       # === Example
@@ -257,8 +257,8 @@ module Lota
         @native.pixel_width
       end
 
-      # The pixels down each frame, as an Integer, matching
-      # Video:getPixelHeight (src/modules/graphics/wrap_Video.cpp,
+      # The pixels down each frame, as an Integer,
+      # matching Video:getPixelHeight (src/modules/graphics/wrap_Video.cpp,
       # w_Video_getPixelHeight).
       #
       # === Example
@@ -269,8 +269,8 @@ module Lota
       end
 
       # The pixels across and down each frame, as an Array of two Integers
-      # (rule 4 of doc/contributors/design/translation.md), matching
-      # Video:getPixelDimensions (src/modules/graphics/wrap_Video.cpp,
+      # (rule 4 of doc/contributors/design/translation.md),
+      # matching Video:getPixelDimensions (src/modules/graphics/wrap_Video.cpp,
       # w_Video_getPixelDimensions).
       #
       # === Example

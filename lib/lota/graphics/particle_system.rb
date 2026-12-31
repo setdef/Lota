@@ -97,8 +97,9 @@ module Lota
         @native.set_texture(texture.native)
       end
 
-      # The Lota::Graphics::Texture each particle shows, matching
-      # ParticleSystem:getTexture (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # The Lota::Graphics::Texture each particle shows,
+      # matching ParticleSystem:getTexture
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getTexture).
       #
       # === Example
@@ -123,8 +124,9 @@ module Lota
         @native.set_buffer_size(size)
       end
 
-      # The Integer most particles alive at once, matching
-      # ParticleSystem:getBufferSize (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # The Integer most particles alive at once,
+      # matching ParticleSystem:getBufferSize
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getBufferSize).
       #
       # === Example
@@ -150,8 +152,9 @@ module Lota
         @native.set_insert_mode(EnumName.of(mode))
       end
 
-      # Where a new particle goes among the others, a Symbol, matching
-      # ParticleSystem:getInsertMode (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # Where a new particle goes among the others, a Symbol,
+      # matching ParticleSystem:getInsertMode
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getInsertMode).
       #
       # === Example
@@ -161,8 +164,8 @@ module Lota
         @native.insert_mode.to_sym
       end
 
-      # Sets how many particles are made each second, matching
-      # ParticleSystem:setEmissionRate
+      # Sets how many particles are made each second,
+      # matching ParticleSystem:setEmissionRate
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setEmissionRate).
       #
@@ -175,8 +178,8 @@ module Lota
         @native.set_emission_rate(rate)
       end
 
-      # The Float particles made each second, matching
-      # ParticleSystem:getEmissionRate
+      # The Float particles made each second,
+      # matching ParticleSystem:getEmissionRate
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getEmissionRate).
       #
@@ -201,8 +204,8 @@ module Lota
         @native.set_emitter_lifetime(lifetime)
       end
 
-      # The Float seconds the emitter makes particles for, -1 for ever, matching
-      # ParticleSystem:getEmitterLifetime
+      # The Float seconds the emitter makes particles for, -1 for ever,
+      # matching ParticleSystem:getEmitterLifetime
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getEmitterLifetime).
       #
@@ -231,8 +234,8 @@ module Lota
         @native.set_particle_lifetime(min, max)
       end
 
-      # The least and the most seconds a particle lives, as an Array, matching
-      # ParticleSystem:getParticleLifetime
+      # The least and the most seconds a particle lives, as an Array,
+      # matching ParticleSystem:getParticleLifetime
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getParticleLifetime).
       #
@@ -243,8 +246,9 @@ module Lota
         @native.particle_lifetime
       end
 
-      # Moves the emitter, and leaves the particles where they are, matching
-      # ParticleSystem:setPosition (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # Moves the emitter, and leaves the particles where they are,
+      # matching ParticleSystem:setPosition
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setPosition).
       #
       # [position] The Float or Integer x and y, as two values or an Array.
@@ -257,8 +261,9 @@ module Lota
         @native.set_position(x, y)
       end
 
-      # Where the emitter is, as an Array of x and y, matching
-      # ParticleSystem:getPosition (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # Where the emitter is, as an Array of x and y,
+      # matching ParticleSystem:getPosition
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getPosition).
       #
       # === Example
@@ -281,8 +286,8 @@ module Lota
         @native.move_to(x, y)
       end
 
-      # Sets the shape particles start in around the emitter, matching
-      # ParticleSystem:setEmissionArea
+      # Sets the shape particles start in around the emitter,
+      # matching ParticleSystem:setEmissionArea
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setEmissionArea).
       #
@@ -321,8 +326,9 @@ module Lota
         [distribution.to_sym, *rest]
       end
 
-      # Sets the direction particles go in, in radians, matching
-      # ParticleSystem:setDirection (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # Sets the direction particles go in, in radians,
+      # matching ParticleSystem:setDirection
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setDirection).
       #
       # [direction] Float or Integer angle, 0 to the right and a quarter turn down.
@@ -334,8 +340,9 @@ module Lota
         @native.set_direction(direction)
       end
 
-      # The Float direction particles go in, in radians, matching
-      # ParticleSystem:getDirection (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # The Float direction particles go in, in radians,
+      # matching ParticleSystem:getDirection
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getDirection).
       #
       # === Example
@@ -345,8 +352,9 @@ module Lota
         @native.direction
       end
 
-      # Sets how far from the direction particles may go, in radians, matching
-      # ParticleSystem:setSpread (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # Sets how far from the direction particles may go, in radians,
+      # matching ParticleSystem:setSpread
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setSpread).
       #
       # [spread] Float or Integer angle the direction may vary by in either way.
@@ -382,8 +390,9 @@ module Lota
         @native.set_speed(min, max)
       end
 
-      # The least and the most speed a particle starts with, as an Array, matching
-      # ParticleSystem:getSpeed (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # The least and the most speed a particle starts with, as an Array,
+      # matching ParticleSystem:getSpeed
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getSpeed).
       #
       # === Example
@@ -393,8 +402,8 @@ module Lota
         @native.speed
       end
 
-      # Sets the acceleration along the x and y axes, matching
-      # ParticleSystem:setLinearAcceleration
+      # Sets the acceleration along the x and y axes,
+      # matching ParticleSystem:setLinearAcceleration
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setLinearAcceleration).
       #
@@ -414,8 +423,8 @@ module Lota
         @native.set_linear_acceleration(values.fetch(0), values.fetch(1), values[2], values[3])
       end
 
-      # The least x and y and the most x and y acceleration, as an Array, matching
-      # ParticleSystem:getLinearAcceleration
+      # The least x and y and the most x and y acceleration, as an Array,
+      # matching ParticleSystem:getLinearAcceleration
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getLinearAcceleration).
       #
@@ -426,8 +435,8 @@ module Lota
         @native.linear_acceleration
       end
 
-      # Sets the acceleration toward or away from the emitter, matching
-      # ParticleSystem:setRadialAcceleration
+      # Sets the acceleration toward or away from the emitter,
+      # matching ParticleSystem:setRadialAcceleration
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setRadialAcceleration).
       #
@@ -442,8 +451,8 @@ module Lota
         @native.set_radial_acceleration(min, max)
       end
 
-      # The least and the most radial acceleration, as an Array, matching
-      # ParticleSystem:getRadialAcceleration
+      # The least and the most radial acceleration, as an Array,
+      # matching ParticleSystem:getRadialAcceleration
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getRadialAcceleration).
       #
@@ -470,8 +479,8 @@ module Lota
         @native.set_tangential_acceleration(min, max)
       end
 
-      # The least and the most tangential acceleration, as an Array, matching
-      # ParticleSystem:getTangentialAcceleration
+      # The least and the most tangential acceleration, as an Array,
+      # matching ParticleSystem:getTangentialAcceleration
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getTangentialAcceleration).
       #
@@ -497,8 +506,8 @@ module Lota
         @native.set_linear_damping(min, max)
       end
 
-      # The least and the most linear damping, as an Array, matching
-      # ParticleSystem:getLinearDamping
+      # The least and the most linear damping, as an Array,
+      # matching ParticleSystem:getLinearDamping
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getLinearDamping).
       #
@@ -509,8 +518,9 @@ module Lota
         @native.linear_damping
       end
 
-      # Sets the size of a particle through its life, matching
-      # ParticleSystem:setSizes (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # Sets the size of a particle through its life,
+      # matching ParticleSystem:setSizes
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setSizes).
       #
       # [sizes] One to eight Float or Integer scales, as several values or an Array;
@@ -526,8 +536,9 @@ module Lota
         @native.set_sizes(sizes.is_a?(Array) ? sizes : [sizes])
       end
 
-      # The sizes of a particle through its life, as an Array, matching
-      # ParticleSystem:getSizes (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # The sizes of a particle through its life, as an Array,
+      # matching ParticleSystem:getSizes
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getSizes).
       #
       # === Example
@@ -537,8 +548,8 @@ module Lota
         @native.sizes
       end
 
-      # Sets how much the size of each particle varies, from 0 to 1, matching
-      # ParticleSystem:setSizeVariation
+      # Sets how much the size of each particle varies, from 0 to 1,
+      # matching ParticleSystem:setSizeVariation
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setSizeVariation).
       #
@@ -564,8 +575,9 @@ module Lota
         @native.size_variation
       end
 
-      # Sets the angle particles start turned by, in radians, matching
-      # ParticleSystem:setRotation (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # Sets the angle particles start turned by, in radians,
+      # matching ParticleSystem:setRotation
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setRotation).
       #
       # [rotation] The least and the most Float or Integer, as two values or an
@@ -579,8 +591,9 @@ module Lota
         @native.set_rotation(min, max)
       end
 
-      # The least and the most starting angle, as an Array, matching
-      # ParticleSystem:getRotation (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # The least and the most starting angle, as an Array,
+      # matching ParticleSystem:getRotation
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getRotation).
       #
       # === Example
@@ -590,8 +603,9 @@ module Lota
         @native.rotation
       end
 
-      # Sets how fast particles turn, in radians a second, matching
-      # ParticleSystem:setSpin (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # Sets how fast particles turn, in radians a second,
+      # matching ParticleSystem:setSpin
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setSpin).
       #
       # [spin] The speed at the start and at the end of a particle's life, each a
@@ -616,8 +630,8 @@ module Lota
         @native.spin
       end
 
-      # Sets how much the spin of each particle varies, from 0 to 1, matching
-      # ParticleSystem:setSpinVariation
+      # Sets how much the spin of each particle varies, from 0 to 1,
+      # matching ParticleSystem:setSpinVariation
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setSpinVariation).
       #
@@ -656,8 +670,9 @@ module Lota
         @native.set_offset(x, y)
       end
 
-      # The offset of each particle, as an Array of x and y, matching
-      # ParticleSystem:getOffset (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # The offset of each particle, as an Array of x and y,
+      # matching ParticleSystem:getOffset
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getOffset).
       #
       # === Example
@@ -667,8 +682,9 @@ module Lota
         @native.offset
       end
 
-      # Sets the colors of a particle through its life, matching
-      # ParticleSystem:setColors (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # Sets the colors of a particle through its life,
+      # matching ParticleSystem:setColors
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setColors).
       #
       # [colors] One to eight colors, each red, green, blue, and alpha from 0 to 1,
@@ -723,8 +739,9 @@ module Lota
         @native.set_quads(natives)
       end
 
-      # The Lota::Graphics::Quad objects particles show, as an Array, matching
-      # ParticleSystem:getQuads (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # The Lota::Graphics::Quad objects particles show, as an Array,
+      # matching ParticleSystem:getQuads
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_getQuads).
       #
       # === Example
@@ -734,8 +751,8 @@ module Lota
         @native.quads.map { |quad| Quad.__send__(:from_native, quad) }
       end
 
-      # Sets whether a particle turns to face the way it moves, matching
-      # ParticleSystem:setRelativeRotation
+      # Sets whether a particle turns to face the way it moves,
+      # matching ParticleSystem:setRelativeRotation
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_setRelativeRotation).
       #
@@ -750,8 +767,8 @@ module Lota
         @native.set_relative_rotation(enable)
       end
 
-      # Whether a particle turns to face the way it moves, matching
-      # ParticleSystem:hasRelativeRotation
+      # Whether a particle turns to face the way it moves,
+      # matching ParticleSystem:hasRelativeRotation
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_hasRelativeRotation).
       #
@@ -772,9 +789,9 @@ module Lota
         @native.count
       end
 
-      # Starts the emitter making particles, or lets a paused one go on, matching
-      # ParticleSystem:start (src/modules/graphics/wrap_ParticleSystem.cpp,
-      # w_ParticleSystem_start).
+      # Starts the emitter making particles, or lets a paused one go on,
+      # matching ParticleSystem:start
+      # (src/modules/graphics/wrap_ParticleSystem.cpp, w_ParticleSystem_start).
       #
       # === Example
       #
@@ -783,9 +800,9 @@ module Lota
         @native.start
       end
 
-      # Stops the emitter and resets it, and the particles die, matching
-      # ParticleSystem:stop (src/modules/graphics/wrap_ParticleSystem.cpp,
-      # w_ParticleSystem_stop).
+      # Stops the emitter and resets it, and the particles die,
+      # matching ParticleSystem:stop
+      # (src/modules/graphics/wrap_ParticleSystem.cpp, w_ParticleSystem_stop).
       #
       # === Example
       #
@@ -804,9 +821,9 @@ module Lota
         @native.pause
       end
 
-      # Removes every particle and starts the emitter again, matching
-      # ParticleSystem:reset (src/modules/graphics/wrap_ParticleSystem.cpp,
-      # w_ParticleSystem_reset).
+      # Removes every particle and starts the emitter again,
+      # matching ParticleSystem:reset
+      # (src/modules/graphics/wrap_ParticleSystem.cpp, w_ParticleSystem_reset).
       #
       # === Example
       #
@@ -815,9 +832,9 @@ module Lota
         @native.reset
       end
 
-      # Makes particles at once, however many the buffer has room for, matching
-      # ParticleSystem:emit (src/modules/graphics/wrap_ParticleSystem.cpp,
-      # w_ParticleSystem_emit).
+      # Makes particles at once, however many the buffer has room for,
+      # matching ParticleSystem:emit
+      # (src/modules/graphics/wrap_ParticleSystem.cpp, w_ParticleSystem_emit).
       #
       # [count] Integer number to make.
       #
@@ -828,8 +845,9 @@ module Lota
         @native.emit(count)
       end
 
-      # Whether the emitter is making particles or particles are alive, matching
-      # ParticleSystem:isActive (src/modules/graphics/wrap_ParticleSystem.cpp,
+      # Whether the emitter is making particles or particles are alive,
+      # matching ParticleSystem:isActive
+      # (src/modules/graphics/wrap_ParticleSystem.cpp,
       # w_ParticleSystem_isActive).
       #
       # === Example

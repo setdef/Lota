@@ -68,8 +68,8 @@ module Lota
         sound(@native.stop)
       end
 
-      # What the device recorded since this was last called, matching
-      # RecordingDevice:getData
+      # What the device recorded since this was last called,
+      # matching RecordingDevice:getData
       # (src/modules/audio/wrap_RecordingDevice.cpp,
       # w_RecordingDevice_getData), as a Lota::Sound::SoundData, or +nil+
       # when it recorded nothing; it empties the device's buffer.
@@ -81,8 +81,8 @@ module Lota
         sound(@native.data)
       end
 
-      # How many samples the device holds, matching
-      # RecordingDevice:getSampleCount
+      # How many samples the device holds,
+      # matching RecordingDevice:getSampleCount
       # (src/modules/audio/wrap_RecordingDevice.cpp,
       # w_RecordingDevice_getSampleCount).
       #
@@ -93,8 +93,8 @@ module Lota
         @native.sample_count
       end
 
-      # The device's samples a second, matching
-      # RecordingDevice:getSampleRate
+      # The device's samples a second,
+      # matching RecordingDevice:getSampleRate
       # (src/modules/audio/wrap_RecordingDevice.cpp,
       # w_RecordingDevice_getSampleRate).
       #
@@ -105,8 +105,8 @@ module Lota
         @native.sample_rate
       end
 
-      # The bits of each of the device's samples, matching
-      # RecordingDevice:getBitDepth
+      # The bits of each of the device's samples,
+      # matching RecordingDevice:getBitDepth
       # (src/modules/audio/wrap_RecordingDevice.cpp,
       # w_RecordingDevice_getBitDepth).
       #
@@ -139,8 +139,8 @@ module Lota
         @native.name
       end
 
-      # Whether the device is recording, matching
-      # RecordingDevice:isRecording
+      # Whether the device is recording,
+      # matching RecordingDevice:isRecording
       # (src/modules/audio/wrap_RecordingDevice.cpp,
       # w_RecordingDevice_isRecording).
       #

@@ -128,8 +128,8 @@ module Lota
         @native.channel_count
       end
 
-      # How many bits each sample has, as an Integer, 8 or 16, matching
-      # Decoder:getBitDepth (src/modules/sound/wrap_Decoder.cpp,
+      # How many bits each sample has, as an Integer, 8 or 16,
+      # matching Decoder:getBitDepth (src/modules/sound/wrap_Decoder.cpp,
       # w_Decoder_getBitDepth).
       #
       # === Example

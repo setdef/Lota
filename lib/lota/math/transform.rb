@@ -105,8 +105,8 @@ module Lota
       end
 
       # Multiplies this Transform by +other+, so that it does +other+ first
-      # and then what it did before, and returns it, matching
-      # Transform:apply (src/modules/math/wrap_Transform.cpp,
+      # and then what it did before, and returns it,
+      # matching Transform:apply (src/modules/math/wrap_Transform.cpp,
       # w_Transform_apply).
       #
       # [other] Lota::Math::Transform to apply; it is left as it was.
@@ -122,11 +122,11 @@ module Lota
       end
 
       # Whether it keeps a flat drawing flat: its matrix moves, rotates,
-      # scales, and shears in two dimensions alone, matching
-      # Transform:isAffine2DTransform (src/modules/math/wrap_Transform.cpp,
-      # w_Transform_isAffine2DTransform). One a game builds with
-      # #translate, #rotate, #scale, and #shear always is; one set with
-      # #matrix= may not be.
+      # scales, and shears in two dimensions alone,
+      # matching Transform:isAffine2DTransform
+      # (src/modules/math/wrap_Transform.cpp, w_Transform_isAffine2DTransform).
+      # One a game builds with #translate, #rotate, #scale, and #shear always
+      # is; one set with #matrix= may not be.
       #
       # === Example
       #
@@ -166,8 +166,8 @@ module Lota
         self
       end
 
-      # Rotates what it transforms by +angle+ and returns itself, matching
-      # Transform:rotate (src/modules/math/wrap_Transform.cpp,
+      # Rotates what it transforms by +angle+ and returns itself,
+      # matching Transform:rotate (src/modules/math/wrap_Transform.cpp,
       # w_Transform_rotate).
       #
       # [angle] Float or Integer rotation in radians, clockwise on screen.
@@ -180,8 +180,8 @@ module Lota
         self
       end
 
-      # Scales what it transforms and returns itself, matching
-      # Transform:scale (src/modules/math/wrap_Transform.cpp,
+      # Scales what it transforms and returns itself,
+      # matching Transform:scale (src/modules/math/wrap_Transform.cpp,
       # w_Transform_scale).
       #
       # [sx] Float or Integer horizontal factor.
@@ -195,8 +195,8 @@ module Lota
         self
       end
 
-      # Shears what it transforms and returns itself, matching
-      # Transform:shear (src/modules/math/wrap_Transform.cpp,
+      # Shears what it transforms and returns itself,
+      # matching Transform:shear (src/modules/math/wrap_Transform.cpp,
       # w_Transform_shear).
       #
       # [kx] Float or Integer horizontal shearing factor.
@@ -210,8 +210,8 @@ module Lota
         self
       end
 
-      # Makes it change nothing again and returns itself, matching
-      # Transform:reset (src/modules/math/wrap_Transform.cpp,
+      # Makes it change nothing again and returns itself,
+      # matching Transform:reset (src/modules/math/wrap_Transform.cpp,
       # w_Transform_reset).
       #
       # === Example
@@ -222,10 +222,11 @@ module Lota
         self
       end
 
-      # Replaces what it does with a placement, matching
-      # Transform:setTransformation (src/modules/math/wrap_Transform.cpp,
-      # w_Transform_setTransformation). LÖVE returns the Transform itself,
-      # so it is a writer (doc/contributors/design/translation.md).
+      # Replaces what it does with a placement,
+      # matching Transform:setTransformation
+      # (src/modules/math/wrap_Transform.cpp, w_Transform_setTransformation).
+      # LÖVE returns the Transform itself, so it is a writer
+      # (doc/contributors/design/translation.md).
       #
       # [placement] Up to nine numbers, as one value or an Array, in the
       #   order Transform.new takes them, each taking its default when
@@ -295,8 +296,8 @@ module Lota
         @native.transform_point(x, y)
       end
 
-      # Moves a point back through it, as its inverse would, matching
-      # Transform:inverseTransformPoint
+      # Moves a point back through it, as its inverse would,
+      # matching Transform:inverseTransformPoint
       # (src/modules/math/wrap_Transform.cpp,
       # w_Transform_inverseTransformPoint).
       #

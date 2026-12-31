@@ -74,9 +74,9 @@ module Lota
         native.push(Message.share(value, 1, "push", Message::CHANNEL_EXPECTED))
       end
 
-      # Pushes +value+ and waits until another thread reads it, matching
-      # Channel:supply: forever, or for +timeout+ seconds at most, after
-      # which +value+ stays queued. Returns +true+ once it is read, and
+      # Pushes +value+ and waits until another thread reads it,
+      # matching Channel:supply: forever, or for +timeout+ seconds at most,
+      # after which +value+ stays queued. Returns +true+ once it is read, and
       # +false+ when the time runs out first. A +timeout+ that is not a
       # number waits forever, as LÖVE reads only a number there.
       #
@@ -110,8 +110,8 @@ module Lota
         Message.receive(native.demand(seconds(timeout)))
       end
 
-      # The first message, left on the queue, or +nil+, matching
-      # Channel:peek.
+      # The first message, left on the queue, or +nil+,
+      # matching Channel:peek.
       #
       # === Example
       #
@@ -151,9 +151,9 @@ module Lota
         nil
       end
 
-      # Runs the block while this thread holds the channel, matching
-      # Channel:performAtomic, whose function becomes the block (rule 12 of
-      # doc/contributors/design/translation.md): every other thread that
+      # Runs the block while this thread holds the channel,
+      # matching Channel:performAtomic, whose function becomes the block (rule
+      # 12 of doc/contributors/design/translation.md): every other thread that
       # calls one of its methods meanwhile waits until the block returns.
       # The block receives the channel and the arguments, and its value is
       # returned. Raises ArgumentError without a block.

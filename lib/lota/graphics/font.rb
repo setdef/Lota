@@ -253,8 +253,8 @@ module Lota
         @native.line_height
       end
 
-      # Sets how the font's glyphs are filtered when scaled, matching
-      # Font:setFilter (src/modules/graphics/wrap_Font.cpp,
+      # Sets how the font's glyphs are filtered when scaled,
+      # matching Font:setFilter (src/modules/graphics/wrap_Font.cpp,
       # w_Font_setFilter), as Lota::Graphics.default_filter= takes it: the
       # filter when scaled down, as a Symbol, or an Array of it, the filter
       # when scaled up (the first by default), and the Integer anisotropy
@@ -308,8 +308,8 @@ module Lota
         @native.descent
       end
 
-      # Where the baseline is, from the top of a line, matching
-      # Font:getBaseline (src/modules/graphics/wrap_Font.cpp,
+      # Where the baseline is, from the top of a line,
+      # matching Font:getBaseline (src/modules/graphics/wrap_Font.cpp,
       # w_Font_getBaseline).
       #
       # === Example

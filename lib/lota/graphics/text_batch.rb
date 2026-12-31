@@ -150,8 +150,8 @@ module Lota
         @native.clear
       end
 
-      # Sets the font the batch's text is drawn in, matching
-      # TextBatch:setFont (src/modules/graphics/wrap_TextBatch.cpp,
+      # Sets the font the batch's text is drawn in,
+      # matching TextBatch:setFont (src/modules/graphics/wrap_TextBatch.cpp,
       # w_TextBatch_setFont). The text is laid out again in it.
       #
       # Raises TypeError for anything but a Font.
@@ -199,9 +199,9 @@ module Lota
 
       # The width and height of all the text, or of the text at +index+,
       # as an Array of two Floats (rule 4 of
-      # doc/contributors/design/translation.md), matching
-      # TextBatch:getDimensions (src/modules/graphics/wrap_TextBatch.cpp,
-      # w_TextBatch_getDimensions).
+      # doc/contributors/design/translation.md),
+      # matching TextBatch:getDimensions
+      # (src/modules/graphics/wrap_TextBatch.cpp, w_TextBatch_getDimensions).
       #
       # === Example
       #

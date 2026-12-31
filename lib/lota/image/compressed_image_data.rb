@@ -55,8 +55,8 @@ module Lota
         freeze
       end
 
-      # The width in pixels of +mipmap+, as an Integer, matching
-      # CompressedImageData:getWidth
+      # The width in pixels of +mipmap+, as an Integer,
+      # matching CompressedImageData:getWidth
       # (src/modules/image/wrap_CompressedImageData.cpp,
       # w_CompressedImageData_getWidth).
       #
@@ -88,8 +88,8 @@ module Lota
 
       # The width and height in pixels of +mipmap+, as #width measures
       # them, as an Array of two Integers (rule 4 of
-      # doc/contributors/design/translation.md), matching
-      # CompressedImageData:getDimensions
+      # doc/contributors/design/translation.md),
+      # matching CompressedImageData:getDimensions
       # (src/modules/image/wrap_CompressedImageData.cpp,
       # w_CompressedImageData_getDimensions).
       #
@@ -114,8 +114,8 @@ module Lota
 
       # The compressed pixel format, as a Symbol (rule 9 of
       # doc/contributors/design/translation.md), such as +:DXT1+, +:ETC2rgb+, or
-      # +:ASTC4x4+, or +:unknown+ for one LÖVE has no name for, matching
-      # CompressedImageData:getFormat
+      # +:ASTC4x4+, or +:unknown+ for one LÖVE has no name for,
+      # matching CompressedImageData:getFormat
       # (src/modules/image/wrap_CompressedImageData.cpp,
       # w_CompressedImageData_getFormat). LÖVE reads every format as linear when
       # it loads it, so the format never ends in +srgb+.
@@ -128,8 +128,8 @@ module Lota
       end
 
       # Sets whether the pixels hold linear rather than sRGB color, which a
-      # texture made from it then follows, matching
-      # CompressedImageData:setLinear
+      # texture made from it then follows,
+      # matching CompressedImageData:setLinear
       # (src/modules/image/wrap_CompressedImageData.cpp,
       # w_CompressedImageData_setLinear). It must be +true+ or +false+.
       #
@@ -142,8 +142,8 @@ module Lota
         @native.set_linear(linear == true)
       end
 
-      # Whether the pixels hold linear rather than sRGB color, matching
-      # CompressedImageData:isLinear
+      # Whether the pixels hold linear rather than sRGB color,
+      # matching CompressedImageData:isLinear
       # (src/modules/image/wrap_CompressedImageData.cpp,
       # w_CompressedImageData_isLinear).
       #

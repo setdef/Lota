@@ -316,8 +316,8 @@ module Lota
         @native.vertex(index)
       end
 
-      # Replaces one attribute of one vertex, matching
-      # Mesh:setVertexAttribute (src/modules/graphics/wrap_Mesh.cpp,
+      # Replaces one attribute of one vertex,
+      # matching Mesh:setVertexAttribute (src/modules/graphics/wrap_Mesh.cpp,
       # w_Mesh_setVertexAttribute), whose several values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
       #
@@ -335,8 +335,8 @@ module Lota
         @native.set_vertex_attribute(arguments)
       end
 
-      # The numbers of one attribute of one vertex, as an Array, matching
-      # Mesh:getVertexAttribute (src/modules/graphics/wrap_Mesh.cpp,
+      # The numbers of one attribute of one vertex, as an Array,
+      # matching Mesh:getVertexAttribute (src/modules/graphics/wrap_Mesh.cpp,
       # w_Mesh_getVertexAttribute).
       #
       # [vertex] Integer index of the vertex, counting from 1.
@@ -373,8 +373,8 @@ module Lota
         end
       end
 
-      # Turns an attribute on or off for drawing, matching
-      # Mesh:setAttributeEnabled (src/modules/graphics/wrap_Mesh.cpp,
+      # Turns an attribute on or off for drawing,
+      # matching Mesh:setAttributeEnabled (src/modules/graphics/wrap_Mesh.cpp,
       # w_Mesh_setAttributeEnabled), whose two values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
       #
@@ -400,8 +400,8 @@ module Lota
         end
       end
 
-      # Whether an attribute is used when drawing, matching
-      # Mesh:isAttributeEnabled (src/modules/graphics/wrap_Mesh.cpp,
+      # Whether an attribute is used when drawing,
+      # matching Mesh:isAttributeEnabled (src/modules/graphics/wrap_Mesh.cpp,
       # w_Mesh_isAttributeEnabled).
       #
       # [attribute] The attribute's String name or Integer binding location.
@@ -416,8 +416,8 @@ module Lota
         attribute.is_a?(String) ? @native.attribute_enabled?(attribute) : @native.attribute_enabled_at?(Lua.check_integer(attribute))
       end
 
-      # Takes an attribute from another buffer or mesh, matching
-      # Mesh:attachAttribute (src/modules/graphics/wrap_Mesh.cpp,
+      # Takes an attribute from another buffer or mesh,
+      # matching Mesh:attachAttribute (src/modules/graphics/wrap_Mesh.cpp,
       # w_Mesh_attachAttribute).
       #
       # [attribute] The String name or Integer binding location the
@@ -443,8 +443,8 @@ module Lota
         @native.attach_attribute(attribute, native_source, step && EnumName.of(step), attach, startindex)
       end
 
-      # Stops using an attribute taken from another buffer, matching
-      # Mesh:detachAttribute (src/modules/graphics/wrap_Mesh.cpp,
+      # Stops using an attribute taken from another buffer,
+      # matching Mesh:detachAttribute (src/modules/graphics/wrap_Mesh.cpp,
       # w_Mesh_detachAttribute).
       #
       # [name] The attribute's String name.
@@ -459,11 +459,12 @@ module Lota
         @native.detach_attribute(name)
       end
 
-      # The attributes attached to the mesh, as an Array, matching
-      # Mesh:getAttachedAttributes (src/modules/graphics/wrap_Mesh.cpp,
-      # w_Mesh_getAttachedAttributes). At the pinned commit LÖVE returns an
-      # empty table, whatever is attached, because it sets each attribute's
-      # table into itself rather than into the result, and so does this.
+      # The attributes attached to the mesh, as an Array,
+      # matching Mesh:getAttachedAttributes
+      # (src/modules/graphics/wrap_Mesh.cpp, w_Mesh_getAttachedAttributes). At
+      # the pinned commit LÖVE returns an empty table, whatever is attached,
+      # because it sets each attribute's table into itself rather than into the
+      # result, and so does this.
       #
       # === Example
       #
@@ -472,8 +473,8 @@ module Lota
         @native.attached_attributes
       end
 
-      # The Lota::Graphics::GraphicsBuffer that holds the vertices, matching
-      # Mesh:getVertexBuffer (src/modules/graphics/wrap_Mesh.cpp,
+      # The Lota::Graphics::GraphicsBuffer that holds the vertices,
+      # matching Mesh:getVertexBuffer (src/modules/graphics/wrap_Mesh.cpp,
       # w_Mesh_getVertexBuffer), or +nil+ for a mesh made from buffers.
       #
       # === Example
@@ -528,8 +529,8 @@ module Lota
       end
 
       # The order the vertices are used in, as an Array of Integer
-      # indices counting from 1, or +nil+ for the default order, matching
-      # Mesh:getVertexMap (src/modules/graphics/wrap_Mesh.cpp,
+      # indices counting from 1, or +nil+ for the default order,
+      # matching Mesh:getVertexMap (src/modules/graphics/wrap_Mesh.cpp,
       # w_Mesh_getVertexMap).
       #
       # === Example
@@ -556,8 +557,8 @@ module Lota
         @native.set_index_buffer(buffer&.native)
       end
 
-      # The Lota::Graphics::GraphicsBuffer of indices, or +nil+, matching
-      # Mesh:getIndexBuffer (src/modules/graphics/wrap_Mesh.cpp,
+      # The Lota::Graphics::GraphicsBuffer of indices, or +nil+,
+      # matching Mesh:getIndexBuffer (src/modules/graphics/wrap_Mesh.cpp,
       # w_Mesh_getIndexBuffer).
       #
       # === Example

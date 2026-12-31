@@ -33,10 +33,11 @@ module Lota
     #   Lota::Graphics.shader = nil
     class Shader < Object
       # One member of a buffer a shader declares, which #buffer_format
-      # returns, translated from the table love.graphics's
-      # Shader:getBufferFormat makes (src/modules/graphics/wrap_Shader.cpp,
-      # w_Shader_getBufferFormat): a frozen value with LÖVE's field names
-      # (rule 28 of doc/contributors/design/translation.md).
+      # returns, translated from the table
+      # love.graphics's Shader:getBufferFormat makes
+      # (src/modules/graphics/wrap_Shader.cpp, w_Shader_getBufferFormat): a
+      # frozen value with LÖVE's field names (rule 28 of
+      # doc/contributors/design/translation.md).
       #
       # [name] The member's String name.
       # [format] Symbol of its data format, such as +:floatvec2+.
@@ -325,8 +326,8 @@ module Lota
         nil
       end
 
-      # Sends colors to the vec3 or vec4 uniform +name+, matching
-      # Shader:sendColor (src/modules/graphics/wrap_Shader.cpp,
+      # Sends colors to the vec3 or vec4 uniform +name+,
+      # matching Shader:sendColor (src/modules/graphics/wrap_Shader.cpp,
       # w_Shader_sendColors).
       #
       # [name] The uniform's name, as a String.
@@ -366,8 +367,8 @@ module Lota
         end
       end
 
-      # Whether the shader has the uniform +name+ and uses it, matching
-      # Shader:hasUniform (src/modules/graphics/wrap_Shader.cpp,
+      # Whether the shader has the uniform +name+ and uses it,
+      # matching Shader:hasUniform (src/modules/graphics/wrap_Shader.cpp,
       # w_Shader_hasUniform).
       #
       # [name] The uniform's name, as a String.
@@ -396,8 +397,8 @@ module Lota
         native.stage?(EnumName.of(stage))
       end
 
-      # The size of a compute shader's local thread groups, matching
-      # Shader:getLocalThreadgroupSize
+      # The size of a compute shader's local thread groups,
+      # matching Shader:getLocalThreadgroupSize
       # (src/modules/graphics/wrap_Shader.cpp,
       # w_Shader_getLocalThreadgroupSize).
       #
@@ -413,8 +414,8 @@ module Lota
         native.local_threadgroup_size
       end
 
-      # The name the shader was given with +debugname+, or +nil+, matching
-      # Shader:getDebugName (src/modules/graphics/wrap_Shader.cpp,
+      # The name the shader was given with +debugname+, or +nil+,
+      # matching Shader:getDebugName (src/modules/graphics/wrap_Shader.cpp,
       # w_Shader_getDebugName).
       #
       # Raises ThreadError off the main thread.

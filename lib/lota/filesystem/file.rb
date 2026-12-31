@@ -41,8 +41,8 @@ module Lota
       #
       # [mode] +:r+, +:w+, +:a+, or +:c+.
       #
-      # With a block, it is LÖVE's <tt>if file:open("r") then ...
-      # file:close() end</tt> (rules 11 and 30): when the file opens, it
+      # With a block, it is LÖVE's <tt>if file:open("r") then
+      # ... file:close() end</tt> (rules 11 and 30): when the file opens, it
       # gives the block the File, closes the file once the block is done,
       # also when the block raises, and returns what the block returns;
       # otherwise it gives the block nothing and returns what it returns
@@ -203,8 +203,9 @@ module Lota
         @native.flush
       end
 
-      # Whether reading has reached the end of the file, matching
-      # File:isEOF (src/modules/filesystem/wrap_File.cpp, w_File_isEOF).
+      # Whether reading has reached the end of the file,
+      # matching File:isEOF (src/modules/filesystem/wrap_File.cpp,
+      # w_File_isEOF).
       #
       # === Example
       #
@@ -225,9 +226,9 @@ module Lota
         @native.tell
       end
 
-      # Moves to +position+, in bytes from the file's start, matching
-      # File:seek (src/modules/filesystem/wrap_File.cpp, w_File_seek), and
-      # returns whether it could. A negative position, or one too large
+      # Moves to +position+, in bytes from the file's start,
+      # matching File:seek (src/modules/filesystem/wrap_File.cpp, w_File_seek),
+      # and returns whether it could. A negative position, or one too large
       # for a Float to hold exactly, is refused with +false+, as in LÖVE.
       #
       # === Example
@@ -237,8 +238,8 @@ module Lota
         @native.seek(position)
       end
 
-      # Sets how the file buffers what is written to it, matching
-      # File:setBuffer (src/modules/filesystem/wrap_File.cpp,
+      # Sets how the file buffers what is written to it,
+      # matching File:setBuffer (src/modules/filesystem/wrap_File.cpp,
       # w_File_setBuffer), and returns an Array of whether it could, or of
       # +nil+ and LÖVE's message (rules 4 and 7).
       #

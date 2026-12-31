@@ -36,8 +36,8 @@ module Lota
         readback
       end
 
-      # Whether the copy has finished, with or without an error, matching
-      # GraphicsReadback:isComplete
+      # Whether the copy has finished, with or without an error,
+      # matching GraphicsReadback:isComplete
       # (src/modules/graphics/wrap_GraphicsReadback.cpp,
       # w_GraphicsReadback_isComplete).
       #
@@ -79,8 +79,8 @@ module Lota
       end
 
       # Checks whether the copy has finished, and when it has, puts the
-      # pixels where image_data finds them, matching
-      # GraphicsReadback:update
+      # pixels where image_data finds them,
+      # matching GraphicsReadback:update
       # (src/modules/graphics/wrap_GraphicsReadback.cpp,
       # w_GraphicsReadback_update), and returns +nil+.
       #
@@ -97,8 +97,8 @@ module Lota
       end
 
       # The bytes a buffer's readback read, as a Lota::Data::ByteData, or
-      # +nil+ until the copy has finished, matching
-      # GraphicsReadback:getBufferData
+      # +nil+ until the copy has finished,
+      # matching GraphicsReadback:getBufferData
       # (src/modules/graphics/wrap_GraphicsReadback.cpp,
       # w_GraphicsReadback_getBufferData). A texture's readback reads no
       # bytes, so it is always +nil+ for one.
@@ -115,8 +115,8 @@ module Lota
 
       # The pixels a texture's readback read, as a Lota::Image::ImageData,
       # the one given to Lota::Graphics.readback_texture_async if it was
-      # given one, or +nil+ until the copy has finished, matching
-      # GraphicsReadback:getImageData
+      # given one, or +nil+ until the copy has finished,
+      # matching GraphicsReadback:getImageData
       # (src/modules/graphics/wrap_GraphicsReadback.cpp,
       # w_GraphicsReadback_getImageData).
       #
