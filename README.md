@@ -44,9 +44,20 @@ Every function in LÖVE's API is in Lota. A game's threads are Ruby Ractors, whi
 
 ## Installation
 
-Lota is not on RubyGems.org. Each [GitHub release](https://github.com/setdef/Lota/releases) has a gem for each platform, about 50 MB, and a `SHA256SUMS` file. The gem holds everything a game runs on: Ruby, LÖVE's engine, and the libraries it uses. Installing it compiles nothing. Your own Ruby only installs Lota and starts it, and never runs your game.
+Install Lota from [RubyGems.org](https://rubygems.org/gems/lota):
 
-Download the gem for your platform from the latest release, check it, and install it. Set `version` to the latest release's number, which the releases page shows:
+```sh
+gem install lota
+lota --version
+```
+
+The last line prints `Lota` and the version you installed. RubyGems takes the gem for your platform, about 50 MB, which holds everything a game runs on: Ruby, LÖVE's engine, and the libraries it uses. Installing it compiles nothing. Your own Ruby only installs Lota and starts it, and never runs your game.
+
+On Windows, [Making a game on Windows](doc/guide/windows.md) starts from a computer with no Ruby.
+
+### Installing from a GitHub release
+
+Each [GitHub release](https://github.com/setdef/Lota/releases) has the same gems, and a `SHA256SUMS` file to check them against. If you want the file itself, download the gem for your platform, check it, and install it. Set `version` to a release's number, which the releases page shows:
 
 ```sh
 version=VERSION
@@ -55,12 +66,7 @@ curl -LO "https://github.com/setdef/Lota/releases/download/v$version/lota-$versi
 curl -LO "https://github.com/setdef/Lota/releases/download/v$version/SHA256SUMS"
 shasum -a 256 --check --ignore-missing SHA256SUMS
 gem install --local "lota-$version-$platform.gem"
-lota --version
 ```
-
-The last line prints `Lota` and the version you installed.
-
-On Windows, follow [Making a game on Windows](doc/guide/windows.md).
 
 ## A first game
 
@@ -207,7 +213,7 @@ irb                                    # try something out
 
 Lota's modules exist only in a game that `lota` runs, and `require "lota"` fails anywhere else, so test the rules of your game as plain Ruby, and the classes that call Lota inside Lota. [Testing a game](doc/guide/testing.md) shows how to do both, and how to have a script play the whole game.
 
-You don't list Lota itself, since Lota is what runs the game. To say which version of Lota your game is for, add `gem "lota", "VERSION"` to the `Gemfile`, install that version of Lota with the Ruby you run `bundle` with, and run `bundle exec lota .`, which runs that version.
+You don't list Lota itself, since Lota is what runs the game. To say which version of Lota your game is for, add `gem "lota", "VERSION"` to the `Gemfile`, run `bundle install`, and then `bundle exec lota .`, which runs that version.
 
 ## Coming from LÖVE
 
@@ -286,6 +292,7 @@ $ "Lota Fuser" --build "Sample Game.lota" dist --identifier com.example.SampleGa
 | [CHANGELOG](CHANGELOG.md) | What changed in each release |
 | [Agent skill](skills/lota-gamedev/SKILL.md) | A skill for coding agents that write Lota games: where the API is documented, what differs on phones, and how to test and ship. It is in the installed gem (`gem contents lota \| grep SKILL.md`). `gh skill install setdef/Lota lota-gamedev` installs it from the latest release, and `npx skills add setdef/Lota@vVERSION` from the release numbered `VERSION` |
 | [Releases](https://github.com/setdef/Lota/releases) | The gems, Lota's app and the fuser, and their checksums |
+| [RubyGems.org](https://rubygems.org/gems/lota) | The gems that `gem install lota` takes |
 
 ## Reporting problems
 

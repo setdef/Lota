@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Lota is on [RubyGems.org](https://rubygems.org/gems/lota), so `gem install lota` installs it on every platform that has a gem. Each release's gems go there by themselves, minutes after they are on GitHub.
+
 ### Changed
 
 - Lota's app, the fuser, and the apps that the fuser makes are built with Fledge 0.37.2 and run on Ruby 4.1.0 from release 1.4.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds), where they ran on release 1.3.0's. `lota` still takes the gems that you installed with release 1.3.0's Ruby, so you don't have to install them again. A phone project takes the same Fledge with `gem "fledge", "0.37.2", group: :development`.

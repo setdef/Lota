@@ -9,23 +9,31 @@ This guide sets up a Windows 11 computer, on x64 or ARM64, to make games with Lo
 
 ## Install Lota and run a game
 
-If you have no Ruby, install one with [RubyInstaller](https://rubyinstaller.org/downloads/). Any Ruby from 3.0 on will do, and Lota needs neither RubyInstaller's Devkit nor MSYS2.
+If you have no Ruby, install one with [RubyInstaller](https://rubyinstaller.org/downloads/). Any Ruby from 3.1 on will do, and Lota needs neither RubyInstaller's Devkit nor MSYS2.
 
-From Lota's [latest release](https://github.com/setdef/Lota/releases/latest), download `SHA256SUMS` and the gem for your computer: `lota-VERSION-x64-mingw-ucrt.gem`, or `lota-VERSION-aarch64-mingw-ucrt.gem` on ARM64 with a Ruby for ARM64. In PowerShell, check that the gem's SHA-256 is the one that `SHA256SUMS` lists for it:
-
-```powershell
-Get-FileHash lota-VERSION-x64-mingw-ucrt.gem -Algorithm SHA256
-```
-
-Then install the gem, and run a game:
+In PowerShell, install Lota, and run a game:
 
 ```powershell
-gem install --local lota-VERSION-x64-mingw-ucrt.gem
+gem install lota
 lota --version
 lota path\to\game
 ```
 
 A game with no `Gemfile` runs now. If you don't have a game yet, [make your first](first-game.md).
+
+### Install from a GitHub release
+
+To install a file that you download yourself, take `SHA256SUMS` and the gem for your computer from a [GitHub release](https://github.com/setdef/Lota/releases): `lota-VERSION-x64-mingw-ucrt.gem`, or `lota-VERSION-aarch64-mingw-ucrt.gem` on ARM64 with a Ruby for ARM64. In PowerShell, check that the gem's SHA-256 is the one that `SHA256SUMS` lists for it:
+
+```powershell
+Get-FileHash lota-VERSION-x64-mingw-ucrt.gem -Algorithm SHA256
+```
+
+Then install it:
+
+```powershell
+gem install --local lota-VERSION-x64-mingw-ucrt.gem
+```
 
 ## Install a game's gems
 
@@ -36,7 +44,7 @@ bundle install
 lota .
 ```
 
-If PowerShell no longer finds `lota` there, install Lota's gem again, with this Ruby. [The README](../../README.md#gems-tests-and-irb) shows what else this Ruby is for, such as a game's tests.
+If PowerShell no longer finds `lota` there, run `gem install lota` again, with this Ruby. [The README](../../README.md#gems-tests-and-irb) shows what else this Ruby is for, such as a game's tests.
 
 ## Gems that compile
 

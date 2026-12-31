@@ -13,12 +13,13 @@ LÖVE Development Team.
 == Install
 
 Lota is an app with a Ruby in it, and your game runs on that one. To install
-it, you need a Ruby of any version whose RubyGems is 3.2.3 or newer. Lota is
-not on RubyGems.org: each GitHub release at
-https://github.com/setdef/Lota/releases has a gem for each platform:
+it, you need a Ruby of any version whose RubyGems is 3.2.3 or newer.
 
-  gem install --local lota-VERSION-PLATFORM.gem
+  gem install lota
   lota path/to/game
+
+Each GitHub release at https://github.com/setdef/Lota/releases has the same
+gems, and a SHA256SUMS file to check a download against.
 
 To give the game to someone without Ruby, make an app of it with the Lota
 Fuser, which each release has for each desktop. The guides at

@@ -35,6 +35,7 @@ Every run does all of its work, whatever changed, and builds every file of a rel
 - **Fuse**, which calls `fuse.yml` with the library gems this run built, once they are built, and builds and checks the gem of Lota's app.
 - **Release files**, which gathers what a release publishes in the artifact `release`, once every job above passed: the gems of Lota's app that the run verified, its phone engines and extensions, the source gem, which it builds with them pinned in it, and the Lota app and fuser the Fuse jobs built and ran ([releasing.md](releasing.md)).
 - **Release**, Cutter's workflow, which tags the commit that **Prepare** made, and publishes the release's files, when every other job passed.
+- **RubyGems.org**, Cutter's workflow, which pushes the release's gems to RubyGems.org ([releasing.md](releasing.md#rubygemsorg)). It stays green when a push fails.
 - **Pin the phone engines**, which pins what the release published in `ext/lota/phone/engines.txt` on trunk, and starts the quick gate there. The run stays green when it fails ([releasing.md](releasing.md)).
 
 ## Time limits

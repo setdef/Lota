@@ -2,7 +2,7 @@
 name: lota-gamedev
 description: Write, test, and ship a 2D game in Ruby with Lota (a Ruby binding of LÖVE's engine; gem "lota", API under Lota::Graphics, Lota::Window, Lota::Audio, and so on). Use when creating or changing a game folder with conf.rb and main.rb, translating LÖVE or love2d Lua code or tutorials to Ruby, handling touch, gamepad, DPI, safe area, or audio on desktop and phones, running `lota path/to/game`, making an app or an installer of a game with the Lota Fuser, on a desktop or in CI, or debugging a NoMethodError, a black window, or a crash in a Lota game.
 license: CC-BY-SA-4.0
-compatibility: Needs the gem lota, an app with a Ruby in it, from github.com/setdef/Lota/releases (not on RubyGems). Any Ruby whose RubyGems is 3.2.3 or newer can install it. A window needs a display; macOS, Linux, and Windows have gems.
+compatibility: Needs the gem lota (gem install lota), an app with a Ruby in it. Any Ruby whose RubyGems is 3.2.3 or newer can install it. A window needs a display; macOS, Linux, and Windows have gems.
 metadata:
   repository: https://github.com/setdef/Lota
 ---
@@ -29,7 +29,7 @@ truth below; do not guess a name.
   gem too). Every function in LÖVE's API is in Lota, so a `NoMethodError` on
   one usually means that its Ruby name is another: look it up by the rules.
 - **Install and versions:** [README](https://github.com/setdef/Lota/blob/trunk/README.md).
-  `gem install --local` of a release's gem is the whole install. The gem has
+  `gem install lota` is the whole install. The gem has
   a Ruby in it, and `lota` runs every game on that one. Only a game that uses
   gems needs another Ruby.
 

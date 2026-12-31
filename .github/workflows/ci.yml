@@ -46,11 +46,12 @@
 # project in one way. Its prepare job commits the next version's number and
 # its dated heading to trunk when CHANGELOG.md lists something new, every
 # other job checks out, tests, and builds that commit, and its release job
-# tags the commit and publishes the files this run built. A release is a
-# promise about each platform it lists, and one missing a platform would
-# leave the games that depend on it there with nothing to install, so no job
-# may be left out (doc/contributors/releasing.md). Each run builds every
-# file of a release, so a change that breaks one shows in its own run.
+# tags the commit and publishes the files this run built, and its rubygems
+# job pushes the release's gems to RubyGems.org. A release is a promise about
+# each platform it lists, and one missing a platform would leave the games
+# that depend on it there with nothing to install, so no job may be left out
+# (doc/contributors/releasing.md). Each run builds every file of a release, so
+# a change that breaks one shows in its own run.
 
 name: CI
 
@@ -1091,6 +1092,24 @@ jobs:
         || github.ref == 'refs/tags/v1.0.0') && 'release' || '' }}
     secrets:
       app-private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+
+  # The release's gems, pushed to RubyGems.org by Cutter's workflow, which
+  # RubyGems.org trusts for the environment rubygems, so there is no key to
+  # store (doc/contributors/releasing.md). A push that fails leaves the job
+  # green, and Cutter files an issue that says why.
+  rubygems:
+    name: RubyGems.org
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    uses: setdef/Cutter/.github/workflows/rubygems.yml@d5b7f890245c1b165b79b84a6d6204e9e3f0dd74 # v3.2.0
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    with:
+      releases: ${{ needs.release.outputs.releases }}
+      artifact: release
+      environment: rubygems
 
   # The phone engines and extensions the release published, pinned on trunk
   # by their checksums (ext/lota/phone/engines.txt), so that a phone build

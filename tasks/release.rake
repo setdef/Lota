@@ -105,14 +105,15 @@ end
 
 # Bundler's gem_tasks, which the Rakefile requires, also defines `release`,
 # which builds the gem, tags the commit, pushes it, and pushes the gem to
-# RubyGems. Cutter releases Lota (doc/contributors/releasing.md), and
-# publishing to RubyGems is the maintainer's alone, so `release` and the
-# tasks it runs refuse here, where `rake -T` shows them beside the real ones.
+# RubyGems. Cutter releases Lota and publishes its gems
+# (doc/contributors/releasing.md), and a gem built here is one that no run
+# has tested, so `release` and the tasks it runs refuse here, where `rake -T`
+# shows them beside the real ones.
 BUNDLER_RELEASE_TASKS = %w[release release:guard_clean release:source_control_push release:rubygem_push].freeze
 BUNDLER_RELEASE_TASKS.each { |name| Rake::Task[name].clear if Rake::Task.task_defined?(name) }
 
 desc "Refused: CI releases the commits it proves (doc/contributors/releasing.md)"
 task :release do
-  abort "❌ rake release would push to RubyGems, which only the maintainer does. " \
+  abort "❌ rake release would publish a gem that no run has tested. " \
     "CI releases each commit it proves; see doc/contributors/releasing.md"
 end

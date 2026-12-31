@@ -5,7 +5,7 @@
 
 # Releasing Lota
 
-A developer installs Lota as a gem that has Lota's app and its Ruby in it, so each platform has one of its own ([packaging.md](design/packaging.md), "Lota is an app"). Building those gems by hand on five machines, and checking each one, is slow and easy to get wrong. A release that waits for someone to remember it waits too long, and one that waits for trunk to stand still never comes. So nobody makes a release: when a push to trunk leaves something new in [CHANGELOG.md](../../CHANGELOG.md), [Cutter](https://github.com/setdef/Cutter) commits the next version, CI tests and builds that commit, and Cutter tags it and publishes the files that run built, however far trunk has moved on since. To release a change, land it with its changelog entry.
+A developer installs Lota as a gem that has Lota's app and its Ruby in it, so each platform has one of its own ([packaging.md](design/packaging.md), "Lota is an app"). Building those gems by hand on five machines, and checking each one, is slow and easy to get wrong. A release that waits for someone to remember it waits too long, and one that waits for trunk to stand still never comes. So nobody makes a release: when a push to trunk leaves something new in [CHANGELOG.md](../../CHANGELOG.md), [Cutter](https://github.com/setdef/Cutter) commits the next version, CI tests and builds that commit, and Cutter tags it and publishes the files that run built, however far trunk has moved on since, and then pushes the gems among them to RubyGems.org ([RubyGems.org](#rubygemsorg)). To release a change, land it with its changelog entry.
 
 Every setdef project releases this way, and Cutter's documentation describes it: [Release a version](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/release.md) has the steps, [Why Cutter releases the way it does](https://github.com/setdef/Cutter/blob/v3.2.0/docs/explanation/releases.md) the reasons, and [Release](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/release.md) each thing a run does. This page has what is Lota's alone.
 
@@ -20,7 +20,7 @@ Every setdef project releases this way, and Cutter's documentation describes it:
 
 Whoever lands a changelog entry on trunk, people and agents alike, before 1.0.0 and after it. 1.0.0 itself is the maintainer's: Cutter never picks it, and GitHub lets only an admin of the repository create its tag ([1.0.0](#100)).
 
-Publishing to RubyGems.org is the maintainer's alone, and never part of a release. Bundler's `rake release` task would push to RubyGems, so the Rakefile makes it refuse, along with the tasks it runs.
+Nobody publishes by hand. Bundler's `rake release` task would tag the commit and push a gem built on your computer, which no run has tested, so the Rakefile makes it refuse, along with the tasks it runs.
 
 ## The version
 
@@ -128,7 +128,7 @@ SHA256SUMS
 
 The fuser's files follow the app's, platform by platform. Each app's archive is about as large as a fused game's, some 58 MB on Linux, so the apps add about a gigabyte. The gems are about 50 MB each.
 
-No workflow stores a token of anyone's. Cutter uses the token GitHub gives the run, and where GitHub refuses that one, setdef's GitHub App: GitHub won't let a run tag a commit whose workflow files differ from trunk's newest, and a push may change one while a run goes on. The App's ID is the variable `RELEASE_APP_ID` ([A GitHub App](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/github-app.md)). Its key is the secret `RELEASE_APP_PRIVATE_KEY` of the environment `release`, which only runs for trunk, a `release/` branch, or a version's tag may use.
+No workflow stores a token of anyone's, and nothing stores a key for RubyGems.org ([RubyGems.org](#rubygemsorg)). Cutter uses the token GitHub gives the run, and where GitHub refuses that one, setdef's GitHub App: GitHub won't let a run tag a commit whose workflow files differ from trunk's newest, and a push may change one while a run goes on. The App's ID is the variable `RELEASE_APP_ID` ([A GitHub App](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/github-app.md)). Its key is the secret `RELEASE_APP_PRIVATE_KEY` of the environment `release`, which only runs for trunk, a `release/` branch, or a version's tag may use.
 
 ### A run that didn't compare every game
 
@@ -141,6 +141,14 @@ The GPU of a macOS runner can hang under LÖVE and Lota alike, and a parity test
 Cutter's build cop then takes back the commit that Cutter made for the version, and Cutter files an issue that names the skipped job. Both are [what Cutter does for any skipped job](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/release.md#when-a-version-doesnt-come-out), so change nothing in the workflow for it. The next push to trunk releases what waited, if its run compares every game.
 
 No later run releases the tag `v1.0.0`. For that one, run all of the tag's run again. Rerunning **Release** alone releases nothing, since the gate's skip still stands.
+
+## RubyGems.org
+
+CI's job **RubyGems.org** runs after each release, and pushes the release's gems, which it takes from the GitHub release: [The RubyGems.org job](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/rubygems.md) says how. RubyGems.org trusts that job by [trusted publishing](https://guides.rubygems.org/trusted-publishing/): the repository, Cutter's `rubygems.yml`, and the environment `rubygems`, which only runs for trunk, a `release/` branch, or a version's tag may use. The source gem goes last, and only once every platform's gem is there, since RubyGems installs it wherever a version has no gem for the computer.
+
+[`cutter connect rubygems`](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/cli.md#rubygemsorg), which an admin of the repository runs, adds that trust and makes the environment. It also pushes each gem of the newest release that RubyGems.org lacks. After a rename of the repository or the environment, it has to run again.
+
+A release stands on GitHub when RubyGems.org can't be reached or refuses a gem. The job stays green, and Cutter files an issue, labeled `cutter`, that says why and what to do: [What a run says](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/rubygems.md#what-a-run-says).
 
 ## After a release
 
@@ -172,7 +180,7 @@ The files carry the version that the branch states, which is the last release's,
 
 ## Installing a release
 
-No gem server carries Lota's gems yet. Download your platform's gem from the release and check it:
+`gem install lota -v 0.4.0` takes a release from RubyGems.org. To install the file of a GitHub release, such as one whose push failed, download your platform's gem and check it:
 
 ```sh
 gh release download v0.4.0 --repo setdef/Lota --pattern 'lota-0.4.0-arm64-darwin.gem' --pattern SHA256SUMS
@@ -182,4 +190,4 @@ gem install --local lota-0.4.0-arm64-darwin.gem
 
 On Windows, take `x64-mingw-ucrt` or `aarch64-mingw-ucrt`, whichever `ruby -e 'puts Gem::Platform.local'` prints, and compare PowerShell's `Get-FileHash` of the gem with its line in SHA256SUMS.
 
-Any Ruby whose RubyGems is 3.2.3 or later installs it. A project whose `Gemfile` has `gem "lota"` finds the installed gem, though no server has it.
+Any Ruby whose RubyGems is 3.2.3 or later installs it.

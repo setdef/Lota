@@ -199,7 +199,7 @@ class ReleaseTasksTest < Minitest::Test
   end
 
   def test_bundlers_release_tasks_do_nothing_but_refuse
-    assert_includes abort_of("release"), "rake release would push to RubyGems"
+    assert_includes abort_of("release"), "rake release would publish a gem that no run has tested"
     assert_empty (BUNDLERS - ["release", MISSING]).flat_map { |name| application[name].actions }
     assert_nil application.lookup(MISSING)
   end
