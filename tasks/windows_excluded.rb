@@ -24,6 +24,7 @@ module WindowsExcluded
 
   # Each file that is left out whole, with why.
   FILES = {
+    "test/game_signatures_test.rb" => "it runs Steep under #{NO_BUNDLE}",
     "test/native/bundle_test.rb" => "it reads rpaths and dynamic symbols, which Windows has none of; " \
       "the closure and load checks read the extension's DLLs instead",
     "test/tasks/apt_packages_test.rb" => "it runs bin/apt-packages, #{NO_SHEBANG}",
