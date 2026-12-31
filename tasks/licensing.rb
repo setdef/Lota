@@ -112,9 +112,10 @@ class Licensing
 
   attr_reader :works, :frameworks, :phones
 
-  # Reads the record at +path+.
+  # Reads the record at +path+. Ruby loads it as a file, rather than
+  # evaluating its text, so that rake coverage counts the lines it runs.
   def self.load(path)
-    new(path).tap { |licensing| licensing.instance_eval(File.read(path), path) }
+    new(path).tap { |licensing| Kernel.load(File.expand_path(path), licensing.vocabulary) }
   end
 
   # [path] Where the record is, for the messages that ask to add to it.
@@ -123,6 +124,17 @@ class Licensing
     @works = []
     @frameworks = {}
     @phones = {}
+  end
+
+  # A module of the words a record is written in, each of which records in
+  # this Licensing, for Kernel#load to give the record's top level.
+  def vocabulary
+    licensing = self
+    Module.new do
+      %i[work framework library phone framework_for].each do |name|
+        define_method(name) { |*arguments, **options| licensing.public_send(name, *arguments, **options) }
+      end
+    end
   end
 
   # Records code the bundle compiles in.

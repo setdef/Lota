@@ -135,7 +135,7 @@ CI checks the floors after you push, in the gate on Linux and macOS and in the W
 The count takes in every Ruby file git knows, except those in `test/`, `vendor/`, and `doc/`: `lib/`, `exe/`, `ext/`, `tasks/`, `ipad/`, `.github/`, `bin/`, and the `Rakefile`. A file that no process loads misses all it has. `rake lint:alibi` fails for a SimpleCov comment that takes code out of the count ([below](#switching-a-check-off)). Three kinds of code need care, because Ruby doesn't count them:
 
 - **Code that runs in a Ractor.** Ruby counts only what the main Ractor runs, so put the code in a method, and test that method on the main Ractor too.
-- **Code evaluated from a String,** as `ext/lota/bindings.rb` and `ext/lota/licenses.rb` are. They miss every line, though the tests read them.
+- **Code evaluated from a String,** as `ext/lota/bindings.rb` is. It misses every line, though the tests read it.
 - **Code in a process that is killed or calls `exec`.** The process writes its record as it exits.
 
 A test that gives a program another `RUBYOPT` passes it through `CoverageRecorder.rubyopt` (`test/coverage_recorder.rb`), so that the program is still recorded.
