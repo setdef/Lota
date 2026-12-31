@@ -67,11 +67,24 @@ class WindowsDesktopTest < Minitest::Test
     refute_match left_out, "LotaRunTest#test_a_game_runs_from_the_current_directory"
   end
 
+  # A name that Minitest doesn't give the test leaves nothing out, and says
+  # nothing of it. Lövetest's classes are in files of their own.
+  def test_each_test_is_named_as_minitest_names_it
+    groups = [*WindowsDesktop::GROUPS, *MacDesktop::GROUPS].reject { |group| group.file.start_with?("test/lovetest/") }
+    groups.each do |group|
+      source = File.read(File.expand_path("../../#{group.file}", __dir__))
+      namespace = source.match?(/^module Lota$/) ? "Lota::" : ""
+      classes = source.scan(/^ *class (\w+) </).flatten.map { |name| "#{namespace}#{name}" }
+
+      assert_empty group.tests.map { |name| name.split("#").first } - classes, group.file
+    end
+  end
+
   def test_each_group_says_why_its_tests_need_the_desktop
     [*WindowsDesktop::GROUPS, *MacDesktop::GROUPS].each do |group|
       refute_empty group.tests, group.file
       refute_empty group.reason, group.file
-      group.tests.each { |name| assert_match(/\A[A-Z]\w*#test_\w+\z/, name) }
+      group.tests.each { |name| assert_match(/\A(?:Lota::)?[A-Z]\w*#test_\w+\z/, name) }
     end
   end
 end

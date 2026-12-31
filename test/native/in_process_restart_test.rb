@@ -109,7 +109,9 @@ class InProcessRestartTest < Minitest::Test
     entry = File.join(@directory, "ios.rb")
     File.write(entry, <<~RUBY)
       require "lota"
-      Lota::Native::System.define_singleton_method(:os) { "iOS" }
+      module Lota
+        Native::System.define_singleton_method(:os) { "iOS" }
+      end
       exit Lota::Boot.new(#{RESTART.dump}, ARGV).call
     RUBY
     output, status = capture2e(variables, RbConfig.ruby, entry, "quits")

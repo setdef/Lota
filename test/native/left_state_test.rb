@@ -73,9 +73,9 @@ class LeftEngineStateTest < Minitest::Test
   # for a game's files. A test that does either leaves it so for good.
   def test_the_folder_of_the_games_files
     assert_left_alone("Lota::Filesystem.source", <<~RUBY)
-      Lota::Native::Filesystem.open
-      Lota::Native::Filesystem.init($PROGRAM_NAME)
-      Lota::Native::Filesystem.set_source(__dir__)
+      Native::Filesystem.open
+      Native::Filesystem.init($PROGRAM_NAME)
+      Native::Filesystem.set_source(__dir__)
     RUBY
   end
 
@@ -99,9 +99,11 @@ class LeftEngineStateTest < Minitest::Test
       File.write(file, <<~RUBY)
         require #{File.expand_path('native_helper', __dir__).dump}
         require #{File.expand_path('../engine_helper', __dir__).dump}
-        class LeaverTest < Minitest::Test
-          def test_leave
-            #{script}
+        module Lota
+          class LeaverTest < Minitest::Test
+            def test_leave
+              #{script}
+            end
           end
         end
       RUBY

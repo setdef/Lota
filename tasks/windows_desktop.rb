@@ -70,7 +70,7 @@ module WindowsDesktop
     ),
     DesktopTests::Group.new(
       file: "test/native/cursor_test.rb",
-      tests: %w[CursorTest#test_the_global_position_is_the_pointer_on_its_display],
+      tests: %w[Lota::CursorTest#test_the_global_position_is_the_pointer_on_its_display],
       reason: "it moves Windows' pointer and reads where it is on the desktop"
     ),
     DesktopTests::Group.new(
@@ -87,9 +87,9 @@ module WindowsDesktop
     DesktopTests::Group.new(
       file: "test/native/error_handler_test.rb",
       tests: %w[
-        ErrorHandlerTest#test_ctrl_c_copies_the_error_and_its_traceback
-        ErrorHandlerTest#test_c_alone_copies_nothing
-        ErrorHandlerTest#test_an_error_whose_text_is_not_utf8_is_shown_without_its_stray_bytes
+        Lota::ErrorHandlerTest#test_ctrl_c_copies_the_error_and_its_traceback
+        Lota::ErrorHandlerTest#test_c_alone_copies_nothing
+        Lota::ErrorHandlerTest#test_an_error_whose_text_is_not_utf8_is_shown_without_its_stray_bytes
       ],
       reason: "they write the clipboard, which every desktop of the window station shares, and read it back"
     ),

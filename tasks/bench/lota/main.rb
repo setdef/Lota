@@ -31,123 +31,122 @@ require_relative "../recorder"
 NATIVE_TEST = ENV.fetch("LOTA_BENCH_NATIVE_TEST", "1") != "0"
 require "lota_native_test" if NATIVE_TEST
 
-# The scenarios, one method each, so that both JITs compile each loop as
-# one method once the warm-up frames have called it often enough.
-module BenchScenarios
-  DRAWS = Integer(ENV.fetch("LOTA_BENCH_DRAWS", "10000"))
+module Lota
+  # The scenarios, one method each, so that both JITs compile each loop as
+  # one method once the warm-up frames have called it often enough.
+  module ::BenchScenarios
+    DRAWS = Integer(ENV.fetch("LOTA_BENCH_DRAWS", "10000"))
 
-  # A Ruby method with rectangle's parameters that does nothing.
-  def self.nothing(_mode, _x, _y, _width, _height)
-    nil
-  end
-
-  # The loop, calling a Ruby method instead of the engine.
-  def self.ruby_noop
-    i = 0
-    while i < DRAWS
-      nothing("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
-      i += 1
+    # A Ruby method with rectangle's parameters that does nothing.
+    def self.nothing(_mode, _x, _y, _width, _height)
+      nil
     end
-  end
 
-  # The loop, crossing into C++ through Rice and doing nothing there.
-  def self.noop
-    raise ArgumentError, "the scenario noop needs lota_native_test" unless NATIVE_TEST
-
-    i = 0
-    while i < DRAWS
-      LotaNativeTest.noop_rectangle("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
-      i += 1
+    # The loop, calling a Ruby method instead of the engine.
+    def self.ruby_noop
+      i = 0
+      while i < DRAWS
+        nothing("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
+        i += 1
+      end
     end
-  end
 
-  # The generated binding, called directly.
-  def self.native
-    i = 0
-    while i < DRAWS
-      Lota::Native::Graphics.rectangle("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
-      i += 1
+    # The loop, crossing into C++ through Rice and doing nothing there.
+    def self.noop
+      raise ArgumentError, "the scenario noop needs lota_native_test" unless NATIVE_TEST
+
+      i = 0
+      while i < DRAWS
+        LotaNativeTest.noop_rectangle("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
+        i += 1
+      end
     end
-  end
 
-  # Lota's public method, as a game calls it.
-  def self.rectangle
-    i = 0
-    while i < DRAWS
-      Lota::Graphics.rectangle(:fill, (i % 100) * 8, (i / 100) * 6, 4, 4)
-      i += 1
+    # The generated binding, called directly.
+    def self.native
+      i = 0
+      while i < DRAWS
+        Native::Graphics.rectangle("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
+        i += 1
+      end
     end
-  end
 
-  # A color for each rectangle, set without allocating.
-  def self.set_color
-    i = 0
-    while i < DRAWS
-      Lota::Native::Graphics.set_color((i % 8) * 0.125, (i % 4) * 0.25, (i % 2) * 0.5, 1.0)
-      Lota::Native::Graphics.rectangle("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
-      i += 1
+    # Lota's public method, as a game calls it.
+    def self.rectangle
+      i = 0
+      while i < DRAWS
+        Lota::Graphics.rectangle(:fill, (i % 100) * 8, (i / 100) * 6, 4, 4)
+        i += 1
+      end
     end
-  end
 
-  # A color for each rectangle, set through rule 6's writer, which takes
-  # an Array.
-  def self.color_writer
-    i = 0
-    while i < DRAWS
-      Lota::Graphics.color = (i % 8) * 0.125, (i % 4) * 0.25, (i % 2) * 0.5, 1.0
-      Lota::Native::Graphics.rectangle("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
-      i += 1
+    # A color for each rectangle, set without allocating.
+    def self.set_color
+      i = 0
+      while i < DRAWS
+        Native::Graphics.set_color((i % 8) * 0.125, (i % 4) * 0.25, (i % 2) * 0.5, 1.0)
+        Native::Graphics.rectangle("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
+        i += 1
+      end
     end
-  end
 
-  # The color read before each rectangle, through rule 4's getter, which
-  # returns an Array.
-  def self.color_reader
-    i = 0
-    while i < DRAWS
-      Lota::Graphics.color
-      Lota::Native::Graphics.rectangle("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
-      i += 1
+    # A color for each rectangle, set through rule 6's writer, which takes
+    # an Array.
+    def self.color_writer
+      i = 0
+      while i < DRAWS
+        Lota::Graphics.color = (i % 8) * 0.125, (i % 4) * 0.25, (i % 2) * 0.5, 1.0
+        Native::Graphics.rectangle("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
+        i += 1
+      end
     end
-  end
 
-  # A game's frame in small, once for each of its things: the transform
-  # pushed and moved to the thing, a color set and read back, a rectangle
-  # and a word drawn, and the transform popped. Each of these is a call a
-  # game makes every frame, so what any of them allocates, and any major
-  # collection it sets off, shows here as a game would meet it.
-  def self.frame
-    i = 0
-    while i < DRAWS
-      Lota::Graphics.push
-      Lota::Graphics.translate((i % 100) * 8, (i / 100) * 6)
-      Lota::Graphics.color = (i % 8) * 0.125, (i % 4) * 0.25, (i % 2) * 0.5, 1.0
-      Lota::Graphics.color
-      Lota::Graphics.rectangle(:fill, 0, 0, 4, 4)
-      Lota::Graphics.print("hp", 0, 0)
-      Lota::Graphics.pop
-      i += 1
+    # The color read before each rectangle, through rule 4's getter, which
+    # returns an Array.
+    def self.color_reader
+      i = 0
+      while i < DRAWS
+        Lota::Graphics.color
+        Native::Graphics.rectangle("fill", (i % 100) * 8, (i / 100) * 6, 4, 4)
+        i += 1
+      end
     end
-  end
 
-  # The single calls the scenario +calls+ times, by name.
-  def self.calls
-    red = 0.25
-    green = 0.5
-    blue = 0.75
-    alpha = 1.0
-    calls = {
-      "empty block" => -> {},
-      "Lota::Graphics.width" => -> { Lota::Graphics.width },
-      "Lota::Graphics.color" => -> { Lota::Graphics.color },
-      "Lota::Graphics.dimensions" => -> { Lota::Graphics.dimensions },
-      "Lota::Native::Graphics.set_color(r, g, b, a)" => -> { Lota::Native::Graphics.set_color(red, green, blue, alpha) },
-      "Lota::Graphics.color = r, g, b, a" => -> { Lota::Graphics.color = red, green, blue, alpha },
-      "LotaNativeTest.noop_rectangle" => -> { LotaNativeTest.noop_rectangle("fill", 8, 6, 4, 4) },
-      "Lota::Native::Graphics.rectangle" => -> { Lota::Native::Graphics.rectangle("fill", 8, 6, 4, 4) },
-      "Lota::Graphics.rectangle" => -> { Lota::Graphics.rectangle(:fill, 8, 6, 4, 4) },
-    }
-    NATIVE_TEST ? calls : calls.except("LotaNativeTest.noop_rectangle")
+    # A game's frame in small, once for each of its things: the transform
+    # pushed and moved to the thing, a color set and read back, a rectangle
+    # and a word drawn, and the transform popped. Each of these is a call a
+    # game makes every frame, so what any of them allocates, and any major
+    # collection it sets off, shows here as a game would meet it.
+    def self.frame
+      i = 0
+      while i < DRAWS
+        Lota::Graphics.push
+        Lota::Graphics.translate((i % 100) * 8, (i / 100) * 6)
+        Lota::Graphics.color = (i % 8) * 0.125, (i % 4) * 0.25, (i % 2) * 0.5, 1.0
+        Lota::Graphics.color
+        Lota::Graphics.rectangle(:fill, 0, 0, 4, 4)
+        Lota::Graphics.print("hp", 0, 0)
+        Lota::Graphics.pop
+        i += 1
+      end
+    end
+
+    # The single calls the scenario +calls+ times, by name.
+    def self.calls
+      red, green, blue, alpha = 0.25, 0.5, 0.75, 1.0
+      calls = {
+        "empty block" => -> {},
+        "Lota::Graphics.width" => -> { Lota::Graphics.width },
+        "Lota::Graphics.color" => -> { Lota::Graphics.color },
+        "Lota::Graphics.dimensions" => -> { Lota::Graphics.dimensions },
+        "Lota::Native::Graphics.set_color(r, g, b, a)" => -> { Native::Graphics.set_color(red, green, blue, alpha) },
+        "Lota::Graphics.color = r, g, b, a" => -> { Lota::Graphics.color = red, green, blue, alpha },
+        "LotaNativeTest.noop_rectangle" => -> { LotaNativeTest.noop_rectangle("fill", 8, 6, 4, 4) },
+        "Lota::Native::Graphics.rectangle" => -> { Native::Graphics.rectangle("fill", 8, 6, 4, 4) },
+        "Lota::Graphics.rectangle" => -> { Lota::Graphics.rectangle(:fill, 8, 6, 4, 4) },
+      }
+      NATIVE_TEST ? calls : calls.except("LotaNativeTest.noop_rectangle")
+    end
   end
 end
 

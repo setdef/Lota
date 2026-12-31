@@ -108,8 +108,10 @@ class EngineObjectTest < Minitest::Test
   def test_a_collection_leaves_a_released_object_the_game_holds_alone
     output, status = ruby_of_its_own("-e", <<~RUBY)
       require "lota"
-      Lota::Native::Data.open
-      Lota::Native::Physics.open
+      module Lota
+        Native::Data.open
+        Native::Physics.open
+      end
       held = [Lota::Data::ByteData.new(1), Lota::Physics::World.new]
       p held.map(&:release)
       3.times { GC.start(full_mark: true, immediate_sweep: true) }

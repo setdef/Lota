@@ -72,9 +72,11 @@ class VideoPlaybackTest < Minitest::Test
   def test_a_stream_can_change_what_it_keeps_time_by_while_it_decodes
     output, status = ruby_of_its_own("-e", <<~RUBY, environment: { "SAMPLE" => File.join(ROOT, "vendor/love/testing/resources/sample.ogv") })
       require "lota"
-      Lota::Native::Filesystem.open
-      Lota::Native::Filesystem.init($PROGRAM_NAME)
-      %i[Timer Video].each { |name| Lota::Native.const_get(name).open }
+      module Lota
+        Native::Filesystem.open
+        Native::Filesystem.init($PROGRAM_NAME)
+        %i[Timer Video].each { |name| Native.const_get(name).open }
+      end
       streams = Array.new(40) do
         Lota::Video::VideoStream.new(Lota::Filesystem.open_native_file(ENV.fetch("SAMPLE"), :r).first)
       end

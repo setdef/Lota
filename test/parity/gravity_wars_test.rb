@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require_relative "../engine_helper"
 require_relative "parity_helper"
 
 # Gravity Wars, unchanged, in the reference love, and its Ruby translation
@@ -114,7 +115,7 @@ class GravityWarsTest < Minitest::Test
   # the drawable the window opened with (OPENED), at the frame's bottom
   # left, row by row, and those outside it.
   private def opened_and_outside(path)
-    Lota::Native::Image.open
+    EngineHelper.open_modules(:Image)
     frame = Lota::Image::ImageData.new(Lota::Filesystem.new_file_data(File.binread(path), File.basename(path)).first)
     bytes = LotaNativeTest.image_data_bytes(frame.__send__(:native)).b
     row_size = frame.width * 4

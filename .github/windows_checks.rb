@@ -258,8 +258,8 @@ module WindowsChecks
     # OpenAL Soft plays into a wave file, as the tests have it.
     ENV["ALSOFT_CONF"] = File.join(ROOT, "test/alsoft.conf")
     ENV["LOTA_TEST_HOME"] = Dir.mktmpdir("lota-windows-")
-    require "lota"
-    %i[Data Sound Audio].each { |name| Lota::Native.const_get(name).open }
+    require_relative "../test/engine_helper" # which requires "lota"
+    EngineHelper.open_modules(:Data, :Sound, :Audio)
     modules = loaded_modules
     puts "Loaded:", modules.map { |path| "  #{path}" }
     Dir.children(LIBRARIES).sort.each do |dll|

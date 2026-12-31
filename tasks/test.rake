@@ -175,7 +175,7 @@ QUICK_LEAVES_OUT = %w[
   InProcessRestartTest
   NoGameRunTest
   PhysicsBindingsTest#test_bodies_never_returns_a_wrapper_the_collector_found_dead
-  JoystickEventsTest#test_joysticks_never_returns_a_wrapper_the_collector_found_dead
+  Lota::JoystickEventsTest#test_joysticks_never_returns_a_wrapper_the_collector_found_dead
   NativeGemTest#test_a_warning_stops_the_build
   NativeGemTest#test_a_source_archive_that_is_missing_or_not_the_one_recorded_stops_the_build
   NativeGemTest#test_a_bundled_library_the_record_lacks_stops_the_build

@@ -6,6 +6,7 @@
 #++
 
 require_relative "tree_helper"
+require_relative "../engine_helper"
 require_relative "../lovetest/lovetest_skips"
 require_relative "../../tasks/windows_desktop"
 require "rake"
@@ -531,7 +532,7 @@ class RakeTasksTest < Minitest::Test
     end
 
     assert_nil failure, "#{failure&.message}\n#{out}\n#{reported(err)}"
-    Lota::Native::Sensor.open
+    EngineHelper.open_modules(:Sensor)
     sensorless = %i[accelerometer gyroscope].none? { |sensor_type| Lota::Sensor.sensor?(sensor_type) }
     skips = LovetestSkips.expected + (TestHome::LINUX ? 0 : off_linux_skips) + (sensorless ? 3 : 0)
     assert_match(/^\d+ runs, \d+ assertions, 0 failures, 0 errors, #{skips} skips$/, out)

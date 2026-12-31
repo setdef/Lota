@@ -48,12 +48,12 @@ class TimerClockTest < Minitest::Test
   # of the module raises. A process of its own, which opens nothing,
   # shows it.
   def test_time_answers_before_the_timer_module_is_open
-    script = "require #{File.join(__dir__, '../../lib/lota').dump}; p Lota::Native::Timer.open?, " \
+    script = "require #{File.join(__dir__, '../../lib/lota').dump}; p Lota.timer, " \
       "Lota::Timer.time.class; begin; Lota::Timer.delta; rescue RuntimeError => e; p e.message; end"
     output, status = capture2e({}, RbConfig.ruby, "-e", script)
 
     assert_predicate status, :success?, output
-    assert_equal "false\nFloat\n\"Lota::Timer is not open.\"\n", output
+    assert_equal "nil\nFloat\n\"Lota::Timer is not open.\"\n", output
   end
 
   # Timer::step (Timer.cpp:57-80) works the frame rate out of the steps

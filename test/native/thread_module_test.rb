@@ -22,11 +22,13 @@ class ThreadModuleTest < Minitest::Test
   # opens them, with the filesystem reading GAME.
   SETUP = <<~RUBY
     require "lota"
-    Lota::Native::Filesystem.open
-    Lota::Native::Filesystem.init($PROGRAM_NAME)
-    Lota::Native::Filesystem.set_source(#{GAME.dump})
-    %i[Data Thread Timer Event Math Physics Image Sound Font].each { |name| Lota::Native.const_get(name).open }
-    Lota::Native::Audio.open
+    module Lota
+      Native::Filesystem.open
+      Native::Filesystem.init($PROGRAM_NAME)
+      Native::Filesystem.set_source(#{GAME.dump})
+      %i[Data Thread Timer Event Math Physics Image Sound Font].each { |name| Native.const_get(name).open }
+      Native::Audio.open
+    end
     $stdout.sync = true
     CHANNEL = Lota::Thread.channel("out")
     def run_thread(code, *arguments)
@@ -67,7 +69,7 @@ class ThreadModuleTest < Minitest::Test
         GC.start
         out.push(body.y > 0)
         source = Lota::Audio::Source.new(Lota::Sound::SoundData.new(441, 44_100, 16, 1))
-        out.push([Lota::Audio.volume, source.play, Lota::Native::Font.open?])
+        out.push([Lota::Audio.volume, source.play, !Lota.font.nil?])
         source.stop
       CODE
       Lota::Math.random_seed = 3
@@ -125,7 +127,9 @@ class ThreadModuleTest < Minitest::Test
   # thread.
   def test_the_input_and_system_modules_answer_in_a_thread_as_on_the_main_one
     output = run_script(<<~RUBY)
-      %i[Keyboard Joystick Mouse Touch Sensor System].each { |name| Lota::Native.const_get(name).open }
+      module Lota
+        %i[Keyboard Joystick Mouse Touch Sensor System].each { |name| Native.const_get(name).open }
+      end
       CALLS = <<~CODE
         [Lota::Keyboard.down?(:a), Lota::Keyboard.key_repeat?, Lota::Joystick.joystick_count,
           Lota::Mouse.down?(1), Lota::Touch.touches, Lota::Sensor.sensor?(:accelerometer), Lota::System.os,

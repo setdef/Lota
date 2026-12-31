@@ -28,9 +28,10 @@ class CloseModulesTest < Minitest::Test
       Lota::Boot.new(#{EngineHelper::CONF.dump}).init
       LotaNativeTest.stay_in_background
     end
-    def still_open
-      names = [*Lota::Boot::MODULES.keys, :filesystem].select { |name| Lota::Native.const_get(name.capitalize).open? }
-      names.map(&:to_s)
+    module Lota
+      MODULES = Native.constants.map { |name| Native.const_get(name) }.select { |value| value.respond_to?(:open?) }
+      def self.still_open = MODULES.select(&:open?)
+      def self.close = Native.close_modules
     end
     boot
   RUBY
@@ -57,8 +58,8 @@ class CloseModulesTest < Minitest::Test
       Lota::Thread.channel("kept").push(1)
       # Nothing but the event queue holds this one.
       Lota::Event.push(:later, Lota::Graphics::Canvas.new(8, 8))
-      p Lota::Native.close_modules
-      p still_open
+      p Lota.close
+      p Lota.still_open
       p objects.map(&:release)
       begin
         objects.first.width
@@ -67,13 +68,13 @@ class CloseModulesTest < Minitest::Test
       end
       GC.start(full_mark: true, immediate_sweep: true)
       boot
-      p still_open.size == Lota::Boot::MODULES.size + 1
+      p Lota.still_open == Lota::MODULES
       p Lota::Thread.channel("kept").count
       image = Lota::Graphics::Image.new(Lota::Image::ImageData.new(16, 16))
       Lota::Graphics.draw(image, 1, 1)
       Lota::Graphics.present
       p Lota::Graphics.dimensions
-      p Lota::Native.close_modules
+      p Lota.close
     RUBY
 
     assert_equal [
@@ -106,16 +107,16 @@ class CloseModulesTest < Minitest::Test
       CODE
       thread.start
       Lota::Thread.channel("kept").push(1)
-      p Lota::Native.close_modules
+      p Lota.close
       p Lota::Thread.channel("kept").count
       p thread.release
       Lota::Thread.channel("go").push(true)
       p Lota::Thread.channel("done").demand(30)
-      100.times { Lota::Native.close_modules.empty? ? break : sleep(0.05) }
-      p Lota::Native.close_modules
-      p Lota::Native::Thread.open?
+      100.times { Lota.close.empty? ? break : sleep(0.05) }
+      p Lota.close
+      p Lota.still_open
     RUBY
 
-    assert_equal ['["thread"]', "1", "false", "true", "[]", "false"], output
+    assert_equal ['["thread"]', "1", "false", "true", "[]", "[]"], output
   end
 end

@@ -177,9 +177,9 @@ class ShaderTest < Minitest::Test
   end
 
   def test_texture2d_is_marked_deprecated_where_the_shader_was_made
-    output = Lota::Deprecation.output?
+    output = Lota.deprecation_output?
     EngineHelper.forget_deprecations
-    Lota::Deprecation.output = true
+    Lota.deprecation_output = true
     out, = capture_io do
       Lota::Graphics::Shader.new("vec4 effect(vec4 c, Image t, vec2 tc, vec2 pc) { return texture2D(t, tc); }\n")
     end
@@ -187,7 +187,7 @@ class ShaderTest < Minitest::Test
     assert_match(/#{Regexp.escape(__FILE__)}:\d+: Using deprecated texture2D\(\) or texture3D\(\) or textureCube\(\) /, out)
     assert_includes out, "(replaced by texture() function calls)"
   ensure
-    capture_io { Lota::Deprecation.output = output }
+    capture_io { Lota.deprecation_output = output }
   end
 
   # A matrix is a flat Array or one of rows, row-major unless the layout
@@ -336,9 +336,9 @@ class ShaderTest < Minitest::Test
   end
 
   def test_an_old_uniform_name_is_marked_deprecated
-    output = Lota::Deprecation.output?
+    output = Lota.deprecation_output?
     EngineHelper.forget_deprecations
-    Lota::Deprecation.output = true
+    Lota.deprecation_output = true
     out, = capture_io do
       Lota::Graphics::Shader.new("uniform Image texture;\n" \
         "vec4 effect(vec4 c, Image t, vec2 tc, vec2 pc) { return Texel(texture, tc); }\n")
@@ -346,16 +346,16 @@ class ShaderTest < Minitest::Test
 
     assert_includes out, "'texture' uniform variable name in shader code"
   ensure
-    capture_io { Lota::Deprecation.output = output }
+    capture_io { Lota.deprecation_output = output }
   end
 
   # w_newShader marks a vertex input with no location (wrap_Graphics.cpp:
   # 1644-1647). The engine here gives every input a location, so a stand-in
   # names one without.
   def test_a_vertex_input_without_a_location_is_marked_deprecated
-    output = Lota::Deprecation.output?
+    output = Lota.deprecation_output?
     EngineHelper.forget_deprecations
-    Lota::Deprecation.output = true
+    Lota.deprecation_output = true
     native = Object.new
     def native.deprecated_texture_functions? = false
     def native.deprecated_texture_uniform? = false
@@ -364,6 +364,6 @@ class ShaderTest < Minitest::Test
 
     assert_includes out, "vertex input attribute(s) Extra without a 'location' layout qualifier in shader code"
   ensure
-    capture_io { Lota::Deprecation.output = output }
+    capture_io { Lota.deprecation_output = output }
   end
 end

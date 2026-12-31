@@ -107,8 +107,10 @@ class SanitizerTest < Minitest::Test
         RbConfig.ruby, "-I#{sanitized_lib}", "-I#{File.join(ROOT, 'lib')}", "-e", <<~RUBY
           require "lota_native_test"
           require "lota/native"
-          Lota::Native::Mouse.open
-          100.times { Lota::Native::Mouse.global_position }
+          module Lota
+            Native::Mouse.open
+            100.times { Native::Mouse.global_position }
+          end
           LotaNativeTest.forget_a_block
           puts "the calls returned"
         RUBY
@@ -163,15 +165,17 @@ class SanitizerTest < Minitest::Test
       require "lota_native_test"
       require "lota/native"
       Warning[:experimental] = false
-      Lota::Native::Data.open
-      Ractor.new do
-        3.times do
-          Lota::Native::Graphics.open?
-        rescue ThreadError
-          nil
-        end
-        Lota::Native::Data.new_byte_data_of_size(4).perform_atomic([proc { #{bug} }])
-      end.join
+      module Lota
+        Native::Data.open
+        Ractor.new do
+          3.times do
+            Native::Graphics.open?
+          rescue ThreadError
+            nil
+          end
+          Native::Data.new_byte_data_of_size(4).perform_atomic([proc { #{bug} }])
+        end.join
+      end
       puts "the bug went unreported"
     RUBY
   end
@@ -185,7 +189,9 @@ class SanitizerTest < Minitest::Test
     output, status = ruby_of_its_own("-e", <<~RUBY, timeout: CHILD_TIMEOUT)
       require "lota"
       Warning[:experimental] = false
-      %i[Data Thread Timer Event].each { |name| Lota::Native.const_get(name).open }
+      module Lota
+        %i[Data Thread Timer Event].each { |name| Native.const_get(name).open }
+      end
       data = Lota::Data::ByteData.new(64)
       channel = Lota::Thread::Channel.new
       shared = Ractor.make_shareable(Lota::Thread.carry([data, channel]))

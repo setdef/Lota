@@ -315,9 +315,9 @@ class TextBatchTest < Minitest::Test
   # makes a TextBatch; the notice names Lota's methods and where the game
   # called it, and prints once.
   def test_text_new_makes_a_text_batch_and_prints_loves_deprecation_notice
-    output = Lota::Deprecation.output?
+    output = Lota.deprecation_output?
     EngineHelper.forget_deprecations
-    Lota::Deprecation.output = true
+    Lota.deprecation_output = true
     text = nil
     first, = capture_io { text = Lota::Graphics::Text.new(Lovetest.font, "test") }
     second, = capture_io { Lota::Graphics::Text.new(Lovetest.font) }
@@ -327,7 +327,7 @@ class TextBatchTest < Minitest::Test
     assert_match(/\ALota - Warning: .*text_batch_test\.rb:\d+: Using deprecated function Lota::Graphics::Text\.new \(renamed to Lota::Graphics::TextBatch\.new\)\n\z/, first)
     assert_empty second
   ensure
-    capture_io { Lota::Deprecation.output = output }
+    capture_io { Lota.deprecation_output = output }
   end
 
   def test_text_matches_every_text_batch

@@ -5,6 +5,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require_relative "../engine_helper"
 require_relative "parity_helper"
 require_relative "frame_comparison"
 
@@ -174,7 +175,7 @@ class ArkanoidTest < Minitest::Test
 
   # The PNG file at +path+, decoded by LÖVE's image module.
   def frame(path)
-    Lota::Native::Image.open
+    EngineHelper.open_modules(:Image)
     Lota::Image::ImageData.new(Lota::Filesystem.new_file_data(File.binread(path), File.basename(path)).first)
   end
 end

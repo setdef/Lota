@@ -30,7 +30,7 @@ class SettingsTest < Minitest::Test
   end
 
   def test_the_version_is_the_engines
-    assert_equal Lota::Native::VERSION, settings.version
+    assert_equal Lota._version, settings.version
     assert_includes File.read(File.expand_path("../vendor/love/src/common/version.h", __dir__)),
       %(#define LOVE_VERSION_STRING "#{settings.version}")
   end

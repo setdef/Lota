@@ -36,7 +36,7 @@ class MetalWatchTest < Minitest::Test
         require #{File.join(Parity::ROOT, 'test/engine_helper').dump}
         EngineHelper.open_window
         frames = 0
-        Lota::Native::Graphics.capture_screenshot(-> (_image) { frames += 1 })
+        Lota::Graphics.capture_screenshot { frames += 1 }
         Lota::Graphics.clear(1, 0, 0)
         Lota::Graphics.present
         puts frames

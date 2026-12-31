@@ -45,7 +45,7 @@ class CanvasTest < Minitest::Test
   end
 
   def test_the_texture_wraps_the_engines_texture
-    assert_instance_of Lota::Native::Texture, Canvas.new(4, 4).__send__(:native)
+    assert_equal "Lota::Native::Texture", Canvas.new(4, 4).__send__(:native).class.name
   end
 
   def test_the_texture_says_it_is_a_canvas

@@ -22,9 +22,11 @@ class RactorTest < Minitest::Test
   SETUP = <<~RUBY
     require "lota"
     Warning[:experimental] = false
-    Lota::Native::Filesystem.open
-    Lota::Native::Filesystem.init($PROGRAM_NAME)
-    %i[Data Timer Event Math Physics Image Sound].each { |name| Lota::Native.const_get(name).open }
+    module Lota
+      Native::Filesystem.open
+      Native::Filesystem.init($PROGRAM_NAME)
+      %i[Data Timer Event Math Physics Image Sound].each { |name| Native.const_get(name).open }
+    end
     $stdout.sync = true
   RUBY
 
@@ -40,20 +42,22 @@ class RactorTest < Minitest::Test
   # collector, made from that Ractor and kept through a collection.
   def test_the_modules_loves_threads_may_use_answer_in_another_ractor
     output = run_script(<<~RUBY)
-      p(Ractor.new do
-        world = Lota::Physics::World.new(0, 10)
-        body = Lota::Physics::Body.new(world, 0, 0, :dynamic)
-        Lota::Physics::CircleShape.new(body, 1)
-        Lota::Physics::Body.new(world, 0, 3, :static).then { |ground| Lota::Physics::RectangleShape.new(ground, 10, 1) }
-        touched = []
-        world.callbacks = ->(*) { touched << :begin }, nil, nil, nil
-        GC.start
-        60.times { world.update(1.0 / 60) }
-        [Lota::Native::Math.random_generator.object_type,
-          Lota::Math::Transform.new.translate(2, 3).transform_point(1, 1),
-          Lota::Filesystem.new_file_data("abc", "a.txt").first.string,
-          Lota::Timer.time.class, body.y > 0, touched.first]
-      end.value)
+      module Lota
+        p(Ractor.new do
+          world = Lota::Physics::World.new(0, 10)
+          body = Lota::Physics::Body.new(world, 0, 0, :dynamic)
+          Lota::Physics::CircleShape.new(body, 1)
+          Lota::Physics::Body.new(world, 0, 3, :static).then { |ground| Lota::Physics::RectangleShape.new(ground, 10, 1) }
+          touched = []
+          world.callbacks = ->(*) { touched << :begin }, nil, nil, nil
+          GC.start
+          60.times { world.update(1.0 / 60) }
+          [Native::Math.random_generator.object_type,
+            Lota::Math::Transform.new.translate(2, 3).transform_point(1, 1),
+            Lota::Filesystem.new_file_data("abc", "a.txt").first.string,
+            Lota::Timer.time.class, body.y > 0, touched.first]
+        end.value)
+      end
     RUBY
 
     assert_equal %(["RandomGenerator", [3.0, 4.0], "abc", Float, true, :begin]\n), output
@@ -66,15 +70,17 @@ class RactorTest < Minitest::Test
   # answers there, as keyboard does, which LÖVE lets a thread load.
   def test_graphics_and_window_stay_on_the_main_thread
     output = run_script(<<~RUBY)
-      Ractor.new do
-        [-> { Lota::Native::Graphics.open? }, -> { Lota::Native::Window.open },
-          -> { Lota::Native::Keyboard.open? }].map do |call|
-          call.call
-          :called
-        rescue ThreadError => e
-          [e.class.name, e.message]
-        end
-      end.value.each { |result| p result }
+      module Lota
+        Ractor.new do
+          [-> { Native::Graphics.open? }, -> { Native::Window.open },
+            -> { Native::Keyboard.open? }].map do |call|
+            call.call
+            :called
+          rescue ThreadError => e
+            [e.class.name, e.message]
+          end
+        end.value.each { |result| p result }
+      end
     RUBY
 
     assert_equal <<~OUTPUT, output
@@ -93,22 +99,24 @@ class RactorTest < Minitest::Test
   # each Ractor (doc/contributors/design/engine.md).
   def test_each_ractor_has_one_wrapper_of_its_own_for_each_object
     output = run_script(<<~RUBY)
-      main = Lota::Native::Math.random_generator
-      first, again, frozen = Ractor.new do
-        generator = Lota::Native::Math.random_generator
-        [generator.object_id, generator.equal?(Lota::Native::Math.random_generator), generator.frozen?]
-      end.value
-      p [first == main.object_id, again, frozen, main.equal?(Lota::Native::Math.random_generator)]
-      p(4.times.map do
-        Ractor.new do
-          2000.times.count do |i|
-            world = Lota::Native::Physics.new_world(0.0, 0.0, true)
-            body = Lota::Native::Physics.new_body(world, 0.0, 0.0, "dynamic")
-            GC.start if (i % 500).zero?
-            !body.world.equal?(world)
+      module Lota
+        main = Native::Math.random_generator
+        first, again, frozen = Ractor.new do
+          generator = Native::Math.random_generator
+          [generator.object_id, generator.equal?(Native::Math.random_generator), generator.frozen?]
+        end.value
+        p [first == main.object_id, again, frozen, main.equal?(Native::Math.random_generator)]
+        p(4.times.map do
+          Ractor.new do
+            2000.times.count do |i|
+              world = Native::Physics.new_world(0.0, 0.0, true)
+              body = Native::Physics.new_body(world, 0.0, 0.0, "dynamic")
+              GC.start if (i % 500).zero?
+              !body.world.equal?(world)
+            end
           end
-        end
-      end.map(&:value))
+        end.map(&:value))
+      end
     RUBY
 
     assert_equal "[false, true, false, true]\n[0, 0, 0, 0]\n", output

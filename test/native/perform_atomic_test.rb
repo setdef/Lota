@@ -22,7 +22,9 @@ class PerformAtomicTest < Minitest::Test
   def test_two_threads_take_turns_and_the_holder_runs_on
     output, status = ruby_of_its_own("-e", <<~RUBY, timeout: 30)
       require "lota"
-      Lota::Native::Data.open
+      module Lota
+        Native::Data.open
+      end
       data = Lota::Data::ByteData.new(1)
       order = Thread::Queue.new
       holder = Thread.new do

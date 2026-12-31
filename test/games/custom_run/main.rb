@@ -13,21 +13,23 @@
 # status 5.
 $stdout.sync = true
 
-def Lota.run
-  puts "run"
-  frames = 0
-  lambda do
-    frames += 1
-    puts "frame #{frames}"
-    return 5 if frames == 3
+module Lota
+  def self.run
+    puts "run"
+    frames = 0
+    lambda do
+      frames += 1
+      puts "frame #{frames}"
+      return 5 if frames == 3
 
-    if frames == 1
-      GC.disable
-      Fiber.new { 100.times { Lota::Graphics::Canvas.new(4, 4) } }.resume
-      Thread.new { GC.start(full_mark: true, immediate_sweep: true) }.join
-      GC.enable
+      if frames == 1
+        GC.disable
+        Fiber.new { 100.times { Lota::Graphics::Canvas.new(4, 4) } }.resume
+        ::Thread.new { GC.start(full_mark: true, immediate_sweep: true) }.join
+        GC.enable
+      end
+      puts "queued #{Native.queued_releases.positive? ? 'some' : 'none'}"
+      nil
     end
-    puts "queued #{Lota::Native.queued_releases.positive? ? 'some' : 'none'}"
-    nil
   end
 end

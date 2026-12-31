@@ -33,12 +33,16 @@ class DeprecationDrawingTest < Minitest::Test
     require "json"
     require #{File.expand_path('../engine_helper', __dir__).dump}
 
+    module Lota
+      def self.mark(...) = Deprecation.mark(...)
+    end
+
     def frame
       frames = []
-      Lota::Native::Graphics.capture_screenshot(-> (image) { frames << image })
+      Lota::Graphics.capture_screenshot { |image| frames << image }
       Lota::Graphics.clear(1, 1, 1)
       Lota::Graphics.present
-      Lota::Image::ImageData.__send__(:from_native, frames.fetch(0))
+      frames.fetch(0)
     end
 
     def corner(image) = image.pixel(image.width - 1, image.height - 1).first
@@ -48,16 +52,16 @@ class DeprecationDrawingTest < Minitest::Test
     end
 
     EngineHelper.open_window
-    Lota::Deprecation.output = false
-    Lota::Deprecation.mark("silent.hidden", :function, where: "a.rb:1: ")
+    Lota.deprecation_output = false
+    Lota.mark("silent.hidden", :function, where: "a.rb:1: ")
     image = frame
     puts "RESULT " + JSON.generate(step: "hidden", top: image.pixel(0, 0), corner: corner(image))
 
-    Lota::Deprecation.output = true
+    Lota.deprecation_output = true
     image = frame
     puts "RESULT " + JSON.generate(step: "shown", corner: corner(image))
 
-    Lota::Deprecation.mark("silent.band", :field, :replaced, "silent.other", where: "a.rb:2: ")
+    Lota.mark("silent.band", :field, :replaced, "silent.other", where: "a.rb:2: ")
     image = frame
     puts "RESULT " + JSON.generate(step: "marked", top: image.pixel(0, 0), corner: corner(image), lit: lit(image))
   RUBY

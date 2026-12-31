@@ -71,13 +71,13 @@ class PhysicsContactTest < Minitest::Test
   end
 
   private def with_deprecation_output
-    output = Lota::Deprecation.output?
+    output = Lota.deprecation_output?
     EngineHelper.forget_deprecations
-    Lota::Deprecation.output = true
+    Lota.deprecation_output = true
     out, = capture_io { yield }
     out
   ensure
-    capture_io { Lota::Deprecation.output = output }
+    capture_io { Lota.deprecation_output = output }
   end
 
   def test_a_contact_turns_off

@@ -40,7 +40,7 @@ class LotaRunTest < Minitest::Test
   # compatible with (boot.lua:381-384), for t.version +version+.
   def self.version_warning(version)
     "This game indicates it was made for version '#{version}' of LOVE.\n" \
-      "It may not be compatible with the running version (#{Lota::Native::VERSION}).\n"
+      "It may not be compatible with the running version (#{Lota._version}).\n"
   end
 
   # Runs the +lota+ program with +arguments+ and returns its output and
@@ -1085,15 +1085,15 @@ class LotaRunTest < Minitest::Test
   def test_what_the_game_saved_is_not_unpacked_with_it
     in_archive("saver.lota", ARCHIVED_GAME) do |archive, environment, cache|
       script = <<~RUBY
-        Lota::Native::Filesystem.open
-        Lota::Native::Filesystem.init($PROGRAM_NAME)
-        Lota::Native::Filesystem.set_source(ARGV[0])
-        Lota::Filesystem.identity = "lota-unpack-test"
-        Lota::Filesystem.write("saved.txt", "a score")
         module Lota
+          Native::Filesystem.open
+          Native::Filesystem.init($PROGRAM_NAME)
+          Native::Filesystem.set_source(ARGV[0])
+          Filesystem.identity = "lota-unpack-test"
+          Filesystem.write("saved.txt", "a score")
           p Dir.children(Archive.new(ARGV[0]).unpack(ARGV[1])).sort
+          Filesystem.remove("saved.txt")
         end
-        Lota::Filesystem.remove("saved.txt")
       RUBY
       output, status = ruby_of_its_own("-rlota", "-e", script, archive, cache, environment:)
 

@@ -278,9 +278,9 @@ class DataModuleFunctionsTest < Minitest::Test
   # String, and marks the variant deprecated (wrap_DataModule.cpp:
   # 311-320).
   def test_hash_with_the_function_first_is_deprecated
-    output = Lota::Deprecation.output?
+    output = Lota.deprecation_output?
     EngineHelper.forget_deprecations
-    Lota::Deprecation.output = true
+    Lota.deprecation_output = true
     out, = capture_io { Lota::Data.hash(:md5, "helloworld") }
 
     assert_match(/\ALota - Warning: .*data_module_test\.rb:\d+: Using deprecated function variant in Lota::Data\.hash \(replaced by variant with container return type parameter\)\n\z/, out)
@@ -288,7 +288,7 @@ class DataModuleFunctionsTest < Minitest::Test
       assert_equal "fc5e038d38a57032085441e7fe7010b0", Lota::Data.hash(:md5, "helloworld").unpack1("H*")
     end
   ensure
-    capture_io { Lota::Deprecation.output = output }
+    capture_io { Lota.deprecation_output = output }
   end
 
   def test_packed_size_refuses_variable_lengths

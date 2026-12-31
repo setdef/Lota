@@ -27,9 +27,11 @@ class RefusedDialogsTest < Minitest::Test
 
   SCRIPT = <<~RUBY
     require "lota"
-    Lota::Native::Window.open
-    puts "shown: \#{Lota::Native::Window.show_message_box('Initialization error', 'The window failed to start', 'error', false)}"
-    puts "buttons: \#{Lota::Native::Window.show_message_box_with_buttons('Quit?', 'Really?', %w[Yes No], nil, nil, 'warning', false)}"
+    module Lota
+      Native::Window.open
+      puts "shown: \#{Native::Window.show_message_box('Initialization error', 'The window failed to start', 'error', false)}"
+      puts "buttons: \#{Native::Window.show_message_box_with_buttons('Quit?', 'Really?', %w[Yes No], nil, nil, 'warning', false)}"
+    end
   RUBY
 
   def test_the_library_refuses_a_dialog_with_its_message_on_standard_error

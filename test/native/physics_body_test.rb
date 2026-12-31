@@ -179,16 +179,16 @@ class PhysicsBodyTest < Minitest::Test
   # Body:getFixtures is Body:getShapes under LÖVE 11's name, and its
   # first use prints LÖVE's notice (wrap_Body.cpp:630-634).
   def test_fixtures_is_shapes_with_a_deprecation_notice
-    output = Lota::Deprecation.output?
+    output = Lota.deprecation_output?
     EngineHelper.forget_deprecations
-    Lota::Deprecation.output = true
+    Lota.deprecation_output = true
     fixtures = nil
     out, = capture_io { fixtures = @body.fixtures }
 
     assert_equal @body.shapes, fixtures
     assert_match(/\ALota - Warning: .*physics_body_test\.rb:\d+: Using deprecated method Lota::Physics::Body#fixtures \(replaced by Lota::Physics::Body#shapes\)\n\z/, out)
   ensure
-    capture_io { Lota::Deprecation.output = output }
+    capture_io { Lota.deprecation_output = output }
   end
 
   def test_a_destroyed_body_raises_lovees_error

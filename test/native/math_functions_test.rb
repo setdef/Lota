@@ -119,9 +119,9 @@ class MathFunctionsTest < Minitest::Test
   # and takes simplex noise for one and two dimensions and Perlin noise
   # for three and four (wrap_Math.lua:115-127).
   def test_noise_is_deprecated_and_mixes_the_two_noises
-    output = Lota::Deprecation.output?
+    output = Lota.deprecation_output?
     EngineHelper.forget_deprecations
-    Lota::Deprecation.output = true
+    Lota.deprecation_output = true
     out, = capture_io { Lota::Math.noise(1) }
 
     assert_match(/\ALota - Warning: .*math_functions_test\.rb:\d+: Using deprecated function Lota::Math\.noise \(replaced by Lota::Math\.perlin_noise or Lota::Math\.simplex_noise\)\n\z/, out)
@@ -132,7 +132,7 @@ class MathFunctionsTest < Minitest::Test
       assert_equal Lota::Math.perlin_noise(0.3, 0.7, 0.2, 0.9), Lota::Math.noise(0.3, 0.7, 0.2, 0.9)
     end
   ensure
-    capture_io { Lota::Deprecation.output = output }
+    capture_io { Lota.deprecation_output = output }
   end
 
   # A generator of its own starts from the seed it is given, as
