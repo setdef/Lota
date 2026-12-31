@@ -85,6 +85,8 @@ class RbsParity
     if name == :initialize && [Data, Struct].include?(method_owner)
       return [label, "declared in sig/ but #{method_owner}#initialize implements it; declare self.new instead"]
     end
+    return if narrows_reader?(target, method_owner, name)
+
     unless owns?(owner, method_owner)
       message = "declared in sig/ but only inherited from #{describe(method_owner)}; " \
         "define it here or drop the declaration"
@@ -95,6 +97,22 @@ class RbsParity
     return if actual == :protected && visibility == :public
 
     [label, "#{visibility} in sig/ but #{actual} in lib/"]
+  end
+
+  # Whether +target+'s signature declares an attribute's reader that
+  # +method_owner+, which it inherits from, declares and defines. A reader
+  # only returns a variable, which each subclass sets, so a subclass can say
+  # more of its type without a method of its own.
+  private def narrows_reader?(target, method_owner, name)
+    readers.include?([name_of(target), name]) && target != method_owner && readers.include?([name_of(method_owner), name])
+  end
+
+  # Each attribute an instance has a reader for, with its class's name.
+  private def readers
+    @readers ||= environment.class_decls.flat_map do |type_name, entry|
+      own = entry.each_decl.select { |decl| ours_rbs?(decl) }.flat_map(&:members).grep(RBS::AST::Members::AttrReader)
+      own.select { |member| member.kind == :instance }.map { |member| [type_name.to_s.delete_prefix("::"), member.name] }
+    end.to_set
   end
 
   # The method that implements +name+ on +owner+, past any anonymous
@@ -260,7 +278,8 @@ class RbsParity
     methods[[kind, :"#{member.name}="]] = visibility if writer
   end
 
-  private def environment
+  # What the signatures declare, with every name of Lota's absolute.
+  def environment
     @environment ||= load_environment
   end
 
@@ -273,14 +292,16 @@ class RbsParity
 end
 
 # Run as a script: load every file in the lib dirs, then report.
-#   ruby tasks/rbs_parity.rb --sig sig --lib lib --native Lota::Native
+#   ruby tasks/rbs_parity.rb --sig sig --lib lib --native Lota::Native --sides Lota
 if $PROGRAM_NAME == __FILE__
   require "optparse"
-  options = { sig: [], lib: [], native: [] }
+  require_relative "signature_sides"
+  options = { sig: [], lib: [], native: [], sides: [] }
   OptionParser.new do |parser|
     parser.on("--sig DIR") { |dir| options[:sig] << dir }
     parser.on("--lib DIR") { |dir| options[:lib] << dir }
     parser.on("--native PREFIX") { |prefix| options[:native] << prefix }
+    parser.on("--sides NAMESPACE") { |namespace| options[:sides] << namespace }
   end.parse!
 
   options[:lib].each { |dir| $LOAD_PATH.unshift(File.expand_path(dir)) }
@@ -288,8 +309,9 @@ if $PROGRAM_NAME == __FILE__
     Dir.glob("**/*.rb", base: dir).sort.each { |file| require File.expand_path(file, dir) }
   end
 
-  found = RbsParity.new(sig_dirs: options[:sig], lib_dirs: options[:lib],
-    native_namespaces: options[:native]).violations
+  parity = RbsParity.new(sig_dirs: options[:sig], lib_dirs: options[:lib], native_namespaces: options[:native])
+  found = parity.violations
+  found += options[:sides].flat_map { |namespace| SignatureSides.new(parity.environment, namespace:).violations }
   abort <<~ERROR if found.any?
     ❌ Signatures and implementations disagree:
     #{found.map { |line| "  #{line}" }.join("\n")}
@@ -297,5 +319,5 @@ if $PROGRAM_NAME == __FILE__
     Fix the signature or the implementation.
   ERROR
 
-  puts "✅ Every signature has an implementation and every public method a signature"
+  puts "✅ Every signature has an implementation, every public method a signature, and sig/_internal/ what no game can reach"
 end

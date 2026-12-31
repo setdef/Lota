@@ -3,9 +3,7 @@
 
 module Lota
   module Joystick
-    class Joystick < Object[Native::Joystick::Joystick]
-      private def self.from_native: (Native::Joystick::Joystick native) -> Joystick
-
+    class Joystick < Object
       def connected?: () -> bool
 
       def name: () -> String

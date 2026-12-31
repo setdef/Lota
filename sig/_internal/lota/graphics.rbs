@@ -1,0 +1,52 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Graphics
+    private def self.raise_clear_arity: (number_or_text count) -> bot
+
+    private def self.clear_canvases: (Array[(number_or_text | bool | Array[number_or_text])?] arguments) -> nil
+
+    private def self.check_slice: (Integer position, Texture texture, number_or_text? slice, Array[number_or_text?] after) -> void
+
+    private def self.check_rectangle: (Integer position, number_or_text? x, Array[number_or_text?] rest) -> void
+
+    private def self.check_readback_rectangle: (number_or_text? x, Array[number_or_text?] rest, Lota::Image::ImageData? dest, Array[number_or_text?] at) -> void
+
+    private def self.check_readback: (::Object? buffer, ::Object? dest, number_or_text? destoffset) -> void
+
+    private def self.check_buffer: (::Object? buffer, String name) -> void
+
+    private def self.texture_argument: (::Object? texture, String name) -> Native::Texture
+
+    private def self.boolean!: (Symbol name, ::Object? value) -> void
+
+    SCREENSHOT_TARGETS: String
+
+    private def self.color_components: [T] (Array[number_or_text] color, String function) { (Float | Integer, Float | Integer, Float | Integer, Float | Integer) -> T } -> T
+
+    private def self.color_element: (Array[number_or_text] elements, Integer index, String function) -> (Float | Integer)
+
+    private def self.not_drawable: (::Object drawable) -> String
+
+    private def self.transform_quad: ((Quad | number_or_text)? quad) -> Quad
+
+    private def self.draw_with_transform: (Texture | SpriteBatch | TextBatch | Mesh | ParticleSystem | Video drawable, Quad? quad, Math::Transform transform) -> nil
+
+    private def self.drawn_texture: (::Object? texture) -> Native::Texture?
+
+    private def self.number: (::Object? value) -> (Float | Integer)
+
+    private def self.alignment: (::Object? value) -> String?
+
+    private def self.colored_text: (text text, String function) -> Array[[String, Float | Integer, Float | Integer, Float | Integer, Float | Integer]]
+
+    private def self.placement: (number_or_text x, number_or_text y, (number_or_text)? r, (number_or_text)? sx, (number_or_text)? sy, (number_or_text)? ox, (number_or_text)? oy, (number_or_text)? kx, (number_or_text)? ky) -> Array[number_or_text]
+
+    private def self.standard_placement: (*(number_or_text)? numbers) -> Array[number_or_text]
+
+    private def self.placement_after: ((Quad | number_or_text)? quad, (number_or_text)? x, (number_or_text)? y, (number_or_text)? r, (number_or_text)? sx, (number_or_text)? sy, (number_or_text)? ox, (number_or_text)? oy, (number_or_text)? kx, (number_or_text)? ky, bool? no_ky) -> Array[number_or_text]
+
+    private def self.coordinates: (Array[::Object?] values) -> Array[::Object?]
+  end
+end

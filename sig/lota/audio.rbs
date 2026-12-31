@@ -5,10 +5,6 @@ module Lota
   module Audio
     def self.play: (Source | Array[Source] source, *Source more) -> bool
 
-    private def self.natives_of: (Array[Source] sources) -> Array[Native::Source]
-
-    private def self.native_of: (Source source) -> Native::Source
-
     def self.stop: (*Source | Array[Source] sources) -> nil
 
     def self.volume: () -> Float
@@ -69,7 +65,5 @@ module Lota
     def self.output_spatialization: () -> Array[bool | String | nil]
 
     def self.output_spatialization_filters: () -> Array[String]
-
-    private def self.setting_pairs: (Hash[Symbol, Source::setting] settings) -> Array[[String, Float | Integer | bool | String]]?
   end
 end

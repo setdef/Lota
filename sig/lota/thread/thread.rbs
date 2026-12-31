@@ -3,13 +3,8 @@
 
 module Lota
   module Thread
-    class Thread < Object[Native::Thread::Thread]
-      private def self.from_native: (Native::Thread::Thread native) -> Thread
-
+    class Thread < Object
       def self.new: (text_or_number | Filesystem::File | Lota::Data code) -> Thread
-
-      private def self.source: (::Object? code) -> [String, String]
-      private def self.chunk_name: (String filename) -> String
 
       def start: (*::Object? arguments) -> bool
 

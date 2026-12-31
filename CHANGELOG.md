@@ -38,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The fuser holds Fledge and the runtime of the apps it makes, so an app it makes no longer holds Fledge, and is smaller than the fuser. It never needs Git, and leaves a game's `.gitignore` files out of the app. `--deb` no longer needs `dpkg-deb`.
 - `fledge ios project` doesn't need XcodeGen for Lota's iOS host.
 - Lota is built on LÖVE's commit `b7fab9f65`, from 2026-12-29, where it was built on `ffdd3f481`, from 2026-12-22.
+- The signatures in the gem's `sig/`, which Steep and RBS read, declare what a game can call, and are valid on their own. Those of Lota's internal code are in `sig/_internal/`, which RBS skips. `Lota::Object` and `Lota::Data` take no type argument.
 - `Lota::VERSION` in a clone of the repository, and in a gem built from one, is the last release's version, where it was `0.0.1.dev`.
 
 ### Removed

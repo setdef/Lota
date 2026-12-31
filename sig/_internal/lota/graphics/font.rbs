@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Graphics
+    class Font
+      attr_reader native: Native::Graphics::Font
+
+      private def self.from_native: (Native::Graphics::Font native) -> Font
+
+      private def initialize_bmfont: (::Object data, Array[::Object?] rest, bool settings) -> Native::Graphics::Font
+
+      private def native_font: (::Object? data, argument? size, argument? hinting, number_or_text? dpiscale, bool sdf) -> Native::Graphics::Font
+
+      private def truetype_settings: (argument? hinting, number_or_text? dpiscale) -> [String?, number_or_text?]
+    end
+  end
+end

@@ -3,11 +3,7 @@
 
 module Lota
   module Image
-    class CompressedImageData < Data[Native::CompressedImageData]
-      private def self.from_native: (Native::CompressedImageData native) -> CompressedImageData
-
-      def initialize_copy: (CompressedImageData source) -> void
-
+    class CompressedImageData < Data
       def width: (?number_or_text? mipmap) -> Integer
 
       def height: (?number_or_text? mipmap) -> Integer

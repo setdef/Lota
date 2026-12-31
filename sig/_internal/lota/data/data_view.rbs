@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  class Data
+    class DataView
+      attr_reader native: Native::DataView
+
+      private def self.from_native: (Native::DataView native) -> DataView
+
+      def initialize_copy: (DataView source) -> void
+    end
+  end
+end

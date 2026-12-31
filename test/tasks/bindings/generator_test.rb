@@ -280,7 +280,7 @@ class GeneratorTest < Minitest::Test
 
     assert_includes files.fetch("ext/lota/native/generated/joystick.cpp"),
       %(Rice::define_class_under<Joystick>(Rice::define_module_under(native, "Joystick"), "Joystick"))
-    assert_includes files.fetch("sig/lota/native/generated.rbs"), "    module Joystick\n      class Joystick\n"
+    assert_includes files.fetch("sig/_internal/lota/native/generated.rbs"), "    module Joystick\n      class Joystick\n"
   end
 
   # The generated file includes a header for each name it uses: the class
@@ -1030,7 +1030,7 @@ class GeneratorTest < Minitest::Test
     assert_includes files.fetch("ext/lota/native/generated/graphics_objects.cpp"),
       %(Rice::define_class_under<Font>(Rice::define_module_under(native, "Graphics"), "Font"))
     assert_includes files.fetch("ext/lota/native/generated/data.cpp"), %(Rice::define_class_under<Data>(native, "Data"))
-    rbs = files.fetch("sig/lota/native/generated.rbs")
+    rbs = files.fetch("sig/_internal/lota/native/generated.rbs")
     assert_match(/^    module Graphics\n      class Font\n        def height: \(\) -> Float\n      end\n    end$/, rbs)
     assert_match(/^    class Data\n/, rbs)
   end
@@ -1055,7 +1055,7 @@ class GeneratorTest < Minitest::Test
     list.generate("Font:getHeight")
     list.generate("TextBatch:getFont")
     list.generate("TextBatch:setFont")
-    rbs = BindingsHelper.generator(list:).files.fetch("sig/lota/native/generated.rbs")
+    rbs = BindingsHelper.generator(list:).files.fetch("sig/_internal/lota/native/generated.rbs")
 
     assert_includes rbs, "def font: () -> Graphics::Font"
     assert_includes rbs, "def set_font: (Graphics::Font f) -> nil"
@@ -1068,7 +1068,7 @@ class GeneratorTest < Minitest::Test
     list.generate("love.data.newDataView")
     list.generate("Data:getSize")
     list.generate("love.filesystem.unmount", assume: { "luax_istype(L, 1, Data::type)" => true }, reason: "a test")
-    rbs = BindingsHelper.generator(list:).files.fetch("sig/lota/native/generated.rbs")
+    rbs = BindingsHelper.generator(list:).files.fetch("sig/_internal/lota/native/generated.rbs")
 
     assert_includes rbs, "def self.unmount: (Data::Data data) -> bool"
     assert_includes rbs, "def self.new_data_view: (Data data,"
@@ -1683,13 +1683,13 @@ class GeneratorTest < Minitest::Test
 
       assert_empty generator.problems
       File.write(File.join(root, "ext/lota/native/generated/timer.cpp"), "// edited\n", mode: "a")
-      File.delete(File.join(root, "sig/lota/native/generated.rbs"))
+      File.delete(File.join(root, "sig/_internal/lota/native/generated.rbs"))
       write(root, "ext/lota/native/generated/stale.cpp", "")
       problems = generator.problems
 
       assert_includes problems, "ext/lota/native/generated/timer.cpp differs from what the generator writes:"
       assert_includes problems, "  - // edited"
-      assert_includes problems, "sig/lota/native/generated.rbs does not exist; generate it"
+      assert_includes problems, "sig/_internal/lota/native/generated.rbs does not exist; generate it"
       assert_includes problems, "ext/lota/native/generated/stale.cpp is no longer generated; remove it"
       generator.write
 

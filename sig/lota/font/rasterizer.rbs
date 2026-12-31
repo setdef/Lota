@@ -3,9 +3,7 @@
 
 module Lota
   module Font
-    class Rasterizer < Object[Native::Rasterizer]
-      private def self.from_native: (Native::Rasterizer native) -> Rasterizer
-
+    class Rasterizer < Object
       def self.new: (*::Object? arguments, ?hinting: (Symbol | String)?, ?dpiscale: (number_or_text)?, ?sdf: bool) -> Rasterizer
 
       def initialize: (*::Object? arguments, ?hinting: (Symbol | String)?, ?dpiscale: (number_or_text)?, ?sdf: bool) -> void

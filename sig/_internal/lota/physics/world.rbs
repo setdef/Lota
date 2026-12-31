@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Physics
+    class World
+      attr_reader native: Native::World
+
+      type contact_function = [callable, ^(Native::Shape, Native::Shape, Native::Contact, *Float) -> ::Object?]
+
+      type contact_filter_function = [callable, ^(Native::Shape, Native::Shape) -> ::Object?]
+
+      private def self.from_native: (Native::World native) -> World
+
+      private def check_callable: (::Object? callable) -> void
+
+      private def contact_function: (callback callable) -> contact_function?
+
+      private def contact_filter_function: (callable filter) -> contact_filter_function
+
+      private def hit: (Array[Native::Shape | Float] results) -> Array[Shape? | Float]
+    end
+  end
+end

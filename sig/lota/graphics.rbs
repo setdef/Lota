@@ -13,10 +13,6 @@ module Lota
 
     def self.clear: (*(number_or_text | bool | Array[number_or_text])? arguments) -> nil
 
-    private def self.raise_clear_arity: (number_or_text count) -> bot
-
-    private def self.clear_canvases: (Array[(number_or_text | bool | Array[number_or_text])?] arguments) -> nil
-
     def self.discard: (?(bool | Array[bool?])? color, ?bool? depthstencil) -> nil
 
     def self.readback_texture: (Texture texture, ?number_or_text? slice, ?number_or_text? mipmap, ?number_or_text? x, ?number_or_text? y, ?number_or_text? width, ?number_or_text? height, ?Lota::Image::ImageData? dest, ?number_or_text? destx, ?number_or_text? desty) -> Lota::Image::ImageData
@@ -24,18 +20,6 @@ module Lota
     def self.readback_buffer: (GraphicsBuffer buffer, ?number_or_text? offset, ?number_or_text? size, ?Lota::Data::ByteData? dest, ?number_or_text? destoffset) -> Lota::Data::ByteData
 
     def self.readback_buffer_async: (GraphicsBuffer buffer, ?number_or_text? offset, ?number_or_text? size, ?Lota::Data::ByteData? dest, ?number_or_text? destoffset) -> GraphicsReadback
-
-    private def self.check_slice: (Integer position, Texture texture, number_or_text? slice, Array[number_or_text?] after) -> void
-
-    private def self.check_rectangle: (Integer position, number_or_text? x, Array[number_or_text?] rest) -> void
-
-    private def self.check_readback_rectangle: (number_or_text? x, Array[number_or_text?] rest, Lota::Image::ImageData? dest, Array[number_or_text?] at) -> void
-
-    private def self.check_readback: (::Object? buffer, ::Object? dest, number_or_text? destoffset) -> void
-
-    private def self.check_buffer: (::Object? buffer, String name) -> void
-
-    private def self.texture_argument: (::Object? texture, String name) -> Native::Texture
 
     def self.copy_buffer: (GraphicsBuffer source, GraphicsBuffer dest, ?number_or_text? sourceoffset, ?number_or_text? destoffset, ?number_or_text? size) -> nil
 
@@ -84,13 +68,9 @@ module Lota
 
     def self.image_formats: () -> ImageFormats
 
-    private def self.boolean!: (Symbol name, ::Object? value) -> void
-
     def self.texture_types: () -> TextureTypes
 
     def self.flush_batch: () -> nil
-
-    SCREENSHOT_TARGETS: String
 
     def self.capture_screenshot: (text_or_number | Lota::Thread::Channel | callable target) -> nil
                                | () { (Lota::Image::ImageData image_data) -> void } -> nil
@@ -126,8 +106,6 @@ module Lota
     def self.dimensions: () -> Array[Integer]
 
     def self.color=: (Array[number_or_text] color) -> void
-    private def self.color_components: [T] (Array[number_or_text] color, String function) { (Float | Integer, Float | Integer, Float | Integer, Float | Integer) -> T } -> T
-    private def self.color_element: (Array[number_or_text] elements, Integer index, String function) -> (Float | Integer)
 
     def self.color: () -> Array[Float]
 
@@ -151,12 +129,6 @@ module Lota
 
     def self.draw: (Texture | SpriteBatch | TextBatch | Mesh | ParticleSystem | Video drawable, ?(Quad | Math::Transform | number_or_text)? quad, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
 
-    private def self.not_drawable: (::Object drawable) -> String
-
-    private def self.transform_quad: ((Quad | number_or_text)? quad) -> Quad
-
-    private def self.draw_with_transform: (Texture | SpriteBatch | TextBatch | Mesh | ParticleSystem | Video drawable, Quad? quad, Math::Transform transform) -> nil
-
     def self.draw_layer: (Texture texture, number_or_text layer, ?(Quad | Math::Transform | number_or_text)? quad, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
 
     def self.draw_instanced: (Mesh mesh, number_or_text instancecount, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
@@ -171,8 +143,6 @@ module Lota
 
     def self.draw_from_shader_indirect: (GraphicsBuffer | Symbol | String source, GraphicsBuffer argsbuffer, ?number_or_text? argsindex, ?Texture? texture) -> nil
 
-    private def self.drawn_texture: (::Object? texture) -> Native::Texture?
-
     def self.quad_index_buffer: () -> GraphicsBuffer?
 
     type text = text_or_number | Array[text_or_number | Array[number_or_text]]
@@ -186,18 +156,6 @@ module Lota
     def self.print: (text text, ?(Font | Math::Transform | number_or_text)? font, ?(Math::Transform | number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
 
     def self.printf: (text text, Font | Math::Transform | number_or_text font, Math::Transform | number_or_text x, ?(number_or_text | Symbol | String)? y, ?(Math::Transform | number_or_text | Symbol | String)? limit, ?(Symbol | String | number_or_text)? align, ?(number_or_text)? r, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> nil
-
-    private def self.number: (::Object? value) -> (Float | Integer)
-
-    private def self.alignment: (::Object? value) -> String?
-
-    private def self.colored_text: (text text, String function) -> Array[[String, Float | Integer, Float | Integer, Float | Integer, Float | Integer]]
-
-    private def self.placement: (number_or_text x, number_or_text y, (number_or_text)? r, (number_or_text)? sx, (number_or_text)? sy, (number_or_text)? ox, (number_or_text)? oy, (number_or_text)? kx, (number_or_text)? ky) -> Array[number_or_text]
-
-    private def self.standard_placement: (*(number_or_text)? numbers) -> Array[number_or_text]
-
-    private def self.placement_after: ((Quad | number_or_text)? quad, (number_or_text)? x, (number_or_text)? y, (number_or_text)? r, (number_or_text)? sx, (number_or_text)? sy, (number_or_text)? ox, (number_or_text)? oy, (number_or_text)? kx, (number_or_text)? ky, bool? no_ky) -> Array[number_or_text]
 
     def self.default_filter=: (Symbol | String | Array[Symbol | String | number_or_text] filter) -> void
 
@@ -287,8 +245,5 @@ module Lota
                    | (Array[Array[number_or_text]] points) -> nil
 
     def self.polygon: ((Symbol | String) mode, *(number_or_text | Array[number_or_text]) vertices) -> nil
-
-    private def self.coordinates: (Array[::Object?] values) -> Array[::Object?]
-
   end
 end

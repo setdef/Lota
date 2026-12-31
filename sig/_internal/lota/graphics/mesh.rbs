@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Graphics
+    class Mesh
+      attr_reader native: Native::Mesh
+
+      private def self.from_native: (Native::Mesh native) -> Mesh
+
+      private def self.vertices?: (::Object value) -> bool
+
+      private def self.name_of: (::Object? mode) -> String
+
+      private def self.buffer_attributes: (::Object value) -> Array[[Native::Buffer, ::Object?, String?, String?, ::Object?, String?, ::Object?]]?
+
+      private def self.custom: (Array[::Object] format, ::Object? vertices, ::Object? mode, ::Object? usage, String where) -> Native::Mesh
+
+      private def self.custom_declarations: (Array[::Object] format, String where) -> Array[[String, String, Integer, Integer?]]
+
+      private def self.legacy_declaration?: (::Object entry) -> bool
+
+      private def self.legacy_declaration: (Array[::Object] entry) -> [String, String, Integer, Integer?]
+
+      private def self.legacy_string: (::Object? value) -> String
+
+      private def self.legacy_format: (String type, Integer components) -> String?
+
+      private def self.legacy_components: (String type, Integer components, Hash[Integer, String] formats) -> String
+
+      private def self.mark_legacy_format: (Array[::Object] format, String where) -> void
+    end
+  end
+end

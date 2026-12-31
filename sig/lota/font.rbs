@@ -6,8 +6,5 @@ module Lota
     type file = String | Filesystem::File | Filesystem::FileData
 
     type image = Image::ImageData | file
-
-    private def self.image_data: (::Object? image) -> Native::ImageData
-
   end
 end

@@ -3,9 +3,7 @@
 
 module Lota
   module Graphics
-    class Quad < Object[Native::Quad]
-      private def self.from_native: (Native::Quad native) -> Quad
-
+    class Quad < Object
       def self.new: (number_or_text x, number_or_text y, number_or_text w, number_or_text h, Texture | number_or_text first, ?(Texture | number_or_text)? second, ?(number_or_text)? third) -> Quad
 
       def viewport: () -> Array[Float]

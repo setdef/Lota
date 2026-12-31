@@ -3,14 +3,10 @@
 
 module Lota
   module Math
-    class Transform < Object[Native::Transform]
+    class Transform < Object
       type matrix = Array[Symbol | String | Float | Integer | Array[Float | Integer]]
 
-      private def self.from_native: (Native::Transform native) -> Transform
-
       def self.new: (?(number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? angle, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> Transform
-
-      def initialize_copy: (Transform source) -> void
 
       def inverse: () -> Transform
 
@@ -41,10 +37,6 @@ module Lota
       def transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
       def inverse_transform_point: (number_or_text x, number_or_text y) -> [Float, Float]
-
-      private def self.native_of: (Transform transform) -> Native::Transform
-
-      private def self.layout_and_elements: (matrix matrix) -> [String?, Array[Float | Integer]]
     end
   end
 end

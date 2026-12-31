@@ -2,13 +2,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
-  class Data[out N < Native::Data::Data = Native::Data::Data]
-    class DataView < Data[Native::DataView]
-      private def self.from_native: (Native::DataView native) -> DataView
-
+  class Data
+    class DataView < Data
       def self.new: (Data data, number_or_text offset, ?number_or_text? size) -> DataView
-
-      def initialize_copy: (DataView source) -> void
     end
   end
 end

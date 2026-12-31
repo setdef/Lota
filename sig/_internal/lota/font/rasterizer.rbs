@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Font
+    class Rasterizer
+      attr_reader native: Native::Rasterizer
+
+      private def self.from_native: (Native::Rasterizer native) -> Rasterizer
+    end
+  end
+end

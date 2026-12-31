@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Image
+    class ImageData
+      attr_reader native: Native::ImageData
+
+      private def self.from_native: (Native::ImageData native) -> ImageData
+
+      def initialize_copy: (ImageData source) -> void
+
+      private def data_bytes: (Data data) -> String
+    end
+  end
+end

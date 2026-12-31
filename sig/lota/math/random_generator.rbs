@@ -3,9 +3,7 @@
 
 module Lota
   module Math
-    class RandomGenerator < Object[Native::RandomGenerator]
-      private def self.from_native: (Native::RandomGenerator native) -> RandomGenerator
-
+    class RandomGenerator < Object
       def self.new: (?(number_or_text) low, ?(number_or_text)? high) -> RandomGenerator
 
       def random: (?(number_or_text)? min, ?(number_or_text)? max) -> (Float | Integer)
@@ -19,8 +17,6 @@ module Lota
       def state: () -> String
 
       def state=: (text_or_number state) -> void
-
-      private def self.number: (::Object? value) -> (Float | Integer)
     end
   end
 end

@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Mouse
+    class Cursor
+      attr_reader native: Native::Cursor
+
+      private def self.from_native: (Native::Cursor native) -> Cursor
+    end
+  end
+end

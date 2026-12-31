@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Audio
+    private def self.natives_of: (Array[Source] sources) -> Array[Native::Source]
+
+    private def self.native_of: (Source source) -> Native::Source
+
+    private def self.setting_pairs: (Hash[Symbol, Source::setting] settings) -> Array[[String, Float | Integer | bool | String]]?
+  end
+end

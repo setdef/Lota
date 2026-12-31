@@ -3,14 +3,10 @@
 
 module Lota
   module Font
-    class GlyphData < Data[Native::GlyphData]
-      private def self.from_native: (Native::GlyphData native) -> GlyphData
-
+    class GlyphData < Data
       def self.new: (Rasterizer rasterizer, text_or_number | number_or_text glyph) -> GlyphData
 
       def initialize: (Rasterizer rasterizer, text_or_number | number_or_text glyph) -> void
-
-      def initialize_copy: (GlyphData source) -> void
 
       def width: () -> Integer
 

@@ -12,7 +12,5 @@ module Lota
     def self.device_type: (number_or_text id) -> Symbol
 
     def self.mouse?: (number_or_text id) -> bool
-
-    private def self.touch_id: (::Object id) -> Integer
   end
 end

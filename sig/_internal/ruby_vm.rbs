@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+class RubyVM::InstructionSequence
+  def self.compile: (String source, ?String file, ?String path, ?Integer line) -> RubyVM::InstructionSequence
+
+  def self.load_from_binary: (String binary) -> RubyVM::InstructionSequence
+end

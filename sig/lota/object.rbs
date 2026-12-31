@@ -2,23 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
-  interface _EngineNative
-    def object_type: () -> String
-
-    def type_of?: (text_or_number name) -> bool
-
-    def to_s: () -> String
-
-    def ==: (::Object other) -> bool
-
-    def release: () -> bool
-  end
-
-  class Object[out N < _EngineNative = _EngineNative]
-    private def self.method_added: (Symbol name) -> void
-
-    attr_reader native: N
-
+  class Object
     def object_type: () -> String
 
     def type: () -> String

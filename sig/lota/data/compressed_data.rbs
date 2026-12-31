@@ -2,12 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
-  class Data[out N < Native::Data::Data = Native::Data::Data]
-    class CompressedData < Data[Native::CompressedData]
-      private def self.from_native: (Native::CompressedData native) -> CompressedData
-
-      def initialize_copy: (CompressedData source) -> void
-
+  class Data
+    class CompressedData < Data
       def format: () -> Symbol
     end
   end

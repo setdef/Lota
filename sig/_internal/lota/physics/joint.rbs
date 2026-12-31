@@ -1,0 +1,62 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Physics
+    class Joint
+      attr_reader native (): Native::Joint
+
+      private def self.from_native: (Native::Joint native) -> instance
+
+      private def self.anchored: (Array[Float | Integer | bool | nil] arguments, Integer short, ?reference: bool) -> [Array[Float | Integer], (Float | Integer | bool)?, (Float | Integer)?]
+
+      private def self.number: (Float | Integer | bool | nil value) -> (Float | Integer)
+
+      private def self.flag: ((number_or_text | bool)? value, bool default) -> bool
+    end
+
+    class DistanceJoint
+      attr_reader native: Native::DistanceJoint
+    end
+
+    class MouseJoint
+      attr_reader native: Native::MouseJoint
+    end
+
+    class RevoluteJoint
+      attr_reader native: Native::RevoluteJoint
+    end
+
+    class FrictionJoint
+      attr_reader native: Native::FrictionJoint
+    end
+
+    class WeldJoint
+      attr_reader native: Native::WeldJoint
+    end
+
+    class PrismaticJoint
+      attr_reader native: Native::PrismaticJoint
+    end
+
+    class WheelJoint
+      attr_reader native: Native::WheelJoint
+    end
+
+    class PulleyJoint
+      attr_reader native: Native::PulleyJoint
+    end
+
+    class GearJoint
+      attr_reader native: Native::GearJoint
+    end
+
+    class RopeJoint
+      attr_reader native: Native::RopeJoint
+    end
+
+    class MotorJoint
+      attr_reader native: Native::MotorJoint
+    end
+  end
+end

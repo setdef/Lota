@@ -251,11 +251,11 @@ class PushCheckTest < Minitest::Test
     assert_match(/took \d{3} seconds, more than the 60/, out)
   end
 
-  # The API is what sig/ declares, and CHANGELOG.md marks what breaks it, at
+  # The API is what sig/ declares outside of sig/_internal/, and CHANGELOG.md marks what breaks it, at
   # the commit the push ends at.
   def test_a_change_to_the_signatures_or_the_changelog_checks_the_api_of_the_commit_pushed
     %w[sig/lota.rbs CHANGELOG.md].each { |path| assert_includes names([path]), "api:check[bbb]", path }
-    refute names(%w[lib/lota.rb]).any? { |name| name.start_with?("api:check") }
+    refute names(%w[lib/lota.rb sig/_internal/lota/lua.rbs]).any? { |name| name.start_with?("api:check") }
   end
 
   # CI's quick gate fails over a generated file that its task would write
@@ -270,7 +270,7 @@ class PushCheckTest < Minitest::Test
       binding_exceptions.rb
       ext/.clang-format
       ext/lota/native/generated/audio.cpp
-      sig/lota/native/generated.rbs
+      sig/_internal/lota/native/generated.rbs
       lib/lota/error_message/names.rb
       lib/lota/rubocop/rule_four_methods.rb
       mise.lock
@@ -303,6 +303,8 @@ class PushCheckTest < Minitest::Test
       ext/lota/bindings.rb
       tasks/bindings/generator.rb
       tasks/rbs_parity.rb
+      tasks/signature_sides.rb
+      sig/_internal/lota/window.rbs
       tasks/steep.rake
       vendor/love
       Gemfile.lock
@@ -311,10 +313,10 @@ class PushCheckTest < Minitest::Test
   end
 
   def test_a_change_to_what_rdoc_reads_checks_that_all_of_it_is_documented
-    %w[lib/lota/app.rb ext/lota/phone/ios.rb sig/lota.rbs README.rdoc Rakefile Gemfile.lock].each do |path|
+    %w[lib/lota/app.rb sig/lota.rbs README.rdoc Rakefile .rdoc_options Gemfile.lock].each do |path|
       assert_includes names([path]), "rdoc:coverage", path
     end
-    refute_includes names(%w[tasks/gate.rake test/version_test.rb ext/lota/native/font.cpp]), "rdoc:coverage"
+    refute_includes names(%w[tasks/gate.rake test/version_test.rb ext/lota/native/font.cpp ext/lota/phone/ios.rb]), "rdoc:coverage"
   end
 
   def test_a_change_to_a_workflow_checks_the_workflows

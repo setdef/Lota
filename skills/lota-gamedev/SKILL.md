@@ -17,7 +17,8 @@ truth below; do not guess a name.
 ## Where the truth is
 
 - **The API:** the gem's RBS in `sig/` (`gem contents lota | grep sig/`) lists
-  every public method with its types, and the RDoc above each method in
+  every public method with its types (skip `sig/_internal/`, which a game
+  can't call), and the RDoc above each method in
   `lib/` (`gem contents lota | grep lib/lota/`) says what LÖVE function it
   translates and how it differs.
 - **LÖVE's behavior:** the LÖVE wiki, under LÖVE's own name for the function.

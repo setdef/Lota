@@ -2,15 +2,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
-  # A number, or text that Lua reads as one, such as "10", " 10 ", and
-  # "0x10". Lota takes either wherever LÖVE reads a number; text that reads as
-  # no number raises TypeError.
-  type number_or_text = Float | Integer | String
-
-  # Text, or a number, which Lota writes as Lua does: 42 as "42", 0.1 as
-  # "0.1", and 10.0 as "10".
-  type text_or_number = String | Float | Integer
-
   # What Lua makes of a value where LÖVE's C++ asks for a number or for text
   # (rule 43 of doc/contributors/design/translation.md).
   #

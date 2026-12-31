@@ -3,11 +3,7 @@
 
 module Lota
   module Filesystem
-    class FileData < Data[Native::FileData]
-      private def self.from_native: (Native::FileData native) -> FileData
-
-      def initialize_copy: (FileData source) -> void
-
+    class FileData < Data
       def filename: () -> String
 
       def extension: () -> String

@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Sound
+    class Decoder
+      attr_reader native: Native::Decoder
+
+      private def self.from_native: (Native::Decoder native) -> Decoder
+
+      def initialize_copy: (Decoder source) -> void
+    end
+  end
+end

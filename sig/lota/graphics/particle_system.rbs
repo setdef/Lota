@@ -3,7 +3,7 @@
 
 module Lota
   module Graphics
-    class ParticleSystem < Object[Native::ParticleSystem]
+    class ParticleSystem < Object
       type name = Symbol | String
 
       type range = Float | Integer | Array[Float | Integer]
@@ -12,11 +12,7 @@ module Lota
 
       type colors = Array[Float | Integer] | Array[Array[Float | Integer]]
 
-      private def self.from_native: (Native::ParticleSystem native) -> ParticleSystem
-
       def self.new: (Texture texture, ?(number_or_text)? size) -> ParticleSystem
-
-      def initialize_copy: (ParticleSystem system) -> void
 
       def texture=: (Texture texture) -> void
 
@@ -135,11 +131,6 @@ module Lota
       def stopped?: () -> bool
 
       def update: (number_or_text dt) -> nil
-
-      private def range: (range value) -> [Float | Integer, (Float | Integer)?]
-
-
-      private def pair: (range value) -> [Float | Integer, Float | Integer]
     end
   end
 end

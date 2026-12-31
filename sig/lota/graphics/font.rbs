@@ -3,21 +3,12 @@
 
 module Lota
   module Graphics
-    class Font < Object[Native::Graphics::Font]
-      private def self.from_native: (Native::Graphics::Font native) -> Font
-
+    class Font < Object
       def self.new: (*argument? arguments, ?hinting: argument?, ?dpiscale: number_or_text?, ?sdf: bool) -> Font
 
       def initialize: (*argument? arguments, ?hinting: argument?, ?dpiscale: number_or_text?, ?sdf: bool) -> void
 
       type argument = Filesystem::File | Lota::Data | Lota::Font::Rasterizer | Integer | Float | Symbol | String | Array[Filesystem::File | Filesystem::FileData | Lota::Image::ImageData | String | nil]
-
-      private def initialize_bmfont: (::Object data, Array[::Object?] rest, bool settings) -> Native::Graphics::Font
-
-
-      private def native_font: (::Object? data, argument? size, argument? hinting, number_or_text? dpiscale, bool sdf) -> Native::Graphics::Font
-
-      private def truetype_settings: (argument? hinting, number_or_text? dpiscale) -> [String?, number_or_text?]
 
       def height: () -> Float
 

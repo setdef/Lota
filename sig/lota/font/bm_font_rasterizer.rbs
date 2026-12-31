@@ -6,8 +6,6 @@ module Lota
     module BMFontRasterizer
       def self.new: (file definition, ?(image | Array[image])? images, ?(number_or_text)? dpiscale) -> Rasterizer
 
-      private def self.native: (Array[::Object?] arguments, bool settings) -> Native::Rasterizer
-
       def self.===: (::Object? object) -> bool
     end
   end

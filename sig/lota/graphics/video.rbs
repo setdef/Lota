@@ -3,12 +3,8 @@
 
 module Lota
   module Graphics
-    class Video < Object[Native::Graphics::Video]
-      private def self.from_native: (Native::Graphics::Video native) -> Video
-
+    class Video < Object
       def self.new: (text_or_number | Filesystem::File | Lota::Video::VideoStream file, *nil no_settings, ?audio: bool?, ?dpiscale: (number_or_text)?) -> Video
-
-      private def self.audio_source: (Video video, bool? audio) -> Audio::Source?
 
       def source=: (Audio::Source? source) -> void
 

@@ -3,15 +3,7 @@
 
 module Lota
   module Physics
-    class Shape[out N < Native::Shape = Native::Shape] < Object[N]
-      private def self.from_native: (Native::Shape native) -> instance
-
-      private def self.body_of: (Lota::Physics::Body first) -> Lota::Native::Body
-
-      private def self.refuse_count: (Lota::Native::Body? body) -> bot
-
-      private def self.mark_without_body: (String name, Array[::Thread::Backtrace::Location]? locations) -> nil
-
+    class Shape < Object
       def body: () -> Body?
 
       def get_type: () -> Symbol
@@ -75,7 +67,7 @@ module Lota
       def destroy: () -> nil
     end
 
-    class CircleShape < Shape[Native::CircleShape]
+    class CircleShape < Shape
       def self.new: (Body | number_or_text first, *number_or_text arguments) -> CircleShape
 
       def radius=: (number_or_text radius) -> void
@@ -85,7 +77,7 @@ module Lota
       def point=: ([number_or_text, number_or_text] point) -> void
     end
 
-    class PolygonShape < Shape[Native::PolygonShape]
+    class PolygonShape < Shape
       def self.new: (Body | number_or_text | Array[number_or_text] first, *(number_or_text | Array[number_or_text]) coordinates) -> PolygonShape
 
       def points: () -> Array[Float]
@@ -93,7 +85,7 @@ module Lota
       def validate: () -> bool
     end
 
-    class EdgeShape < Shape[Native::EdgeShape]
+    class EdgeShape < Shape
       def self.new: (Body | number_or_text first, *(number_or_text)? arguments) -> EdgeShape
 
       def points: () -> Array[Float]
@@ -107,7 +99,7 @@ module Lota
       def previous_vertex=: ([number_or_text, number_or_text] vertex) -> void
     end
 
-    class ChainShape < Shape[Native::ChainShape]
+    class ChainShape < Shape
       def self.new: (Body | bool first, *(bool | number_or_text | Array[number_or_text]) arguments) -> ChainShape
 
       def points: () -> Array[Float]

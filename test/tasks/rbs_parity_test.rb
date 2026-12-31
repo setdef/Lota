@@ -22,7 +22,7 @@ class RbsParityTest < Minitest::Test
   end
 
   def teardown
-    %i[RbsParityModuleWithNew RbsParityModuleWithoutNew RbsParityClassWithInitialize RbsParityWrapped RbsParityInherited RbsParityModuleWithName].each do |name|
+    %i[RbsParityModuleWithNew RbsParityModuleWithoutNew RbsParityClassWithInitialize RbsParityWrapped RbsParityInherited RbsParityModuleWithName RbsParityShape RbsParityCircle].each do |name|
       Object.__send__(:remove_const, name) if Object.const_defined?(name, false)
     end
     FileUtils.rm_rf(@root)
@@ -71,6 +71,37 @@ class RbsParityTest < Minitest::Test
       "define it here or drop the declaration"
 
     assert_equal [expected], found
+  end
+
+  # Lota::Object defines the reader of the engine object that each of its
+  # subclasses wraps, and each subclass's signature gives the object's class.
+  def test_a_subclass_may_narrow_the_type_of_an_inherited_reader_but_of_no_other_method
+    found = violations(<<~RUBY, <<~RBS)
+      class RbsParityShape
+        attr_reader :native
+        def area = 1
+      end
+
+      class RbsParityCircle < RbsParityShape
+      end
+    RUBY
+      class RbsParityShape
+        attr_reader native: Numeric
+
+        def area: () -> Numeric
+      end
+
+      class RbsParityCircle < RbsParityShape
+        attr_reader native: Integer
+
+        def area: () -> Integer
+      end
+    RBS
+
+    assert_equal [
+"RbsParityCircle#area: declared in sig/ but only inherited from RbsParityShape; " \
+  "define it here or drop the declaration",
+], found
   end
 
   def test_a_module_that_defines_new_matches_its_signature

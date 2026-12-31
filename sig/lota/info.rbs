@@ -24,7 +24,5 @@ module Lota
     def _version_compat: () -> Array[String]
 
     def _os: () -> String
-
-    private def written: (String version) -> String
   end
 end

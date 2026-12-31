@@ -9,7 +9,7 @@
 #
 # `generate` lists a function the binding generator writes from its wrap
 # function, into ext/lota/native/generated and
-# sig/lota/native/generated.rbs (`rake bindings:generate`). A form it
+# sig/_internal/lota/native/generated.rbs (`rake bindings:generate`). A form it
 # limits, by how many arguments it binds or by a condition that picks the
 # form, says why. `list` is the position of a list that LÖVE reads from a
 # table or from every argument, and Ruby passes as one Array. `generate_forms`

@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Font
+    module TrueTypeRasterizer
+      private def self.native: (Array[::Object?] arguments, ::Object? hinting, number_or_text? dpiscale, bool sdf) -> Native::Rasterizer
+
+      private def self.need_size: (Array[::Object?] after, ::Object? hinting, number_or_text? dpiscale, bool sdf) -> void
+
+      private def self.settings: (Array[::Object?] legacy, ::Object? hinting, number_or_text? dpiscale, bool sdf) -> [String?, number_or_text?]
+
+      private def self.name_of: (::Object? hinting) -> String?
+    end
+  end
+end

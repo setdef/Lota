@@ -4,7 +4,7 @@
 module Lota
   module Graphics
     module Image
-      def self.new: (*::Object? arguments, **TextureSettings::value settings) -> Texture
+      def self.new: (*::Object? arguments, **::Object? settings) -> Texture
 
       def self.===: (top object) -> bool
     end

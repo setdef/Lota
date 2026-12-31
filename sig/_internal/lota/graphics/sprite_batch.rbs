@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Graphics
+    class SpriteBatch
+      attr_reader native: Native::SpriteBatch
+
+      private def self.from_native: (Native::SpriteBatch native) -> SpriteBatch
+
+      private def quad_and_placement: ((Quad | Math::Transform | number_or_text)? quad, (Math::Transform | number_or_text)? x, (Math::Transform | number_or_text)? y, number_or_text? r, number_or_text? sx, number_or_text? sy, number_or_text? ox, number_or_text? oy, number_or_text? kx, number_or_text? ky, bool? no_x, bool? no_y, bool? no_ky) -> [Native::Quad?, Array[Float | Integer] | Native::Transform]
+    end
+  end
+end

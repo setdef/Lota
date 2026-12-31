@@ -2,10 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
-  class Data[out N < Native::Data::Data = Native::Data::Data] < Object[N]
+  class Data < Object
     type source = text_or_number | Data
-
-    private def self.from_native: (Native::Data::Data native) -> Data
 
     type packable = Integer | Float | String
 
@@ -26,12 +24,6 @@ module Lota
     def self.unpack: (text_or_number format, source source, ?number_or_text? position) -> Array[packable]
 
     def self.packed_size: (text_or_number format) -> Integer
-
-    private def self.pack_into: (ByteData data, ::Object? offset, ::Object? format, Array[::Object?] values) -> ByteData
-
-    private def self.source_of: (::Object? source) -> (String | Native::Data::Data | nil)
-
-    private def self.result_of: (String | Native::Data::Data native) -> (String | Data)
 
     def size: () -> Integer
 

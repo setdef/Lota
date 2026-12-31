@@ -26,9 +26,5 @@ module Lota
     def self.new_edge_body: (World world, Symbol | String type, number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?(number_or_text)? prevx, ?(number_or_text)? prevy, ?(number_or_text)? nextx, ?(number_or_text)? nexty) -> [Body, EdgeShape]
 
     def self.new_chain_body: (World world, Symbol | String type, bool loop, *(number_or_text | Array[number_or_text]) coordinates) -> [Body, ChainShape]
-
-    private def self.shape: (Native::Shape? native) -> Shape?
-
-    private def self.joint: (Native::Joint native) -> Joint
   end
 end

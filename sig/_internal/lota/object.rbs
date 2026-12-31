@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  interface _EngineNative
+    def object_type: () -> String
+
+    def type_of?: (text_or_number name) -> bool
+
+    def to_s: () -> String
+
+    def ==: (::Object other) -> bool
+
+    def release: () -> bool
+  end
+
+  class Object
+    private def self.method_added: (Symbol name) -> void
+
+    attr_reader native (): ::Object & _EngineNative
+  end
+end

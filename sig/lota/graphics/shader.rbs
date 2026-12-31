@@ -3,7 +3,7 @@
 
 module Lota
   module Graphics
-    class Shader < Object[Native::Shader]
+    class Shader < Object
       class BufferFormat < ::Data
         include Record
 
@@ -22,35 +22,9 @@ module Lota
 
       type value = Float | Integer | bool | Symbol | Texture | GraphicsBuffer | Math::Transform | Lota::Data | Array[Float | Integer | bool | Array[Float | Integer]]
 
-      private def self.from_native: (Native::Shader native) -> Shader
-
       def self.new: (source first, ?source second, ?defines: defines, ?debugname: String?, ?write: boolish) -> Shader
 
-      private def self.source: (source first, source second, defines defines, String? debugname) -> [Array[String], Array[[String, String]], String]
-
-      private def self.source_of: (::Object? argument) -> String?
-
-      private def self.file_source: (String code) -> String
-
-      private def self.file_name?: (String code) -> bool
-
-      private def self.defines_of: (defines defines) -> Array[[String, String]]
-
-      private def self.define_name: (String | Symbol | Integer name) -> String
-
-      private def self.define_value: (String | Integer | Float | bool | nil value) -> String
-
-      private def self.debugname_of: (String? debugname) -> String
-
-      private def self.mark_deprecated_uses: (Native::Shader native, String where) -> void
-
-      private def self.transform_glsl_error_messages: (String message) -> String
-
-      private def self.glsl_error_line: (String line) -> String?
-
       def warnings: () -> String
-
-      private def self.compute: (source first, source second, String where, ?defines: defines, ?debugname: String?, ?write: boolish) -> Shader
 
       def buffer_format: (text_or_number name) -> Array[BufferFormat]
 
@@ -65,8 +39,6 @@ module Lota
       def local_threadgroup_size: () -> Array[Integer?]
 
       def debug_name: () -> String?
-
-      private def native_value: (value value) -> Native::Shader::value
     end
   end
 end

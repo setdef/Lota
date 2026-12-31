@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Audio
+    class Source
+      attr_reader native: Native::Source
+
+      private def self.from_native: (Native::Source native) -> Source
+
+      def initialize_copy: (Source source) -> void
+
+      private def queue_pointer: (Fiddle::Pointer pointer, Array[number_or_text] region) -> bool
+
+      private def self.numbers: (numbers value, Integer | Range[Integer] expected) -> Array[Float | Integer]
+
+      private def self.number: (::Object? value, ?(Float | Integer)? default) -> (Float | Integer)
+    end
+  end
+end

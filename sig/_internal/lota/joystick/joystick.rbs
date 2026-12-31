@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Joystick
+    class Joystick
+      attr_reader native: Native::Joystick::Joystick
+
+      private def self.from_native: (Native::Joystick::Joystick native) -> Joystick
+    end
+  end
+end

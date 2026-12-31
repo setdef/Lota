@@ -3,12 +3,8 @@
 
 module Lota
   module Audio
-    class Source < Object[Native::Source]
-      private def self.from_native: (Native::Source native) -> Source
-
+    class Source < Object
       def self.new: (text_or_number | Filesystem::File | Lota::Data | Sound::Decoder source, ?(Symbol | String)? type, ?(Symbol | String)? streamtype) -> Source
-
-      def initialize_copy: (Source source) -> void
 
       def play: () -> bool
 
@@ -80,8 +76,6 @@ module Lota
 
       def queue: (Sound::SoundData | Fiddle::Pointer samples, *number_or_text region) -> bool
 
-      private def queue_pointer: (Fiddle::Pointer pointer, Array[number_or_text] region) -> bool
-
       type setting = Float | Integer | bool | Symbol | String
 
       def set_filter: (*nil no_settings, **setting settings) -> bool
@@ -93,10 +87,6 @@ module Lota
       def effect: (text_or_number name) -> ([bool] | [bool, Filter])
 
       def active_effects: () -> Array[String]
-
-      private def self.numbers: (numbers value, Integer | Range[Integer] expected) -> Array[Float | Integer]
-
-      private def self.number: (::Object? value, ?(Float | Integer)? default) -> (Float | Integer)
 
       def get_type: () -> Symbol
     end

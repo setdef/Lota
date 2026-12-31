@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Sound
+    class SoundData
+      attr_reader native: Native::SoundData
+
+      private def self.from_native: (Native::SoundData native) -> SoundData
+
+      private def self.silence: (number_or_text samples, number_or_text? sample_rate, number_or_text? bit_depth, number_or_text? channels) -> SoundData
+
+      def initialize_copy: (SoundData source) -> void
+    end
+  end
+end

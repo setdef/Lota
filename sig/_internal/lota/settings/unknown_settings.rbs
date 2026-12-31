@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  class Settings
+    module UnknownSettings
+      WRITER: Regexp
+
+      READER: Regexp
+
+      @unknown_settings: Hash[Symbol, top]?
+
+      private def method_missing: (Symbol name, *top arguments) -> top
+
+      private def respond_to_missing?: (Symbol | String name, ?bool include_private) -> bool
+    end
+  end
+end

@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Physics
+    class Shape
+      attr_reader native (): Native::Shape
+
+      private def self.from_native: (Native::Shape native) -> instance
+
+      private def self.body_of: (Lota::Physics::Body first) -> Lota::Native::Body
+
+      private def self.refuse_count: (Lota::Native::Body? body) -> bot
+
+      private def self.mark_without_body: (String name, Array[::Thread::Backtrace::Location]? locations) -> nil
+    end
+
+    class CircleShape
+      attr_reader native: Native::CircleShape
+    end
+
+    class PolygonShape
+      attr_reader native: Native::PolygonShape
+    end
+
+    class EdgeShape
+      attr_reader native: Native::EdgeShape
+    end
+
+    class ChainShape
+      attr_reader native: Native::ChainShape
+    end
+  end
+end

@@ -92,7 +92,7 @@ class PushCheck
   # it wrote: LÖVE's source, the generator, the lists it reads, or the
   # clang-format it lays the C++ out with.
   BINDINGS = %r{\A(?:vendor/love\z|tasks/bindings[/.]|tasks/engine_sources\.rb\z|ext/lota/bindings\.rb\z|
-    binding_exceptions\.rb\z|ext/\.clang-format\z|ext/lota/native/generated/|sig/lota/native/generated\.rbs\z|
+    binding_exceptions\.rb\z|ext/\.clang-format\z|ext/lota/native/generated/|sig/_internal/lota/native/generated\.rbs\z|
     lib/lota/error_message/names\.rb\z|lib/lota/rubocop/rule_four_methods\.rb\z|mise\.(?:toml|lock)\z)}x
 
   # A change that can change what rake engine:sources writes, or a list it
@@ -105,9 +105,9 @@ class PushCheck
   # how a Ruby file's header is laid out.
   LICENSING = %r{\A(?:REUSE\.toml\z|LICENSES/|tasks/ruby_header\.rb\z)}
 
-  # A change that can break Lota's API, which sig/ declares, or take away
-  # the entry that marks a break.
-  API = %r{\A(?:sig/|CHANGELOG\.md\z)}
+  # A change that can break Lota's API, which sig/ declares outside of
+  # sig/_internal/, or take away the entry that marks a break.
+  API = %r{\A(?:sig/(?!_internal/)|CHANGELOG\.md\z)}
 
   # A change that can put 1.0.0 or later on a Ruby that isn't released.
   RUBY = %r{\A(?:lib/lota/version\.rb|mise\.lock)\z}
@@ -115,11 +115,11 @@ class PushCheck
   # A change that can make sig/ and what Ruby says of lib/ and the extension
   # disagree: either of them, what writes or builds the extension, or the
   # tasks that compare them.
-  METHODS = %r{\A(?:lib/|sig/|ext/|vendor/love\z|tasks/(?:bindings[/.]|rbs_parity\.rb\z|steep\.rake\z)|Gemfile\.lock\z)}
+  METHODS = %r{\A(?:lib/|sig/|ext/|vendor/love\z|tasks/(?:bindings[/.]|rbs_parity\.rb\z|signature_sides\.rb\z|steep\.rake\z)|Gemfile\.lock\z)}
 
   # A change that can leave something without documentation: what RDoc
   # reads, by the Rakefile, or its gem.
-  DOCUMENTED = %r{\A(?:(?:lib|ext|examples)/.+\.rb\z|sig/|README\.rdoc\z|Rakefile\z|\.rdoc_options\z|Gemfile\.lock\z)}
+  DOCUMENTED = %r{\A(?:lib/.+\.rb\z|sig/|README\.rdoc\z|Rakefile\z|\.rdoc_options\z|Gemfile\.lock\z)}
 
   # A change that can change what RubyCritic finds: the Ruby and the
   # signatures it reads, its settings, or its gems.

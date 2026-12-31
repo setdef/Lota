@@ -3,8 +3,6 @@
 
 module Lota
   class Boot
-    @sequence: BootSequence
-
     def initialize: (String? path, ?Array[String] arguments, ?fused: bool) -> void
 
     def call: () -> Integer

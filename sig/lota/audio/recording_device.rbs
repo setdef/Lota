@@ -3,9 +3,7 @@
 
 module Lota
   module Audio
-    class RecordingDevice < Object[Native::RecordingDevice]
-      private def self.from_native: (Native::RecordingDevice native) -> RecordingDevice
-
+    class RecordingDevice < Object
       def start: (?Integer? samples, ?Integer? samplerate, ?Integer? bitdepth, ?Integer? channels) -> bool
 
       def stop: () -> Sound::SoundData?
@@ -23,8 +21,6 @@ module Lota
       def name: () -> String
 
       def recording?: () -> bool
-
-      private def sound: (Native::SoundData? native) -> Sound::SoundData?
     end
   end
 end

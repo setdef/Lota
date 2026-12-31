@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Physics
+    private def self.shape: (Native::Shape? native) -> Shape?
+
+    private def self.joint: (Native::Joint native) -> Joint
+  end
+end

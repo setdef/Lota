@@ -3,7 +3,7 @@
 
 module Lota
   module Physics
-    class World < Object[Native::World]
+    class World < Object
       interface _Callable
         def call: (*(Shape | Contact | Float | nil)) -> ::Object?
       end
@@ -11,12 +11,6 @@ module Lota
       type callable = ::Object & _Callable
 
       type callback = callable?
-
-      type contact_function = [callable, ^(Native::Shape, Native::Shape, Native::Contact, *Float) -> ::Object?]
-
-      type contact_filter_function = [callable, ^(Native::Shape, Native::Shape) -> ::Object?]
-
-      private def self.from_native: (Native::World native) -> World
 
       def self.new: (?(number_or_text)? gx, ?(number_or_text)? gy, ?bool? sleep) -> World
 
@@ -69,16 +63,6 @@ module Lota
       def destroyed?: () -> bool
 
       def destroy: () -> nil
-
-      private
-
-      def check_callable: (::Object? callable) -> void
-
-      def contact_function: (callback callable) -> contact_function?
-
-      def contact_filter_function: (callable filter) -> contact_filter_function
-
-      def hit: (Array[Native::Shape | Float] results) -> Array[Shape? | Float]
     end
   end
 end

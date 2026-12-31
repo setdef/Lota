@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  class Data
+    attr_reader native (): Native::Data::Data
+
+    private def self.from_native: (Native::Data::Data native) -> Data
+
+    private def self.pack_into: (ByteData data, ::Object? offset, ::Object? format, Array[::Object?] values) -> ByteData
+
+    private def self.source_of: (::Object? source) -> (String | Native::Data::Data | nil)
+
+    private def self.result_of: (String | Native::Data::Data native) -> (String | Data)
+  end
+end

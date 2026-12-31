@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Graphics
+    class Video
+      attr_reader native: Native::Graphics::Video
+
+      private def self.from_native: (Native::Graphics::Video native) -> Video
+
+      private def self.audio_source: (Video video, bool? audio) -> Audio::Source?
+    end
+  end
+end

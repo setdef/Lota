@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Font
+    class GlyphData
+      attr_reader native: Native::GlyphData
+
+      private def self.from_native: (Native::GlyphData native) -> GlyphData
+
+      def initialize_copy: (GlyphData source) -> void
+    end
+  end
+end

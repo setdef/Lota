@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Graphics
+    class ParticleSystem
+      attr_reader native: Native::ParticleSystem
+
+      private def self.from_native: (Native::ParticleSystem native) -> ParticleSystem
+
+      def initialize_copy: (ParticleSystem system) -> void
+
+      private def range: (range value) -> [Float | Integer, (Float | Integer)?]
+
+      private def pair: (range value) -> [Float | Integer, Float | Integer]
+    end
+  end
+end

@@ -3,9 +3,7 @@
 
 module Lota
   module Math
-    class BezierCurve < Object[Native::BezierCurve]
-      private def self.from_native: (Native::BezierCurve native) -> BezierCurve
-
+    class BezierCurve < Object
       def self.new: (*(number_or_text | Array[number_or_text]) coordinates) -> BezierCurve
 
       def degree: () -> Integer

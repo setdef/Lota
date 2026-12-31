@@ -149,7 +149,7 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
 
 *   **No Endless Methods:** Do **not** use Ruby 3.0+ endless method definitions (`def foo = bar`). RDoc currently has a bug where it fails to correctly parse the end of the method, causing subsequent methods to lose their visibility and comment attachment (they show up as undocumented public methods in `rake rdoc:coverage`). Always use standard `def ... end` blocks.
 *   **No YARD:** Do not use `@param`, `@return`, or other YARD tags. Use standard RDoc formats.
-*   **Directives:** Use `:nodoc:` for private or internal methods that should not appear in the API docs.
+*   **Directives:** Don't use `:nodoc:`, `:stopdoc:`, or `:enddoc:`. Make internal code private, and give it a file of its own that `.rdoc_options` lists ([public-surface.md](design/public-surface.md)).
 *   **Headings:** Use `===` for section headers like `=== Examples`.
 *   **SPDX in Ruby:** Wrap SPDX headers in `#--` / `#++` so they stay out of the rendered docs.
 

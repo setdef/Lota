@@ -26,16 +26,6 @@ module Lota
 
     def self.load: (text_or_number name, ?(Symbol | String)? mode) -> ([Proc] | [nil, String])
 
-    private def self.compile: (String source, String name) -> RubyVM::InstructionSequence
-
-    private def self.load_binary: (String source) -> RubyVM::InstructionSequence
-
-    private def self.chunk: (RubyVM::InstructionSequence code) -> Proc
-
-    WRONG_MODE: String
-
-    BINARY_MAGIC: String
-
     def self.open_file: (text_or_number filename, Symbol | String mode) -> ([File] | [nil, String])
 
     def self.open_native_file: (text_or_number path, Symbol | String mode) -> ([File] | [nil, String])
@@ -45,25 +35,10 @@ module Lota
     def self.new_file_data: (text_or_number | File | FileData source) -> ([FileData] | [nil, String])
                           | (text_or_number | Lota::Data contents, text_or_number name) -> [FileData]
 
-    private def self.file_data_of: (::Object source) -> ([FileData] | [nil, String])
-
-    private def self.native_data: (::Object? source) -> Native::Data::Data
-
-    private def self.native_file_data: (::Object? source) -> Native::FileData
-
-    private def self.native_read: (File file) -> Native::FileData
-
-    private def self.read_into: (String? container, String filename, number_or_text? size) -> ([String | FileData, Integer] | [nil, String])
-
-    private def self.opened: (Array[Native::File | nil | String] results) -> ([File] | [nil, String])
-
     def self.write: (text_or_number filename, text_or_number | Lota::Data data, ?number_or_text? size) -> ([true] | [nil, String])
 
     def self.lines: (text_or_number filename) -> Enumerator[String, void]
                   | (text_or_number filename) { (String line) -> void } -> nil
-
-    private def self.enumerate_lines: (Native::Filesystem::Lines reader) -> Enumerator[String, void]
-                            | (Native::Filesystem::Lines reader) { (String line) -> void } -> nil
 
     def self.append: (text_or_number filename, text_or_number | Lota::Data data, ?number_or_text? size) -> ([true] | [nil, String])
 
@@ -74,14 +49,6 @@ module Lota
     def self.exists: (text_or_number path) -> bool
 
     def self.mount: (text_or_number | Lota::Data | File archive, *(text_or_number | bool) rest) -> bool
-
-    private def self.mount_archive: (text_or_number | File archive, (text_or_number | bool)? mountpoint, (text_or_number | bool)? append) -> bool
-
-    private def self.mount_data: (Lota::Data data, String archivename, (text_or_number | bool)? mountpoint, (text_or_number | bool)? append) -> bool
-
-    private def self.string!: (::Object? value) -> String
-
-    private def self.optboolean: (::Object? value) -> bool
 
     def self.unmount: (text_or_number | Lota::Data archive) -> bool
 
@@ -121,10 +88,4 @@ module Lota
 
     def self.c_require_path=: (text_or_number path) -> void
   end
-end
-
-class RubyVM::InstructionSequence
-  def self.compile: (String source, ?String file, ?String path, ?Integer line) -> RubyVM::InstructionSequence
-
-  def self.load_from_binary: (String binary) -> RubyVM::InstructionSequence
 end

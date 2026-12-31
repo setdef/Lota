@@ -3,9 +3,7 @@
 
 module Lota
   module Graphics
-    class GraphicsReadback < Object[Native::GraphicsReadback]
-      private def self.from_native: (Native::GraphicsReadback native) -> GraphicsReadback
-
+    class GraphicsReadback < Object
       def complete?: () -> bool
 
       def error?: () -> bool

@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Graphics
+    class Shader
+      attr_reader native: Native::Shader
+
+      private def self.from_native: (Native::Shader native) -> Shader
+
+      private def self.source: (source first, source second, defines defines, String? debugname) -> [Array[String], Array[[String, String]], String]
+
+      private def self.source_of: (::Object? argument) -> String?
+
+      private def self.file_source: (String code) -> String
+
+      private def self.file_name?: (String code) -> bool
+
+      private def self.defines_of: (defines defines) -> Array[[String, String]]
+
+      private def self.define_name: (String | Symbol | Integer name) -> String
+
+      private def self.define_value: (String | Integer | Float | bool | nil value) -> String
+
+      private def self.debugname_of: (String? debugname) -> String
+
+      private def self.mark_deprecated_uses: (Native::Shader native, String where) -> void
+
+      private def self.transform_glsl_error_messages: (String message) -> String
+
+      private def self.glsl_error_line: (String line) -> String?
+
+      private def self.compute: (source first, source second, String where, ?defines: defines, ?debugname: String?, ?write: boolish) -> Shader
+
+      private def native_value: (value value) -> Native::Shader::value
+    end
+  end
+end

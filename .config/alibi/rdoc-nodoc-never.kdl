@@ -1,0 +1,10 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    RDoc leaves whatever has a :nodoc: directive out of its output and out of its coverage count. The reference shows what a game can call: a constant that only Lota uses is private, and .rdoc_options leaves out the file that defines it (doc/contributors/design/public-surface.md). Make the code private instead. :stopdoc: and :enddoc: have a file of their own.
+    """#
+files "{**/*.{rb,rake,rbs,gemspec},Rakefile,exe/*}"
+pattern #"(?i)(?:#|^)[^\n]*(?<![\w"`]):nodoc:"#
+
+seal "sha256:43e1ceec186e6cfb0a7ec9c34d31e5db802f476741d44888371f8d33284b34c2"

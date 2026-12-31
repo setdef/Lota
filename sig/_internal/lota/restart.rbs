@@ -3,7 +3,7 @@
 
 module Lota
   module Restart
-    type value = Variant::value
+    type value = Event::value
 
     MAXIMUM_DEPTH: Integer
 
@@ -22,7 +22,7 @@ module Lota
 
     private def self.value: () -> value
 
-    private def self.keep: (Variant::carried value) -> [value]
+    private def self.keep: (Event::carried value) -> [value]
 
     private def self.exit_procs: (Ractor ractor) -> Array[Proc]?
 

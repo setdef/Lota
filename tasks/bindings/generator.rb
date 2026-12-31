@@ -25,7 +25,7 @@ module Bindings
   # C++ file per LÖVE module, or per part of a large one (SourceFiles), under
   # ext/lota/native/generated, a header that
   # defines them all, a CMake list of the files, and their signatures in
-  # sig/lota/native/generated.rbs, and the Ruby name the rules give every
+  # sig/_internal/lota/native/generated.rbs, and the Ruby name the rules give every
   # function of LÖVE's API, for the engine's error messages
   # (lib/lota/error_message.rb). #problems compares the result with the
   # committed files, so a change to the generator, the lists, or LÖVE that
@@ -33,7 +33,7 @@ module Bindings
   # reviewed, as the engine's source list does (tasks/engine_sources.rb).
   class Generator
     CPP_DIR = "ext/lota/native/generated"
-    RBS = "sig/lota/native/generated.rbs"
+    RBS = "sig/_internal/lota/native/generated.rbs"
     HEADER = "#{CPP_DIR}/bindings.hpp".freeze
     SOURCES = "#{CPP_DIR}/sources.cmake".freeze
     NAMES = "lib/lota/error_message/names.rb"

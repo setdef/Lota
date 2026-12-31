@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Audio
+    EFFECT_SETTINGS: Array[Symbol]
+
+    class Effect
+      private def self.of: (Array[[String, Float | bool | String]] pairs) -> Effect
+    end
+  end
+end

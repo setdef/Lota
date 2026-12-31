@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Math
+    class Transform
+      attr_reader native: Native::Transform
+
+      private def self.from_native: (Native::Transform native) -> Transform
+
+      def initialize_copy: (Transform source) -> void
+
+      private def self.native_of: (Transform transform) -> Native::Transform
+
+      private def self.layout_and_elements: (matrix matrix) -> [String?, Array[Float | Integer]]
+    end
+  end
+end

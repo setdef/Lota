@@ -3,9 +3,7 @@
 
 module Lota
   module Graphics
-    class TextBatch < Object[Native::TextBatch]
-      private def self.from_native: (Native::TextBatch native) -> TextBatch
-
+    class TextBatch < Object
       def self.new: (Font font, ?Graphics::text? text) -> TextBatch
 
       def set: (Graphics::text text) -> nil

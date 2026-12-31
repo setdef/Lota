@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Graphics
+    class Texture
+      attr_reader native: Native::Texture
+
+      private def self.from_native: (Native::Texture native) -> Texture
+    end
+  end
+end

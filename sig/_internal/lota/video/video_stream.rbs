@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Video
+    class VideoStream
+      attr_reader native: Native::VideoStream
+
+      private def self.from_native: (Native::VideoStream native) -> VideoStream
+
+      private def not_a_sync: (::Object sync) -> String
+    end
+  end
+end

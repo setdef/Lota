@@ -3,9 +3,7 @@
 
 module Lota
   module Physics
-    class Contact < Object[Native::Contact]
-      private def self.from_native: (Native::Contact native) -> Contact
-
+    class Contact < Object
       def shapes: () -> Array[Shape?]
 
       def children: () -> Array[Integer]

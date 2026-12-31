@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Audio
+    class Filter
+      private def self.of: (Array[[String, Float | String]] pairs) -> Filter
+    end
+  end
+end

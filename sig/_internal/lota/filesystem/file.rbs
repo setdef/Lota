@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Filesystem
+    class File
+      attr_reader native: Native::File
+
+      private def self.from_native: (Native::File native) -> File
+
+      private def read_into: (String? container, (number_or_text)? size) -> Array[String | FileData | Integer | nil]
+    end
+  end
+end

@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  class Data
+    class ByteData
+      attr_reader native: Native::ByteData
+
+      private def self.from_native: (Native::ByteData native) -> ByteData
+
+      def initialize_copy: (ByteData source) -> void
+
+      private def self.offset_and_values: (values arguments) -> [Float | Integer, Array[Float | Integer]]
+    end
+  end
+end

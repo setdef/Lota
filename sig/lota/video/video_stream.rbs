@@ -3,14 +3,10 @@
 
 module Lota
   module Video
-    class VideoStream < Object[Native::VideoStream]
-      private def self.from_native: (Native::VideoStream native) -> VideoStream
-
+    class VideoStream < Object
       def self.new: (text_or_number | Filesystem::File file) -> VideoStream
 
       def sync=: (Audio::Source | VideoStream | nil sync) -> void
-
-      private def not_a_sync: (::Object sync) -> String
 
       def filename: () -> String
 

@@ -3,9 +3,7 @@
 
 module Lota
   module Filesystem
-    class File < Object[Native::File]
-      private def self.from_native: (Native::File native) -> File
-
+    class File < Object
       def open: (Symbol | String mode) -> Array[bool | nil | String]
               | [T] (Symbol | String mode) { (File file) -> T } -> (T | Array[bool | nil | String])
 
@@ -22,8 +20,6 @@ module Lota
       def size: () -> Array[Integer | nil | String]
 
       def read: (?(Symbol | String | number_or_text)? container, ?(number_or_text)? size) -> Array[String | FileData | Integer | nil]
-
-      private def read_into: (String? container, (number_or_text)? size) -> Array[String | FileData | Integer | nil]
 
       def write: (text_or_number | Lota::Data data, ?number_or_text? size) -> Array[bool | nil | String]
 

@@ -9,9 +9,7 @@ module Lota
 
     type native = String | Float | Integer | bool | nil | engine_object | Array[token]
 
-    type value = String | Float | Integer | bool | nil | Object | Fiddle::Pointer | Array[value] | Hash[value, value]
-
-    type carried = bool | Numeric | String | Symbol | ::Proc | ::Method | Object | Fiddle::Pointer | nil | Array[carried] | Hash[carried, carried]
+    type value = Event::value
 
     TABLE: :table
 

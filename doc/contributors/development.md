@@ -184,12 +184,12 @@ It runs these checks at once. `rake test:smoke:built` and `rake rbs:parity:built
 - `rake lint:alibi`, over every file git knows, which fails a check switched off with no alibi ([below](#switching-a-check-off));
 - `rake lint:crosslint`, which fails files that no longer relate as `.config/crosslint/` says ([below](#how-files-relate));
 - `rake lint:cutter`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over `CHANGELOG.md`, `.config/cutter.yml`, the files that state Lota's version, and the workflows, by the rules that Cutter releases by ([releasing.md](releasing.md));
-- Steep, when they change `lib/`, `sig/`, `Steepfile`, or `Gemfile.lock`;
-- `rake rbs:parity:built`, once the build ends, when they change `lib/`, `sig/`, `ext/`, or what writes the bindings, which fails a method that has no signature and a signature that has no method. `rake rbs:parity` builds first, and then runs the same check;
-- `rake rdoc:coverage`, when they change the Ruby in `lib/`, `ext/`, or `examples/`, `sig/`, or `README.rdoc`, which fails a public class, module, constant, attribute, or method without documentation;
+- Steep over Lota's code, and RBS over the signatures that a game's developer gets (`rake rbs:public`), when they change `lib/`, `sig/`, `Steepfile`, or `Gemfile.lock`;
+- `rake rbs:parity:built`, once the build ends, when they change `lib/`, `sig/`, `ext/`, or what writes the bindings, which fails a method that has no signature, a signature that has no method, and a signature on the wrong side of `sig/_internal/` ([public-surface.md](design/public-surface.md)). `rake rbs:parity` builds first, and then runs the same check;
+- `rake rdoc:coverage`, when they change the Ruby in `lib/`, `sig/`, `.rdoc_options`, or `README.rdoc`, which fails a public class, module, constant, attribute, or method without documentation;
 - RubyCritic, `rake rubycritic`, when they change `lib/`, `sig/`, its settings, or `Gemfile.lock`;
 - `rake lint:workflows`, when they change `.github/workflows/` or `.github/actions/`, which runs actionlint and ShellCheck;
-- `rake api:check`, when they change `sig/` or `CHANGELOG.md`, which fails a break of the public API that the changelog doesn't mark ([releasing.md](releasing.md)). In a clone that lacks the tags of the last two releases, it fetches the releases' tags from GitHub first;
+- `rake api:check`, when they change `sig/` outside of `sig/_internal/`, or `CHANGELOG.md`, which fails a break of the public API that the changelog doesn't mark ([releasing.md](releasing.md)). In a clone that lacks the tags of the last two releases, it fetches the releases' tags from GitHub first;
 - `rake release:ruby`, when they change `lib/lota/version.rb` or `mise.lock`, which keeps 1.0.0 off a preview of Ruby ([releasing.md](releasing.md#100));
 - `rake bindings:check` and `rake engine:sources:check`, when they change a file that `rake bindings:generate` or `rake engine:sources` writes, or what either writes from. Each says which of the two puts it right;
 - `rake red_before_green:apart` over the commits, which is `red_before_green:unit` (below) in a checkout of its own, since it puts each commit's parent's code where it runs;
@@ -356,7 +356,7 @@ Run `bundle install` in the game's folder, then `bundle exec lota .` there. Bund
 
 - [CONTRIBUTING.md](../../CONTRIBUTING.md) lists the project's rules.
 - The [ADRs](adr/) record the decisions that shape Lota, starting with [ADR 004](adr/004.md).
-- The [design documents](design/) say how Lota works: [translation.md](design/translation.md) for the naming rules, [engine.md](design/engine.md) for the engine, its patches, bindings, and threads, [game.md](design/game.md) for how a game runs, and [packaging.md](design/packaging.md) for gems and `lota fuse`. Each patch in `ext/lota/engine/` says in its header what it changes and why.
+- The [design documents](design/) say how Lota works: [translation.md](design/translation.md) for the naming rules, [engine.md](design/engine.md) for the engine, its patches, bindings, and threads, [game.md](design/game.md) for how a game runs, [public-surface.md](design/public-surface.md) for what a game can reach, and where signatures go, and [packaging.md](design/packaging.md) for gems and `lota fuse`. Each patch in `ext/lota/engine/` says in its header what it changes and why.
 - [parity.md](parity.md) covers Lövetest, the parity harness, and how tests share your desktop.
 - [ci.md](ci.md) covers continuous integration, and what to do when a commit of yours was reverted.
 - [windows.md](windows.md) covers how Lota builds and tests on Windows.

@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Audio
+    class RecordingDevice
+      attr_reader native: Native::RecordingDevice
+
+      private def self.from_native: (Native::RecordingDevice native) -> RecordingDevice
+
+      private def sound: (Native::SoundData? native) -> Sound::SoundData?
+    end
+  end
+end

@@ -3,14 +3,10 @@
 
 module Lota
   module Sound
-    class Decoder < Object[Native::Decoder]
+    class Decoder < Object
       DEFAULT_BUFFER_SIZE: Integer
 
-      private def self.from_native: (Native::Decoder native) -> Decoder
-
       def self.new: (text_or_number | Filesystem::File | Lota::Data file, ?number_or_text? buffer_size, ?(Symbol | text_or_number)? type) -> Decoder
-
-      def initialize_copy: (Decoder source) -> void
 
       def decode: () -> SoundData?
 
