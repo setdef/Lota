@@ -4,9 +4,6 @@
 # The lines and branches of each file that no test runs on this system.
 # A file that isn't here has none. rake coverage:raise writes this file
 # (doc/contributors/development.md, "What no test runs").
-".github/fuse_check.rb":
-  lines: 58
-  branches: 22
 ".github/phones/same_members.rb":
   lines: 39
   branches: 23
@@ -16,21 +13,6 @@ bin/console:
 ext/lota/extconf.rb:
   lines: 5
   branches: 6
-ext/lota/licenses.rb:
-  lines: 80
-  branches: 0
-ext/lota/phone/android.rb:
-  lines: 49
-  branches: 16
-ext/lota/phone/engine.rb:
-  lines: 4
-  branches: 12
-ext/lota/phone/extension.rb:
-  lines: 0
-  branches: 1
-ext/lota/phone/ios.rb:
-  lines: 54
-  branches: 16
 ipad/check_app.rb:
   lines: 14
   branches: 8
