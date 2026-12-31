@@ -13,8 +13,14 @@ require_relative "push_check"
 # hook's standard input, one "local_ref local_sha remote_ref remote_sha"
 # line each) it runs rake push_check over the commits the push adds
 # (tasks/push_check.rb), and fails the push, with the reason, when a
-# check fails, or when the working tree, which the checks read, holds
-# anything but the commit pushed, before they run or after.
+# check fails, when the working tree, which the checks read, holds
+# anything but the commit pushed, before they run or after, or when a ref
+# it pushes by name, such as HEAD or a branch, names another commit after.
+#
+# Over HTTPS git reads that name again once the hook ends, and sends what
+# it names by then. So a hook that runs this one in another checkout of
+# the commit has to compare the names in the clone that pushes itself:
+# these checks see only the checkout they run in.
 #
 # The checks run here, in the clone that pushes, and are the same on
 # Linux, macOS, and Windows: they build what the tests load and run a smoke
@@ -174,7 +180,7 @@ class PrePush
     checked = pushes.reject { |push| push.delete? || push.tag? }
     return skipped("nothing but tags or deletions") if checked.empty?
 
-    (checked.all? { |push| here(push) }) ? 0 : 1
+    check(checked)
   rescue ArgumentError => e
     refuse(e.message)
   end
@@ -198,11 +204,22 @@ class PrePush
     0
   end
 
+  # Runs the checks for each of +pushes+, and returns the hook's exit
+  # status. It reads every pushed name before the first check starts.
+  private def check(pushes)
+    named = pushes.to_h { |push| [push.local_ref, @git.resolve(push.local_ref)] }
+    return 1 unless pushes.all? { |push| here(push) }
+
+    moved, = named.find { |name, commit| @git.resolve(name) != commit }
+    return 0 unless moved
+
+    refuse("#{moved} names another commit than when the checks began, and git may send that one")
+  end
+
   # Runs rake push_check over the commits +push+ adds, in a working tree
   # that holds exactly the commit it pushes, before and after. The checks
   # read the working tree, so anything else there would be checked in the
-  # commit's place. And over HTTPS git reads the pushed ref again once the
-  # hook ends, so a commit made meanwhile would go out unchecked.
+  # commit's place.
   private def here(push)
     args = ["push_check[#{base(push)}..#{push.local_sha}]"]
     name = "rake #{args.first}"

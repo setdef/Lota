@@ -195,6 +195,31 @@ class PrePushTest < Minitest::Test
     assert_includes @out.string, "it changed while the checks ran"
   end
 
+  # git over HTTPS reads a name again after the hook, and another worktree
+  # can move a branch whose commit this one has checked out, with HEAD
+  # staying where it was.
+  def test_a_pushed_branch_that_moves_while_the_checks_run_refuses_the_push
+    tip = commit("lib/a.rb", "a\n", "second")
+    run!(@repo, "git", "checkout", "--quiet", "--detach")
+    local = Meanwhile.new { run!(@repo, "git", "update-ref", "refs/heads/trunk", @trunk) }
+
+    assert_equal 1, hook(line(local: tip), local:).run
+    assert_includes @out.string, "push refused: refs/heads/trunk names another commit than when the checks began"
+  end
+
+  # Every name is read before the first checks, which take minutes on some
+  # computers.
+  def test_a_name_that_moves_during_the_checks_of_another_ref_refuses_the_push
+    tip = commit("lib/a.rb", "a\n", "second")
+    run!(@repo, "git", "branch", "topic")
+    run!(@repo, "git", "checkout", "--quiet", "--detach")
+    local = Meanwhile.new { run!(@repo, "git", "update-ref", "refs/heads/topic", @trunk) }
+    refs = line(local: tip) + line(local: tip, remote: ZERO, ref: "refs/heads/topic")
+
+    assert_equal 1, hook(refs, local:).run
+    assert_includes @out.string, "push refused: refs/heads/topic names another commit"
+  end
+
   # The checks read the working tree, so a file that differs from the
   # commit would be checked in its place.
   def test_a_working_tree_with_an_edit_or_a_file_the_commit_lacks_is_not_checked
