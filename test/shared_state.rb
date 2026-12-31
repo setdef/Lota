@@ -53,6 +53,12 @@ module Lota
     # window manager moves a window when it likes.
     PLACE = %i[x y displayindex refreshrate].freeze
 
+    # The messages the system sends a window on its own, as the window is
+    # shown, covered, resized, or given focus (event/sdl/Event.cpp,
+    # convertWindowEvent), or as a person moves the mouse over it. Which of
+    # them arrive, and when, is up to the system and that person.
+    SYSTEM_MESSAGES = %i[exposed occluded visible focus mousefocus mousemoved resize displayrotated themechanged].freeze
+
     # The value of an environment variable, which can be a secret, so a
     # failure doesn't print it.
     Hidden = ::Data.define(:value) do
@@ -76,12 +82,25 @@ module Lota
 
       opened = READERS.select { |name, _| Native.const_get(name).open? }
       opened.reduce({}) { |state, (name, readers)| state.merge(settings(Lota.const_get(name), readers)) }
-        .merge(window, graphics, gamepad_mappings, conf)
+        .merge(window, graphics, gamepad_mappings, conf, messages)
     end
 
     # Booting reads no conf.rb while Lota.conf is defined, so one that a test
     # leaves defined is what every later test boots with.
     private_class_method def self.conf = { "Lota.conf defined" => Lota.respond_to?(:conf) }
+
+    # The names of the messages that wait in the event queue, less
+    # SYSTEM_MESSAGES. The next frame that a test runs would get them. LÖVE
+    # shows a message only to whoever takes it, so this empties the queue.
+    private_class_method def self.messages
+      return {} unless Native::Event.open?
+
+      names = []
+      while (message = Native::Event.poll)
+        names << message.first.to_s.to_sym
+      end
+      { "Lota::Event's queue" => names - SYSTEM_MESSAGES }
+    end
 
     private_class_method def self.settings(owner, readers)
       readers.to_h { |reader| ["#{owner}.#{reader}", owner.public_send(reader)] }

@@ -69,6 +69,16 @@ class LeftEngineStateTest < Minitest::Test
     assert_left(Lota::Joystick, :background_events?, !Lota::Joystick.background_events?)
   end
 
+  # A thread's error is a message too, there before Thread#wait returns.
+  def test_the_messages_that_wait_for_the_next_frame
+    assert_leaves("Lota::Event's queue") { Lota::Event.quit(3) }
+    assert_leaves("Lota::Event's queue") do
+      thread = Lota::Thread::Thread.new("nil\n").__send__(:native)
+      thread.begin
+      thread.finish("boom")
+    end
+  end
+
   # A process opens the engine's filesystem once, and gives it one folder
   # for a game's files. A test that does either leaves it so for good.
   def test_the_folder_of_the_games_files

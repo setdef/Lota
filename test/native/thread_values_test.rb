@@ -42,6 +42,10 @@ class ThreadValuesTest < Minitest::Test
     @channel = Lota::Thread::Channel.new
   end
 
+  # Takes away the message that a thread's error queues, which the default
+  # Lota.threaderror would raise in a later test's frame.
+  def teardown = Lota::Event.clear
+
   def test_a_channel_gives_values_back_in_order_and_nil_once_it_is_empty
     @channel.push("first")
     @channel.push(2.5)

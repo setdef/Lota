@@ -20,6 +20,13 @@ class ThreadTest < Lovetest::TestMethod
   # (love.test.thread.Channel).
   TYPES = %w[Channel Thread].freeze
 
+  # Takes away the message that a thread's error queues, which the default
+  # Lota.threaderror would raise in a later test's frame.
+  def teardown
+    Lota::Event.clear
+    super
+  end
+
   # SPDX-SnippetBegin
   # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
   # SPDX-License-Identifier: Zlib
