@@ -7,6 +7,7 @@
 
 require_relative "tree_helper"
 require_relative "../engine_helper"
+require_relative "../replaced_method"
 require_relative "../lovetest/lovetest_skips"
 require_relative "../../tasks/windows_desktop"
 require "rake"
@@ -16,6 +17,11 @@ require "rake"
 # slow for the unit suite; the default task runs it.
 class RakeTasksTest < Minitest::Test
   include TreeHelper
+  include ReplacedMethod
+
+  # What runs the Rakefile's top level, whose methods and whose sh and ruby
+  # a task's block calls.
+  MAIN = TOPLEVEL_BINDING.receiver
 
   # The Rakefile defines constants, so it loads once per process. Its
   # tasks land in whichever application is current as it loads, and Rake
@@ -580,8 +586,20 @@ class RakeTasksTest < Minitest::Test
     assert_includes failure.message, "❌ rake_tasks_test:abort failed:\next/bad.cpp:1: error"
   end
 
-  def test_format_fix_leaves_the_repository_formatted
-    assert_match(/✅ cpp:format:fix: \d+ files, no problems/, invoke("cpp:format:fix"))
+  # The gate's cpp:format checks the checkout's own layout, so this rewrites
+  # a tree of its own: a test that rewrote the checkout's C++ would change a
+  # contributor's unfinished work.
+  def test_format_fix_rewrites_the_files_the_format_check_reads
+    in_tree do |root|
+      file = write(root, "ext/bad.cpp", "int  main( ){return 0;}\n")
+      tree = CppGates::Format.new(files: [file], style: File.join(ROOT, "ext/.clang-format"))
+
+      replacing(MAIN, :cpp_format, -> { tree }) do
+        assert_match(/✅ cpp:format:fix: 1 files, no problems/, invoke("cpp:format:fix"))
+      end
+
+      assert_equal "int main() { return 0; }\n", File.read(file)
+    end
   end
 
   def test_a_failed_cpp_gate_aborts_with_its_problems
