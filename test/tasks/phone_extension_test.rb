@@ -206,6 +206,93 @@ class PhoneExtensionTest < Minitest::Test
     end
   end
 
+  # A bundle a release published is read by whatever Lota pins it, so the
+  # engine's folder is written in it as it has been.
+  def test_the_bundles_link_leaves_the_engines_folder_to_be_filled_in
+    in_tree do |root|
+      body = bundle(root, ext(root), headers: RELEASE)
+      Zlib::GzipReader.wrap(StringIO.new(body)) { |gzip| Lota::PhoneEngine::Tar.extract(gzip, "#{root}/out") }
+
+      assert_equal "${LOTA_ENGINE}/lib/liblota_engine.a\n-framework Metal\n", File.read("#{root}/out/link.txt")
+    end
+  end
+
+  # CMake may name the engine's folder by its real path, which this one,
+  # named by way of another folder, differs from.
+  def test_the_link_names_the_engine_by_either_of_its_paths
+    in_tree do |root|
+      FileUtils.mkdir_p(["#{root}/engine", "#{root}/other"])
+      body = bundle(root, ext(root), headers: RELEASE, engine: "#{root}/other/../engine",
+        link: ["#{root}/engine/lib/a.a", "#{root}/other/../engine/lib/b.a"])
+      Zlib::GzipReader.wrap(StringIO.new(body)) { |gzip| Lota::PhoneEngine::Tar.extract(gzip, "#{root}/out") }
+
+      assert_equal ["/x/lib/a.a", "/x/lib/b.a"], Lota::PhoneExtension.link("#{root}/out", "/x")
+    end
+  end
+
+  def test_every_file_the_bundles_are_built_from_is_one_lota_has
+    ext = File.join(TreeHelper::ROOT, "ext/lota")
+
+    (Lota::PhoneEngine::DIGESTED + Lota::PhoneExtension::DIGESTED).uniq.each do |pattern|
+      refute_empty Dir.glob(pattern, base: ext), pattern
+    end
+  end
+
+  def test_the_digest_covers_the_cmake_files_the_extension_is_built_with
+    in_tree do |root|
+      ext = ext(root)
+      write(root, "ext/cmake/LotaWarnings.cmake", "set(W 1)\n")
+
+      %w[LotaExtension LotaWarnings].each do |name|
+        before = Lota::PhoneExtension.digest(ext)
+        write(root, "ext/cmake/#{name}.cmake", "set(CHANGED 1)\n")
+
+        refute_equal before, Lota::PhoneExtension.digest(ext), name
+      end
+    end
+  end
+
+  def test_headers_tell_the_two_header_folders_apart
+    in_tree do |root|
+      config = { "ruby_version" => "4.1.0", "rubyhdrdir" => "#{root}/include", "rubyarchhdrdir" => "#{root}/arch" }
+      write(root, "include/config.h", "one")
+      write(root, "arch/config.h", "two")
+      before = Headers.of(config)
+
+      write(root, "arch/config.h", "three")
+      refute_equal before.digest, Headers.of(config).digest
+
+      write(root, "include/config.h", "two")
+      write(root, "arch/config.h", "one")
+      refute_equal before.digest, Headers.of(config).digest
+    end
+  end
+
+  # A header moves from one folder to the other, and stays where it was in
+  # the order of them all.
+  def test_headers_tell_which_folder_holds_a_header
+    in_tree do |root|
+      config = { "ruby_version" => "4.1.0", "rubyhdrdir" => "#{root}/include", "rubyarchhdrdir" => "#{root}/arch" }
+      write(root, "include/a.h", "a")
+      write(root, "arch/z.h", "z")
+      before = Headers.of(config)
+
+      File.rename(File.join(root, "arch/z.h"), File.join(root, "include/z.h"))
+
+      refute_equal before.digest, Headers.of(config).digest
+    end
+  end
+
+  def test_a_gem_that_pins_no_extension_says_so_of_the_extension
+    in_tree do |root|
+      error = assert_raises(Lota::PhoneEngine::Failure) do
+        Lota::PhoneExtension.new(TARGET, ext: ext(root), headers: RELEASE, pin: "").sha256
+      end
+
+      assert_includes error.message, "pins no prebuilt extension for #{TARGET}"
+    end
+  end
+
   def test_pack_writes_the_same_bytes_from_the_same_build
     in_tree do |root|
       ext = ext(root)

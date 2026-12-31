@@ -468,16 +468,20 @@ class ExtconfTest < Minitest::Test
 
   # What a phone build lacks ends it with its message and no backtrace.
   def test_a_phone_script_ends_with_the_message_of_what_its_build_lacks
-    in_tree do |root|
-      write(root, "clone/vendor/love/src/common/Object.h")
+    {
+IOS_SIMULATOR => "iOS build from source needs --with-lota-sdl3=DIR, from rake ios:sdl3\n",
+ANDROID_X86_64 => "Android build from source needs --with-lota-android-deps=DIR, from rake android:deps\n",
+    }.each do |phone, message|
+      in_tree do |root|
+        write(root, "clone/vendor/love/src/common/Object.h")
 
-      output, status = Open3.capture2e(RbConfig.ruby, "-r", phone_rbconfig(root, ANDROID_X86_64), EXTCONF,
-        "--with-lota-source=#{root}/clone", chdir: root)
+        output, status = Open3.capture2e(RbConfig.ruby, "-r", phone_rbconfig(root, phone), EXTCONF,
+          "--with-lota-source=#{root}/clone", chdir: root)
 
-      refute status.success?
-      assert_includes output, "Lota's Android build from source needs --with-lota-android-deps=DIR, from rake " \
-        "android:deps\n"
-      refute_includes output, "Failure"
+        refute status.success?
+        assert_includes output, "Lota's #{message}"
+        refute_includes output, "Failure"
+      end
     end
   end
 

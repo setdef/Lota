@@ -6,7 +6,9 @@
 #++
 
 require_relative "tree_helper"
+require_relative "../replaced_method"
 require_relative "../../ext/lota/phone/engine"
+require_relative "../../ext/lota/phone/target"
 require "digest"
 require "stringio"
 require "zlib"
@@ -16,6 +18,7 @@ require "zlib"
 # answering as a release's host does, so the test reaches no network.
 class PhoneEngineTest < Minitest::Test
   include TreeHelper
+  include ReplacedMethod
 
   Answer = Lota::PhoneEngine::Answer
   TARGET = "android-x86_64"
@@ -147,6 +150,7 @@ class PhoneEngineTest < Minitest::Test
       end
 
       assert_match(/for android-arm64-v8a, not android-x86_64/, error.message)
+      refute_path_exists File.join(root, "cache", Digest::SHA256.hexdigest(body), TARGET)
     end
   end
 
@@ -261,6 +265,275 @@ class PhoneEngineTest < Minitest::Test
 
   def test_a_target_lota_does_not_build_is_refused
     assert_raises(Lota::PhoneEngine::Failure) { Lota::PhoneEngine.new("android-armeabi-v7a", ext: "/x", pin: "") }
+  end
+
+  # A host that answers each request for the asset with +body+.
+  def release(body)
+    host("#{URL}#{Lota::PhoneEngine.asset(TARGET)}" => Answer.new(status: 200, location: nil, body:))
+  end
+
+  def test_an_unpacked_bundle_is_used_without_its_archive_and_checked_each_time
+    in_tree do |root|
+      ext = ext(root)
+      body = bundle(digest: Lota::PhoneEngine.digest(ext))
+      transport, asked = release(body)
+      engine = engine(ext, pin: pin(body), transport:)
+      folder = engine.fetch(cache: File.join(root, "cache"))
+      File.delete(File.join(File.dirname(folder), engine.asset))
+
+      assert_equal folder, engine.fetch(cache: File.join(root, "cache"))
+      assert_equal 1, asked.size
+
+      write(root, "ext/engine/physics.patch", "--- a\n+++ b\n@@ changed @@\n")
+      assert_raises(Lota::PhoneEngine::Failure) { engine.fetch(cache: File.join(root, "cache")) }
+    end
+  end
+
+  def test_a_downloaded_archive_is_unpacked_again_and_a_damaged_one_fetched_again
+    in_tree do |root|
+      ext = ext(root)
+      body = bundle(digest: Lota::PhoneEngine.digest(ext))
+      transport, asked = release(body)
+      engine = engine(ext, pin: pin(body), transport:)
+      folder = engine.fetch(cache: File.join(root, "cache"))
+      archive = File.join(File.dirname(folder), engine.asset)
+      FileUtils.rm_rf(folder)
+      # What an interrupted build left half unpacked.
+      write(File.dirname(folder), "#{TARGET}.part/stale", "")
+
+      engine.fetch(cache: File.join(root, "cache"))
+
+      assert_equal 1, asked.size
+      refute_path_exists File.join(folder, "stale")
+
+      FileUtils.rm_rf(folder)
+      File.binwrite(archive, "half a download")
+      engine.fetch(cache: File.join(root, "cache"))
+
+      assert_equal 2, asked.size
+    end
+  end
+
+  def test_a_redirect_may_give_a_path_on_the_same_host
+    in_tree do |root|
+      ext = ext(root)
+      body = bundle(digest: Lota::PhoneEngine.digest(ext))
+      transport, asked = host(
+        "#{URL}#{Lota::PhoneEngine.asset(TARGET)}" => Answer.new(status: 307, location: "/stored/asset", body: ""),
+        "https://github.com/stored/asset" => Answer.new(status: 200, location: nil, body:)
+      )
+
+      engine(ext, pin: pin(body), transport:).fetch(cache: File.join(root, "cache"))
+
+      assert_equal "https://github.com/stored/asset", asked.last
+    end
+  end
+
+  def test_a_folders_file_address_is_read_from_the_disk
+    in_tree do |root|
+      write(root, "asset", "bytes")
+
+      assert_equal Answer.new(status: 200, location: nil, body: "bytes"),
+        Lota::PhoneEngine.get(URI("file://#{root}/asset"))
+    end
+  end
+
+  def test_the_targets_are_those_a_phones_ruby_is_read_as
+    read = %w[x86_64-linux-android aarch64-linux-android].map { |arch| Lota::PhoneTarget.of(arch) }
+    read << Lota::PhoneTarget.of("arm64-darwin") { true }
+    read << Lota::PhoneTarget.of("arm64-darwin") { |macro| macro == "TARGET_OS_IOS" }
+
+    assert_equal read.sort, Lota::PhoneEngine::TARGETS.sort
+  end
+
+  def test_the_digest_goes_by_the_files_names_and_not_the_order_they_are_listed_in
+    in_tree do |root|
+      ext = ext(root)
+      patterns = Lota::PhoneEngine::DIGESTED
+      before = Lota::PhoneEngine.digest(ext)
+
+      assert_equal before, Lota::PhoneEngine.digest(ext, patterns.reverse)
+
+      File.rename(File.join(ext, "engine/physics.patch"), File.join(ext, "engine/sound.patch"))
+
+      refute_equal before, Lota::PhoneEngine.digest(ext)
+    end
+  end
+
+  def test_pack_returns_the_bundles_sha256_and_writes_no_time_into_it
+    in_tree do |root|
+      path = File.join(root, "out/bundle.tar.gz")
+
+      sha256 = Lota::PhoneEngine.pack(path, { "a" => "b" })
+
+      assert_equal Digest::SHA256.file(path).hexdigest, sha256
+      # gzip's MTIME, bytes 4 to 7 (RFC 1952, 2.3).
+      assert_equal 1, File.binread(path)[4, 4].unpack1("V")
+    end
+  end
+
+  # POSIX's ustar: folders before the files in them, and each header's
+  # checksum the sum of its bytes, with the checksum's own read as spaces.
+  def test_tar_writes_folders_first_and_each_headers_checksum
+    tar = StringIO.new(+"".b)
+    Lota::PhoneEngine::Tar.write(tar, { "b/c/file" => "" })
+    headers = tar.string[0, 512 * 3].scan(/.{512}/m)
+
+    assert_equal(["b/", "b/c/", "b/c/file"], headers.map { |header| header[0, 100].delete("\0") })
+    headers.each do |header|
+      spaced = header.dup.tap { |copy| copy[148, 8] = " " * 8 }
+      assert_equal spaced.sum(0), header[148, 8].to_i(8)
+    end
+  end
+
+  def test_tar_unpacks_a_folder_that_holds_nothing
+    tar = StringIO.new(+"".b)
+    Lota::PhoneEngine::Tar.write(tar, { "empty/file" => "" })
+
+    in_tree do |root|
+      Lota::PhoneEngine::Tar.extract(StringIO.new(tar.string[0, 512] + ("\0" * 1024)), root)
+
+      assert_equal ["empty"], Dir.children(root)
+      assert_empty Dir.children(File.join(root, "empty"))
+    end
+  end
+
+  def test_sums_refuses_a_checksum_with_no_name
+    assert_raises(Lota::PhoneEngine::Failure) { Lota::PhoneEngine.sums("#{'a' * 64}\n") }
+  end
+
+  def test_a_server_that_stays_down_is_given_up_on_after_every_wait
+    in_tree do |root|
+      ext = ext(root)
+      waits = []
+      transport = -> (_) { Answer.new(status: 500, location: nil, body: "") }
+
+      error = assert_raises(Lota::PhoneEngine::Failure) do
+        engine(ext, pin: pin("x"), transport:, pause: -> (seconds) { waits << seconds })
+          .fetch(cache: File.join(root, "cache"))
+      end
+
+      assert_equal Lota::PhoneEngine::BACKOFF, waits
+      assert_match(/did not download in 5 tries: .*answered 500/, error.message)
+    end
+  end
+
+  def test_a_dropped_connection_is_tried_again
+    in_tree do |root|
+      ext = ext(root)
+      body = bundle(digest: Lota::PhoneEngine.digest(ext))
+      tries = 0
+      transport = lambda do |_|
+        raise Errno::ECONNRESET if (tries += 1) == 1
+
+        Answer.new(status: 200, location: nil, body:)
+      end
+
+      engine(ext, pin: pin(body), transport:).fetch(cache: File.join(root, "cache"))
+
+      assert_equal 2, tries
+    end
+  end
+
+  def test_redirects_without_end_are_given_up_on
+    in_tree do |root|
+      asked = 0
+      transport = lambda do |uri|
+        asked += 1
+        Answer.new(status: 302, location: uri.to_s, body: "")
+      end
+
+      error = assert_raises(Lota::PhoneEngine::Failure) do
+        engine(ext(root), pin: pin("x"), transport:).fetch(cache: File.join(root, "cache"))
+      end
+
+      assert_match(/redirects more than 5 times/, error.message)
+      assert_equal 6, asked
+    end
+  end
+
+  def test_a_mirrors_address_needs_no_final_slash
+    in_tree do |root|
+      ext = ext(root)
+      body = bundle(digest: Lota::PhoneEngine.digest(ext))
+      transport, asked = host("https://mirror.example.com/lota/#{Lota::PhoneEngine.asset(TARGET)}" =>
+        Answer.new(status: 200, location: nil, body:))
+
+      engine(ext, pin: pin(body), transport:, url: "https://mirror.example.com/lota")
+        .fetch(cache: File.join(root, "cache"))
+
+      assert_equal 1, asked.size
+    end
+  end
+
+  # Without a pin of its own a build reads the gem's, and without a
+  # transport and a pause it asks the network and sleeps.
+  def test_by_default_the_engine_reads_the_gems_pin_and_waits_by_sleeping
+    pinned = Lota::PhoneEngine.pin(File.read(Lota::PhoneEngine::PIN)).sums.fetch(Lota::PhoneEngine.asset(TARGET))
+    assert_equal pinned, Lota::PhoneEngine.new(TARGET, ext: "/x").sha256
+
+    in_tree do |root|
+      ext = ext(root)
+      body = bundle(digest: Lota::PhoneEngine.digest(ext))
+      answers = [Answer.new(status: 503, location: nil, body: ""), Answer.new(status: 200, location: nil, body:)]
+      slept = []
+      engine = Lota::PhoneEngine.new(TARGET, ext:, pin: pin(body), out: StringIO.new, transport: -> (_) { answers.shift })
+      engine.define_singleton_method(:sleep) { |seconds| slept << seconds }
+
+      engine.fetch(cache: File.join(root, "cache"))
+
+      assert_equal [5], slept
+    end
+  end
+
+  # A stand-in for Net::HTTP shows what Lota takes from a response, and not
+  # what a server answers.
+  def test_the_network_transport_takes_the_status_the_location_and_the_body_of_a_response
+    response = Struct.new(:code, :headers, :body) do
+      def [](name) = headers[name]
+    end.new("302", { "location" => "https://example.com/next" }, "moved")
+    asked = []
+    get = -> (uri) do
+      asked << uri
+      response
+    end
+
+    replacing(Net::HTTP, :get_response, get) do
+      assert_equal Answer.new(status: 302, location: "https://example.com/next", body: "moved"),
+        Lota::PhoneEngine.get(URI("https://example.com/asset"))
+    end
+    assert_equal [URI("https://example.com/asset")], asked
+  end
+
+  def test_tar_unpacks_an_empty_file
+    tar = StringIO.new(+"".b)
+    Lota::PhoneEngine::Tar.write(tar, { "empty" => "", "full" => "f" })
+
+    in_tree do |root|
+      Lota::PhoneEngine::Tar.extract(StringIO.new(tar.string), root)
+
+      assert_equal "", File.binread(File.join(root, "empty"))
+      assert_equal "f", File.binread(File.join(root, "full"))
+    end
+  end
+
+  def test_tar_refuses_a_path_its_header_cannot_hold
+    ["#{'d' * 160}/name", "n" * 101, "dir/#{'n' * 101}"].each do |path|
+      error = assert_raises(Lota::PhoneEngine::Failure, path) do
+        Lota::PhoneEngine::Tar.write(StringIO.new(+"".b), { path => "" })
+      end
+      assert_match(/is too long for a tar archive/, error.message)
+    end
+  end
+
+  def test_tar_refuses_what_is_not_a_ustar_archive
+    in_tree do |root|
+      error = assert_raises(Lota::PhoneEngine::Failure) do
+        Lota::PhoneEngine::Tar.extract(StringIO.new("x" * 1024), root)
+      end
+      assert_match(/not a ustar archive/, error.message)
+      assert_empty Dir.children(root)
+    end
   end
 
   def test_tar_is_the_same_bytes_for_the_same_files_in_any_order_with_long_paths
