@@ -389,6 +389,37 @@ void line(Rice::Array coordinates) {
   instance.polyline(coords.data(), numvertices);
 }
 
+// w_arc (wrap_Graphics.cpp:3726-3760): the arc mode is pie unless given,
+// and the draw mode is checked before it. Its position, radius, angles,
+// and optional count of points arrive in one Array, as Lota::Graphics.arc
+// passes what follows the arc mode, and each is read as LÖVE reads it.
+void arc(const TextOrNumber &drawstr, const std::optional<TextOrNumber> &arcstr,
+         Rice::Array arguments) {
+  const Rice::Array list = std::move(arguments);
+  const std::vector<Rice::Object> given = elements(list);
+  Graphics::DrawMode drawmode = Graphics::DRAW_LINE;
+  if (!Graphics::getConstant(drawstr.c_str(), drawmode)) {
+    raise_enum_error("draw mode", Graphics::getConstants(drawmode), drawstr);
+  }
+  Graphics::ArcMode arcmode = Graphics::ARC_PIE;
+  if (arcstr.has_value() && !Graphics::getConstant(arcstr->c_str(), arcmode)) {
+    raise_enum_error("arc mode", Graphics::getConstants(arcmode), *arcstr);
+  }
+  const float x = to_float(given.at(0));
+  const float y = to_float(given.at(1));
+  const float radius = to_float(given.at(2));
+  const float angle1 = to_float(given.at(3));
+  const float angle2 = to_float(given.at(4));
+  constexpr std::size_t points_index = 5;
+  Graphics &instance = graphics();
+  if (given.size() <= points_index || given.at(points_index).is_nil()) {
+    instance.arc(drawmode, arcmode, x, y, radius, angle1, angle2);
+  } else {
+    const int points = ruby::read<NumberOrText<int>>(given.at(points_index));
+    instance.arc(drawmode, arcmode, x, y, radius, angle1, angle2, points);
+  }
+}
+
 // w_points with its coordinates in one Array (wrap_Graphics.cpp:3511-3597),
 // as Lota::Graphics.points passes them however they were given: LÖVE
 // checks their count before it reads them, reads each as a float, and
@@ -520,7 +551,8 @@ void define_graphics(const Rice::Module &native) {
       .function("polygon", &polygon, Rice::Arg("mode"), Rice::Arg("coordinates"))
       .function("set_scissor", &set_scissor, Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("width"),
                 Rice::Arg("height"))
-      .function("reset_scissor", &reset_scissor);
+      .function("reset_scissor", &reset_scissor)
+      .function("arc", &arc, Rice::Arg("drawstr"), Rice::Arg("arcstr"), Rice::Arg("arguments"));
 }
 
 } // namespace lota::native

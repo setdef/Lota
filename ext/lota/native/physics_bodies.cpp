@@ -90,6 +90,54 @@ Rice::Object body_user_data(const Body &body) {
   return value_of(body.getUserData());
 }
 
+// w_Body_applyForce and w_Body_applyLinearImpulse (wrap_Body.cpp:248-274
+// and 202-228): at the center of mass, waking the Body unless +rest+ is
+// false, or at a point, with +rest+ the point and that flag. The count of
+// LÖVE's arguments chooses, as lua_gettop does.
+template <typename AtCenter, typename AtPoint>
+void apply(Body &body, const Rice::Array &arguments, AtCenter at_center, AtPoint at_point) {
+  check(body);
+  const std::vector<Rice::Object> rest = ruby::elements(arguments);
+  const std::size_t nargs = 3 + rest.size();
+  const auto is_boolean = [&rest](std::size_t index) {
+    return index < rest.size() && ruby::is_boolean(rest.at(index));
+  };
+  // luax_optboolean (src/common/runtime.cpp:270-275): true unless the
+  // argument is true or false.
+  const auto flag = [&rest, &is_boolean](std::size_t index) {
+    return is_boolean(index) ? ruby::is_true(rest.at(index)) : true;
+  };
+  if (nargs <= 3 || (nargs == 4 && is_boolean(0))) {
+    at_center(flag(0));
+  } else if (constexpr std::size_t with_point = 5; nargs >= with_point) {
+    const double rx = ruby::read<NumberOrText<double>>(rest.at(0));
+    const double ry = ruby::read<NumberOrText<double>>(rest.at(1));
+    at_point(static_cast<float>(rx), static_cast<float>(ry), flag(2));
+  } else {
+    throw love::Exception("Wrong number of parameters.");
+  }
+}
+
+void apply_force(Body &body, NumberOrText<double> fx, NumberOrText<double> fy,
+                 Rice::Array rest_given) {
+  const Rice::Array rest = std::move(rest_given);
+  const auto x = static_cast<float>(fx.value);
+  const auto y = static_cast<float>(fy.value);
+  apply(
+      body, rest, [&](bool awake) { body.applyForce(x, y, awake); },
+      [&](float rx, float ry, bool awake) { body.applyForce(x, y, rx, ry, awake); });
+}
+
+void apply_linear_impulse(Body &body, NumberOrText<double> jx, NumberOrText<double> jy,
+                          Rice::Array rest_given) {
+  const Rice::Array rest = std::move(rest_given);
+  const auto x = static_cast<float>(jx.value);
+  const auto y = static_cast<float>(jy.value);
+  apply(
+      body, rest, [&](bool awake) { body.applyLinearImpulse(x, y, awake); },
+      [&](float rx, float ry, bool awake) { body.applyLinearImpulse(x, y, rx, ry, awake); });
+}
+
 // SPDX-SnippetEnd
 
 } // namespace
@@ -100,7 +148,10 @@ void define_physics_bodies(const Rice::Module &native) {
       .method("world_points", &world_points, Rice::Arg("coordinates"))
       .method("local_points", &local_points, Rice::Arg("coordinates"))
       .method("set_user_data", &body_set_user_data, Rice::Arg("value"))
-      .method("user_data", &body_user_data);
+      .method("user_data", &body_user_data)
+      .method("apply_force", &apply_force, Rice::Arg("fx"), Rice::Arg("fy"), Rice::Arg("rest"))
+      .method("apply_linear_impulse", &apply_linear_impulse, Rice::Arg("jx"), Rice::Arg("jy"),
+              Rice::Arg("rest"));
 }
 
 } // namespace lota::native

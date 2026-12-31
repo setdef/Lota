@@ -1183,15 +1183,7 @@ module Lota
         raise ArgumentError, "wrong number of arguments (given #{arguments.size + 1}, expected 6..8)"
       end
 
-      drawmode = EnumName.of(drawmode)
-      arguments => [x, y, radius, angle1, angle2, *]
-      points = case arguments
-      in [_, _, _, _, _, count] then count
-      in [_, _, _, _, _] then nil
-      end
-      return Native::Graphics.arc_in_mode(drawmode, arcmode, x, y, radius, angle1, angle2, points) if arcmode
-
-      Native::Graphics.arc(drawmode, x, y, radius, angle1, angle2, points)
+      Native::Graphics.arc(EnumName.of(drawmode), arcmode, arguments)
     end
 
     # Draws lines between points in the current color and line width,

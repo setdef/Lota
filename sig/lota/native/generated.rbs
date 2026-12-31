@@ -394,10 +394,6 @@ module Lota
 
       def self.default_filter: () -> [String, String, Integer]
 
-      def self.arc: (text_or_number drawmode, number_or_text x, number_or_text y, number_or_text radius, number_or_text angle1, number_or_text angle2, ?number_or_text? points) -> nil
-
-      def self.arc_in_mode: (text_or_number drawmode, text_or_number arcmode, number_or_text x, number_or_text y, number_or_text radius, number_or_text angle1, number_or_text angle2, ?number_or_text? points) -> nil
-
       def self.set_blend_mode: (text_or_number mode, ?text_or_number? alphamode) -> nil
 
       def self.blend_mode: () -> [String, String]
@@ -1271,14 +1267,6 @@ module Lota
       def contacts: () -> Array[Contact]
 
       def mass_data: () -> [Float, Float, Float, Float]
-
-      def apply_force: (number_or_text fx, number_or_text fy, ?bool? awake) -> nil
-
-      def apply_force_at: (number_or_text fx, number_or_text fy, number_or_text rx, number_or_text ry, ?bool? awake) -> nil
-
-      def apply_linear_impulse: (number_or_text jx, number_or_text jy, ?bool? awake) -> nil
-
-      def apply_linear_impulse_at: (number_or_text jx, number_or_text jy, number_or_text rx, number_or_text ry, ?bool? awake) -> nil
 
       def transform: () -> [Float, Float, Float]
 

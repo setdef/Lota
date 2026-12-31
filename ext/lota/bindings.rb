@@ -532,10 +532,9 @@ bound_by_hand "love.graphics.drawLayer", ground: :cost,
 bound_by_hand "love.graphics.line", ground: :cost,
   reason: "reads its coordinates in a loop over every argument, or from a table; Lota::Graphics.line passes " \
     "them as one Array"
-generate_forms "love.graphics.arc", {
-  "arc" => { "lua_type(L, 2) == LUA_TSTRING" => false },
-  "arc_in_mode" => { "lua_type(L, 2) == LUA_TSTRING" => true },
-}
+bound_by_hand "love.graphics.arc", ground: :cost,
+  reason: "takes a fifth more time as a generated binding, whose seven or eight parameters Rice reads one by one; " \
+    "Lota binds what follows the arc mode as an Array"
 generate "love.graphics.setBlendMode"
 generate "love.graphics.getBlendMode"
 generate "love.graphics.setColorMask"
@@ -1240,26 +1239,11 @@ bound_by_hand "Body:setUserData", ground: :ruby,
     "take Reference.h's Reference, which Lota implements for a Ruby value"
 bound_by_hand "Body:getUserData", ground: :ruby,
   reason: "passes the lua_State to Body::getUserData, as Body:setUserData"
-generate_forms "Body:applyForce", {
-  "apply_force" => {
-    "nargs <= 3 || (nargs == 4 && lua_type(L, 4) == LUA_TBOOLEAN)" => true,
-    "lua_gettop(L) >= 5" => false,
-  },
-  "apply_force_at" => {
-    "nargs <= 3 || (nargs == 4 && lua_type(L, 4) == LUA_TBOOLEAN)" => false,
-    "lua_gettop(L) >= 5" => true,
-  },
-}
-generate_forms "Body:applyLinearImpulse", {
-  "apply_linear_impulse" => {
-    "nargs <= 3 || (nargs == 4 && lua_type(L, 4) == LUA_TBOOLEAN)" => true,
-    "nargs >= 5" => false,
-  },
-  "apply_linear_impulse_at" => {
-    "nargs <= 3 || (nargs == 4 && lua_type(L, 4) == LUA_TBOOLEAN)" => false,
-    "nargs >= 5" => true,
-  },
-}
+bound_by_hand "Body:applyForce", ground: :cost,
+  reason: "takes a fifth more time at a point as a generated binding, whose parameters Rice reads one by one; Lota " \
+    "binds the numbers and the flag after the force as an Array"
+bound_by_hand "Body:applyLinearImpulse", ground: :cost,
+  reason: "has the forms of Body:applyForce, and shares Lota's reading of them"
 bound_by_hand "World:update", ground: :ruby,
   reason: "passes the lua_State to World::setCallbacksL, for Lua's coroutines, which Lota's physics patch " \
     "removes"

@@ -764,54 +764,6 @@ void w_ellipse(const TextOrNumber &mode, NumberOrText<double> x, NumberOrText<do
   }
 }
 
-// love.graphics.arc: w_arc (wrap_Graphics.cpp:3726-3761).
-void w_arc_arc(const TextOrNumber &drawmode, NumberOrText<double> x, NumberOrText<double> y,
-               NumberOrText<double> radius, NumberOrText<double> angle1,
-               NumberOrText<double> angle2, std::optional<NumberOrText<int>> points) {
-  Graphics::DrawMode drawmode_value{};
-  if (!Graphics::getConstant(drawmode.c_str(), drawmode_value)) {
-    raise_enum_error("draw mode", Graphics::getConstants(drawmode_value), drawmode);
-  }
-  const Graphics::ArcMode arcmode = Graphics::ARC_PIE;
-  if (!points.has_value()) {
-    instance()->arc(drawmode_value, arcmode, static_cast<float>(x.value),
-                    static_cast<float>(y.value), static_cast<float>(radius.value),
-                    static_cast<float>(angle1.value), static_cast<float>(angle2.value));
-  } else {
-    const int points_value = required(points, "points").value;
-    instance()->arc(drawmode_value, arcmode, static_cast<float>(x.value),
-                    static_cast<float>(y.value), static_cast<float>(radius.value),
-                    static_cast<float>(angle1.value), static_cast<float>(angle2.value),
-                    points_value);
-  }
-}
-
-// love.graphics.arc: w_arc (wrap_Graphics.cpp:3726-3761).
-void w_arc_arc_in_mode(const TextOrNumber &drawmode, const TextOrNumber &arcmode,
-                       NumberOrText<double> x, NumberOrText<double> y, NumberOrText<double> radius,
-                       NumberOrText<double> angle1, NumberOrText<double> angle2,
-                       std::optional<NumberOrText<int>> points) {
-  Graphics::DrawMode drawmode_value{};
-  if (!Graphics::getConstant(drawmode.c_str(), drawmode_value)) {
-    raise_enum_error("draw mode", Graphics::getConstants(drawmode_value), drawmode);
-  }
-  Graphics::ArcMode arcmode_value = Graphics::ARC_PIE;
-  if (!Graphics::getConstant(arcmode.c_str(), arcmode_value)) {
-    raise_enum_error("arc mode", Graphics::getConstants(arcmode_value), arcmode);
-  }
-  if (!points.has_value()) {
-    instance()->arc(drawmode_value, arcmode_value, static_cast<float>(x.value),
-                    static_cast<float>(y.value), static_cast<float>(radius.value),
-                    static_cast<float>(angle1.value), static_cast<float>(angle2.value));
-  } else {
-    const int points_value = required(points, "points").value;
-    instance()->arc(drawmode_value, arcmode_value, static_cast<float>(x.value),
-                    static_cast<float>(y.value), static_cast<float>(radius.value),
-                    static_cast<float>(angle1.value), static_cast<float>(angle2.value),
-                    points_value);
-  }
-}
-
 // love.graphics.dispatchThreadgroups: w_dispatchThreadgroups (wrap_Graphics.cpp:3815-3823).
 void w_dispatchThreadgroups(Shader *shader, NumberOrText<int> x, std::optional<NumberOrText<int>> y,
                             std::optional<NumberOrText<int>> z) {
@@ -937,12 +889,6 @@ void define_generated_graphics(const Rice::Module &native) {
                 Rice::Arg("a") = std::optional<NumberOrText<double>>())
       .function("font", &w_getFont)
       .function("default_filter", &w_getDefaultFilter)
-      .function("arc", &w_arc_arc, Rice::Arg("drawmode"), Rice::Arg("x"), Rice::Arg("y"),
-                Rice::Arg("radius"), Rice::Arg("angle1"), Rice::Arg("angle2"),
-                Rice::Arg("points") = std::optional<NumberOrText<int>>())
-      .function("arc_in_mode", &w_arc_arc_in_mode, Rice::Arg("drawmode"), Rice::Arg("arcmode"),
-                Rice::Arg("x"), Rice::Arg("y"), Rice::Arg("radius"), Rice::Arg("angle1"),
-                Rice::Arg("angle2"), Rice::Arg("points") = std::optional<NumberOrText<int>>())
       .function("set_blend_mode", &w_setBlendMode, Rice::Arg("mode"),
                 Rice::Arg("alphamode") = std::optional<TextOrNumber>())
       .function("blend_mode", &w_getBlendMode)
