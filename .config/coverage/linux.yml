@@ -37,9 +37,6 @@ ext/lota/phone/ios.rb:
 ipad/check_app.rb:
   lines: 14
   branches: 8
-ipad/simulator.rb:
-  lines: 201
-  branches: 73
 tasks/android.rake:
   lines: 35
   branches: 8
