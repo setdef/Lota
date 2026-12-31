@@ -323,13 +323,13 @@ class Headless
     # Runs +command+ in displays of its own and returns its exit status.
     def run(command)
       @dir = Dir.mktmpdir("lota-headless-")
-      mode = start
-      child = spawn_child(command, mode)
-      status = wait_for(child)
-      status.exitstatus || (128 + status.termsig.to_i)
-    ensure
-      stop
-      FileUtils.rm_rf(@dir) if @dir
+      begin
+        status = wait_for(spawn_child(command, start))
+        status.exitstatus || (128 + status.termsig.to_i)
+      ensure
+        stop
+        FileUtils.rm_rf(@dir)
+      end
     end
 
     private def start
@@ -415,12 +415,11 @@ class Headless
     private def server(*command)
       environment = command.first.is_a?(Hash) ? command.shift : {}
       number = @numbers.claim do |candidate|
-        reader, writer = IO.pipe
-        pid = background(environment, *command, ":#{candidate}", "-displayfd", "3", 3 => writer)
-        writer.close
-        ready?(reader, pid)
-      ensure
-        reader&.close
+        IO.pipe do |reader, writer|
+          pid = background(environment, *command, ":#{candidate}", "-displayfd", "3", 3 => writer)
+          writer.close
+          ready?(reader, pid)
+        end
       end
       ":#{number}"
     end
@@ -482,9 +481,11 @@ class Headless
       previous = %w[INT TERM HUP].to_h do |signal|
         [signal, @computer.trap(signal) { pass_on(signal, child) }]
       end
-      @computer.status(child)
-    ensure
-      previous&.each { |signal, handler| @computer.trap(signal, handler) }
+      begin
+        @computer.status(child)
+      ensure
+        previous.each { |signal, handler| @computer.trap(signal, handler) }
+      end
     end
 
     private def pass_on(signal, child)
