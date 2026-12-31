@@ -39,7 +39,6 @@ module Lota
     #
     # min
     # :   Float or Integer: with `max`, the smallest number it returns;
-    #
     #     alone, the largest, counting from 1.
     #
     # max
@@ -94,7 +93,6 @@ module Lota
     #
     # seed
     # :   Integer or Float seed, or an Array of two: the low and high
-    #
     #     32 bits of a 64-bit seed.
     #
     # The same seed starts the same sequence. LÖVE truncates a seed to a
@@ -292,7 +290,6 @@ module Lota
     #
     # coordinates
     # :   An x and a y Float or Integer for each vertex, or an
-    #
     #     Array of them, as LÖVE takes a table.
     #
     # Raises TypeError for a coordinate that is not a number, and for an x
@@ -315,7 +312,6 @@ module Lota
     #
     # coordinates
     # :   An x and a y Float or Integer for each vertex, or an
-    #
     #     Array of them, as LÖVE takes a table.
     #
     # Raises RuntimeError, with LÖVE's message, for fewer than three

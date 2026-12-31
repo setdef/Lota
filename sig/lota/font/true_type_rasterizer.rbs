@@ -44,18 +44,15 @@ module Lota
       #
       # hinting
       # :   `:normal` (the default), `:light`, `:mono`, or `:none`:
-      #
       #     how far glyph outlines bend to fit the pixel grid.
       #
       # dpiscale
       # :   Float or Integer DPI scale the glyphs are rasterized at;
-      #
       #     the window's by default, or 1 without one.
       #
       # sdf
       # :   Whether the glyphs are signed distance fields, for shaders
-      #
-      #     that draw sharp text at any size; +false+ by default. It can be
+      #     that draw sharp text at any size; `false` by default. It can be
       #     given only as a keyword.
       #
       # The hinting and DPI scale come either after the size, as in LÖVE's

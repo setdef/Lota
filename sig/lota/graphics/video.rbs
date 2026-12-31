@@ -30,19 +30,16 @@ module Lota
       #
       # file
       # :   String path of an Ogg Theora file, found in the game's
-      #
       #     folder or its save directory, a Lota::Filesystem::File of one,
       #     or a Lota::Video::VideoStream, which the Video then draws.
       #
       # audio
       # :   Whether to play the file's sound: `true`, which raises
-      #
-      #     when it cannot; +false+, for none; or +nil+ or left out, to play
+      #     when it cannot; `false`, for none; or `nil` or left out, to play
       #     it where the file has sound and Lota::Audio is open.
       #
       # dpiscale
       # :   Float or Integer DPI scale the Video is drawn at, 1 by
-      #
       #     default, so that a video of 1000 pixels across at a DPI scale of
       #     2 is 500 units wide.
       #

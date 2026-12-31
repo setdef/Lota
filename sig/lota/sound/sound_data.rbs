@@ -120,8 +120,7 @@ module Lota
       #
       # i
       # :   Float or Integer position of the sample, rounded down: of the
-      #
-      #     sample frame when +channel+ is given, and among every channel's
+      #     sample frame when `channel` is given, and among every channel's
       #     samples, frame after frame, when it is not.
       #
       # channel
@@ -143,7 +142,6 @@ module Lota
       #
       # arguments
       # :   An Array of the sample's position and its Float or
-      #
       #     Integer value, from -1 to 1, or of its position, its Integer
       #     channel, counting from 1, and its value. The position is rounded
       #     down, as #sample rounds it.
@@ -194,8 +192,7 @@ module Lota
       #
       # length
       # :   Integer how many frames; -1, or left out, for every frame
-      #
-      #     from +start+ on.
+      #     from `start` on.
       #
       # Raises RuntimeError, with LÖVE's message, for a `length` of 0 and
       # for frames outside this SoundData.

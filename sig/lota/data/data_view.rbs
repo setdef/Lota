@@ -37,8 +37,7 @@ module Lota
       #
       # size
       # :   Integer bytes to view, every byte from `offset` on when
-      #
-      #     +nil+.
+      #     `nil`.
       #
       # Raises RuntimeError, with LÖVE's message, for a negative offset or
       # size, a size of 0, or bytes outside `data`; TypeError for a `data`

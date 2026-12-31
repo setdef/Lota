@@ -33,7 +33,6 @@ module Lota
       #
       # image
       # :   String name of an image file in the game's folder, a
-      #
       #     Lota::Filesystem::File or a Lota::Filesystem::FileData holding an
       #     image file, or a Lota::Image::ImageData; or a
       #     Lota::Font::Rasterizer, such as
@@ -42,12 +41,10 @@ module Lota
       #
       # glyphs
       # :   String of the characters in the image, in the order they
-      #
       #     are drawn in it.
       #
       # extraspacing
       # :   Integer pixels added between glyphs; 0 by default.
-      #
       #     LÖVE reads it with luaL_optinteger, so a Float is cut to the
       #     whole number toward 0, as LuaJIT cuts it.
       #

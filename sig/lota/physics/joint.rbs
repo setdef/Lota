@@ -493,11 +493,11 @@ module Lota
       # Joins `body1` and `body2` along an axis, matching
       # love.physics.newPrismaticJoint (src/modules/physics/box2d/
       # wrap_Physics.cpp, w_newPrismaticJoint), with LÖVE's forms chosen by
-      # how many `arguments` there are: \<tt>x, y, ax, ay, collide_connected
+      # how many `arguments` there are: \`x, y, ax, ay, collide_connected
       #
-      # # false\</tt>, both anchors at one point, or \<tt>x1, y1, x2, y2, ax,
+      # # false\`, both anchors at one point, or \`x1, y1, x2, y2, ax,
       #
-      # ay, collide_connected = false, reference_angle\</tt>.
+      # ay, collide_connected = false, reference_angle\`.
       #
       # ### Example
       #

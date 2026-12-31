@@ -78,7 +78,6 @@ module Lota
     #
     # body2
     # :   The other Lota::Physics::Body, or `nil` for the World's
-    #
     #     ground, as LÖVE takes none.
     #
     # Raises RuntimeError ("Attempt to use destroyed body.") for a
@@ -97,7 +96,6 @@ module Lota
     #
     # body2
     # :   The other Lota::Physics::Body, or `nil` for the World's
-    #
     #     ground, as LÖVE takes none.
     #
     # Raises RuntimeError ("Attempt to use destroyed body.") for a
@@ -115,7 +113,6 @@ module Lota
     #
     # body2
     # :   The other Lota::Physics::Body, or `nil` for the World's
-    #
     #     ground, as LÖVE takes none.
     #
     # Raises RuntimeError ("Attempt to use destroyed body.") for a
@@ -134,7 +131,6 @@ module Lota
     #
     # body2
     # :   The other Lota::Physics::Body, or `nil` for the World's
-    #
     #     ground, as LÖVE takes none.
     #
     # Raises RuntimeError ("Attempt to use destroyed body.") for a
@@ -155,13 +151,11 @@ module Lota
     #
     # type
     # :   Symbol `:static`, `:dynamic`, or
-    #
-    #     <tt>:kinematic</tt> (rule 9 of doc/contributors/design/translation.md),
+    #     `:kinematic` (rule 9 of doc/contributors/design/translation.md),
     #     which LÖVE requires here.
     #
     # x
     # :   Float or Integer position along x of the Body, and of the
-    #
     #     circle's center, in pixels.
     #
     # y
@@ -189,7 +183,6 @@ module Lota
     #
     # x
     # :   Float or Integer position along x of the Body, and of the
-    #
     #     rectangle's center, in pixels.
     #
     # y
@@ -203,7 +196,6 @@ module Lota
     #
     # angle
     # :   Float or Integer angle of the rectangle on the Body, in
-    #
     #     radians.
     #
     # Raises ArgumentError for a type LÖVE does not know, and
@@ -226,7 +218,6 @@ module Lota
     #
     # coordinates
     # :   An x and a y Float or Integer for each of three to
-    #
     #     eight vertices, in pixels, or an Array of them, as LÖVE takes a
     #     table.
     #
@@ -252,7 +243,6 @@ module Lota
     #
     # prevx
     # :   Nothing, or the previous vertex's x, then its y, and the
-    #
     #     next vertex's x and y, all four, for smooth collisions along a run
     #     of edges, as Lota::Physics::EdgeShape.new takes them.
     #
@@ -276,12 +266,10 @@ module Lota
     #
     # loop
     # :   Whether the last vertex joins the first: `true` or `false`,
-    #
     #     or TypeError.
     #
     # coordinates
     # :   An x and a y Float or Integer for each vertex, in
-    #
     #     pixels, or an Array of them.
     #
     # Raises ArgumentError for a type LÖVE does not know, and

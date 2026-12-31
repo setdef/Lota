@@ -40,7 +40,6 @@ module Lota
       #
       # image
       # :   String name of an image file in the game's folder, a
-      #
       #     Lota::Filesystem::FileData holding an encoded image, a
       #     Lota::Image::ImageData, or an Array of them, its mipmaps; or a
       #     width, a height, and a layer count, as for
@@ -48,7 +47,6 @@ module Lota
       #
       # settings
       # :   LÖVE's settings table, as keywords, as for
-      #
       #     Lota::Graphics::Texture.new.
       #
       # Raises what Lota::Graphics::Texture.new raises.

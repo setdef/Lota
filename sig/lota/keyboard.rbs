@@ -31,8 +31,7 @@ module Lota
     #
     # keys
     # :   Symbols naming keys by LÖVE's key constants, such as `:a`,
-    #
-    #     +:space+, +:right+, or +:lshift+; Strings work too. LÖVE's table of
+    #     `:space`, `:right`, or `:lshift`; Strings work too. LÖVE's table of
     #     keys is one Array.
     #
     # A key constant names the character a key types on the player's
@@ -58,8 +57,7 @@ module Lota
     #
     # scancodes
     # :   Symbols naming physical keys by LÖVE's scancode
-    #
-    #     constants, such as +:a+, +:space+, or +:lshift+; Strings work too.
+    #     constants, such as `:a`, `:space`, or `:lshift`; Strings work too.
     #     LÖVE's table of scancodes is one Array.
     #
     # A scancode names a key by where it sits on the keyboard, whatever
@@ -82,8 +80,7 @@ module Lota
     #
     # enable
     # :   `true` to send `keypressed` again for a key the player holds
-    #
-    #     down, +false+ (the default) to send it once.
+    #     down, `false` (the default) to send it once.
     #
     # Raises TypeError unless `enable` is `true` or `false`, and
     # RuntimeError when the keyboard module is not open.
@@ -110,9 +107,8 @@ module Lota
     #
     # enable
     # :   `true` to receive the `textinput` callback for the text the
-    #
-    #     player types, or +false+ to stop. Or an Array of +enable+ and the
-    #     +x+, +y+, +width+, and +height+ of the rectangle in which the text
+    #     player types, or `false` to stop. Or an Array of `enable` and the
+    #     `x`, `y`, `width`, and `height` of the rectangle in which the text
     #     appears, in the window's coordinates, which tells an on-screen
     #     keyboard or an input method where to show itself.
     #
@@ -195,7 +191,6 @@ module Lota
     #
     # scancode
     # :   Symbol (or String) naming the physical key by LÖVE's
-    #
     #     scancode constants.
     #
     # Raises ArgumentError ("Invalid scancode: ...") for a name that is no

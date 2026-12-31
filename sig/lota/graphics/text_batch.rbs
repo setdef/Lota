@@ -32,9 +32,8 @@ module Lota
       #
       # text
       # :   String, or an Array of colored text as Lota::Graphics.print
-      #
       #     takes it, for the batch to start with; empty when left out or
-      #     +nil+.
+      #     `nil`.
       #
       # Raises TypeError for a font that is not a Font or text of the
       # wrong type, RuntimeError with LÖVE's message when the window is
@@ -53,7 +52,6 @@ module Lota
       #
       # text
       # :   String, or an Array of colored text as
-      #
       #     Lota::Graphics.print takes it.
       #
       # ### Example
@@ -90,7 +88,6 @@ module Lota
       #
       # placement
       # :   Where the text goes: up to nine numbers, as
-      #
       #     Lota::Graphics.draw takes them after a drawable, or a
       #     Lota::Math::Transform.
       #

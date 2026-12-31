@@ -88,7 +88,7 @@ module Lota
     # The name SDL gives the sensor of `sensor_type`, matching
     # love.sensor.getName (src/modules/sensor/wrap_Sensor.cpp:81-89), which
     # rule 3 of doc/contributors/design/translation.md names `name`; or, given
-    # no argument, Ruby's own Module#name of this module, +"Lota::Sensor"+,
+    # no argument, Ruby's own Module#name of this module, `"Lota::Sensor"`,
     # since getName requires its sensor type.
     #
     # Raises RuntimeError while the sensor is off.

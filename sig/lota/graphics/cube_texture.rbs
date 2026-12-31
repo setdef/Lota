@@ -26,19 +26,16 @@ module Lota
       #
       # images
       # :   One image, as Lota::Graphics::Texture.new takes it, that
-      #
       #     holds all six faces, laid out as love.image cuts them; an Array
       #     of six faces, each an image or an Array of its mipmaps; or an
       #     Array of six square images.
       #
       # size
       # :   Integer width and height of each face, in place of images,
-      #
       #     for a texture with no pixels yet.
       #
       # settings
       # :   LÖVE's settings table, as keywords, as for
-      #
       #     Lota::Graphics::Texture.new.
       #
       # Raises RuntimeError ("Cubemap images must have 6 faces.") for an

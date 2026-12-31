@@ -34,12 +34,10 @@ module Lota
       #
       # format
       # :   Pixel format the view reads, its own or one the texture's
-      #
-      #     +viewformats+ allows.
+      #     `viewformats` allows.
       #
       # type
       # :   Texture type, such as `:"2d"` for one layer of an
-      #
       #     array texture.
       #
       # mipmapstart

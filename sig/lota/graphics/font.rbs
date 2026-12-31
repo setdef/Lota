@@ -33,33 +33,28 @@ module Lota
       #
       # data
       # :   String name of a font file in the game's folder, a
-      #
       #     Lota::Filesystem::File, or a Lota::Filesystem::FileData, holding a
-      #     TrueType or OpenType font, or a BMFont definition when +size+ is
-      #     left out; with a +size+, also any Lota::Data holding a font; leave
+      #     TrueType or OpenType font, or a BMFont definition when `size` is
+      #     left out; with a `size`, also any Lota::Data holding a font; leave
       #     it out for LÖVE's default font.
       #
       # size
       # :   Integer height in pixels: 13 by default for LÖVE's default
-      #
-      #     font, and 12 for a TrueType font in +data+. LÖVE reads it with
+      #     font, and 12 for a TrueType font in `data`. LÖVE reads it with
       #     luaL_optinteger, so a Float is cut to the whole number toward 0,
       #     as LuaJIT cuts it.
       #
       # hinting
       # :   `:normal` (the default), `:light`, `:mono`, or `:none`:
-      #
       #     how far glyph outlines bend to fit the pixel grid.
       #
       # dpiscale
       # :   Float or Integer DPI scale the glyphs are rasterized at;
-      #
       #     the screen's by default.
       #
       # sdf
       # :   Whether the glyphs are signed distance fields, for shaders
-      #
-      #     that draw sharp text at any size; +false+ by default. Like the
+      #     that draw sharp text at any size; `false` by default. Like the
       #     rest of the settings, it can be given only as a keyword.
       #
       # The hinting and DPI scale come either after the size, as in LÖVE's

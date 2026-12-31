@@ -29,30 +29,27 @@ module Lota
     #
     # path
     # :   String path of the game's folder, or `nil` to take the game
-    #
-    #     from +arguments+, as the +lota+ program does.
+    #     from `arguments`, as the `lota` program does.
     #
     # arguments
     # :   Array of String arguments, read as love.boot reads the
-    #
-    #     program's: LÖVE's options, such as <tt>--fused</tt>
-    #     and <tt>--renderers opengl</tt>, wherever they are, then, when
-    #     +path+ is +nil+, the game's path, a folder, a <tt>.lota</tt>, or
+    #     program's: LÖVE's options, such as `--fused`
+    #     and `--renderers opengl`, wherever they are, then, when
+    #     `path` is `nil`, the game's path, a folder, a `.lota`, or
     #     a Ruby file to run in the game's place of main.rb
     #     (boot.lua:98-128). What is left the game's load callback
     #     receives.
     #
     # fused
     # :   Whether the game is fused into an application of its own, as
-    #
     #     a shipped game is, which LÖVE's boot.lua decides from where it
     #     found the game (boot.lua:76-96) and Lota from who starts it:
-    #     the +lota+ program leaves it +false+, unless the arguments hold
-    #     <tt>--fused</tt>, and the entry script
-    #     <tt>lota fuse</tt> writes, which ships a game, passes +true+. A
+    #     the `lota` program leaves it `false`, unless the arguments hold
+    #     `--fused`, and the entry script
+    #     `lota fuse` writes, which ships a game, passes `true`. A
     #     fused game saves in the system's application data folder under its
     #     identity alone, where LÖVE's fused games save; one that is not
-    #     saves in a +Lota+ folder there (doc/contributors/design/game.md).
+    #     saves in a `Lota` folder there (doc/contributors/design/game.md).
     #     Only the first Boot in a process sets it, as LÖVE sets it once
     #     (Lota::Filesystem.fused=).
     #

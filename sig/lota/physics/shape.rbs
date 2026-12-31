@@ -209,7 +209,6 @@ module Lota
       #
       # arguments
       # :   The child to cast against, counting from 1, or the
-      #
       #     Shape's own x, y, and angle to place it at, then the child.
       #
       # ### Example
@@ -223,7 +222,6 @@ module Lota
       #
       # child
       # :   Integer child, counting from 1; 1 when `nil` or not
-      #
       #     given.
       #
       # ### Example
@@ -352,7 +350,6 @@ module Lota
       #
       # coordinates
       # :   An x and a y Float or Integer for each vertex, or an
-      #
       #     Array of them, as LÖVE takes a table.
       #
       # Given no Body, with the coordinates first, it makes a polygon on no
@@ -396,7 +393,6 @@ module Lota
       #
       # arguments
       # :   `x1`, `y1`, `x2`, and `y2`, then nothing or `nil`, or
-      #
       #     the previous vertex's x and y and the next one's, for smooth
       #     collisions along a run of edges. Raises TypeError for a number
       #     that is missing or not a number.
@@ -468,7 +464,6 @@ module Lota
       #
       # coordinates
       # :   An x and a y Float or Integer for each vertex, or an
-      #
       #     Array of them.
       #
       # Given no Body, with `loop` first, it makes a chain on no Body,
@@ -623,8 +618,7 @@ module Lota
       #
       # density
       # :   Float or Integer density of the copy, which sets the
-      #
-      #     Body's mass; 1 when +nil+ or not given.
+      #     Body's mass; 1 when `nil` or not given.
       #
       # Raises RuntimeError ("The given Shape must not be part of the
       # World.") for a Shape on a Body, as LÖVE does

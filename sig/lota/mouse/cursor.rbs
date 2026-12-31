@@ -27,15 +27,13 @@ module Lota
       #
       # image
       # :   A Lota::Image::ImageData, or anything
-      #
       #     Lota::Image::ImageData.new decodes, such as an image file's name
       #     or a Lota::Filesystem::FileData; or an Array of them, the same
       #     picture at each of the screen's scales.
       #
       # hotx
       # :   Integer pixel of the picture, from its left, that points;
-      #
-      #     0 when left out or +nil+.
+      #     0 when left out or `nil`.
       #
       # hoty
       # :   Integer pixel, from its top; 0 when left out or `nil`.

@@ -112,7 +112,6 @@ module Lota
       #
       # glyph
       # :   String whose first character is the glyph, or the glyph's
-      #
       #     Integer code point.
       #
       # Returns a Lota::Font::GlyphData. Raises RuntimeError with LÖVE's

@@ -47,8 +47,7 @@ module Lota
       #
       # mipmap
       # :   Integer mipmap, counting from 1; the first, the full-size
-      #
-      #     image, when +nil+ or left out.
+      #     image, when `nil` or left out.
       #
       # Raises RuntimeError with LÖVE's message ("Mipmap level 8 does not
       # exist") for a mipmap the image does not have.

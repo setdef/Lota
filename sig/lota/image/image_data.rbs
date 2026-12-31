@@ -186,13 +186,11 @@ module Lota
       #
       # format
       # :   `:png`, `:tga`, `:exr`, or another encoded image format
-      #
       #     LÖVE knows (rule 9 of doc/contributors/design/translation.md).
       #
       # filename
       # :   When given, the name the file is also written to in the
-      #
-      #     save directory, as LÖVE writes it; +Image.+ and the format's name
+      #     save directory, as LÖVE writes it; `Image.` and the format's name
       #     otherwise, as the FileData's name.
       #
       # Raises ArgumentError for a format LÖVE does not know, and
@@ -234,7 +232,6 @@ module Lota
       #
       # arguments
       # :   An Array of the pixel's column and row, each rounded
-      #
       #     down, then its red, green, and blue, and an optional alpha, each
       #     a Float or Integer, or an Array of the four.
       #

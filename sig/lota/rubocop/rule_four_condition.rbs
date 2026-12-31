@@ -24,8 +24,8 @@ module RuboCop
       # called through a variable.
       #
       # A condition is the test of `if`, `unless`, `while`, `until`, or the
-      # ternary, an operand of +&&+ or +||+ that decides one (the left
-      # operand always), and the operand of +!+.
+      # ternary, an operand of `&&` or `||` that decides one (the left
+      # operand always), and the operand of `!`.
       #
       # ### Examples
       #

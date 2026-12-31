@@ -22,7 +22,6 @@ module Lota
       #
       # x
       # :   Float or Integer left edge of the rectangle, in the texture's
-      #
       #     pixels.
       #
       # y
@@ -36,7 +35,6 @@ module Lota
       #
       # first
       # :   The size of the texture the rectangle is in: the
-      #
       #     Lota::Graphics::Texture itself, or its width and height as two
       #     numbers; either may follow the Integer layer of an array texture
       #     the quad shows, counting from 1, which is 1 when left out.
@@ -71,7 +69,6 @@ module Lota
       #
       # viewport
       # :   Its left edge, top edge, width, and height, then
-      #
       #     optionally the width and height of the texture it is in, as
       #     several values or one Array; the texture's size stays as it was
       #     when left out.

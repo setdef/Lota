@@ -45,7 +45,6 @@ module Lota
       #
       # glyph
       # :   String whose first character is the glyph, or the glyph's
-      #
       #     Integer code point.
       #
       # Raises TypeError for a `rasterizer` that is not one, or a `glyph`

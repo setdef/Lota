@@ -58,8 +58,7 @@ module Lota
     #
     # container
     # :   Symbol `:string` for a String of the compressed bytes,
-    #
-    #     or +:data+ for a Lota::Data::CompressedData.
+    #     or `:data` for a Lota::Data::CompressedData.
     #
     # format
     # :   Symbol: `:lz4`, `:zlib`, `:gzip`, or `:deflate`.
@@ -69,8 +68,7 @@ module Lota
     #
     # level
     # :   Integer from 0, the fastest, to 9, the smallest; the
-    #
-    #     format's default when -1 or +nil+.
+    #     format's default when -1 or `nil`.
     #
     # Raises ArgumentError for an unknown container or format, TypeError
     # for a `source` that is neither, and RuntimeError when the data
@@ -93,12 +91,10 @@ module Lota
     #
     # container
     # :   Symbol `:string` for a String, or `:data` for a
-    #
     #     Lota::Data.
     #
     # compressed
     # :   Lota::Data::CompressedData, which knows its format; or
-    #
     #     the Symbol format, as Lota::Data.compress takes it, then the
     #     compressed bytes as a String or a Lota::Data.
     #
@@ -123,7 +119,6 @@ module Lota
     #
     # container
     # :   Symbol `:string` for a String, or `:data` for a
-    #
     #     Lota::Data.
     #
     # format
@@ -134,8 +129,7 @@ module Lota
     #
     # line_length
     # :   Integer: base64 is broken into lines this long, or
-    #
-    #     not at all when 0 or +nil+.
+    #     not at all when 0 or `nil`.
     #
     # Raises ArgumentError for an unknown container or format.
     #
@@ -174,13 +168,11 @@ module Lota
     #
     # container
     # :   Symbol `:string` for a String of the digest's bytes, or
-    #
-    #     +:data+ for a Lota::Data.
+    #     `:data` for a Lota::Data.
     #
     # function
     # :   Symbol `:md5`, `:sha1`, `:sha224`, `:sha256`, `:sha384`,
-    #
-    #     or +:sha512+.
+    #     or `:sha512`.
     #
     # source
     # :   String or Lota::Data of the bytes to hash.
@@ -212,7 +204,6 @@ module Lota
     #
     # container
     # :   Symbol `:string` for a String, or `:data` for a
-    #
     #     Lota::Data; or a Lota::Data::ByteData to pack into, followed by the
     #     Integer byte to pack from.
     #
@@ -252,7 +243,6 @@ module Lota
     #
     # position
     # :   Integer byte to start at, counted from 1, and back from
-    #
     #     the end when negative.
     #
     # Raises ArgumentError, with Lua's message, for bytes too few for the
@@ -349,7 +339,6 @@ module Lota
     #
     # size
     # :   Integer bytes to take; every byte from `offset` on when `nil`
-    #
     #     or left out.
     #
     # The String is in Ruby's default external encoding, as File.read's

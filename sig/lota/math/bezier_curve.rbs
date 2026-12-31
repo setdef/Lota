@@ -28,7 +28,6 @@ module Lota
       #
       # coordinates
       # :   An x and a y Float or Integer for each control
-      #
       #     point, or an Array of them, as LÖVE takes a table.
       #
       # Raises TypeError for a coordinate that is not a number, and for
@@ -69,7 +68,6 @@ module Lota
       #
       # index
       # :   Integer, counted from 1, or back from the last when
-      #
       #     negative.
       #
       # Raises RuntimeError, with LÖVE's message, for a curve with no
@@ -87,7 +85,6 @@ module Lota
       #
       # point
       # :   Array of the Integer index, counted from 1 as
-      #
       #     #control_point counts it, and the Float or Integer x and y.
       #
       # ### Example
@@ -107,7 +104,6 @@ module Lota
       #
       # index
       # :   Integer place it takes, counted from 1, or back from the
-      #
       #     last when negative: -1, the default, puts it before the last
       #     control point, which stays the last, as LÖVE's C++ counts it.
       #

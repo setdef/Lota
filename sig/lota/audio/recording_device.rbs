@@ -25,7 +25,6 @@ module Lota
       #
       # samples
       # :   Integer most samples to hold; with nothing given, the
-      #
       #     device records with the settings it last recorded with.
       #
       # samplerate

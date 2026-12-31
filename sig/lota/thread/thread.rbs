@@ -44,7 +44,6 @@ module Lota
       #
       # code
       # :   A String of Ruby code, when it is 1024 bytes or longer or
-      #
       #     holds a newline, as LÖVE reads Lua code; any other String is the
       #     name of a file of the game's (Lota::Filesystem) whose code it
       #     is. Or a Lota::Filesystem::File or Lota::Filesystem::FileData of

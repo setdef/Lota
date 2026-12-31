@@ -34,7 +34,6 @@ module Lota
       #
       # image
       # :   String name of an image file in the game's folder, a
-      #
       #     Lota::Filesystem::FileData holding an encoded image, a
       #     Lota::Image::ImageData, or a Lota::Image::CompressedImageData,
       #     which brings its own mipmaps; or an Array of them, the texture's
@@ -42,23 +41,20 @@ module Lota
       #
       # width
       # :   Integer width, in place of an image, for a texture with no
-      #
       #     pixels yet, followed by its Integer height and, for an array
       #     texture, its Integer layer count.
       #
       # settings
       # :   LÖVE's settings table, as keywords (rule 10 of
-      #
-      # doc/contributors/design/translation.md):
-      #
-      #     +canvas+, whether you can also draw into it; +mipmaps+, +true+
-      #     for mipmaps you give, +false+, or +:none+, +:manual+, or
-      #     +:auto+, which makes them as you draw; +mipmapcount+; +format+,
-      #     a pixel format such as +:rgba8+; +linear+; +msaa+; +dpiscale+;
-      #     +readable+; +computewrite+; +viewformats+, an Array of formats;
-      #     +debugname+; and, given a size, +type+ (+:"2d"+, +:array+,
-      #     +:cube+, or +:volume+), +width+, +height+, and +layers+. Any value
-      #     but +nil+ of a flag counts by its truthiness, as LÖVE reads a flag
+      #     doc/contributors/design/translation.md):
+      #     `canvas`, whether you can also draw into it; `mipmaps`, `true`
+      #     for mipmaps you give, `false`, or `:none`, `:manual`, or
+      #     `:auto`, which makes them as you draw; `mipmapcount`; `format`,
+      #     a pixel format such as `:rgba8`; `linear`; `msaa`; `dpiscale`;
+      #     `readable`; `computewrite`; `viewformats`, an Array of formats;
+      #     `debugname`; and, given a size, `type` (`:"2d"`, `:array`,
+      #     `:cube`, or `:volume`), `width`, `height`, and `layers`. Any value
+      #     but `nil` of a flag counts by its truthiness, as LÖVE reads a flag
       #     in its table.
       #
       # LÖVE decodes a PNG, JPEG, BMP, TGA, or one of its other formats to
@@ -104,8 +100,7 @@ module Lota
       #
       # mipmap
       # :   Integer mipmap to measure, counting from 1; the first, the
-      #
-      #     full-size image, when +nil+ or left out.
+      #     full-size image, when `nil` or left out.
       #
       # Raises RuntimeError ("Invalid mipmap index: 2") for a mipmap the
       # texture does not have, TypeError for one that is not a number, and
@@ -200,7 +195,7 @@ module Lota
       #     Lota::Graphics::Texture.new("assets/ship@2x.png").dpi_scale # => 2.0
       def dpi_scale: () -> Float
 
-      # The texture's type, +:"2d"+, `:array`, `:cube`, or `:volume`,
+      # The texture's type, `:"2d"`, `:array`, `:cube`, or `:volume`,
       # matching Texture:getTextureType
       # (src/modules/graphics/wrap_Texture.cpp, w_Texture_getTextureType).
       #
@@ -236,19 +231,16 @@ module Lota
       #
       # slice
       # :   Integer slice to read, counting from 1, which a texture that
-      #
-      #     is not 2D needs; a 2D texture's is ignored before a +mipmap+ or a
+      #     is not 2D needs; a 2D texture's is ignored before a `mipmap` or a
       #     rectangle, and raises ArgumentError without either.
       #
       # mipmap
       # :   Integer mipmap to read, counting from 1; the first by
-      #
       #     default.
       #
       # x
       # :   Integer left edge of the rectangle to read, given with `y`,
-      #
-      #     +width+, and +height+; the whole mipmap by default.
+      #     `width`, and `height`; the whole mipmap by default.
       #
       # y
       # :   Integer top edge of the rectangle.
@@ -465,36 +457,30 @@ module Lota
       #
       # imagedata
       # :   Lota::Image::ImageData of the new pixels, in the
-      #
       #     texture's format.
       #
       # slice
       # :   Integer slice to replace, counting from 1, for a texture
-      #
-      #     that is not 2D; a 2D texture's is ignored before a +mipmap+ or a
+      #     that is not 2D; a 2D texture's is ignored before a `mipmap` or a
       #     position, and raises ArgumentError without either.
       #
       # mipmap
       # :   Integer mipmap to replace, counting from 1; the first by
-      #
       #     default.
       #
       # x
       # :   Integer left edge to replace from, in pixels; 0 by default,
-      #
-      #     with +y+.
+      #     with `y`.
       #
       # y
       # :   Integer top edge to replace from.
       #
       # reloadmipmaps
       # :   Whether a texture with mipmaps `:auto` makes them
-      #
-      #     again, which it does unless told +false+ with a position.
+      #     again, which it does unless told `false` with a position.
       #
       # srcmipmap
       # :   For a Lota::Image::CompressedImageData with more than
-      #
       #     one mipmap, the Integer mipmap of it to copy, counting from 1.
       #
       # The pixels may also be a Lota::Image::CompressedImageData in the
@@ -518,7 +504,6 @@ module Lota
       #
       # slice
       # :   Integer slice to draw to, counting from 1, for a texture
-      #
       #     that is not 2D; a 2D texture takes none, and raises ArgumentError
       #     for one.
       #

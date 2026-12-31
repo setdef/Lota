@@ -32,14 +32,12 @@ module Lota
       #
       # size
       # :   Integer number of sprites the batch holds, 1000 when `nil`
-      #
       #     or left out. LÖVE grows it when a sprite is added to a full batch.
       #
       # usage
       # :   How often the sprites change, which tells the graphics card
-      #
-      #     where to keep them: +:dynamic+ (the default when left out),
-      #     +:static+, or +:stream+.
+      #     where to keep them: `:dynamic` (the default when left out),
+      #     `:static`, or `:stream`.
       #
       # Raises TypeError for a `texture` that is not a Texture,
       # ArgumentError for an unknown `usage`, RuntimeError with LÖVE's
@@ -58,14 +56,12 @@ module Lota
       #
       # quad
       # :   Lota::Graphics::Quad of the part of the texture the sprite
-      #
       #     shows; the whole texture when left out.
       #
       # placement
       # :   Where the sprite goes, as Lota::Graphics.draw places a
-      #
       #     texture: its position, angle, scale, origin, and shear, each
-      #     taking its default when +nil+ or left out; or a
+      #     taking its default when `nil` or left out; or a
       #     Lota::Math::Transform in their place.
       #
       # Raises ArgumentError for more than nine numbers, TypeError for a
@@ -100,7 +96,6 @@ module Lota
       #
       # quad
       # :   Lota::Graphics::Quad of the part of the layer the sprite
-      #
       #     shows; the whole layer when left out.
       #
       # placement
@@ -125,7 +120,6 @@ module Lota
       #
       # sprite
       # :   The Integer index, then what add_layer takes, as an Array
-      #
       #     (rule 6 of doc/contributors/design/translation.md).
       #
       # Raises ArgumentError without an index and a layer, what add_layer
@@ -185,7 +179,6 @@ module Lota
       #
       # color
       # :   Red, green, blue, and optionally alpha, each a Float or
-      #
       #     Integer from 0 to 1, as one Array; alpha is 1 when left out.
       #
       # Sprites already in the batch keep their color. The color drawing
@@ -237,9 +230,8 @@ module Lota
       #
       # range
       # :   The Integer index of the first sprite to draw, counting from
-      #
       #     1, and the Integer number of sprites, as two values or an Array;
-      #     or +nil+ to draw every sprite again, as LÖVE's form without
+      #     or `nil` to draw every sprite again, as LÖVE's form without
       #     arguments does.
       #
       # Raises ArgumentError for any count of values but 2, RuntimeError
@@ -278,7 +270,6 @@ module Lota
       #
       # source
       # :   The Lota::Graphics::GraphicsBuffer, or the Mesh with a
-      #
       #     vertex buffer of its own, that holds it.
       #
       # It stays attached as long as the batch lives, so it has no block

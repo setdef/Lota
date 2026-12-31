@@ -38,6 +38,7 @@ UNIT_TESTS = %w[
   test/arg_test.rb
   test/argument_count_test.rb
   test/cli_test.rb
+  test/doc_comments_test.rb
   test/fuse_node_test.rb
   test/fuser_test.rb
   test/left_state_test.rb

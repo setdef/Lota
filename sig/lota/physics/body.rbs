@@ -36,8 +36,7 @@ module Lota
       #
       # type
       # :   Symbol `:static`, `:dynamic`, or
-      #
-      #     <tt>:kinematic</tt> (rule 9 of
+      #     `:kinematic` (rule 9 of
       #     doc/contributors/design/translation.md).
       #
       # Raises ArgumentError for a type LÖVE does not know, and
@@ -328,7 +327,6 @@ module Lota
       #
       # coordinates
       # :   Floats or Integers, an x and a y for each point, at
-      #
       #     least two.
       #
       # Each pair comes back transformed. An odd value left over comes back
@@ -530,7 +528,6 @@ module Lota
       #
       # arguments
       # :   Nothing, or the Boolean whether to wake the Body, or
-      #
       #     the point's x and y and then that Boolean; it wakes the Body when
       #     left out.
       #
@@ -557,9 +554,8 @@ module Lota
       #
       # awake
       # :   Whether to wake the Body if it sleeps; a sleeping Body
-      #
-      #     left asleep does not spin. Anything but +true+ or +false+,
-      #     +nil+ included, is +true+, as LÖVE reads it.
+      #     left asleep does not spin. Anything but `true` or `false`,
+      #     `nil` included, is `true`, as LÖVE reads it.
       #
       # ### Examples
       #

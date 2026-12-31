@@ -55,8 +55,7 @@ module Lota
     #
     # major
     # :   Integer, or a String such as `"12.0"` or
-    #
-    #     <tt>"12.0.0"</tt>, which gains <tt>".0"</tt> when it has fewer than
+    #     `"12.0.0"`, which gains `".0"` when it has fewer than
     #     two dots.
     #
     # minor

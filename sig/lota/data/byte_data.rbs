@@ -35,19 +35,16 @@ module Lota
       #
       # source
       # :   Integer size, for that many bytes, each 0; a String, for
-      #
       #     a copy of its bytes; or a Lota::Data, for a copy of some of its
       #     bytes.
       #
       # offset
       # :   Integer byte of a Data to start the copy at, 0 when
-      #
-      #     +nil+.
+      #     `nil`.
       #
       # size
       # :   Integer bytes of a Data to copy, every byte from `offset`
-      #
-      #     on when +nil+.
+      #     on when `nil`.
       #
       # Raises ArgumentError for anything after a size or a String, and
       # RuntimeError, with LÖVE's message, for a size below 1, or bytes
@@ -67,8 +64,7 @@ module Lota
       #
       # string_and_offset
       # :   The String, or an Array of it and the Integer
-      #
-      #     byte to start at, 0 when left out or +nil+.
+      #     byte to start at, 0 when left out or `nil`.
       #
       # Only as many bytes as the ByteData holds are copied. Raises
       # RuntimeError, with LÖVE's message, when they do not fit from the
@@ -87,7 +83,6 @@ module Lota
       #
       # offset_and_values
       # :   An Array of the Integer byte offset, then each
-      #
       #     Float or Integer value, or an Array of them, as LÖVE takes a
       #     table.
       #

@@ -218,9 +218,8 @@ module Lota
       #
       # placement
       # :   Up to nine numbers, as one value or an Array, in the
-      #
       #     order Transform.new takes them, each taking its default when
-      #     +nil+ or left out: the position 0, the angle 0, the scale 1, the
+      #     `nil` or left out: the position 0, the angle 0, the scale 1, the
       #     vertical scale the horizontal one, and the origin offsets and
       #     shearing factors 0.
       #
@@ -247,8 +246,7 @@ module Lota
       #
       # matrix
       # :   The layout first, optionally: `:row` (the default) when
-      #
-      #     the elements go row by row, or +:column+ when they go column by
+      #     the elements go row by row, or `:column` when they go column by
       #     column (rule 9 of doc/contributors/design/translation.md). Then the
       #     sixteen elements, each a Float or an Integer, given in turn, as one
       #     Array, or as four Arrays of four, one for each row or column.

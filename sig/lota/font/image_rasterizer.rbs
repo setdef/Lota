@@ -34,13 +34,11 @@ module Lota
       #
       # image
       # :   A Lota::Image::ImageData, or a String name of an image file
-      #
       #     in the game's folder, a Lota::Filesystem::File, or a
       #     Lota::Filesystem::FileData holding one.
       #
       # glyphs
       # :   String of the characters in the image, in the order they
-      #
       #     are drawn in it.
       #
       # extraspacing

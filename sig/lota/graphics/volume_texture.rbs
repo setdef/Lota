@@ -27,18 +27,15 @@ module Lota
       #
       # images
       # :   An Array of layers, each what Lota::Graphics::Texture.new
-      #
       #     takes for one image; an Array of mipmaps, each an Array of
       #     layers; or one image, whose layers love.image cuts from it.
       #
       # width
       # :   Integer width, in place of images, for a texture with no
-      #
       #     pixels yet, followed by its Integer height and layer count.
       #
       # settings
       # :   LÖVE's settings table, as keywords, as for
-      #
       #     Lota::Graphics::Texture.new.
       #
       # Raises what Lota::Graphics::Texture.new raises.

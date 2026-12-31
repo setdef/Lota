@@ -32,13 +32,11 @@ module Lota
       #
       # definition
       # :   The BMFont's text definition: a String name of a file
-      #
       #     in the game's folder, a Lota::Filesystem::File, or a
       #     Lota::Filesystem::FileData.
       #
       # images
       # :   Its pages, in order: a Lota::Image::ImageData, or a file
-      #
       #     name, File, or FileData of an image, or an Array of them. A page
       #     left out is read from the definition's folder.
       #

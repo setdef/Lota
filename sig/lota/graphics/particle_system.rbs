@@ -58,7 +58,6 @@ module Lota
       #
       # size
       # :   Integer most particles alive at once, 1000 when `nil` or left
-      #
       #     out.
       #
       # Raises TypeError for a texture that is not a Texture, RuntimeError with
@@ -192,7 +191,6 @@ module Lota
       #
       # lifetime
       # :   The least and the most Float or Integer seconds, as two values or
-      #
       #     an Array; one value sets both. A particle has no life, and so none are
       #     counted, until this is set.
       #
@@ -257,11 +255,10 @@ module Lota
       #
       # area
       # :   The distribution, a Symbol, then its Float or Integer x and y
-      #
       #     extents, then optionally the angle its particles face and whether they
       #     face away from the emitter's center, as an Array. The distributions are
-      #     +:uniform+, +:normal+, +:ellipse+, +:borderellipse+, +:borderrectangle+,
-      #     and +:none+, which needs no extents; +nil+ is +:none+.
+      #     `:uniform`, `:normal`, `:ellipse`, `:borderellipse`, `:borderrectangle`,
+      #     and `:none`, which needs no extents; `nil` is `:none`.
       #
       # Raises ArgumentError for an unknown distribution, and RuntimeError with
       # LÖVE's message for a negative extent.
@@ -333,7 +330,6 @@ module Lota
       #
       # speed
       # :   The least and the most Float or Integer, as two values or an Array;
-      #
       #     one value sets both.
       #
       # ### Example
@@ -358,7 +354,6 @@ module Lota
       #
       # acceleration
       # :   The least x and y, then optionally the most x and y, each a
-      #
       #     Float or Integer, as several values or an Array; the most are the least
       #     when left out.
       #
@@ -384,7 +379,6 @@ module Lota
       #
       # acceleration
       # :   The least and the most Float or Integer, as two values or an
-      #
       #     Array; one value sets both.
       #
       # ### Example
@@ -409,7 +403,6 @@ module Lota
       #
       # acceleration
       # :   The least and the most Float or Integer, as two values or an
-      #
       #     Array; one value sets both.
       #
       # ### Example
@@ -433,7 +426,6 @@ module Lota
       #
       # damping
       # :   The least and the most Float or Integer, as two values or an
-      #
       #     Array; one value sets both.
       #
       # ### Example
@@ -458,7 +450,6 @@ module Lota
       #
       # sizes
       # :   One to eight Float or Integer scales, as several values or an Array;
-      #
       #     a particle goes from the first to the last as it ages.
       #
       # Raises RuntimeError with LÖVE's message for more than eight, and TypeError
@@ -510,7 +501,6 @@ module Lota
       #
       # rotation
       # :   The least and the most Float or Integer, as two values or an
-      #
       #     Array; one value sets both.
       #
       # ### Example
@@ -535,7 +525,6 @@ module Lota
       #
       # spin
       # :   The speed at the start and at the end of a particle's life, each a
-      #
       #     Float or Integer, as two values or an Array; one value sets both.
       #
       # ### Example
@@ -580,7 +569,6 @@ module Lota
       #
       # offset
       # :   The Float or Integer x and y, as two values or an Array. It is the
-      #
       #     texture's center to begin with.
       #
       # ### Example
@@ -605,7 +593,6 @@ module Lota
       #
       # colors
       # :   One to eight colors, each red, green, blue, and alpha from 0 to 1,
-      #
       #     as an Array of Arrays (alpha may be left out of those) or as the numbers
       #     of every color one after another; a particle fades from the first to the
       #     last as it ages.
@@ -634,7 +621,6 @@ module Lota
       #
       # quads
       # :   Lota::Graphics::Quad objects, as several values or an Array; none
-      #
       #     shows the whole texture.
       #
       # Raises TypeError for a quad that is not a Quad.

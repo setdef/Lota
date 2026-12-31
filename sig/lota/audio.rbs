@@ -73,7 +73,6 @@ module Lota
     #
     # volume
     # :   Float or Integer, from 0 for silence to 1 for as loud as
-    #
     #     each Source is.
     #
     # ### Example
@@ -226,12 +225,11 @@ module Lota
     #
     # settings
     # :   LÖVE's table, as keywords (rule 10): `type`, one of
-    #
-    #     <tt>:chorus</tt>, <tt>:compressor</tt>, <tt>:distortion</tt>,
-    #     <tt>:echo</tt>, <tt>:equalizer</tt>, <tt>:flanger</tt>,
-    #     <tt>:reverb</tt>, and <tt>:ringmodulator</tt>, +volume+, and the
+    #     `:chorus`, `:compressor`, `:distortion`,
+    #     `:echo`, `:equalizer`, `:flanger`,
+    #     `:reverb`, and `:ringmodulator`, `volume`, and the
     #     settings of the type (Lota::Audio::Effect), each a number, a
-    #     boolean, or a waveform's Symbol. With no settings, or +false+, it
+    #     boolean, or a waveform's Symbol. With no settings, or `false`, it
     #     removes the effect.
     #
     # Raises RuntimeError with LÖVE's message for settings without a
@@ -357,8 +355,7 @@ module Lota
     #
     # filter
     # :   String name of one of output_spatialization_filters, or
-    #
-    #     the system's choice when +nil+ or left out.
+    #     the system's choice when `nil` or left out.
     #
     # Raises TypeError unless `enable` is `true` or `false`.
     #

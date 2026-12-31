@@ -33,9 +33,8 @@ module Lota
     #
     # ctype
     # :   Symbol naming the shape by LÖVE's names: `:arrow`, `:ibeam`,
-    #
-    #     +:wait+, +:crosshair+, +:waitarrow+, +:sizenwse+, +:sizenesw+,
-    #     +:sizewe+, +:sizens+, +:sizeall+, +:no+, or +:hand+; Strings work
+    #     `:wait`, `:crosshair`, `:waitarrow`, `:sizenwse`, `:sizenesw`,
+    #     `:sizewe`, `:sizens`, `:sizeall`, `:no`, or `:hand`; Strings work
     #     too.
     #
     # LÖVE makes each shape once and hands out the same cursor afterward.
@@ -165,7 +164,6 @@ module Lota
     #
     # position
     # :   An Array of the Float or Integer position across and
-    #
     #     down the window.
     #
     # LÖVE moves the system's pointer itself, which also reports the move
@@ -182,10 +180,9 @@ module Lota
     #
     # buttons
     # :   Integer buttons, as LÖVE numbers them: 1 the left, 2 the
-    #
     #     right, and 3 the middle; LÖVE passes none of a number less than 1.
     #     Or one Array of them, as LÖVE takes a table; an empty one is
-    #     +false+.
+    #     `false`.
     #
     # Raises ArgumentError when called with no arguments, and RuntimeError
     # when the mouse module is not open.

@@ -7,7 +7,7 @@ module Lota
   # `type_of?`, translated from Object:type and Object:typeOf
   # (src/common/runtime.cpp, w\_\_type and w\_\_typeOf; rules 16 and 33 of
   # doc/contributors/design/translation.md), `release`, from Object:release
-  # (w\_\_release), and `to_s` and +==+, from the \_\_tostring and \_\_eq LÖVE gives
+  # (w\_\_release), and `to_s` and `==`, from the \_\_tostring and \_\_eq LÖVE gives
   # every object (w\_\_tostring and w\_\_eq; rule 38).
   #
   # Every class that wraps an engine object inherits from it, as every
@@ -52,8 +52,7 @@ module Lota
     #
     # name
     # :   Symbol or String name of a LÖVE type, such as `:Texture`,
-    #
-    #     +:Drawable+, or +:Object+, which are names, not text, so Symbols,
+    #     `:Drawable`, or `:Object`, which are names, not text, so Symbols,
     #     as rule 9 of doc/contributors/design/translation.md makes LÖVE's names.
     #
     # Every object is an `:Object`. A name LÖVE has no type for is `false`,

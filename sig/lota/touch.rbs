@@ -53,9 +53,8 @@ module Lota
     #
     # filter
     # :   Symbol naming the kind of device to list touches of:
-    #
-    #     +:touchscreen+, +:touchpad+, or +:touchpadrelative+; Strings work
-    #     too. Lists every touch when +nil+.
+    #     `:touchscreen`, `:touchpad`, or `:touchpadrelative`; Strings work
+    #     too. Lists every touch when `nil`.
     #
     # The ids come in the order their fingers landed. An id is unique only
     # while its finger stays down: one that lifts may give its id to the
@@ -76,7 +75,6 @@ module Lota
     #
     # id
     # :   Integer id of a touch now pressed, from #touches or a touch
-    #
     #     callback.
     #
     # A touchscreen's position is in the window's coordinates, scaled as

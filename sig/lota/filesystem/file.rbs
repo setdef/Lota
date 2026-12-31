@@ -107,12 +107,10 @@ module Lota
       #
       # container
       # :   `:string` for a String, or `:data` for a
-      #
       #     Lota::Filesystem::FileData; a String when left out.
       #
       # size
       # :   The most bytes to read; the rest of the file when left out
-      #
       #     or negative.
       #
       # Returns an Array (rule 4) of what it read and how many bytes it
@@ -135,7 +133,6 @@ module Lota
       #
       # size
       # :   How many bytes of `data` to write; all of them when left
-      #
       #     out.
       #
       # Returns an Array (rule 4) of whether it wrote them all, or of `nil`

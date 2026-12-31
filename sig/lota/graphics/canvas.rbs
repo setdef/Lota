@@ -42,32 +42,27 @@ module Lota
       #
       # width
       # :   Integer width, in units of the screen's DPI scale; the
-      #
-      #     window's width when +nil+ or left out.
+      #     window's width when `nil` or left out.
       #
       # height
       # :   Integer height, likewise; the window's height when `nil`
-      #
       #     or left out.
       #
       # layers
       # :   Integer layer count, which makes an array texture; a 2D
-      #
       #     texture when left out.
       #
       # settings
       # :   LÖVE's settings table, as keywords (rule 10 of
-      #
-      # doc/contributors/design/translation.md),
-      #
-      #     as Lota::Graphics::Texture.new takes them, with +type+, +width+,
-      #     +height+, and +layers+ among them: +msaa+, the antialiasing
-      #     samples per pixel, which smooth the edges of shapes; +mipmaps+,
-      #     +:auto+ to make the mipmaps a canvas drawn smaller needs each
-      #     time it is drawn into, or +:manual+; +format+, such as +:depth24+
-      #     for a depth buffer; +readable+; +dpiscale+; and +debugname+.
-      #     Given settings and no size, the settings must hold the +width+
-      #     and +height+, as LÖVE's table form does.
+      #     doc/contributors/design/translation.md),
+      #     as Lota::Graphics::Texture.new takes them, with `type`, `width`,
+      #     `height`, and `layers` among them: `msaa`, the antialiasing
+      #     samples per pixel, which smooth the edges of shapes; `mipmaps`,
+      #     `:auto` to make the mipmaps a canvas drawn smaller needs each
+      #     time it is drawn into, or `:manual`; `format`, such as `:depth24`
+      #     for a depth buffer; `readable`; `dpiscale`; and `debugname`.
+      #     Given settings and no size, the settings must hold the `width`
+      #     and `height`, as LÖVE's table form does.
       #
       # The texture takes the screen's DPI scale unless `dpiscale` says
       # otherwise, so on a high-density display it has more pixels than its

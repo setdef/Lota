@@ -163,8 +163,7 @@ module Lota
       #
       # buttons
       # :   Integers, or one Array of them, as LÖVE takes a table;
-      #
-      #     an empty one is +false+.
+      #     an empty one is `false`.
       #
       # Raises ArgumentError when called with no arguments.
       #
@@ -211,8 +210,7 @@ module Lota
       #
       # axis
       # :   `:leftx`, `:lefty`, `:rightx`, `:righty`, `:triggerleft`, or
-      #
-      #     +:triggerright+; Strings work too.
+      #     `:triggerright`; Strings work too.
       #
       # Raises ArgumentError ("Invalid gamepad axis: ...") for a name LÖVE
       # does not know.
@@ -227,11 +225,10 @@ module Lota
       #
       # buttons
       # :   Symbols such as `:a`, `:b`, `:x`, `:y`, `:back`,
-      #
-      #     +:guide+, +:start+, +:leftstick+, +:rightstick+,
-      #     +:leftshoulder+, +:rightshoulder+, +:dpup+, +:dpdown+,
-      #     +:dpleft+, or +:dpright+, or one Array of them, an empty one
-      #     being +false+; Strings work too.
+      #     `:guide`, `:start`, `:leftstick`, `:rightstick`,
+      #     `:leftshoulder`, `:rightshoulder`, `:dpup`, `:dpdown`,
+      #     `:dpleft`, or `:dpright`, or one Array of them, an empty one
+      #     being `false`; Strings work too.
       #
       # Raises ArgumentError for a name LÖVE does not know, and when called
       # with no arguments.
@@ -249,7 +246,6 @@ module Lota
       #
       # button
       # :   A gamepad axis or button, as #gamepad_axis and
-      #
       #     #gamepad_down? name them.
       #
       # ### Example
@@ -285,7 +281,6 @@ module Lota
       #
       # duration
       # :   Float seconds, or -1, the default, to rumble until told
-      #
       #     otherwise.
       #
       # A device that cannot rumble returns `false` rather than raising,
@@ -335,7 +330,6 @@ module Lota
       #
       # setting
       # :   The sensor's type and whether it is on, as an Array
-      #
       #     (rule 6 of doc/contributors/design/translation.md).
       #
       # Raises TypeError unless whether it is on is `true` or `false`, and

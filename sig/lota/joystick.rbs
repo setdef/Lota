@@ -79,18 +79,15 @@ module Lota
     #
     # guid
     # :   String GUID of 32 hexadecimal digits, as
-    #
     #     Lota::Joystick::Joystick#guid gives it. A mapping applies to every
     #     controller of that model, not to one Joystick.
     #
     # button
     # :   The gamepad axis or button to bind, such as `:a` or
-    #
-    #     +:leftx+.
+    #     `:leftx`.
     #
     # inputtype
     # :   `:axis`, `:button`, or `:hat`: the kind of the
-    #
     #     controller's own input.
     #
     # inputindex
@@ -98,8 +95,7 @@ module Lota
     #
     # hatdir
     # :   For a hat, its direction: `:c`, `:u`, `:r`, `:d`, `:l`,
-    #
-    #     +:ru+, +:rd+, +:lu+, or +:ld+. The one given for an axis or a
+    #     `:ru`, `:rd`, `:lu`, or `:ld`. The one given for an axis or a
     #     button is ignored, as LÖVE ignores it.
     #
     # Raises ArgumentError for a name LÖVE does not know, and when a hat
@@ -120,7 +116,6 @@ module Lota
     #
     # mappings
     # :   The name of a file Lota::Filesystem finds, such as a
-    #
     #     community gamecontrollerdb.txt in the game's folder, or the
     #     mappings themselves.
     #

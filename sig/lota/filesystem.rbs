@@ -83,9 +83,8 @@ module Lota
     #
     # identity
     # :   The String name, or an Array of the name and whether the
-    #
     #     save directory is searched after the game's folder rather than
-    #     before it, which is +false+ when left out.
+    #     before it, which is `false` when left out.
     #
     # The directory is made the first time the game writes to it. Raises
     # RuntimeError (`"Could not set write directory."`) for an
@@ -149,12 +148,10 @@ module Lota
     #
     # path
     # :   String path, found in the save directory or the game's
-    #
     #     folder.
     #
     # filtertype
     # :   `:file`, `:directory`, `:symlink`, or `:other`: when
-    #
     #     given, a path of another type is as if there were none.
     #
     # LÖVE also fills in a table the caller passes, to save making a new
@@ -172,20 +169,17 @@ module Lota
     #
     # container
     # :   `:string` (the default) to read the contents into a
-    #
-    #     String, or +:data+ into a Lota::Filesystem::FileData. It comes
+    #     String, or `:data` into a Lota::Filesystem::FileData. It comes
     #     first, as in LÖVE and as in Lota::Data.compress, and is told apart
-    #     from the +filename+ by being followed by one (rule 9 of
+    #     from the `filename` by being followed by one (rule 9 of
     #     doc/contributors/design/translation.md).
     #
     # filename
     # :   String path of the file, found in the save directory or
-    #
     #     the game's folder.
     #
     # size
     # :   Integer most bytes to read; the whole file when `nil`, left
-    #
     #     out, or negative.
     #
     # Returns an Array of LÖVE's two results (rule 4 of
@@ -224,13 +218,11 @@ module Lota
     #
     # name
     # :   String path of the file, which backtraces name, as LÖVE
-    #
     #     names a chunk after its file.
     #
     # mode
     # :   LÖVE's load mode: `:t` for text, `:b` for binary, or `:bt` for
-    #
-    #     either, which it is when +nil+ or left out (rule 9 of
+    #     either, which it is when `nil` or left out (rule 9 of
     #     doc/contributors/design/translation.md).
     #
     # The code runs at Ruby's top level, as a file Ruby loads does, so the
@@ -276,12 +268,10 @@ module Lota
     #
     # filename
     # :   The file's name, in the game's folder or its save
-    #
     #     directory, which a file opened to write or append is in.
     #
     # mode
     # :   `:r` to read, `:w` to write, `:a` to append, or `:c` to leave
-    #
     #     it closed (rule 9 of doc/contributors/design/translation.md).
     #
     # Raises ArgumentError for a mode LÖVE does not know.
@@ -303,7 +293,6 @@ module Lota
     #
     # mode
     # :   `:r` to read, `:w` to write, `:a` to append, or `:c` to leave
-    #
     #     it closed (rule 9 of doc/contributors/design/translation.md).
     #
     # Raises ArgumentError for a mode LÖVE does not know.
@@ -326,8 +315,7 @@ module Lota
     #
     # mode
     # :   `:r` to read, `:w` to write, `:a` to append, or `:c` to leave
-    #
-    #     it closed (rule 9); closed when +nil+ or left out.
+    #     it closed (rule 9); closed when `nil` or left out.
     #
     # Raises ArgumentError for a mode LÖVE does not know. The first call
     # prints LÖVE's deprecation notice.
@@ -352,7 +340,6 @@ module Lota
     #
     # source
     # :   A String name of a file in the game's folder or its save
-    #
     #     directory, a Lota::Filesystem::File read whole, or a
     #     Lota::Filesystem::FileData, which it returns as it is.
     #
@@ -363,8 +350,7 @@ module Lota
     #
     # name
     # :   The String name the FileData carries, such as
-    #
-    #     <tt>"player.png"</tt>.
+    #     `"player.png"`.
     #
     # Raises TypeError for a `source` or `contents` of another type, and
     # ArgumentError for a third argument.
@@ -387,13 +373,11 @@ module Lota
     #
     # data
     # :   String of the bytes to write, or any Lota::Data, such as a
-    #
     #     Lota::Filesystem::FileData, whose bytes it writes.
     #
     # size
     # :   Integer number of bytes of `data` to write; all of them when
-    #
-    #     +nil+ or left out.
+    #     `nil` or left out.
     #
     # Returns an Array (rule 4 of doc/contributors/design/translation.md):
     # `[true]`, or `nil` and a message String when the file cannot be
@@ -449,13 +433,11 @@ module Lota
     #
     # data
     # :   String of the bytes to add, or any Lota::Data, such as a
-    #
     #     Lota::Filesystem::FileData, whose bytes it adds.
     #
     # size
     # :   Integer number of bytes of `data` to add; all of them when
-    #
-    #     +nil+ or left out.
+    #     `nil` or left out.
     #
     # Returns an Array (rule 4 of doc/contributors/design/translation.md),
     # `[true]`, or `nil` and a message String when the file cannot be
@@ -474,7 +456,6 @@ module Lota
     #
     # dir
     # :   String path of the directory, in the save directory, the
-    #
     #     game's folder, or anything mounted, all of which it lists
     #     together.
     #
@@ -521,7 +502,6 @@ module Lota
     #
     # `mount(archive, mountpoint, append = false)`
     # :   `archive` is
-    #
     #     the String path of a zip file or folder in the save directory or
     #     the game's folder.
     #
@@ -531,12 +511,10 @@ module Lota
     #
     # `mount(file_data, mountpoint, append = false)`
     # :   a
-    #
     #     Lota::Filesystem::FileData, mounted under its own filename.
     #
     # `mount(native_file, mountpoint, append = false)`
     # :   a
-    #
     #     Lota::Filesystem::File that Lota::Filesystem.open_native_file
     #     opened, or that Lota.filedropped received, mounted by its filename
     #     as a path is, which LÖVE mounts only in the save directory, the
@@ -547,8 +525,7 @@ module Lota
     #
     # append
     # :   Whether its files are found after the ones already mounted
-    #
-    #     rather than before them; anything but +true+ or +false+ is +false+,
+    #     rather than before them; anything but `true` or `false` is `false`,
     #     as LÖVE reads it.
     #
     # Mounts last until unmount, so they take no block
@@ -568,7 +545,6 @@ module Lota
     #
     # archive
     # :   The String path mount was given, or the Lota::Data it
-    #
     #     mounted.
     #
     # ### Example
@@ -589,13 +565,11 @@ module Lota
     #
     # permissions
     # :   `:read`, or `:readwrite` to write to it too; `:read`
-    #
-    #     when +nil+ or left out.
+    #     when `nil` or left out.
     #
     # append
     # :   Whether its files are found after the ones already mounted
-    #
-    #     rather than before them; anything but +true+ or +false+ is +false+,
+    #     rather than before them; anything but `true` or `false` is `false`,
     #     as LÖVE reads it.
     #
     # Raises ArgumentError for permissions LÖVE does not know.
@@ -622,21 +596,18 @@ module Lota
     #
     # commonpath
     # :   `:appsavedir`, `:appdocuments`, `:userhome`,
-    #
-    #     +:userappdata+, +:userdesktop+, or +:userdocuments+.
+    #     `:userappdata`, `:userdesktop`, or `:userdocuments`.
     #
     # mountpoint
     # :   String path its files are found at.
     #
     # permissions
     # :   `:read` or `:readwrite`; `:read` when `nil` or left
-    #
     #     out.
     #
     # append
     # :   Whether its files are found after the ones already mounted
-    #
-    #     rather than before them; anything but +true+ or +false+ is +false+,
+    #     rather than before them; anything but `true` or `false` is `false`,
     #     as LÖVE reads it.
     #
     # A folder of the game's own (`:appsavedir` and `:appdocuments`) is
@@ -666,8 +637,7 @@ module Lota
     #
     # commonpath
     # :   `:appsavedir`, `:appdocuments`, `:userhome`,
-    #
-    #     +:userappdata+, +:userdesktop+, or +:userdocuments+.
+    #     `:userappdata`, `:userdesktop`, or `:userdocuments`.
     #
     # Raises ArgumentError for a common path LÖVE does not know.
     #
@@ -763,7 +733,7 @@ module Lota
     # Where LÖVE's `require` looks for Lua modules in the game's
     # filesystem, matching love.filesystem.getRequirePath
     # (src/modules/filesystem/wrap_Filesystem.cpp, w_getRequirePath): its
-    # patterns joined by semicolons, each +?+ standing for a module's
+    # patterns joined by semicolons, each `?` standing for a module's
     # name. Ruby's `require` searches $LOAD_PATH instead
     # (doc/contributors/design/game.md), so Lota keeps the path as LÖVE does and
     # reads nothing with it.
@@ -788,7 +758,7 @@ module Lota
     # Where LÖVE's `require` looks for C libraries in the game's
     # filesystem, matching love.filesystem.getCRequirePath
     # (src/modules/filesystem/wrap_Filesystem.cpp, w_getCRequirePath):
-    # its patterns joined by semicolons, each +??+ standing for a
+    # its patterns joined by semicolons, each `??` standing for a
     # library's file name. Ruby loads extensions through $LOAD_PATH, so
     # Lota keeps the path as LÖVE does and reads nothing with it.
     #

@@ -25,7 +25,6 @@ module Lota
       #
       # file
       # :   String path of an Ogg Theora file, found in the game's
-      #
       #     folder or its save directory, or a Lota::Filesystem::File of
       #     one, which it opens for reading unless it is open.
       #
@@ -49,10 +48,9 @@ module Lota
       #
       # sync
       # :   A Lota::Audio::Source, whose position and playback the
-      #
       #     stream then follows, so that the picture keeps to its sound;
       #     another VideoStream, whose time the stream then shares; or
-      #     +nil+, for its own clock again, which starts where the stream
+      #     `nil`, for its own clock again, which starts where the stream
       #     was, playing or paused as it was.
       #
       # Raises TypeError for anything else, as LÖVE does.

@@ -38,28 +38,25 @@ module Lota
       #
       # source
       # :   What it plays: a String path of a sound file, found in the
-      #
       #     game's folder or its save directory (a WAVE, Ogg Vorbis, MP3,
       #     FLAC, or tracker module file), a Lota::Filesystem::File, or any
       #     other Lota::Data holding one, such as a
-      #     Lota::Filesystem::FileData, each of which needs +type+; a
+      #     Lota::Filesystem::FileData, each of which needs `type`; a
       #     Lota::Sound::SoundData, whose samples it plays as a
-      #     <tt>:static</tt> Source; or a Lota::Sound::Decoder, which it
+      #     `:static` Source; or a Lota::Sound::Decoder, which it
       #     streams.
       #
       # type
       # :   Symbol `:static`, which decodes the whole file now,
-      #
-      #     or <tt>:stream</tt>, which decodes it as it plays (rule 9 of
+      #     or `:stream`, which decodes it as it plays (rule 9 of
       #     doc/contributors/design/translation.md). A SoundData or a Decoder
       #     needs none, and one given after it is ignored, as LÖVE ignores
       #     it.
       #
       # streamtype
       # :   For a `:stream` Source from a file, how its
-      #
-      #     Decoder reads the file: <tt>:file</tt>, as it plays, by default,
-      #     or <tt>:memory</tt>, all of it first, as Lota::Sound::Decoder.new
+      #     Decoder reads the file: `:file`, as it plays, by default,
+      #     or `:memory`, all of it first, as Lota::Sound::Decoder.new
       #     takes it.
       #
       # A file becomes a Decoder through Lota::Sound::Decoder.new, and a
@@ -131,7 +128,6 @@ module Lota
       #
       # pitch
       # :   Float or Integer, more than 0: 1 as recorded, 0.5 half as
-      #
       #     fast and an octave lower.
       #
       # Raises RuntimeError, with LÖVE's message, for NaN, 0, a negative
@@ -461,17 +457,14 @@ module Lota
       #
       # samples
       # :   Lota::Sound::SoundData whose sample rate, bit depth, and
-      #
       #     channels match the Source's, or a Fiddle::Pointer to samples.
       #
       # offset
       # :   Integer byte to start from, given with `length`; 0 when
-      #
       #     left out.
       #
       # length
       # :   Integer bytes to queue; all of a SoundData's when left
-      #
       #     out.
       #
       # So `queue(sounddata, length)` queues the first `length`
@@ -509,9 +502,8 @@ module Lota
       #
       # settings
       # :   LÖVE's table of the filter's settings, as keywords (rule
-      #
-      #     10): +type+, <tt>:lowpass</tt>, <tt>:highpass</tt>, or
-      #     <tt>:bandpass</tt>, and +volume+, +lowgain+, and +highgain+, each a
+      #     10): `type`, `:lowpass`, `:highpass`, or
+      #     `:bandpass`, and `volume`, `lowgain`, and `highgain`, each a
       #     number from 0 to 1, as the type has them. With no settings, it
       #     removes the filter.
       #
@@ -551,7 +543,6 @@ module Lota
       #
       # `set_effect(name, **filter)`
       # :   through it, filtered by the
-      #
       #     settings #set_filter takes.
       #
       # Raises TypeError for an `enabled` that is not `true`, `false`, or

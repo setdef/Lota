@@ -24,7 +24,6 @@ module Lota
     #
     # file
     # :   String name of a file in the game's folder, a
-    #
     #     Lota::Filesystem::File, which is read to its end, or any
     #     Lota::Data, such as a Lota::Filesystem::FileData, read as
     #     love.image reads one (luax_getdata).
@@ -44,7 +43,6 @@ module Lota
     #
     # image_data
     # :   Lota::Image::ImageData of the faces laid out as a cross,
-    #
     #     three faces wide and four tall, or four wide and three tall, or in
     #     a column of six or a row of six.
     #
