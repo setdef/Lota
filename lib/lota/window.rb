@@ -16,9 +16,10 @@ module Lota
     # SPDX-License-Identifier: Zlib
 
     #--
-    def self.set_mode(width, height, *no_settings, fullscreen: nil, fullscreentype: nil, vsync: nil, msaa: nil, stencil: nil,
-      depth: nil, resizable: nil, minwidth: nil, minheight: nil, borderless: nil, centered: nil, displayindex: nil,
-      display: nil, highdpi: nil, usedpiscale: nil, refreshrate: nil, x: nil, y: nil
+    def self.set_mode(width, height, *no_settings, fullscreen: nil, fullscreentype: nil,
+      # pym permit next-line NullLiteral: a String there is read as no number, or as true where that is the default, and nothing reads refreshrate
+      vsync: nil, msaa: nil, stencil: nil, minwidth: nil, minheight: nil, centered: nil, displayindex: nil, usedpiscale: nil, refreshrate: nil,
+      depth: nil, resizable: nil, borderless: nil, display: nil, highdpi: nil, x: nil, y: nil
     )
       ArgumentCount.none_after(2, no_settings.all?(&:nil?))
       _ = refreshrate
@@ -28,7 +29,7 @@ module Lota
       Native::Window.set_mode(width, height, settings)
     end
 
-    def self.update_mode(width = (nothing = true) && nil, height = nil, *no_settings, fullscreen: nil, fullscreentype: nil, vsync: nil, msaa: nil,
+    def self.update_mode(width = (nothing = true), height = nil, *no_settings, fullscreen: nil, fullscreentype: nil, vsync: nil, msaa: nil,
       stencil: nil, depth: nil, resizable: nil, minwidth: nil, minheight: nil, borderless: nil, centered: nil,
       displayindex: nil, display: nil, highdpi: nil, usedpiscale: nil, refreshrate: nil, x: nil, y: nil
     )
@@ -227,7 +228,7 @@ module Lota
 
     def self.position=(position)
       x, y, displayindex, wait_for_sync = ArgumentCount.several(position, 2..4)
-      Native::Window.set_position(x, y, displayindex, wait_for_sync.nil? || wait_for_sync)
+      Native::Window.set_position(x, y, displayindex, flag(wait_for_sync, true))
     end
 
     def self.icon
@@ -318,12 +319,12 @@ module Lota
 
     def self.to_pixels(wx, wy = nil)
       converted = Native::Window.to_pixels(wx, wy)
-      wy.nil? ? converted.first : converted
+      wy.nil? ? converted.fetch(0) : converted
     end
 
     def self.from_pixels(px, py = nil)
       converted = Native::Window.from_pixels(px, py)
-      py.nil? ? converted.first : converted
+      py.nil? ? converted.fetch(0) : converted
     end
 
     def self.system_theme
@@ -340,7 +341,7 @@ module Lota
       if buttons_or_type.is_a?(Array)
         type, attachtowindow = options
         Native::Window.show_message_box_with_buttons(title, message, buttons_or_type, enterbutton, escapebutton,
-          type.nil? ? nil : EnumName.of(type), attachtowindow.nil? || !!attachtowindow)
+          type.nil? ? nil : EnumName.of(type), flag(attachtowindow, true))
       else
         unless enterbutton.nil? && escapebutton.nil?
           raise ArgumentError, "enterbutton and escapebutton need an Array of buttons"
@@ -348,8 +349,8 @@ module Lota
 
         raise ArgumentError, "wrong number of arguments (given #{options.size + 3}, expected 2..4)" if options.size > 1
 
-        attachtowindow = options.first
-        Native::Window.show_message_box(title, message, buttons_or_type && EnumName.of(buttons_or_type), attachtowindow.nil? || !!attachtowindow)
+        attachtowindow, = options
+        Native::Window.show_message_box(title, message, buttons_or_type && EnumName.of(buttons_or_type), flag(attachtowindow, true))
       end
     end
 
@@ -381,13 +382,10 @@ module Lota
     private_class_method def self.file_dialog_callable(callable, block)
       raise ArgumentError, "wrong number of arguments (given a callable and a block, expected one)" if callable && block
 
-      case (found = callable || block)
-      when nil then raise TypeError, "wrong argument type NilClass (expected an object that answers call)"
-      else
-        raise TypeError, "wrong argument type #{found.class} (expected an object that answers call)" unless found.respond_to?(:call)
+      found = callable || block
+      raise TypeError, "wrong argument type #{found.class} (expected an object that answers call)" unless found.respond_to?(:call)
 
-        found
-      end
+      found #: ::Object & _FileDialogCallable
     end
 
     # An option w_showFileDialog reads with luax_checkstring, "" for none,
@@ -404,8 +402,7 @@ module Lota
     # none.
     private_class_method def self.dialog_flag(value, name)
       case value
-      when nil then false
-      when true, false then value
+      when nil, true, false then !!value
       else raise TypeError, "wrong argument type #{value.class} for #{name} (expected true or false)"
       end
     end
