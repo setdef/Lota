@@ -34,4 +34,17 @@ class LockedGemsTest < Minitest::Test
     assert_equal %w[linter-1.2.0 linter-ast-1.0.1 syntax-3.1.0], LockedGems.closure(LOCK, /\Alinter\z/)
     assert_empty LockedGems.closure(LOCK, /\Aabsent\z/)
   end
+
+  # Bundler switches to the version a lockfile lists, so another than Ruby's
+  # is one that bin/setup and each CI job download.
+  def test_each_lockfile_asks_for_the_bundler_that_comes_with_ruby
+    root = File.expand_path("../..", __dir__)
+    rubys = Dir.glob("bundler-*.gemspec", base: Gem.default_specifications_dir)
+
+    ["Gemfile.lock", *Dir.glob("test/games/*/Gemfile.lock", base: root)].each do |lockfile|
+      locked = Bundler::LockfileParser.new(File.read(File.join(root, lockfile))).bundler_version
+
+      assert_equal rubys, ["bundler-#{locked}.gemspec"], lockfile
+    end
+  end
 end

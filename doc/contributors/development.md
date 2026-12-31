@@ -46,7 +46,7 @@ bin/apt-packages lock 20261220T000000Z build display
 
 ## Moving Ruby's pin
 
-`mise.toml` pins one release of outfit-rb/builds, the one that Fledge's `runtime/sources.yml` names at `Lota::Fuse::FLEDGE_REF`, so move the two together. Move with them the release that the README, `README.rdoc`, the Windows guide, the `lota-gamedev` skill, and the changelog's Unreleased section tell developers to install a game's gems with, and the version of its Bundler, which the README, the changelog, the sharing guide, and `.github/app_gem.sh` have. Then write the lockfile again, rather than edit it by hand, on macOS or Linux, and commit it with `mise.toml` and `.mise/locks/`:
+`mise.toml` pins one release of outfit-rb/builds, the one that Fledge's `runtime/sources.yml` names at `Lota::Fuse::FLEDGE_REF`, so move the two together. Move with them the release that the README, `README.rdoc`, the Windows guide, the `lota-gamedev` skill, and the changelog's Unreleased section tell developers to install a game's gems with, and the version of its Bundler, which the README, the changelog, and `.github/app_gem.sh` have. Then write the lockfile again, rather than edit it by hand, on macOS or Linux, and commit it with `mise.toml` and `.mise/locks/`:
 
 ```sh
 mise install uv
@@ -54,6 +54,8 @@ mise lock
 ```
 
 `mise lock` records what each Python tool depends on, in `.mise/locks/`, only when uv is installed; without them, the next `mise install` adds them and leaves the checkout changed. On Windows, mise would lock pre-commit, which Windows never installs, from another source.
+
+`Gemfile.lock`, and the lockfiles of the games in `test/games`, list after `BUNDLED WITH` the Bundler that comes with the pinned Ruby, so that `bin/setup` and CI download no other. A test fails when one lists another. To move them, first run `gem install bundler -v VERSION`: Bundler takes the checksum of itself in `Gemfile.lock` from that installed gem, and drops the line without it. Then run `bundle update --bundler=VERSION` in the checkout, and in each folder of `test/games` that has a `Gemfile.lock`. Take the checksum line back out of those games' lockfiles, since a game's developer with Ruby's Bundler alone has none.
 
 `mise.lock` gets the URL and SHA-256 of each tool's download for the platforms `lockfile_platforms` lists in `mise.toml`. On ARM64 Linux, Ruby is the release's opt-in ruby, which runs with glibc 2.28, since the default one needs 2.39 and Lota's gem for that platform is built on Ubuntu 22.04.
 
