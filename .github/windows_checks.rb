@@ -72,6 +72,8 @@ require_relative "../tasks/windows_checks/dll_search"
 require_relative "../tasks/windows_checks/mesa_dlls"
 require_relative "../tasks/windows_checks/opengl_window"
 require_relative "../tasks/windows_checks/restarted_game"
+require_relative "../tasks/windows_checks/warnings_as_errors"
+require_relative "../tasks/windows_checks/windows_tidy"
 require_relative "../tasks/windows_test_run"
 
 # The checks, one method each.
@@ -88,13 +90,6 @@ module WindowsChecks
     "Permission is hereby",
     "Redistribution and use",
   ].freeze
-
-  # What clang-tidy compiles for: the MinGW target the build's GCC
-  # compiles for, rather than the Microsoft one LLVM's own Windows build
-  # assumes, whose headers and library the build does not use.
-  TIDY_TARGET = "--target=x86_64-w64-windows-gnu"
-  # GCC's options that the build's commands carry and that clang, which clang-tidy compiles with, refuses.
-  GCC_ONLY = %w[-fno-keep-inline-dllexport].freeze
 
   extend self
 
@@ -117,62 +112,9 @@ module WindowsChecks
     end
   end
 
-  def werror(commands)
-    entry = JSON.parse(File.read(commands)).find { |item| item.fetch("file").end_with?("native/math.cpp") }
-    abort "no compile command for native/math.cpp in #{commands}" unless entry
-    command = entry.fetch("command")
-    abort "the extension compiles without -Werror: #{command}" unless command.include?("-Werror")
-    abort "the extension turns an error off: #{command}" if command.match?(/-Wno-error/)
+  def werror(commands) = WarningsAsErrors.new(commands).run
 
-    probe = File.join(ROOT, "tmp", "werror_probe.cpp")
-    clean = compile(command, probe, "int lota_probe(int i) { int a[2] = {i, i + 1}; return a[1]; }")
-    abort "the probe without the read did not compile:\n#{clean.last}" unless clean.first
-
-    passed, output = compile(command, probe,
-      "int lota_probe(int i) { int a[2] = {i, i + 1}; return a[3]; }")
-    abort "an array read out of bounds compiled:\n#{output}" if passed
-    abort "the probe failed for another reason:\n#{output}" unless output.match?(/-Werror[=,]-?W?array-bounds/)
-
-    puts "Lota's code still fails on a warning (-Warray-bounds among them):"
-    puts output.lines.grep(/error/).first(3)
-  end
-
-  def tidy(commands)
-    require_relative "../tasks/cpp_gates"
-    files = CppGates::Files.new(root: ROOT, platform: "windows")
-    result = CppGates::Tidy.new(files: files.own_sources, config: File.join(ROOT, "ext/.clang-tidy"),
-      compile_commands: tidy_commands(commands), headers: files.ext).check
-    abort "clang-tidy failed:\n#{result.problems.join("\n")}" unless result.ok?
-    abort "clang-tidy found no source only Windows compiles" if result.checked.zero?
-
-    puts "clang-tidy: #{result.checked} files only Windows compiles, no problems"
-  end
-
-  # A copy of the compilation database +commands+ for clang-tidy, under
-  # tmp/tidy: each command compiles for TIDY_TARGET, without GCC_ONLY.
-  def tidy_commands(commands)
-    entries = JSON.parse(File.read(commands)).map do |entry|
-      command = GCC_ONLY.reduce(entry.fetch("command")) { |line, flag| line.gsub(/ #{Regexp.escape(flag)}(?= |\z)/, "") }
-      entry.merge("command" => command.sub(/\A("[^"]*"|\S+)/) { "#{Regexp.last_match(1)} #{TIDY_TARGET}" })
-    end
-    path = File.join(ROOT, "tmp", "tidy", "compile_commands.json")
-    FileUtils.mkdir_p(File.dirname(path))
-    File.write(path, JSON.pretty_generate(entries))
-    path
-  end
-
-  # Compiles +body+ after binding.hpp, as +command+ compiles math.cpp.
-  def compile(command, probe, body)
-    File.binwrite(probe, "#include \"native/binding.hpp\"\n#{body}\n")
-    # The source, however the command spells its path, but not the object
-    # or dependency files named after it.
-    source = %r{(?<=\s)\S*native[\\/]math\.cpp(?=\s|\z)}
-    abort "no source in the compile command: #{command}" unless command.match?(source)
-
-    probe_command = command.gsub(source, probe.tr("\\", "/")).sub(/-o \S+/, "-o #{probe}.obj")
-    output, status = Open3.capture2e(probe_command)
-    [status.success?, "#{probe_command}\n#{output}"]
-  end
+  def tidy(commands) = WindowsTidy.new(commands).run
 
   def closure = DLLClosure.new.run
 
