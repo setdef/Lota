@@ -99,7 +99,7 @@ touch_id: "Integer",
 object:,
 list: object,
 placement: "Array[number_or_text] | Transform",
-}.fetch(kind) { raise Unsupported, "no Ruby type for a #{kind} argument" }
+}.fetch(kind)
         type = "(#{type})" if type.include?("|")
         # luax_optboolean takes nil, as it takes anything, for its default.
         return "#{type}? #{name}" if nullable
@@ -772,7 +772,7 @@ line: node.line,
       when :placement then "Rice::Object"
       when :object
         type = helper_type(read[:call])
-        spelled = read[:call].qualified_template&.then { |name| (name.split("::").last == type) ? name : nil } || type
+        spelled = read[:call].qualified_template || type
         "#{'const ' if read[:constant] || const_only?(read[:variable], type)}#{spelled} *"
       else raise Unsupported, "#{@function.love_name} reads a #{kind} argument"
       end
@@ -1464,8 +1464,6 @@ line: node.line,
     # The type a declaration converts its read to, when it differs from
     # the parameter's (float width = luaL_checknumber(L, 1)).
     private def cast_of(declared, call)
-      return nil unless declared
-
       type = declared.strip
       return nil if type.include?("*") || type.include?("string") || type.include?("auto")
       return nil if type == "double" && Analysis::READERS[call.base_name] == :number
@@ -1620,7 +1618,7 @@ line: node.line,
 
     private def walk_texts(nodes, &)
       nodes.each do |node|
-        yield node.text, node unless node.kind == :catch
+        yield node.text, node
         walk_texts(node.body, &)
         walk_texts(node.alternative, &)
       end
