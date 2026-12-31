@@ -166,9 +166,6 @@ tasks/parity.rake:
 tasks/phone.rake:
   lines: 34
   branches: 4
-tasks/phone_engine.rb:
-  lines: 44
-  branches: 18
 tasks/phone_gem.rb:
   lines: 38
   branches: 8

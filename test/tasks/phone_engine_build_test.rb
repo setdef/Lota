@@ -6,6 +6,7 @@
 #++
 
 require_relative "tree_helper"
+require_relative "../replaced_method"
 require_relative "../../tasks/phone_engine"
 require "stringio"
 require "zlib"
@@ -15,6 +16,7 @@ require "zlib"
 # runs where the SDKs are, in CI's phone engine jobs.
 class PhoneEngineBuildTest < Minitest::Test
   include TreeHelper
+  include ReplacedMethod
 
   # The folders a build is given, absolute as File.expand_path makes them
   # here: on Windows, a path from the root gains the current drive.
@@ -106,12 +108,12 @@ class PhoneEngineBuildTest < Minitest::Test
     in_tree do |root|
       write(root, "deps/lib/libopenal.so", "elf")
       write(root, "sdl/lib/libSDL3.so", "elf")
-      link = "#{root}/deps/lib/libz.a\n-L#{root}/deps/lib\n-lopenal\n-L#{root}/sdl/lib\n-lSDL3\n-landroid\n-lstdc++\n"
+      link = "#{root}/deps/lib/libz.a\n-L#{root}/deps/lib\n-lopenal\n-L#{root}/sdl/lib\n-lSDL3\n-landroid\n-lstdc++\n-Wl,-z,max-page-size=16384\n"
 
       libraries, flags = PhoneEngineBuild.relink(link)
 
       assert_equal ["#{root}/deps/lib/libz.a", "#{root}/deps/lib/libopenal.so", "#{root}/sdl/lib/libSDL3.so"], libraries
-      assert_equal %w[-L${LOTA_ENGINE_LIB} -lopenal -lSDL3 -landroid -lstdc++], flags
+      assert_equal %w[-L${LOTA_ENGINE_LIB} -lopenal -lSDL3 -landroid -lstdc++ -Wl,-z,max-page-size=16384], flags
     end
   end
 
@@ -176,6 +178,234 @@ class PhoneEngineBuildTest < Minitest::Test
         Lota::PhoneEngine::Tar.extract(gzip, File.join(root, "out"))
       end
       assert_equal "engine", File.read(File.join(root, "out/lib/liblota_engine.a"))
+    end
+  end
+
+  Status = Struct.new(:success?)
+
+  # What a build's programs are answered by, in place of Open3's methods:
+  # each command and its environment, the answers of the commands that
+  # +answers+ holds by their words, and a failure of each that holds
+  # +failing+.
+  class Programs
+    attr_reader :built
+
+    def initialize(answers, failing)
+      @answers = answers
+      @failing = failing
+      @built = []
+    end
+
+    def popen2e(environment, *command, chdir:)
+      @built << [environment, command, chdir]
+      output = StringIO.new((1..50).map { |line| "output line #{line}\n" }.join)
+      yield StringIO.new, output, Struct.new(:value).new(Status.new(!command.include?(@failing)))
+    end
+
+    def capture2e(*command)
+      return ["no such thing\n", Status.new(false)] if command.include?(@failing)
+
+      [@answers.fetch(command.join(" ")), Status.new(true)]
+    end
+  end
+
+  XCODE = {
+    "xcrun --sdk iphoneos --show-sdk-path" => "/sdk/iPhoneOS.sdk\n",
+    "xcrun --sdk iphoneos --find clang" => "/x/clang\n",
+    "xcrun --sdk iphoneos --find clang++" => "/x/clang++\n",
+    "xcrun --sdk iphonesimulator --show-sdk-path" => "/sdk/iPhoneSimulator.sdk\n",
+    "xcrun --sdk iphonesimulator --find clang" => "/x/sim/clang\n",
+    "xcrun --sdk iphonesimulator --find clang++" => "/x/sim/clang++\n",
+  }.freeze
+
+  def running(answers = XCODE, failing: nil)
+    programs = Programs.new(answers, failing)
+    replacing(Open3, :popen2e, programs.method(:popen2e)) do
+      replacing(Open3, :capture2e, programs.method(:capture2e)) { yield programs }
+    end
+  end
+
+  def engine(root, target, ndk: nil, out: StringIO.new)
+    PhoneEngineBuild.new(target, repository: root, ndk:, out:)
+  end
+
+  def test_an_ios_slice_is_configured_and_built_with_xcodes_sdk_in_an_empty_folder
+    { "ios-arm64" => ["iPhoneOS.sdk", "/x/clang"], "ios-arm64-simulator" => ["iPhoneSimulator.sdk", "/x/sim/clang"] }
+      .each do |target, (sdk, clang)|
+        in_tree do |root|
+          write(root, "tmp/phone-engine/#{target}/build/stale", "")
+          out = StringIO.new
+          running do |programs|
+            build = engine(root, target, out:)
+
+            assert_equal build.build_dir, build.build
+
+            toolchain = File.join(root, "tmp/phone-engine/#{target}/toolchain.cmake")
+            assert_includes File.read(toolchain), "set(CMAKE_OSX_SYSROOT \"/sdk/#{sdk}\")"
+            assert_includes File.read(toolchain), "set(CMAKE_C_COMPILER \"#{clang}\")"
+            assert_includes File.read(toolchain), "set(CMAKE_CXX_COMPILER \"#{clang}++\")"
+            environment = { "CMAKE_TOOLCHAIN_FILE" => toolchain, "ZERO_AR_DATE" => "1" }
+            configure = ["cmake", "-S", File.join(root, "ext/lota"), "-B", build.build_dir, "-G", "Ninja", *build.options]
+            compile = ["cmake", "--build", build.build_dir, "--target", "lota_engine"]
+            assert_equal [[environment, configure, root], [environment, compile, root]], programs.built
+          end
+          refute_path_exists File.join(root, "tmp/phone-engine/#{target}/build/stale")
+          assert_includes File.read(File.join(root, "tmp/phone-engine/#{target}/build.log")), "$ cmake -S #{root}/ext/lota "
+          assert_includes File.read(File.join(root, "tmp/phone-engine/#{target}/build.log")),
+            "$ cmake --build #{root}/tmp/phone-engine/#{target}/build --target lota_engine\noutput line 1\n"
+          assert_equal "✅ Built Lota's engine for #{target}: #{root}/tmp/phone-engine/#{target}/build\n", out.string
+        end
+      end
+  end
+
+  def test_an_android_abi_is_built_with_the_ndk_and_asks_no_xcode
+    in_tree do |root|
+      running({}) do |programs|
+        engine(root, "android-x86_64", ndk: NDK).build
+
+        assert_equal 2, programs.built.size
+      end
+      assert_includes File.read(File.join(root, "tmp/phone-engine/android-x86_64/toolchain.cmake")),
+        "include(\"#{NDK}/build/cmake/android.toolchain.cmake\")"
+    end
+  end
+
+  def test_a_step_that_fails_stops_the_build_with_the_end_of_its_log
+    in_tree do |root|
+      running({}, failing: "--build") do
+        error = assert_raises(PhoneEngineBuild::Failure) { engine(root, "android-x86_64", ndk: NDK).build }
+
+        log = "#{root}/tmp/phone-engine/android-x86_64/build.log"
+        assert error.message.start_with?("cmake --build #{root}/tmp/phone-engine/android-x86_64/build failed; the " \
+          "end of #{log}:\noutput line 11\n"), error.message
+        assert error.message.end_with?("output line 50\n")
+      end
+    end
+  end
+
+  def test_a_program_that_answers_with_a_failure_stops_the_build_with_what_it_said
+    in_tree do |root|
+      running(failing: "--show-sdk-path") do
+        error = assert_raises(PhoneEngineBuild::Failure) { engine(root, "ios-arm64").build }
+
+        assert_equal "xcrun --sdk iphoneos --show-sdk-path failed: no such thing\n", error.message
+      end
+    end
+  end
+
+  def test_an_android_engine_needs_the_ndk_and_a_target_one_lota_builds
+    error = assert_raises(PhoneEngineBuild::Failure) do
+      PhoneEngineBuild.new("android-x86_64", ndk: nil).toolchain
+    end
+    assert_equal "Lota's Android engine needs the NDK: set ANDROID_NDK_ROOT", error.message
+    assert_raises(PhoneEngineBuild::Failure) { PhoneEngineBuild.new("android-armeabi-v7a") }
+  end
+
+  # The build's folder after a build, under +root+: what CMake writes, the
+  # libraries it links, and Lota's engine files.
+  def built(root, target)
+    work = "tmp/phone-engine/#{target}/build"
+    write(root, "#{work}/engine/liblota_engine.a", "engine")
+    write(root, "#{work}/engine_interface.txt", "[includes]\n#{root}/love/src\n[definitions]\n[options]\n")
+    write(root, "#{work}/phone_link.txt", "#{root}/deps/lib/libz.a\n-llog\n")
+    write(root, "deps/lib/libz.a", "z")
+    write(root, "love/src/common/Object.h", "h")
+    write(root, "ext/lota/CMakeLists.txt", "project(lota)\n")
+  end
+
+  # What stands in for PhoneNotices: a notice and a source archive, as it
+  # writes into a project for Android.
+  class Notices
+    attr_reader :made, :fetched
+
+    def initialize
+      @made = []
+    end
+
+    def new(licensing:, phone:, root:)
+      @made << [licensing, phone, root]
+      self
+    end
+
+    def fetch = @fetched = true
+
+    def write(project)
+      FileUtils.mkdir_p(File.join(project, "sources"))
+      File.write(File.join(project, "NOTICES.txt"), "notices")
+      File.write(File.join(project, "sources/openal.tar.bz2"), "source")
+    end
+  end
+
+  # Packs +target+'s build under +root+ with +answers+ and returns the
+  # archive's path, the archive's files by their paths, and what stood in
+  # for the notices.
+  def packed(root, target, answers, ndk: nil, out: StringIO.new)
+    built(root, target)
+    notices = Notices.new
+    archive = File.join(root, "out/bundle.tar.gz")
+    sha256 = nil
+    git = { "git -C #{root}/vendor/love rev-parse HEAD" => "#{'c' * 40}\n" }
+    replacing(PhoneNotices, :new, notices.method(:new)) do
+      replacing(Licensing, :load, -> (path) { "licenses of #{path}" }) do
+        running(git.merge(answers)) { sha256 = engine(root, target, ndk:, out:).pack(archive) }
+      end
+    end
+    assert_equal Digest::SHA256.file(archive).hexdigest, sha256
+    into = File.join(root, "unpacked")
+    Zlib::GzipReader.open(archive) { |gzip| Lota::PhoneEngine::Tar.extract(gzip, into) }
+    files = Dir.glob("**/*", base: into).select { |file| File.file?(File.join(into, file)) }
+    [archive, files.to_h { |file| [file, File.binread(File.join(into, file))] }, notices]
+  end
+
+  def test_an_android_bundle_holds_the_build_the_phones_notices_and_the_ndks_revision
+    in_tree do |root|
+      ndk = File.join(root, "ndk")
+      write(ndk, "source.properties", "Pkg.Desc = Android NDK\nPkg.Revision = 30.0.16248370\n")
+      out = StringIO.new
+
+      archive, files, notices = packed(root, "android-x86_64", {}, ndk:, out:)
+
+      assert_equal %w[
+        NOTICES.txt
+        engine.cmake
+        include/0/common/Object.h
+        lib/liblota_engine.a
+        lib/libz.a
+        manifest.json
+        sources/openal.tar.bz2
+      ], files.keys.sort
+      assert_equal %w[engine notices], files.values_at("lib/liblota_engine.a", "NOTICES.txt")
+      manifest = JSON.parse(files.fetch("manifest.json"))
+      assert_equal ["NDK 30.0.16248370", "c" * 40, Lota::PhoneEngine.digest(File.join(root, "ext/lota"))],
+        manifest.values_at("toolchain", "love", "engine_digest")
+      assert_equal [["licenses of #{root}/ext/lota/licenses.rb", "Android", root]], notices.made
+      assert notices.fetched
+      assert_equal "✅ #{archive}: SHA-256 #{Digest::SHA256.file(archive).hexdigest}\n", out.string
+    end
+  end
+
+  # An earlier packing's notices leave nothing in the next bundle.
+  def test_an_ios_bundle_states_xcodes_version_and_holds_no_earlier_packings_notices
+    in_tree do |root|
+      write(root, "tmp/phone-engine/ios-arm64/notices/stale", "")
+
+      _, files, notices = packed(root, "ios-arm64", { "xcodebuild -version" => "Xcode 27.3\nBuild version 27C47\n" })
+
+      assert_equal "Xcode 27.3, Build version 27C47", JSON.parse(files.fetch("manifest.json")).fetch("toolchain")
+      assert_equal "iOS", notices.made.dig(0, 1)
+      refute_includes files.keys, "stale"
+    end
+  end
+
+  def test_two_libraries_of_one_name_are_refused
+    in_tree do |root|
+      link = "#{root}/a/libz.a\n#{root}/b/libz.a\n"
+
+      error = assert_raises(PhoneEngineBuild::Failure) do
+        build("android-x86_64").files(build: root, interface: "", link:, digest: "", love: "", toolchain_version: "")
+      end
+
+      assert_equal "two libraries are named libz.a", error.message
     end
   end
 end

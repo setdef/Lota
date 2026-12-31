@@ -167,8 +167,6 @@ class PhoneEngineBuild
     files = { "lib/liblota_engine.a" => File.join(build, "engine/liblota_engine.a") }
     includes = self.class.include_layout(sections.fetch("includes", []))
     includes.each do |folder, path|
-      next if path.include?("/")
-
       Dir.glob("**/*", base: folder).sort.each do |file|
         source = File.join(folder, file)
         files["include/#{path}/#{file}"] = source if File.file?(source) && HEADERS.include?(File.extname(file))
