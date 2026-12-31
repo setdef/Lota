@@ -62,6 +62,10 @@ module Lota
       UNSIGNED = (2 ** (8 * SZINT)) - 1
       SIGNED = (-(2 ** ((8 * SZINT) - 1))..((2 ** ((8 * SZINT) - 1)) - 1))
 
+      # An option that packs nothing, as getoption's Knop.
+      # pym permit next-line NullLiteral: pack and unpack skip any option they don't know, so no value here changes what they do
+      NOP = [nil, 0].freeze
+
       # A format string being read, with the byte order and alignment its
       # options set (Header, lines 222-226).
       class Format
@@ -108,7 +112,7 @@ module Lota
           when "I" then [:uint, limited(4)]
           when "s" then [:string, limited(SIZE_T)]
           when "c" then [:char, number(-1).tap { |size| raise "missing size for format option 'c'" if size == -1 }]
-          when " " then [nil, 0]
+          when " " then NOP
           when "<", "=" then setting { @little = true }
           when ">" then setting { @little = false }
           when "!" then setting { @maxalign = limited(MAXALIGN) }
@@ -118,7 +122,7 @@ module Lota
 
         private def setting
           yield
-          [nil, 0]
+          NOP
         end
 
         # getnum (lines 251-261): the numeral at the reading position, or

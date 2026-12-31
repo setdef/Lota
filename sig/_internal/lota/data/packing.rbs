@@ -18,6 +18,8 @@ module Lota
 
       FIXED: Hash[String, [option, Integer]]
 
+      NOP: [nil, Integer]
+
       UNSIGNED: Integer
 
       SIGNED: Range[Integer]
