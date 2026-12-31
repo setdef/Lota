@@ -2,11 +2,61 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
+  # Images as pixels in memory, translated from love.image.
+  #
+  # A texture lives on the graphics card, where drawing is fast and
+  # reading is slow. Checking a pixel, saving a screenshot, or comparing
+  # a frame with the one you expected all need the pixels back on the
+  # CPU, one color at a time.
+  #
+  # This module holds ImageData, the engine's grid of decoded pixels, and
+  # CompressedImageData, an image the graphics card decodes itself, such
+  # as a DXT1 file, which CompressedData.new reads. Unlike Lota::Graphics,
+  # it runs on any thread, as love.image does in LÖVE.
   module Image
     type file = String | Filesystem::File | Data
 
+    # Whether `file` holds an image in a compressed format the graphics
+    # card decodes itself, such as DXT1, ETC, or ASTC, which
+    # Lota::Image::CompressedData.new can read, matching
+    # love.image.isCompressed (src/modules/image/wrap_Image.cpp,
+    # w_isCompressed).
+    #
+    # file
+    # :   String name of a file in the game's folder, a
+    #
+    #     Lota::Filesystem::File, which is read to its end, or any
+    #     Lota::Data, such as a Lota::Filesystem::FileData, read as
+    #     love.image reads one (luax_getdata).
+    #
+    # Raises TypeError for anything else, and RuntimeError with LÖVE's
+    # message when the file cannot be read or the module is not open.
+    #
+    # ### Example
+    #
+    #     Lota::Image.compressed?("assets/ship.dds") # => true
+    #     Lota::Image.compressed?("assets/ship.png") # => false
     def self.compressed?: (file file) -> bool
 
+    # Cuts a cube map out of one image, matching love.image.newCubeFaces
+    # (src/modules/image/wrap_Image.cpp, w_newCubeFaces), and returns its
+    # six faces, +x, -x, +y, -y, +z, -z, each a new Lota::Image::ImageData.
+    #
+    # image_data
+    # :   Lota::Image::ImageData of the faces laid out as a cross,
+    #
+    #     three faces wide and four tall, or four wide and three tall, or in
+    #     a column of six or a row of six.
+    #
+    # A Lua function that makes several objects returns them as an Array
+    # (rules 4 and 17 of doc/contributors/design/translation.md), so this is
+    # a method, not a constructor. Raises TypeError for anything but an
+    # ImageData, and RuntimeError with LÖVE's message for an image that
+    # holds no cube map or when the module is not open.
+    #
+    # ### Example
+    #
+    #     right, left, up, down, front, back = Lota::Image.new_cube_faces(cross)
     def self.new_cube_faces: (ImageData image_data) -> Array[ImageData]
   end
 end

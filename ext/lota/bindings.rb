@@ -1587,10 +1587,13 @@ generate "love.timer.getTime"
 bound_by_hand "love.touch.getTouches", ground: :ruby,
   reason: "pushes each touch's id as a light userdata, and leaves out the touches of another device type than " \
     "the one it's given; Lota returns the ids as an Array of Integers"
-generate "love.touch.getPosition"
-generate "love.touch.getPressure"
-generate "love.touch.getDeviceType"
-generate "love.touch.isMouse"
+# luax_checktouchid (wrap_Touch.cpp:36-42) asks for the light userdata that
+# getTouches pushes, which Lota gives Ruby as an Integer.
+NOT_A_TOUCH_ID = { "touch id" => "Lota::Touch raises TypeError naming Integer for an id that is not one" }.freeze
+generate "love.touch.getPosition", unraised: NOT_A_TOUCH_ID
+generate "love.touch.getPressure", unraised: NOT_A_TOUCH_ID
+generate "love.touch.getDeviceType", unraised: NOT_A_TOUCH_ID
+generate "love.touch.isMouse", unraised: NOT_A_TOUCH_ID
 
 # love.video
 bound_by_hand "love.video.newVideoStream", ground: :cost,

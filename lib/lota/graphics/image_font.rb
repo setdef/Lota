@@ -7,57 +7,7 @@
 
 module Lota
   module Graphics
-    # Makes fonts from a picture of their glyphs, matching
-    # love.graphics.newImageFont, named by rule 2 of
-    # doc/contributors/design/translation.md.
-    #
-    # LÖVE has no ImageFont class: an image font is an ordinary
-    # Lota::Graphics::Font, whose glyphs come from one image. The image
-    # holds the glyphs side by side in a row, each separated from the next
-    # by a column of pixels in the color of the image's top-left pixel.
-    # That keeps pixel-art lettering exactly as drawn.
-    #
-    # The engine cannot tell an image font from another font, so
-    # <tt>ImageFont === font</tt> is true of every Font, as
-    # <tt>Image === texture</tt> is of every Texture (rule 27 of
-    # doc/contributors/design/translation.md).
-    #
-    # Use it to draw text in a font drawn as pixel art.
-    #
-    # === Example
-    #
-    #   font = Lota::Graphics::ImageFont.new("hud_font.png", " abcdefghijklmnopqrstuvwxyz0123456789")
-    #   Lota::Graphics.font = font
     module ImageFont
-      # Makes a Lota::Graphics::Font from the image of its glyphs,
-      # matching love.graphics.newImageFont
-      # (src/modules/graphics/wrap_Graphics.cpp, w_newImageFont), which
-      # makes its glyphs with love.font.newImageRasterizer
-      # (src/modules/font/wrap_Font.cpp, w_newImageRasterizer).
-      #
-      # [image] String name of an image file in the game's folder, a
-      #   Lota::Filesystem::File or a Lota::Filesystem::FileData holding an
-      #   image file, or a Lota::Image::ImageData; or a
-      #   Lota::Font::Rasterizer, such as
-      #   Lota::Font::ImageRasterizer.new makes, whose glyphs the font
-      #   draws, given alone.
-      # [glyphs] String of the characters in the image, in the order they
-      #   are drawn in it.
-      # [extraspacing] Integer pixels added between glyphs; 0 by default.
-      #   LÖVE reads it with luaL_optinteger, so a Float is cut to the
-      #   whole number toward 0, as LuaJIT cuts it.
-      # [dpiscale] Float or Integer DPI scale of the image; 1 by default.
-      #
-      # Raises ArgumentError for anything after a Rasterizer, TypeError for
-      # an image or number of the wrong type,
-      # RuntimeError with LÖVE's message when the image cannot be read,
-      # the glyphs do not match the image, the window is not open, or the
-      # image module is not, and ThreadError off the main thread.
-      #
-      # === Examples
-      #
-      #   Lota::Graphics::ImageFont.new("font.png", " ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-      #   Lota::Graphics::ImageFont.new(image_data, "ABCD", 1)
       def self.new(image, glyphs = (alone = true) && nil, extraspacing = nil, dpiscale = nil)
         if image.is_a?(Lota::Font::Rasterizer)
           ArgumentCount.none_after(1, alone)
@@ -72,13 +22,6 @@ module Lota
         Font.__send__(:from_native, Native::Graphics.new_image_font(data, glyphs, extraspacing, dpiscale))
       end
 
-      # Whether +object+ is a Lota::Graphics::Font, which every font
-      # ImageFont.new makes is. The engine cannot tell an image font from
-      # another, so this is true of every Font.
-      #
-      # === Example
-      #
-      #   Lota::Graphics::ImageFont === Lota::Graphics::Font.new # => true
       def self.===(object)
         object.is_a?(Font)
       end

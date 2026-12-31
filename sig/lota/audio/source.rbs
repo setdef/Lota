@@ -3,93 +3,601 @@
 
 module Lota
   module Audio
+    # A sound the game can play, matching LÖVE's Source class
+    # (src/modules/audio/Source.h).
+    #
+    # A short sound effect is decoded whole when it is made, so it starts
+    # at once each time it plays: a `:static` Source. Music is long,
+    # so it is decoded a little at a time while it plays: a
+    # `:stream` Source. A Source plays one sound at a time; playing
+    # it again while it plays does nothing.
+    #
+    # ### Example
+    #
+    #     music = Lota::Audio::Source.new("music/theme.ogg", :stream)
+    #     music.looping = true
+    #     music.play
     class Source < Object
+      # Makes this Source, a copy of `source` by Ruby's `clone` or `dup`,
+      # LÖVE's copy, matching Source:clone
+      # (src/modules/audio/wrap_Source.cpp, w_Source_clone): a new Source
+      # of the same sound, stopped, with `source`'s pitch, volume,
+      # looping, and other settings, which it then keeps apart from
+      # `source`'s (doc/contributors/design/translation.md). A streaming
+      # Source's copy streams the file again from its start.
+      #
+      # ### Example
+      #
+      #     echo = source.clone
+      #     echo.volume = 0.5
+      #     source.volume # => 1.0
       def initialize_copy: (Source source) -> void
 
+      # Makes a Source, matching love.audio.newSource
+      # (src/modules/audio/wrap_Audio.cpp, w_newSource).
+      #
+      # source
+      # :   What it plays: a String path of a sound file, found in the
+      #
+      #     game's folder or its save directory (a WAVE, Ogg Vorbis, MP3,
+      #     FLAC, or tracker module file), a Lota::Filesystem::File, or any
+      #     other Lota::Data holding one, such as a
+      #     Lota::Filesystem::FileData, each of which needs +type+; a
+      #     Lota::Sound::SoundData, whose samples it plays as a
+      #     <tt>:static</tt> Source; or a Lota::Sound::Decoder, which it
+      #     streams.
+      #
+      # type
+      # :   Symbol `:static`, which decodes the whole file now,
+      #
+      #     or <tt>:stream</tt>, which decodes it as it plays (rule 9 of
+      #     doc/contributors/design/translation.md). A SoundData or a Decoder
+      #     needs none, and one given after it is ignored, as LÖVE ignores
+      #     it.
+      #
+      # streamtype
+      # :   For a `:stream` Source from a file, how its
+      #
+      #     Decoder reads the file: <tt>:file</tt>, as it plays, by default,
+      #     or <tt>:memory</tt>, all of it first, as Lota::Sound::Decoder.new
+      #     takes it.
+      #
+      # A file becomes a Decoder through Lota::Sound::Decoder.new, and a
+      # static one's Decoder a SoundData through
+      # Lota::Sound::SoundData.new, as LÖVE converts them with love.sound.
+      #
+      # Raises ArgumentError, with LÖVE's message, for a `type` LÖVE does
+      # not know, and for a `streamtype` given for any other Source; TypeError for a `source` of another kind, or a file with
+      # no `type`; and RuntimeError for `:queue`, for a file the
+      # engine cannot open or decode, and when the audio or the sound
+      # module is not open.
+      #
+      # ### Examples
+      #
+      #     Lota::Audio::Source.new("sounds/click.wav", :static)
+      #
+      #     beep = Lota::Sound::SoundData.new(4410, 44_100, 16, 1)
+      #     Lota::Audio::Source.new(beep).get_type # => :static
       def self.new: (text_or_number | Filesystem::File | Lota::Data | Sound::Decoder source, ?(Symbol | String)? type, ?(Symbol | String)? streamtype) -> Source
 
+      # Plays the Source from where it is, matching Source:play
+      # (src/modules/audio/wrap_Source.cpp, w_Source_play).
+      #
+      # Returns `true` when it started, and `false` when it could not, as
+      # when every one of the engine's voices is busy.
+      #
+      # ### Example
+      #
+      #     source.play # => true
       def play: () -> bool
 
+      # Stops the Source, so that it plays from its beginning next time,
+      # matching Source:stop (src/modules/audio/wrap_Source.cpp,
+      # w_Source_stop).
+      #
+      # ### Example
+      #
+      #     source.stop
       def stop: () -> nil
 
+      # Pauses the Source, so that it plays on from where it stopped next
+      # time, matching Source:pause (src/modules/audio/wrap_Source.cpp,
+      # w_Source_pause).
+      #
+      # ### Example
+      #
+      #     source.pause
       def pause: () -> nil
 
+      # Whether the Source is playing, matching Source:isPlaying
+      # (src/modules/audio/wrap_Source.cpp, w_Source_isPlaying).
+      #
+      # ### Example
+      #
+      #     source.playing? # => false
       def playing?: () -> bool
 
+      # How fast the Source plays, as a Float: 1 as recorded, 2 twice as
+      # fast and an octave higher, matching Source:getPitch
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getPitch).
+      #
+      # ### Example
+      #
+      #     source.pitch # => 1.0
       def pitch: () -> Float
 
+      # Sets how fast the Source plays, matching Source:setPitch
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setPitch).
+      #
+      # pitch
+      # :   Float or Integer, more than 0: 1 as recorded, 0.5 half as
+      #
+      #     fast and an octave lower.
+      #
+      # Raises RuntimeError, with LÖVE's message, for NaN, 0, a negative
+      # number, or infinity.
+      #
+      # ### Example
+      #
+      #     source.pitch = 0.5
       def pitch=: (number_or_text pitch) -> void
 
+      # How loud the Source plays, as a Float, matching Source:getVolume
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getVolume).
+      #
+      # ### Example
+      #
+      #     source.volume # => 1.0
       def volume: () -> Float
 
+      # Sets how loud the Source plays, matching Source:setVolume
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setVolume).
+      #
+      # volume
+      # :   Float or Integer, 0 for silence and 1 as recorded.
+      #
+      # ### Example
+      #
+      #     source.volume = 0.25
       def volume=: (number_or_text volume) -> void
 
+      # Whether the Source starts again from its beginning when it ends,
+      # matching Source:isLooping (src/modules/audio/wrap_Source.cpp,
+      # w_Source_isLooping).
+      #
+      # ### Example
+      #
+      #     source.looping? # => false
       def looping?: () -> bool
 
+      # Sets whether the Source starts again from its beginning when it
+      # ends, matching Source:setLooping
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setLooping).
+      #
+      # looping
+      # :   `true` or `false`.
+      #
+      # Raises TypeError for anything else.
+      #
+      # ### Example
+      #
+      #     music.looping = true
       def looping=: (bool looping) -> void
 
+      # How many channels the Source's sound has, as an Integer: 1 for
+      # mono, 2 for stereo, matching Source:getChannelCount
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getChannelCount).
+      #
+      # ### Example
+      #
+      #     source.channel_count # => 1
       def channel_count: () -> Integer
 
       type numbers = Float | Integer | Array[Float | Integer]
 
+      # Sets the Source's position in space, in the units the listener's position is in, matching Source:setPosition
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setPosition): x, y, and
+      # optionally z, 0 by default, as an Array (rule 6 of
+      # doc/contributors/design/translation.md).
+      #
+      # LÖVE places only a mono Source in space; a stereo one raises
+      # RuntimeError with LÖVE's message, as LÖVE does. Raises TypeError for
+      # a value that is not a number.
+      #
+      # ### Example
+      #
+      #     steps.position = 120, 40
       def position=: (numbers vector) -> void
 
+      # The Source's position in space, in the units the listener's position is
+      # in, as an Array of three Floats (rule 4 of
+      # doc/contributors/design/translation.md), matching Source:getPosition
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getPosition). A stereo
+      # Source raises RuntimeError.
+      #
+      # ### Example
+      #
+      #     x, y, z = steps.position
       def position: () -> [Float, Float, Float]
 
+      # Sets the Source's velocity, which the Doppler effect reads, matching Source:setVelocity
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setVelocity): x, y, and
+      # optionally z, 0 by default, as an Array (rule 6 of
+      # doc/contributors/design/translation.md).
+      #
+      # LÖVE places only a mono Source in space; a stereo one raises
+      # RuntimeError with LÖVE's message, as LÖVE does. Raises TypeError for
+      # a value that is not a number.
+      #
+      # ### Example
+      #
+      #     car.velocity = 30, 0, 0
       def velocity=: (numbers vector) -> void
 
+      # The Source's velocity, which the Doppler effect reads, as an Array of
+      # three Floats (rule 4 of doc/contributors/design/translation.md),
+      # matching Source:getVelocity (src/modules/audio/wrap_Source.cpp,
+      # w_Source_getVelocity). A stereo Source raises RuntimeError.
+      #
+      # ### Example
+      #
+      #     x, y, z = steps.velocity
       def velocity: () -> [Float, Float, Float]
 
+      # Sets the Source's direction, which its cone points along, matching Source:setDirection
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setDirection): x, y, and
+      # optionally z, 0 by default, as an Array (rule 6 of
+      # doc/contributors/design/translation.md).
+      #
+      # LÖVE places only a mono Source in space; a stereo one raises
+      # RuntimeError with LÖVE's message, as LÖVE does. Raises TypeError for
+      # a value that is not a number.
+      #
+      # ### Example
+      #
+      #     speaker.direction = 0, 1, 0
       def direction=: (numbers vector) -> void
 
+      # The Source's direction, which its cone points along, as an Array of
+      # three Floats (rule 4 of doc/contributors/design/translation.md),
+      # matching Source:getDirection (src/modules/audio/wrap_Source.cpp,
+      # w_Source_getDirection). A stereo Source raises RuntimeError.
+      #
+      # ### Example
+      #
+      #     x, y, z = steps.direction
       def direction: () -> [Float, Float, Float]
 
+      # Sets the Source's cone, matching Source:setCone
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setCone): the Float
+      # inner and outer angles, in radians, then optionally the volume
+      # outside the outer angle (0 by default) and its high-frequency gain
+      # (1 by default), as an Array (rule 6 of
+      # doc/contributors/design/translation.md).
+      #
+      # A stereo Source raises RuntimeError with LÖVE's message.
+      #
+      # ### Example
+      #
+      #     speaker.cone = 0, Math::PI / 2, 0.2
       def cone=: (numbers cone) -> void
 
+      # The cone's inner and outer angles, outer volume, and outer
+      # high-frequency gain, as an Array of Floats (rule 4 of
+      # doc/contributors/design/translation.md), matching Source:getCone
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getCone).
+      #
+      # ### Example
+      #
+      #     inner, outer, volume, gain = speaker.cone
       def cone: () -> [Float, Float, Float, Float]
 
+      # Sets whether the Source's position, velocity, and direction are
+      # relative to the listener, matching Source:setRelative
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setRelative).
+      #
+      # A relative Source at (0, 0, 0) plays where the listener is,
+      # wherever the listener moves. A stereo Source raises RuntimeError,
+      # and `enable` that is not `true` or `false` TypeError.
+      #
+      # ### Example
+      #
+      #     footsteps.relative = true
       def relative=: (bool enable) -> void
 
+      # Whether the Source is relative to the listener,
+      # matching Source:isRelative (src/modules/audio/wrap_Source.cpp,
+      # w_Source_isRelative).
+      #
+      # ### Example
+      #
+      #     footsteps.relative? # => false
       def relative?: () -> bool
 
+      # Sets the Source's least and greatest volume,
+      # matching Source:setVolumeLimits (src/modules/audio/wrap_Source.cpp,
+      # w_Source_setVolumeLimits), as an Array of two Floats (rule 6 of
+      # doc/contributors/design/translation.md), which bound the volume distance
+      # and cones leave it.
+      #
+      # Raises RuntimeError with LÖVE's message for a least volume outside
+      # 0 to 1 or a negative greatest.
+      #
+      # ### Example
+      #
+      #     engine.volume_limits = 0.1, 1
       def volume_limits=: (numbers limits) -> void
 
+      # The least and greatest volume, as an Array of two Floats (rule 4 of
+      # doc/contributors/design/translation.md), matching Source:getVolumeLimits
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getVolumeLimits).
+      #
+      # ### Example
+      #
+      #     least, greatest = engine.volume_limits # => [0.0, 1.0]
       def volume_limits: () -> [Float, Float]
 
+      # Sets the distances the Source's volume falls between,
+      # matching Source:setAttenuationDistances
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setAttenuationDistances):
+      # the Float reference distance, within which it plays at full volume, and
+      # the greatest distance, beyond which it falls no further, as an Array
+      # (rule 6 of doc/contributors/design/translation.md).
+      #
+      # How the volume falls between them is Lota::Audio.distance_model.
+      # Raises RuntimeError with LÖVE's message for a negative distance,
+      # and for a stereo Source.
+      #
+      # ### Example
+      #
+      #     campfire.attenuation_distances = 50, 400
       def attenuation_distances=: (numbers distances) -> void
 
+      # The reference and greatest distances, as an Array of two Floats
+      # (rule 4 of doc/contributors/design/translation.md),
+      # matching Source:getAttenuationDistances
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getAttenuationDistances).
+      #
+      # ### Example
+      #
+      #     reference, greatest = campfire.attenuation_distances
       def attenuation_distances: () -> [Float, Float]
 
+      # Sets how fast the Source's volume falls with distance,
+      # matching Source:setRolloff (src/modules/audio/wrap_Source.cpp,
+      # w_Source_setRolloff): 1 as the distance model has it, more to fall
+      # faster, 0 not to fall.
+      #
+      # Raises RuntimeError with LÖVE's message for a negative rolloff, and
+      # for a stereo Source.
+      #
+      # ### Example
+      #
+      #     campfire.rolloff = 2
       def rolloff=: (number_or_text rolloff) -> void
 
+      # The Float rolloff, matching Source:getRolloff
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getRolloff).
+      #
+      # ### Example
+      #
+      #     campfire.rolloff # => 1.0
       def rolloff: () -> Float
 
+      # Sets how much the air muffles the Source with distance,
+      # matching Source:setAirAbsorption (src/modules/audio/wrap_Source.cpp,
+      # w_Source_setAirAbsorption): 0, none, by default, up to 10.
+      #
+      # Raises RuntimeError with LÖVE's message for a negative factor, and
+      # for a stereo Source.
+      #
+      # ### Example
+      #
+      #     thunder.air_absorption = 1
       def air_absorption=: (number_or_text factor) -> void
 
+      # The Float air absorption factor, matching Source:getAirAbsorption
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getAirAbsorption).
+      #
+      # ### Example
+      #
+      #     thunder.air_absorption # => 0.0
       def air_absorption: () -> Float
 
+      # Moves the Source's playback to `offset`, matching Source:seek
+      # (src/modules/audio/wrap_Source.cpp, w_Source_seek).
+      #
+      # offset
+      # :   Float or Integer position to play from.
+      #
+      # unit
+      # :   `:seconds`, by default, or `:samples`.
+      #
+      # Returns `nil`. Raises ArgumentError for a negative offset or a unit
+      # LÖVE does not know.
+      #
+      # ### Example
+      #
+      #     music.seek(30)
       def seek: (number_or_text offset, ?(Symbol | String)? unit) -> nil
 
+      # Where the Source plays, as a Float, in `:seconds`, by
+      # default, or `:samples`, matching Source:tell
+      # (src/modules/audio/wrap_Source.cpp, w_Source_tell).
+      #
+      # Raises ArgumentError for a unit LÖVE does not know.
+      #
+      # ### Example
+      #
+      #     music.tell # => 30.0
       def tell: (?(Symbol | String)? unit) -> Float
 
+      # How long the Source's sound is, as a Float, in `:seconds`,
+      # by default, or `:samples`, matching Source:getDuration
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getDuration); -1 where
+      # the decoder cannot tell.
+      #
+      # Raises ArgumentError for a unit LÖVE does not know.
+      #
+      # ### Example
+      #
+      #     music.duration(:samples) # => 1323000.0
       def duration: (?(Symbol | String)? unit) -> Float
 
+      # How many of a streaming or queueable Source's buffers are free, as
+      # an Integer, matching Source:getFreeBufferCount
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getFreeBufferCount);
+      # 0 for a static Source.
+      #
+      # ### Example
+      #
+      #     music.free_buffer_count # => 0
       def free_buffer_count: () -> Integer
 
+      # Queues samples to play after those already queued, from a SoundData
+      # or from raw memory, matching Source:queue (src/modules/audio/wrap_Source.cpp,
+      # w_Source_queue), and returns whether it could, as when the Source
+      # has a free buffer.
+      #
+      # samples
+      # :   Lota::Sound::SoundData whose sample rate, bit depth, and
+      #
+      #     channels match the Source's, or a Fiddle::Pointer to samples.
+      #
+      # offset
+      # :   Integer byte to start from, given with `length`; 0 when
+      #
+      #     left out.
+      #
+      # length
+      # :   Integer bytes to queue; all of a SoundData's when left
+      #
+      #     out.
+      #
+      # So `queue(sounddata, length)` queues the first `length`
+      # bytes, and `queue(sounddata, offset, length)` those from
+      # `offset`, as LÖVE counts its arguments.
+      #
+      # A pointer says nothing about the samples behind it, so
+      # `queue(pointer, offset, length, samplerate, bitdepth,
+      # channels)` takes all six. The samples are copied before it
+      # returns. Lota, like LÖVE, can't check that the memory holds `length`
+      # bytes from `offset`: a wrong length reads past it, and can crash the
+      # game.
+      #
+      # Raises TypeError for `samples` of any other kind, and for a number
+      # that is missing or is not one, `nil` too. Raises RuntimeError
+      # (`"Data region out of bounds."`) for bytes a SoundData does
+      # not hold and for a negative `offset` or `length`, and with LÖVE's
+      # message for a Source that is not `:queue` or for samples that
+      # do not match it.
+      #
+      # ### Examples
+      #
+      #     samples = Lota::Sound::SoundData.new(1024, 44_100, 16, 1)
+      #     synth.queue(samples) # => true
+      #     synth.queue(samples.ffi_pointer, 0, samples.size, 44_100, 16, 1) # => true
       def queue: (Sound::SoundData | Fiddle::Pointer samples, *number_or_text region) -> bool
 
       type setting = Float | Integer | bool | Symbol | String
 
+      # Filters the Source's sound, matching Source:setFilter
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setFilter), and
+      # returns whether it could (rule 7 of
+      # doc/contributors/design/translation.md), as with no effects on the
+      # system.
+      #
+      # settings
+      # :   LÖVE's table of the filter's settings, as keywords (rule
+      #
+      #     10): +type+, <tt>:lowpass</tt>, <tt>:highpass</tt>, or
+      #     <tt>:bandpass</tt>, and +volume+, +lowgain+, and +highgain+, each a
+      #     number from 0 to 1, as the type has them. With no settings, it
+      #     removes the filter.
+      #
+      # Raises RuntimeError with LÖVE's message for settings without a
+      # `type`, a setting the type does not have, or a setting that is not
+      # a number, and ArgumentError for a type LÖVE does not know.
+      #
+      # ### Examples
+      #
+      #     source.set_filter(type: :lowpass, volume: 0.5, highgain: 0.3) # => true
+      #     source.set_filter # => true
       def set_filter: (*nil no_settings, **setting settings) -> bool
 
+      # The Source's filter, matching Source:getFilter
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getFilter), as a
+      # frozen Lota::Audio::Filter, or `nil` when it has none. LÖVE also
+      # fills in a table the caller passes; a Filter is frozen, so Lota
+      # makes a new one each time and takes no table (rule 29).
+      #
+      # ### Example
+      #
+      #     source.filter.type # => :lowpass
       def filter: () -> Filter?
 
+      # Sends the Source's sound through the effect `name`, which
+      # Lota::Audio.set_effect made, matching Source:setEffect
+      # (src/modules/audio/wrap_Source.cpp, w_Source_setEffect), and
+      # returns whether it could (rule 7).
+      #
+      # The forms:
+      #
+      # **`set_effect(name)`, `set_effect(name, true)`**
+      # :   through the effect, unfiltered.
+      #
+      # `set_effect(name, false)`
+      # :   no longer through it.
+      #
+      # `set_effect(name, **filter)`
+      # :   through it, filtered by the
+      #
+      #     settings #set_filter takes.
+      #
+      # Raises TypeError for an `enabled` that is not `true`, `false`, or
+      # `nil`, as LÖVE raises for anything there but a boolean or a table,
+      # and ArgumentError for a filter after a boolean, which LÖVE ignores.
+      #
+      # ### Examples
+      #
+      #     source.set_effect("echo") # => true
+      #     source.set_effect("echo", type: :highpass, volume: 0.3, lowgain: 0.1)
+      #     source.set_effect("echo", false)
       def set_effect: (text_or_number name, ?bool? enabled, **setting filter) -> bool
 
+      # Whether the Source plays through the effect `name`, and the filter
+      # it plays through it with, matching Source:getEffect
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getEffect), as an
+      # Array (rule 4): `[false]`, `[true]`, or `true` and a
+      # frozen Lota::Audio::Filter. LÖVE also fills in a table the caller
+      # passes; Lota takes none (rule 29).
+      #
+      # ### Example
+      #
+      #     source.effect("echo") # => [true]
       def effect: (text_or_number name) -> ([bool] | [bool, Filter])
 
+      # The names of the effects the Source plays through, as an Array,
+      # matching Source:getActiveEffects
+      # (src/modules/audio/wrap_Source.cpp, w_Source_getActiveEffects).
+      #
+      # ### Example
+      #
+      #     source.active_effects # => ["echo"]
       def active_effects: () -> Array[String]
 
+      # How the Source holds its sound, as a Symbol,
+      # matching Source:getType (src/modules/audio/wrap_Source.cpp,
+      # w_Source_getType): `:static`, `:stream`, or
+      # `:queue` (rules 9 and 34 of
+      # doc/contributors/design/translation.md).
+      #
+      # A Source has no `type`, as LÖVE's Source answers both Object:type
+      # and getType; #object_type is LÖVE's name for its class.
+      #
+      # ### Example
+      #
+      #     Lota::Audio::Source.new("click.ogg", :static).get_type # => :static
       def get_type: () -> Symbol
     end
   end

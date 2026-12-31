@@ -3,9 +3,88 @@
 
 module Lota
   module Font
+    # Makes rasterizers from TrueType and OpenType fonts, matching
+    # love.font.newTrueTypeRasterizer, named by rule 25 of
+    # doc/contributors/design/translation.md.
+    #
+    # LÖVE has no TrueTypeRasterizer class that a game can see: a TrueType
+    # rasterizer is an ordinary Lota::Font::Rasterizer, which draws its
+    # glyphs from the outlines in a font file at the size you ask for.
+    # Without a file it uses LÖVE's default font, Noto Sans.
+    #
+    # LÖVE's C++ makes a TrueType rasterizer of a class of its own, so
+    # `TrueTypeRasterizer === rasterizer` is true only of a TrueType
+    # rasterizer, as rule 26 of doc/contributors/design/translation.md asks of a
+    # module's ===.
+    #
+    # Use it to rasterize a font file, or LÖVE's default font, at a size
+    # of your choosing.
+    #
+    # ### Example
+    #
+    #     rasterizer = Lota::Font::TrueTypeRasterizer.new("assets/pixel.ttf", 16, hinting: :mono)
     module TrueTypeRasterizer
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Makes a TrueType Lota::Font::Rasterizer, matching
+      # love.font.newTrueTypeRasterizer
+      # (src/modules/font/wrap_Font.cpp:106-149), in one of two forms:
+      #
+      # - `TrueTypeRasterizer.new(size = 13, hinting = nil, dpiscale =
+      #   nil)`: LÖVE's default font, Noto Sans, `size` pixels tall.
+      # - `TrueTypeRasterizer.new(font, size = 12, hinting = nil,
+      #   dpiscale = nil)`: the font in `font`, a String name of a
+      #   file in the game's folder, a Lota::Filesystem::File, or any
+      #   Lota::Data, such as a Lota::Filesystem::FileData.
+      #
+      # size
+      # :   Integer height in pixels.
+      #
+      # hinting
+      # :   `:normal` (the default), `:light`, `:mono`, or `:none`:
+      #
+      #     how far glyph outlines bend to fit the pixel grid.
+      #
+      # dpiscale
+      # :   Float or Integer DPI scale the glyphs are rasterized at;
+      #
+      #     the window's by default, or 1 without one.
+      #
+      # sdf
+      # :   Whether the glyphs are signed distance fields, for shaders
+      #
+      #     that draw sharp text at any size; +false+ by default. It can be
+      #     given only as a keyword.
+      #
+      # The hinting and DPI scale come either after the size, as in LÖVE's
+      # older form, or as keywords, which translate the table of settings
+      # LÖVE 12 also takes (rule 10 of doc/contributors/design/translation.md).
+      # After the size, LÖVE reads the DPI scale only after a hinting mode, and
+      # so does Lota.
+      #
+      # Raises ArgumentError for an unknown hinting mode, settings given
+      # both ways, or too many arguments, TypeError for an argument of the
+      # wrong type, and RuntimeError with LÖVE's message when the file
+      # cannot be read or holds no font FreeType reads.
+      #
+      # ### Examples
+      #
+      #     Lota::Font::TrueTypeRasterizer.new                # Noto Sans at 13 pixels
+      #     Lota::Font::TrueTypeRasterizer.new(12, :normal, 1)
+      #     Lota::Font::TrueTypeRasterizer.new("assets/pixel.ttf", 8, :normal, 1)
+      #     Lota::Font::TrueTypeRasterizer.new(32, sdf: true)
+      #
+      # [SPDX-SnippetEnd]: #
       def self.new: (*::Object? arguments, ?hinting: (Symbol | String)?, ?dpiscale: (number_or_text)?, ?sdf: bool) -> Rasterizer
 
+      # Whether `object` is a TrueType Lota::Font::Rasterizer, as
+      # TrueTypeRasterizer.new makes, by the C++ class LÖVE made it of.
+      #
+      # ### Example
+      #
+      #     Lota::Font::TrueTypeRasterizer === Lota::Font::Rasterizer.new(12) # => true
       def self.===: (::Object? object) -> bool
     end
   end

@@ -2,90 +2,808 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
+  # Files and the bytes read from them, translated from love.filesystem.
+  #
+  # A game reads its images, sounds, and fonts from its own folder, and
+  # keeps what it saves, such as its settings or a saved game, in a folder
+  # of its own that the player cannot lose by moving the game. LÖVE's
+  # filesystem gives a game both through one set of names: a file is found
+  # in the save directory first, if the game saved one there, and in the
+  # game's folder otherwise, and every file the game writes goes to the
+  # save directory.
+  #
+  # Lota::Filesystem is that filesystem. The save directory is the
+  # system's application data folder (on macOS, Library/Application
+  # Support in your home; on Linux, `XDG_DATA_HOME`, or .local/share in
+  # your home without it), then a folder named `Lota`, or on Linux `lota`,
+  # as LÖVE names its own `LOVE` and `love`, then the game's identity,
+  # which is its folder's name until its conf.rb names another
+  # (`t.identity`). A shipped game, which `lota fuse` fuses,
+  # saves without Lota's folder, where LÖVE's fused games save
+  # (doc/contributors/design/game.md). FileData carries bytes and a name into
+  # the engine.
+  #
+  # ### Example
+  #
+  #     # conf.rb
+  #     def Lota.conf(t)
+  #       t.identity = "asteroids"
+  #     end
+  #
+  #     # main.rb
+  #     def Lota.load
+  #       Lota::Filesystem.save_directory # => ".../Application Support/Lota/asteroids"
+  #       Lota::Filesystem.lines("scores.txt").each { |line| puts line }
+  #     end
   module Filesystem
+    # Whether the game is fused into an application of its own, as a
+    # shipped game is, matching love.filesystem.isFused
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_isFused). A game
+    # the `lota` program runs is not, unless given `--fused`.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.fused? # => false
     def self.fused?: () -> bool
 
+    # Marks the game fused, or not, matching love.filesystem.setFused
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_setFused).
+    #
+    # fused
+    # :   Whether it is: any value, true unless `false` or `nil`.
+    #
+    # Only the first call counts, as in LÖVE, and Lota::Boot makes it
+    # before the game's code runs, so a game cannot change it: it is how
+    # the program that starts a game says what it is. The `lota` program
+    # marks the game not fused, unless given `--fused`; the entry script `lota fuse` writes,
+    # which ships a game, marks it fused (Lota::Boot.new's `fused`).
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.fused = true
     def self.fused=: (boolish fused) -> void
 
+    # The name of the game's save directory, matching
+    # love.filesystem.getIdentity
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getIdentity).
+    #
+    # It is the game's folder's name, or what its conf.rb sets
+    # (`t.identity`), as Lota::Boot sets it.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.identity # => "asteroids"
     def self.identity: () -> String
 
+    # Names the game's save directory, matching
+    # love.filesystem.setIdentity
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_setIdentity), with
+    # its two values as one Array (rule 6 of
+    # doc/contributors/design/translation.md).
+    #
+    # identity
+    # :   The String name, or an Array of the name and whether the
+    #
+    #     save directory is searched after the game's folder rather than
+    #     before it, which is +false+ when left out.
+    #
+    # The directory is made the first time the game writes to it. Raises
+    # RuntimeError (`"Could not set write directory."`) for an
+    # empty name, or while a file in the old save directory is open, as
+    # in LÖVE.
+    #
+    # ### Examples
+    #
+    #     Lota::Filesystem.identity = "asteroids"
+    #     Lota::Filesystem.identity = "asteroids", true
     def self.identity=: (text_or_number | [String, bool?] identity) -> void
 
+    # The full path of the game's save directory, matching
+    # love.filesystem.getSaveDirectory
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getSaveDirectory).
+    # The directory may not exist yet: it is made the first time the game
+    # writes to it.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.save_directory
+    #     # => "/Users/you/Library/Application Support/Lota/asteroids" on macOS
+    #     # => "/home/you/.local/share/lota/asteroids" on Linux
     def self.save_directory: () -> String
 
+    # Makes a directory, and any directories above it, in the save
+    # directory, matching love.filesystem.createDirectory
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_createDirectory).
+    #
+    # name
+    # :   String path of the directory, inside the save directory.
+    #
+    # Returns `true` when it made the directory or it already existed, and
+    # `false` when it could not.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.create_directory("replays/2026") # => true
     def self.create_directory: (text_or_number name) -> bool
 
+    # Deletes a file, or an empty directory, from the save directory,
+    # matching love.filesystem.remove
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_remove).
+    #
+    # name
+    # :   String path of what to delete, inside the save directory.
+    #
+    # Returns `true` when it deleted it, and `false` when it could not,
+    # as when there is no such file or the directory is not empty. A file
+    # in the game's folder is never deleted.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.remove("savegame.dat") # => true
     def self.remove: (text_or_number name) -> bool
 
+    # What the filesystem knows of a file or directory, as a frozen Info,
+    # or `nil` when there is none, matching love.filesystem.getInfo
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getInfo), whose table
+    # becomes an Info (rule 28 of doc/contributors/design/translation.md).
+    #
+    # path
+    # :   String path, found in the save directory or the game's
+    #
+    #     folder.
+    #
+    # filtertype
+    # :   `:file`, `:directory`, `:symlink`, or `:other`: when
+    #
+    #     given, a path of another type is as if there were none.
+    #
+    # LÖVE also fills in a table the caller passes, to save making a new
+    # one; an Info is frozen, so Lota makes a new one each time and takes
+    # no table. Raises ArgumentError for an unknown `filtertype`.
+    #
+    # ### Examples
+    #
+    #     Lota::Filesystem.info("settings.txt")&.size # => 18
+    #     Lota::Filesystem.info("replays", :directory) # => nil, if replays is a file
     def self.info: (text_or_number path, ?(Symbol | String)? filtertype) -> Info?
 
+    # Reads a file, matching love.filesystem.read
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_read).
+    #
+    # container
+    # :   `:string` (the default) to read the contents into a
+    #
+    #     String, or +:data+ into a Lota::Filesystem::FileData. It comes
+    #     first, as in LÖVE and as in Lota::Data.compress, and is told apart
+    #     from the +filename+ by being followed by one (rule 9 of
+    #     doc/contributors/design/translation.md).
+    #
+    # filename
+    # :   String path of the file, found in the save directory or
+    #
+    #     the game's folder.
+    #
+    # size
+    # :   Integer most bytes to read; the whole file when `nil`, left
+    #
+    #     out, or negative.
+    #
+    # Returns an Array of LÖVE's two results (rule 4 of
+    # doc/contributors/design/translation.md): the contents as a String, or a
+    # FileData, and how many bytes they are, or `nil` and a message String when
+    # the file cannot be read, so `.first` is `nil` exactly when Lua's
+    # first result is. The String is in Ruby's default external encoding, as
+    # File.read's is, holding the file's bytes as they are. Raises ArgumentError
+    # for a container LÖVE does not know, before it reads the file, and for
+    # anything after the size.
+    #
+    # ### Examples
+    #
+    #     contents, size = Lota::Filesystem.read("savegame.dat")
+    #     data, size = Lota::Filesystem.read(:data, "savegame.dat", 64)
+    #     Lota::Filesystem.read("missing.txt") # => [nil, "Could not open file missing.txt. Does not exist."]
     def self.read: (text_or_number filename, ?number_or_text? size) -> ([String, Integer] | [nil, String])
                  | (:string | "string" container, text_or_number filename, ?number_or_text? size) -> ([String, Integer] | [nil, String])
                  | (:data | "data" container, text_or_number filename, ?number_or_text? size) -> ([FileData, Integer] | [nil, String])
                  | (Symbol | String container, text_or_number filename, ?number_or_text? size) -> ([String | FileData, Integer] | [nil, String])
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Loads a file of Ruby code without running it. A game keeps levels, mods,
+    # or settings as code in its save directory or in an archive it mounts,
+    # where `require`, which searches $LOAD_PATH, never looks. load reads the
+    # file through the filesystem, from the save directory, the game's folder,
+    # or anything mounted, compiles it at once, and returns an Array (rule 4 of
+    # doc/contributors/design/translation.md) of a Proc that runs the code each
+    # time it is called, or of `nil` and LÖVE's message when the file cannot be
+    # read. It matches love.filesystem.load
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_load), which loads a file
+    # of Lua.
+    #
+    # name
+    # :   String path of the file, which backtraces name, as LÖVE
+    #
+    #     names a chunk after its file.
+    #
+    # mode
+    # :   LÖVE's load mode: `:t` for text, `:b` for binary, or `:bt` for
+    #
+    #     either, which it is when +nil+ or left out (rule 9 of
+    #     doc/contributors/design/translation.md).
+    #
+    # The code runs at Ruby's top level, as a file Ruby loads does, so the
+    # classes and methods it defines are the program's, and the Proc
+    # returns the value of its last expression. A Lua chunk takes the
+    # arguments it is called with as `...`, as a Ruby file takes
+    # its own as ARGV, so while the Proc runs ARGV holds the arguments it
+    # was called with, and afterward the program's own again.
+    #
+    # A file is binary when it is Ruby's compiled instruction sequence, as
+    # RubyVM::InstructionSequence#to_binary writes it, the way a Lua file is
+    # binary when it is LuaJIT's bytecode; any other file is text, as LuaJIT
+    # tells them apart by the first byte. `:t` loads only text, `:b` only
+    # binary, and `:bt`, which is the default, either; a file of the other
+    # kind is refused with LuaJIT's message for a chunk of the wrong mode.
+    # A binary file keeps the name it was compiled under, and runs only on
+    # the Ruby and the platform that compiled it. Like Lua's bytecode, it is
+    # not checked: load binary files you wrote, never ones a stranger could
+    # have. Raises SyntaxError, with LÖVE's message, for code that does not
+    # compile, for a binary file this Ruby cannot load, or for a file of the
+    # wrong mode, and ArgumentError for a mode LÖVE does not know, before it
+    # reads the file.
+    #
+    # ### Examples
+    #
+    #     Lota::Filesystem.write("level.rb", "ARGV.first * 2")
+    #     level, = Lota::Filesystem.load("level.rb")
+    #     level.call(21) # => 42
+    #     Lota::Filesystem.load("missing.rb") # => [nil, "Could not open file missing.rb. Does not exist."]
+    #
+    #     binary = RubyVM::InstructionSequence.compile("ARGV.first * 2", "level.rb").to_binary
+    #     Lota::Filesystem.write("level.rbc", binary)
+    #     Lota::Filesystem.load("level.rbc", :b).first.call(21) # => 42
+    #
+    # [SPDX-SnippetEnd]: #
     def self.load: (text_or_number name, ?(Symbol | String)? mode) -> ([Proc] | [nil, String])
 
+    # Opens `filename` in `mode`, matching love.filesystem.openFile
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_openFile), and
+    # returns an Array of the Lota::Filesystem::File (rule 4 of
+    # doc/contributors/design/translation.md), or of `nil` and LÖVE's message
+    # when it cannot be opened.
+    #
+    # filename
+    # :   The file's name, in the game's folder or its save
+    #
+    #     directory, which a file opened to write or append is in.
+    #
+    # mode
+    # :   `:r` to read, `:w` to write, `:a` to append, or `:c` to leave
+    #
+    #     it closed (rule 9 of doc/contributors/design/translation.md).
+    #
+    # Raises ArgumentError for a mode LÖVE does not know.
+    #
+    # ### Example
+    #
+    #     file, message = Lota::Filesystem.open_file("save.dat", :r)
     def self.open_file: (text_or_number filename, Symbol | String mode) -> ([File] | [nil, String])
 
+    # Opens the file at `path` on the computer, outside the game's folder and
+    # its save directory, in `mode`, matching love.filesystem.openNativeFile
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_openNativeFile), and
+    # returns an Array of the Lota::Filesystem::File (rule 4 of
+    # doc/contributors/design/translation.md), or of `nil` and LÖVE's message
+    # when it cannot be opened.
+    #
+    # path
+    # :   The file's full path, as the operating system names it.
+    #
+    # mode
+    # :   `:r` to read, `:w` to write, `:a` to append, or `:c` to leave
+    #
+    #     it closed (rule 9 of doc/contributors/design/translation.md).
+    #
+    # Raises ArgumentError for a mode LÖVE does not know.
+    #
+    # ### Example
+    #
+    #     file, message = Lota::Filesystem.open_native_file("/tmp/log.txt", :w)
     def self.open_native_file: (text_or_number path, Symbol | String mode) -> ([File] | [nil, String])
 
+    # Opens `filename` in `mode`, matching love.filesystem.newFile
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_newFile), which LÖVE
+    # deprecated for openFile, and returns an Array of the
+    # Lota::Filesystem::File, or of `nil` and LÖVE's message when it cannot be
+    # opened. It makes a File or a message, so it stays a module method that
+    # returns an Array, not a constructor (rule 17 of
+    # doc/contributors/design/translation.md).
+    #
+    # filename
+    # :   The file's name, as for open_file.
+    #
+    # mode
+    # :   `:r` to read, `:w` to write, `:a` to append, or `:c` to leave
+    #
+    #     it closed (rule 9); closed when +nil+ or left out.
+    #
+    # Raises ArgumentError for a mode LÖVE does not know. The first call
+    # prints LÖVE's deprecation notice.
+    #
+    # ### Example
+    #
+    #     file, message = Lota::Filesystem.new_file("save.dat", :r)
     def self.new_file: (text_or_number filename, ?(Symbol | String)? mode) -> ([File] | [nil, String])
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Makes a FileData, matching love.filesystem.newFileData
+    # (src/modules/filesystem/wrap_Filesystem.cpp:428-463, w_newFileData),
+    # and returns an Array of it, or of `nil` and LÖVE's message when it was
+    # given a file it cannot read. It can return a message besides the
+    # object, so it stays a module method that returns an Array, not a
+    # constructor (rule 17 of doc/contributors/design/translation.md).
+    #
+    # With one argument it reads a file:
+    #
+    # source
+    # :   A String name of a file in the game's folder or its save
+    #
+    #     directory, a Lota::Filesystem::File read whole, or a
+    #     Lota::Filesystem::FileData, which it returns as it is.
+    #
+    # With two it copies bytes:
+    #
+    # contents
+    # :   A String of the bytes, or a Lota::Data, copied as they are.
+    #
+    # name
+    # :   The String name the FileData carries, such as
+    #
+    #     <tt>"player.png"</tt>.
+    #
+    # Raises TypeError for a `source` or `contents` of another type, and
+    # ArgumentError for a third argument.
+    #
+    # ### Examples
+    #
+    #     data, = Lota::Filesystem.new_file_data(File.binread("hit.png"), "hit.png")
+    #     data, message = Lota::Filesystem.new_file_data("hit.png")
+    #
+    # [SPDX-SnippetEnd]: #
     def self.new_file_data: (text_or_number | File | FileData source) -> ([FileData] | [nil, String])
                           | (text_or_number | Lota::Data contents, text_or_number name) -> [FileData]
 
+    # Writes a file in the save directory, replacing any file of the
+    # name, matching love.filesystem.write
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_write).
+    #
+    # filename
+    # :   String path of the file, inside the save directory.
+    #
+    # data
+    # :   String of the bytes to write, or any Lota::Data, such as a
+    #
+    #     Lota::Filesystem::FileData, whose bytes it writes.
+    #
+    # size
+    # :   Integer number of bytes of `data` to write; all of them when
+    #
+    #     +nil+ or left out.
+    #
+    # Returns an Array (rule 4 of doc/contributors/design/translation.md):
+    # `[true]`, or `nil` and a message String when the file cannot be
+    # written, so `.first` is truthy exactly when Lua's result is. LÖVE
+    # writes `size` bytes even past the end of `data`, reading memory beyond it;
+    # Lota writes no more than `data` holds. Raises TypeError for `data`
+    # that is neither.
+    #
+    # ### Examples
+    #
+    #     Lota::Filesystem.write("settings.txt", "10\n6") # => [true]
+    #     ok, message = Lota::Filesystem.write("", "x") # => [nil, "Could not open file . ..."]
     def self.write: (text_or_number filename, text_or_number | Lota::Data data, ?number_or_text? size) -> ([true] | [nil, String])
 
+    # The lines of a file, each a String without its line ending, as an
+    # Enumerator, or each given to the block, matching
+    # love.filesystem.lines (src/modules/filesystem/wrap_Filesystem.cpp,
+    # w_lines), whose iterator for Lua's `for` becomes an Enumerator (rule 15 of
+    # doc/contributors/design/translation.md).
+    #
+    # filename
+    # :   String path of the file, found in the save directory or
+    #
+    # the game's folder.
+    #
+    # The file opens when you call this, as in LÖVE, and closes once its
+    # last line is read, so the lines can be read only once: reading them
+    # again raises RuntimeError (`"File needs to stay in read
+    # mode."`), as calling LÖVE's iterator after its last line does.
+    # A line ends
+    # at "\\n", and a "\\r" before it is taken off too; text after the last
+    # "\\n" is a last line of its own. With a block, it returns `nil`.
+    # Raises TypeError, with LÖVE's words, "expected filename.", for a
+    # `filename` that is neither a String nor a number, and RuntimeError with the engine's
+    # message when the file cannot be opened.
+    #
+    # ### Examples
+    #
+    #     Lota::Filesystem.lines("settings.txt").to_a # => ["10", "6"]
+    #
+    #     Lota::Filesystem.lines("level1.txt") do |row|
+    #       @rows << row
+    #     end
     def self.lines: (text_or_number filename) -> Enumerator[String, void]
                   | (text_or_number filename) { (String line) -> void } -> nil
 
+    # Adds to the end of a file in the save directory, making it if there
+    # is none, matching love.filesystem.append
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_append).
+    #
+    # filename
+    # :   String path of the file, inside the save directory.
+    #
+    # data
+    # :   String of the bytes to add, or any Lota::Data, such as a
+    #
+    #     Lota::Filesystem::FileData, whose bytes it adds.
+    #
+    # size
+    # :   Integer number of bytes of `data` to add; all of them when
+    #
+    #     +nil+ or left out.
+    #
+    # Returns an Array (rule 4 of doc/contributors/design/translation.md),
+    # `[true]`, or `nil` and a message String when the file cannot be
+    # written, as Lota::Filesystem.write does. Lota adds no more than `data`
+    # holds. Raises TypeError for `data` that is neither.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.append("log.txt", "level 2\n") # => [true]
     def self.append: (text_or_number filename, text_or_number | Lota::Data data, ?number_or_text? size) -> ([true] | [nil, String])
 
+    # The names of the files and directories in a directory, as an Array
+    # of Strings, matching love.filesystem.getDirectoryItems
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getDirectoryItems),
+    # whose table becomes an Array.
+    #
+    # dir
+    # :   String path of the directory, in the save directory, the
+    #
+    #     game's folder, or anything mounted, all of which it lists
+    #     together.
+    #
+    # The names are only names, without `dir` before them. A directory
+    # that does not exist has no items.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.directory_items("levels") # => ["1.txt", "2.txt"]
     def self.directory_items: (text_or_number dir) -> Array[String]
 
+    # The directory a file is found in, matching
+    # love.filesystem.getRealDirectory
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getRealDirectory), as
+    # an Array (rule 4 of doc/contributors/design/translation.md) of the full
+    # path of the save directory, the game's folder, or the archive it is in, or
+    # of `nil` and LÖVE's message when there is no such file.
+    #
+    # filename
+    # :   String path of the file.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.real_directory("settings.txt").first # => ".../Lota/asteroids"
     def self.real_directory: (text_or_number filename) -> Array[String | nil]
 
+    # Whether `path` names a file or directory the filesystem can find,
+    # matching love.filesystem.exists
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_exists). Its name
+    # keeps LÖVE's, as it is neither `is` nor `has` (rule 13 of
+    # doc/contributors/design/translation.md).
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.exists("settings.txt") # => true
     def self.exists: (text_or_number path) -> bool
 
+    # Mounts an archive or a folder, so that its files can be read as if
+    # they were at `mountpoint`, matching love.filesystem.mount
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_mount), and returns
+    # whether it could.
+    #
+    # The forms:
+    #
+    # `mount(archive, mountpoint, append = false)`
+    # :   `archive` is
+    #
+    #     the String path of a zip file or folder in the save directory or
+    #     the game's folder.
+    #
+    # `mount(data, archivename, mountpoint, append = false)`
+    # :   `data` is any Lota::Data holding a zip file, mounted under the
+    #     name `archivename`, which unmount takes.
+    #
+    # `mount(file_data, mountpoint, append = false)`
+    # :   a
+    #
+    #     Lota::Filesystem::FileData, mounted under its own filename.
+    #
+    # `mount(native_file, mountpoint, append = false)`
+    # :   a
+    #
+    #     Lota::Filesystem::File that Lota::Filesystem.open_native_file
+    #     opened, or that Lota.filedropped received, mounted by its filename
+    #     as a path is, which LÖVE mounts only in the save directory, the
+    #     game's folder, or where it was dropped on the window. LÖVE's own
+    #     mount means to take such a File so, but refuses it as it refuses
+    #     any other File, and Lota does what LÖVE means
+    #     (doc/contributors/upstream/031.md).
+    #
+    # append
+    # :   Whether its files are found after the ones already mounted
+    #
+    #     rather than before them; anything but +true+ or +false+ is +false+,
+    #     as LÖVE reads it.
+    #
+    # Mounts last until unmount, so they take no block
+    # (doc/contributors/design/translation.md). Raises TypeError for an
+    # `archive` of another kind, as LÖVE raises for one that is not a
+    # string.
+    #
+    # ### Examples
+    #
+    #     Lota::Filesystem.mount("dlc.zip", "dlc") # => true
+    #     Lota::Filesystem.mount(data, "dlc.zip", "dlc")
     def self.mount: (text_or_number | Lota::Data | File archive, *(text_or_number | bool) rest) -> bool
 
+    # Unmounts what mount mounted, matching love.filesystem.unmount
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_unmount), and returns
+    # whether it was mounted.
+    #
+    # archive
+    # :   The String path mount was given, or the Lota::Data it
+    #
+    #     mounted.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.unmount("dlc.zip") # => true
     def self.unmount: (text_or_number | Lota::Data archive) -> bool
 
+    # Mounts a folder or archive anywhere on the computer, given its full
+    # path, matching love.filesystem.mountFullPath
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_mountFullPath), and
+    # returns whether it could.
+    #
+    # fullpath
+    # :   String full path of the folder or archive.
+    #
+    # mountpoint
+    # :   String path its files are found at.
+    #
+    # permissions
+    # :   `:read`, or `:readwrite` to write to it too; `:read`
+    #
+    #     when +nil+ or left out.
+    #
+    # append
+    # :   Whether its files are found after the ones already mounted
+    #
+    #     rather than before them; anything but +true+ or +false+ is +false+,
+    #     as LÖVE reads it.
+    #
+    # Raises ArgumentError for permissions LÖVE does not know.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.mount_full_path("/Users/you/mods", "mods", :read) # => true
     def self.mount_full_path: (text_or_number fullpath, text_or_number mountpoint, ?(Symbol | String)? permissions, ?bool append) -> bool
 
+    # Unmounts what mount_full_path mounted, matching
+    # love.filesystem.unmountFullPath
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_unmountFullPath), and
+    # returns whether it was mounted.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.unmount_full_path("/Users/you/mods") # => true
     def self.unmount_full_path: (text_or_number fullpath) -> bool
 
+    # Mounts one of the system's folders, matching
+    # love.filesystem.mountCommonPath
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_mountCommonPath), and
+    # returns whether it could.
+    #
+    # commonpath
+    # :   `:appsavedir`, `:appdocuments`, `:userhome`,
+    #
+    #     +:userappdata+, +:userdesktop+, or +:userdocuments+.
+    #
+    # mountpoint
+    # :   String path its files are found at.
+    #
+    # permissions
+    # :   `:read` or `:readwrite`; `:read` when `nil` or left
+    #
+    #     out.
+    #
+    # append
+    # :   Whether its files are found after the ones already mounted
+    #
+    #     rather than before them; anything but +true+ or +false+ is +false+,
+    #     as LÖVE reads it.
+    #
+    # A folder of the game's own (`:appsavedir` and `:appdocuments`) is
+    # made if it does not exist. A folder already mounted is not mounted
+    # again, and returns `false`. Raises ArgumentError for a common path
+    # or permissions LÖVE does not know.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.mount_common_path(:userdocuments, "documents", :read) # => true
     def self.mount_common_path: (Symbol | String commonpath, text_or_number mountpoint, ?(Symbol | String)? permissions, ?bool append) -> bool
 
+    # Unmounts what mount_common_path mounted, matching
+    # love.filesystem.unmountCommonPath
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_unmountCommonPath),
+    # and returns whether it was mounted. Raises ArgumentError for a
+    # common path LÖVE does not know.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.unmount_common_path(:userdocuments) # => true
     def self.unmount_common_path: (Symbol | String commonpath) -> bool
 
+    # The full path of one of the system's folders, matching
+    # love.filesystem.getFullCommonPath
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getFullCommonPath).
+    #
+    # commonpath
+    # :   `:appsavedir`, `:appdocuments`, `:userhome`,
+    #
+    #     +:userappdata+, +:userdesktop+, or +:userdocuments+.
+    #
+    # Raises ArgumentError for a common path LÖVE does not know.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.full_common_path(:userhome) # => "/Users/you"
     def self.full_common_path: (Symbol | String commonpath) -> String
 
+    # The game's folder, or the archive it runs from, matching
+    # love.filesystem.getSource
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getSource), as
+    # Lota::Boot sets it.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.source # => "/Users/you/games/asteroids"
     def self.source: () -> String
 
+    # The folder the game's folder is in, matching
+    # love.filesystem.getSourceBaseDirectory
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getSourceBaseDirectory).
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.source_base_directory # => "/Users/you/games"
     def self.source_base_directory: () -> String
 
+    # The folder the game was started in, matching
+    # love.filesystem.getWorkingDirectory
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getWorkingDirectory).
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.working_directory # => "/Users/you"
     def self.working_directory: () -> String
 
+    # The player's home folder, matching love.filesystem.getUserDirectory
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getUserDirectory).
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.user_directory # => "/Users/you/"
     def self.user_directory: () -> String
 
+    # The system's application data folder, which holds the save
+    # directory's folder, matching love.filesystem.getAppdataDirectory
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getAppdataDirectory).
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.appdata_directory # => "/Users/you/Library/Application Support"
     def self.appdata_directory: () -> String
 
+    # The full path of the program running the game, matching
+    # love.filesystem.getExecutablePath
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getExecutablePath):
+    # under the `lota` program, Ruby's.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.executable_path # => "/usr/local/bin/ruby"
     def self.executable_path: () -> String
 
+    # `path`, a path on the computer, made absolute and without `.` and
+    # `..`, matching love.filesystem.canonicalizeRealPath
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_canonicalizeRealPath).
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.canonicalize_real_path("/Users/you/../you") # => "/Users/you"
     def self.canonicalize_real_path: (text_or_number path) -> String
 
+    # Whether the filesystem follows symbolic links, matching
+    # love.filesystem.areSymlinksEnabled
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_areSymlinksEnabled).
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.symlinks_enabled? # => true
     def self.symlinks_enabled?: () -> bool
 
+    # Sets whether the filesystem follows symbolic links, matching
+    # love.filesystem.setSymlinksEnabled
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_setSymlinksEnabled).
+    #
+    # Raises TypeError unless `enable` is `true` or `false`.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.symlinks_enabled = false
     def self.symlinks_enabled=: (bool enable) -> void
 
+    # Where LÖVE's `require` looks for Lua modules in the game's
+    # filesystem, matching love.filesystem.getRequirePath
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getRequirePath): its
+    # patterns joined by semicolons, each +?+ standing for a module's
+    # name. Ruby's `require` searches $LOAD_PATH instead
+    # (doc/contributors/design/game.md), so Lota keeps the path as LÖVE does and
+    # reads nothing with it.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.require_path # => "?.lua;?/init.lua"
     def self.require_path: () -> String
 
+    # Sets the patterns require_path gives, matching
+    # love.filesystem.setRequirePath
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_setRequirePath).
+    #
+    # path
+    # :   String of patterns, separated by semicolons.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.require_path = "?.lua;lib/?.lua"
     def self.require_path=: (text_or_number path) -> void
 
+    # Where LÖVE's `require` looks for C libraries in the game's
+    # filesystem, matching love.filesystem.getCRequirePath
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_getCRequirePath):
+    # its patterns joined by semicolons, each +??+ standing for a
+    # library's file name. Ruby loads extensions through $LOAD_PATH, so
+    # Lota keeps the path as LÖVE does and reads nothing with it.
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.c_require_path # => "??"
     def self.c_require_path: () -> String
 
+    # Sets the patterns c_require_path gives, matching
+    # love.filesystem.setCRequirePath
+    # (src/modules/filesystem/wrap_Filesystem.cpp, w_setCRequirePath).
+    #
+    # ### Example
+    #
+    #     Lota::Filesystem.c_require_path = "lib/??"
     def self.c_require_path=: (text_or_number path) -> void
   end
 end

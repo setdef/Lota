@@ -2,6 +2,37 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
+  # LÖVE's font module, translated from love.font.
+  #
+  # Before a font can draw, its glyphs have to be rasterized: turned from
+  # the outlines in a TrueType file, or the pictures in an image font, into
+  # pixels. LÖVE's font module does that work, and its graphics module
+  # draws with what it makes.
+  #
+  # Lota opens it, unless `t.modules.font = false`, before the
+  # window, as boot.lua opens love.font, and Lota::Graphics::Font.new
+  # rasterizes every font through it, as LÖVE's newFont does.
+  #
+  # Its own classes are a Rasterizer, which holds a typeface at one size
+  # and makes its glyphs, and GlyphData, the pixels and metrics of one
+  # glyph. Lota::Font::Rasterizer.new makes a rasterizer as
+  # love.font.newRasterizer does, and the modules TrueTypeRasterizer,
+  # BMFontRasterizer, and ImageRasterizer make one of each kind, as LÖVE's
+  # newTrueTypeRasterizer, newBMFontRasterizer, and newImageRasterizer do
+  # (rule 25 of doc/contributors/design/translation.md). This module is love.font
+  # and Lota::Graphics::Font is love.graphics' Font, as rule 1 names them, so
+  # inside `module Lota` a bare `Font` means this module.
+  #
+  # Use `lota.font` to ask whether the module is open, as a LÖVE
+  # game asks `if love.font then`; draw text with
+  # Lota::Graphics::Font, which can also be made from a Rasterizer.
+  #
+  # ### Examples
+  #
+  #     lota.font # => Lota::Font, or nil when the settings turn it off
+  #
+  #     rasterizer = Lota::Font::Rasterizer.new("assets/pixel.ttf", 8)
+  #     rasterizer.glyph_data("a").advance
   module Font
     type file = String | Filesystem::File | Filesystem::FileData
 

@@ -3,15 +3,129 @@
 
 module Lota
   module Thread
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Ruby code that runs beside the game, in a Ractor of its own,
+    # translated from LÖVE's Thread.
+    #
+    # Its code is a file of the game's, or a String of Ruby code, which
+    # \#start runs from the top, as LÖVE runs a thread's Lua chunk, with
+    # `self` an object of its own, so the methods it defines are its own,
+    # and with the arguments #start was given in its `ARGV`, as a Ruby
+    # script finds its own. What it raises ends it, and becomes #error,
+    # and Lota's loop then calls Lota.threaderror with the thread and the
+    # error, whose default raises it in the game
+    # (Lota::DefaultCallbacks#threaderror).
+    #
+    # Its code reaches the rest of the game only through Channels and the
+    # values it was started with, as a Ractor reaches other Ractors
+    # (Lota::Thread). A thread may be started again once it has ended.
+    #
+    # ### Example
+    #
+    #     thread = Lota::Thread::Thread.new(<<~RUBY)
+    #       sum = (1..ARGV.first).sum
+    #       Lota::Thread.channel("sums").push(sum)
+    #     RUBY
+    #     thread.start(100)
+    #     thread.wait
+    #     Lota::Thread.channel("sums").pop # => 5050
+    #
+    # [SPDX-SnippetEnd]: #
     class Thread < Object
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # A thread of `code`, matching love.thread.newThread
+      # (wrap_ThreadModule.cpp, w_newThread), not yet started.
+      #
+      # code
+      # :   A String of Ruby code, when it is 1024 bytes or longer or
+      #
+      #     holds a newline, as LÖVE reads Lua code; any other String is the
+      #     name of a file of the game's (Lota::Filesystem) whose code it
+      #     is. Or a Lota::Filesystem::File or Lota::Filesystem::FileData of
+      #     the code, or any other Lota::Data.
+      #
+      # A thread of a file is named for it, as LÖVE names it, and its
+      # backtraces, `__FILE__`, `__dir__`, and `require_relative` use the
+      # file's real path; one of a String of code is "string"; one of
+      # a FileData is its filename; one of another Data is "Thread code". Raises RuntimeError, with LÖVE's
+      # message, for a file that cannot be read, and when the thread module
+      # is not open, and TypeError for any other `code`.
+      #
+      # ### Examples
+      #
+      #     Lota::Thread::Thread.new("worker.rb")
+      #     Lota::Thread::Thread.new("puts 1 + 1\n")
+      #
+      # [SPDX-SnippetEnd]: #
       def self.new: (text_or_number | Filesystem::File | Lota::Data code) -> Thread
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Starts the thread, matching Thread:start: runs its code in a new
+      # Ractor, with `arguments` in its `ARGV`, and returns `true`, or
+      # returns `false` when the thread already runs. Each argument goes as
+      # a value Ractors share, as a Channel carries it.
+      #
+      # Raises ArgumentError, with LÖVE's message, for an argument that
+      # cannot be shared, as a Channel's #push does, and for a
+      # Fiddle::Pointer, in whose place the thread takes the Data.
+      #
+      # ### Example
+      #
+      #     thread.start("level1.txt", 3)
+      #
+      # [SPDX-SnippetEnd]: #
       def start: (*::Object? arguments) -> bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Waits for the thread to end, matching Thread:wait; returns at once
+      # when it is not running.
+      #
+      # ### Example
+      #
+      #     thread.wait
+      #
+      # [SPDX-SnippetEnd]: #
       def wait: () -> nil
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # The error its last run ended with, as a String: the error's
+      # message, its class, and the backtrace, as Ruby prints it, or `nil`
+      # when it ended without one or has not run, matching Thread:getError.
+      #
+      # ### Example
+      #
+      #     thread.error # => nil
+      #
+      # [SPDX-SnippetEnd]: #
       def error: () -> String?
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether the thread runs, matching Thread:isRunning: true from
+      # \#start until its code ends.
+      #
+      # ### Example
+      #
+      #     thread.running? # => true
+      #
+      # [SPDX-SnippetEnd]: #
       def running?: () -> bool
     end
   end

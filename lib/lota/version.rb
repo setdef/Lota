@@ -6,8 +6,5 @@
 #++
 
 module Lota
-  # The gem's version, following Semantic Versioning. Cutter writes each
-  # release's here, in the commit that CI tests and Cutter then tags
-  # (doc/contributors/releasing.md).
   VERSION = "0.9.1"
 end

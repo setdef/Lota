@@ -2,147 +2,740 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
+  # The settings a game starts with, which its conf.rb can change.
+  #
+  # Some choices have to be made before a game's code runs: how large the
+  # window opens, which modules load, which renderer draws. By the time
+  # main.rb runs, the window is already open.
+  #
+  # So Lota builds a Settings with LÖVE's defaults and passes it to
+  # `Lota.conf`, if your game's conf.rb defines one, before it
+  # opens any module (doc/contributors/design/game.md). Each setting keeps the
+  # name and nesting of LÖVE's `t` table, so
+  # `t.window.width = 1280` reads as it does in a LÖVE tutorial, and
+  # names that were strings in LÖVE are symbols here
+  # (`t.window.fullscreentype = :exclusive`).
+  #
+  # Use it in conf.rb to size and title the window and to turn off modules
+  # your game does not use.
+  #
+  # A setting LÖVE does not know is accepted and ignored, as LÖVE ignores
+  # a key it does not read in its table (doc/contributors/design/game.md), so a
+  # translated conf.lua that sets keys of its own still runs. Reading one
+  # back returns what was set, and reading a setting never set returns
+  # `nil`, as reading a missing key does in Lua.
+  # Lota reads the settings boot.lua reads, except `console` and `audio`,
+  # which LÖVE reads only on Windows and iOS.
+  #
+  # ### Examples
+  #
+  #     # conf.rb
+  #     def Lota.conf(t)
+  #       t.window.title = "Asteroids"
+  #       t.window.width = 1280
+  #       t.window.height = 720
+  #       t.window.fullscreentype = :exclusive
+  #       t.modules.physics = false
+  #     end
+  #
+  #     # A game without a window.
+  #     def Lota.conf(t)
+  #       t.window = false
+  #     end
   class Settings
     type renderer_names = Array[Symbol | String]
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # How the window opens: `t.window`.
+    #
+    # [SPDX-SnippetEnd]: #
     class Window
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Integer width, in units of the screen's DPI scale; 800 by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor width: Integer
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Integer height, likewise; 600 by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor height: Integer
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Integer position of the window's left edge, or `nil` (the default)
+      # to let `centered` place it.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor x: Integer?
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Integer position of the window's top edge, or `nil` (the default).
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor y: Integer?
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Integer smallest width the player can resize to; 1 by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor minwidth: Integer
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Integer smallest height the player can resize to; 1 by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor minheight: Integer
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether the window fills the screen; `false` by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor fullscreen: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # `:desktop` (the default) or `:exclusive`.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor fullscreentype: Symbol | String
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Integer display to open on, counting from 1; 1 by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor displayindex: Integer
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Integer vertical sync: 1 (the default) waits for the display, 0
+      # does not, -1 waits unless a frame is late.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor vsync: Integer | bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Integer number of antialiasing samples; 0 by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor msaa: Integer
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether the window has no border; `false` by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor borderless: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # The window's icon: a String name of an image file in the game's
+      # folder, or anything else Lota::Image::ImageData.new takes, or
+      # `nil` (the default) for the system's own.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor icon: (Filesystem::FileData | String)?
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether the player can resize the window; `false` by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor resizable: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether the window opens centered; `true` by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor centered: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether sizes count in units of the DPI scale; `true` by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor usedpiscale: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # String title of the window, or `nil` (the default) for the game's
+      # `title`.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor title: String?
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether the window has a stencil buffer, or `nil` (the default)
+      # for Lota::Window.set_mode's default, `true`.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor stencil: bool?
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether the window has a depth buffer, or `nil` (the default) for
+      # Lota::Window.set_mode's default, `false`.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor depth: (bool | Integer | Float)?
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Deprecated, as in LÖVE 12, for `displayindex`: the display to open
+      # on, counting from 1, or `nil` (the default) for `displayindex`.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor display: (Integer | Float)?
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Deprecated, as in LÖVE 12, for `t.highdpi`: whether high
+      # DPI is allowed, or `nil` (the default) for `t.highdpi`.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor highdpi: bool?
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # LÖVE's defaults for `t.window`.
+      #
+      # ### Example
+      #
+      #     Lota::Settings::Window.new.width # => 800
+      #
+      # [SPDX-SnippetEnd]: #
       def initialize: () -> void
     end
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # How the graphics module starts: `t.graphics`.
+    #
+    # [SPDX-SnippetEnd]: #
     class Graphics
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether colors blend in linear space; `false` by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor gammacorrect: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether to prefer a low-power graphics card on machines with two;
+      # `false` by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor lowpower: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Array of the renderer names the game may use, such as
+      # `[:vulkan, :opengl]`, or `nil` (the default) for all of
+      # them: `:metal`, `:vulkan`, and `:opengl`.
+      #
+      # The order of the names makes no difference. Lota tries the renderers
+      # the list holds in LÖVE's order: Metal, then Vulkan, then OpenGL,
+      # except on Windows on ARM64, where OpenGL comes before Vulkan.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor renderers: renderer_names?
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Array of renderer names never to try, such as `[:vulkan]`,
+      # or `nil` (the default).
+      #
+      # Lota takes the first renderer that starts, trying them in LÖVE's
+      # order (see `renderers`). When the window then fails to open with it,
+      # Lota raises an error rather than try the next one. So a game that may meet a computer whose Vulkan
+      # is installed but unusable leaves it out:
+      #
+      #     def Lota.conf(t)
+      #       t.graphics.excluderenderers = [:vulkan]
+      #     end
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor excluderenderers: renderer_names?
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # LÖVE's defaults for `t.graphics`.
+      #
+      # ### Example
+      #
+      #     Lota::Settings::Graphics.new.gammacorrect # => false
+      #
+      # [SPDX-SnippetEnd]: #
       def initialize: () -> void
     end
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Which modules open: `t.modules`, every one `true` by default.
+    # Lota opens the modules it has (timer, event, keyboard, image,
+    # window, and graphics) when theirs is `true`; the rest wait for Lota
+    # to bind them.
+    #
+    # [SPDX-SnippetEnd]: #
     class Modules
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.data opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor data: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether Lota::Event opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor event: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether the keyboard module opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor keyboard: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.mouse opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor mouse: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether Lota::Timer opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor timer: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.joystick opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor joystick: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.touch opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor touch: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether Lota::Image opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor image: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether Lota::Graphics opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor graphics: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.audio opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor audio: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.math opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor math: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.physics opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor physics: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.sensor opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor sensor: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.sound opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor sound: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.system opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor system: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.font opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor font: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.thread opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor thread: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether Lota::Window opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor window: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether love.video opens.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor video: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Every module on, as in LÖVE.
+      #
+      # ### Example
+      #
+      #     Lota::Settings::Modules.new.physics # => true
+      #
+      # [SPDX-SnippetEnd]: #
       def initialize: () -> void
     end
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # How audio starts on phones: `t.audio`.
+    #
+    # [SPDX-SnippetEnd]: #
     class Audio
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether the game's audio mixes with other apps' on Android and
+      # iOS; `true` by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor mixwithsystem: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # Whether to ask for the microphone on Android; `false` by default.
+      #
+      # [SPDX-SnippetEnd]: #
       attr_accessor mic: bool
 
+      # SPDX-SnippetBegin
+      # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+      # SPDX-License-Identifier: Zlib
+
+      # LÖVE's defaults for `t.audio`.
+      #
+      # ### Example
+      #
+      #     Lota::Settings::Audio.new.mic # => false
+      #
+      # [SPDX-SnippetEnd]: #
       def initialize: () -> void
     end
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # String name of the game, the window's title unless
+    # `t.window.title` is set; `"Untitled"` by default.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor title: String
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # String version of LÖVE's engine the game was made for; the engine's
+    # own version by default. One the engine is not compatible with makes
+    # the `lota` program print LÖVE's warning and show it in a dialog, as
+    # boot.lua does.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor version: String
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Settings::Window, or `false` or `nil` to open no window.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor window: Window | false | nil
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Settings::Graphics.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor graphics: Graphics | false | nil
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Settings::Modules.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor modules: Modules
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Settings::Audio.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor audio: Audio | false | nil
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether to open a console on Windows; `false` by default.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor console: bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # String name of the game's save directory, or `false` (the default)
+    # for one named after the game's folder.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor identity: String | false
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether to search the save directory after the game's folder;
+    # `false` by default.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor appendidentity: bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether to save to external storage on Android; `false` by default.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor externalstorage: bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether colors blend in linear space, or `nil` (the default) for
+    # `t.graphics.gammacorrect`. LÖVE 12 moved it there.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor gammacorrect: bool?
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether the window uses the display's full resolution on high-DPI
+    # displays; `false` by default. When it is `false` on Windows, Windows
+    # enlarges the window and what the game draws by the display's scale.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor highdpi: bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Array of renderer names, or `nil` (the default) for
+    # `t.graphics.renderers`. LÖVE 12 moved it there.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor renderers: renderer_names?
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Array of renderer names never to try, or `nil` (the default) for
+    # `t.graphics.excluderenderers`. LÖVE 12 moved it there.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor excluderenderers: renderer_names?
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether a trackpad reports touches; `false` by default.
+    #
+    # [SPDX-SnippetEnd]: #
     attr_accessor trackpadtouch: bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # LÖVE's defaults, for `Lota.conf` to change.
+    #
+    # ### Example
+    #
+    #     t = Lota::Settings.new
+    #     t.window.width # => 800
+    #     t.title        # => "Untitled"
+    #
+    # [SPDX-SnippetEnd]: #
     def initialize: () -> void
   end
 end
