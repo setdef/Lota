@@ -216,6 +216,19 @@ class RbsParityTest < Minitest::Test
 ], found
   end
 
+  def test_a_reader_that_data_generates_needs_a_signature
+    found = violations(<<~RUBY, <<~RBS)
+      class RbsParityGenerated < Data.define(:x)
+      end
+    RUBY
+      class RbsParityGenerated
+        def self.new: (x: Integer) -> RbsParityGenerated
+      end
+    RBS
+
+    assert_equal ["RbsParityGenerated#x: public in lib/ but has no signature"], found
+  end
+
   # Data.define and Struct.new put what they generate on the class itself
   # or a superclass with no name, and give it class methods of its own that
   # RBS's signatures of Data and Struct describe.
@@ -424,7 +437,7 @@ class RbsParityTest < Minitest::Test
   end
 
   def test_the_command_lists_what_disagrees_and_fails
-    File.write(File.join(@lib, "loose.rb"), "module RbsParityLoose\n  Kept = 1\n  def self.run = 1\nend\n")
+    File.write(File.join(@lib, "loose.rb"), "module RbsParityLoose\n  Kept = 1\n  private_constant :Kept\n  def self.run = 1\nend\n")
     File.write(File.join(@sig, "loose.rbs"), "module RbsParityLoose\n  Kept: Integer\nend\n")
     out = StringIO.new
     err = StringIO.new
@@ -435,6 +448,7 @@ class RbsParityTest < Minitest::Test
     assert_equal <<~ERROR, err.string
       ❌ Signatures and implementations disagree:
         RbsParityLoose.run: public in lib/ but has no signature
+        RbsParityLoose::Kept: not public in lib/, so its signature belongs in sig/_internal/
 
       Fix the signature or the implementation.
     ERROR
