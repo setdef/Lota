@@ -1,0 +1,29 @@
+// Alibi wrote this file. Change it only with alibi init, add, amend, or remove: an edit by hand breaks its seal.
+format 1
+
+about #"""
+    DisabledByDefault switches off every cop that the settings don't turn on, and nothing marks the code that those cops would report. A settings file that has it needs its reason here.
+    """#
+files "{**/.rubocop*.yml,vendor/goodcop/*.yml}"
+pattern #"\bDisabledByDefault["']?[ \t]*:[ \t]*+(?!false\b)"#
+
+alibi "vendor/goodcop/base.yml" {
+    id "e5777e0"
+    snippet #"""
+          DisabledByDefault: true
+        """#
+    tried #"""
+        Set DisabledByDefault to false and ran `rubocop` with RuboCop 1.93.0: 73 cops that no setting turns on report 6279 offenses in 556 files, and RuboCop also lists 92 newer cops that the settings neither enable nor disable.
+        """#
+    evidence #"""
+        RuboCop 1.93.0's lib/rubocop/config_loader_resolver.rb: with DisabledByDefault, merge_with_default gives every cop of RuboCop's defaults `Enabled: false` before it merges the settings, so only the cops that they enable run. vendor/goodcop/base.yml enables by name each cop that it wants.
+        """#
+    unfixable #"""
+        Without it, which cops run depends on RuboCop's defaults, which change from one version to the next, so cops that nobody chose for Lota would apply to its code.
+        """#
+    reason #"""
+        A cop applies to Lota once someone has chosen it, and a new version of RuboCop can't bring a rule that nobody chose.
+        """#
+}
+
+seal "sha256:096ae56370763df46af323a902484752b16f592ad50ec18547cb6c71dca42872"
