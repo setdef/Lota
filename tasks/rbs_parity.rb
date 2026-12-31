@@ -5,7 +5,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require "optparse"
 require "rbs"
+require_relative "signature_sides"
 
 # Checks that signatures and implementations describe the same methods.
 #
@@ -24,6 +26,55 @@ require "rbs"
 class RbsParity
   # Ruby makes these private whatever the signature says.
   ALWAYS_PRIVATE = %i[initialize initialize_copy initialize_clone initialize_dup respond_to_missing?].freeze
+
+  # What the script does, as rake rbs:parity runs it:
+  #
+  #   ruby tasks/rbs_parity.rb --sig sig --lib lib --native Lota::Native --supplied Lota::_Callbacks --sides Lota
+  #
+  # It loads every file of the lib dirs that +argv+ names, with each dir put
+  # at the front of +load_path+, compares, says what it found on +out+ or
+  # +err+, and returns the exit status.
+  def self.main(argv, load_path: $LOAD_PATH, out: $stdout, err: $stderr)
+    options = options_of(argv)
+    load_libraries(options[:lib], load_path)
+    found = differences(options)
+    if found.empty?
+      out.puts "✅ Every signature has an implementation, every public method a signature, and sig/_internal/ what no game can reach"
+      return 0
+    end
+
+    err.puts <<~ERROR
+      ❌ Signatures and implementations disagree:
+      #{found.map { |line| "  #{line}" }.join("\n")}
+
+      Fix the signature or the implementation.
+    ERROR
+    1
+  end
+
+  private_class_method def self.options_of(argv)
+    options = { sig: [], lib: [], native: [], supplied: [], sides: [] }
+    OptionParser.new do |parser|
+      parser.on("--sig DIR") { |dir| options[:sig] << dir }
+      parser.on("--lib DIR") { |dir| options[:lib] << dir }
+      parser.on("--native PREFIX") { |prefix| options[:native] << prefix }
+      parser.on("--supplied INTERFACE") { |interface| options[:supplied] << interface }
+      parser.on("--sides NAMESPACE") { |namespace| options[:sides] << namespace }
+    end.parse!(argv.dup)
+    options
+  end
+
+  private_class_method def self.load_libraries(dirs, load_path)
+    dirs.each { |dir| load_path.unshift(File.expand_path(dir)) }
+    dirs.each do |dir|
+      Dir.glob("**/*.rb", base: dir).sort.each { |file| require File.expand_path(file, dir) }
+    end
+  end
+
+  private_class_method def self.differences(options)
+    parity = new(sig_dirs: options[:sig], lib_dirs: options[:lib], native_namespaces: options[:native], supplied: options[:supplied])
+    parity.violations + options[:sides].flat_map { |namespace| SignatureSides.new(parity.environment, namespace:).violations }
+  end
 
   # [sig_dirs] Directories of .rbs files to read.
   # [lib_dirs] Directories whose Ruby methods need signatures.
@@ -295,34 +346,4 @@ class RbsParity
   end
 end
 
-# Run as a script: load every file in the lib dirs, then report.
-#   ruby tasks/rbs_parity.rb --sig sig --lib lib --native Lota::Native --supplied Lota::_Callbacks --sides Lota
-if $PROGRAM_NAME == __FILE__
-  require "optparse"
-  require_relative "signature_sides"
-  options = { sig: [], lib: [], native: [], supplied: [], sides: [] }
-  OptionParser.new do |parser|
-    parser.on("--sig DIR") { |dir| options[:sig] << dir }
-    parser.on("--lib DIR") { |dir| options[:lib] << dir }
-    parser.on("--native PREFIX") { |prefix| options[:native] << prefix }
-    parser.on("--supplied INTERFACE") { |interface| options[:supplied] << interface }
-    parser.on("--sides NAMESPACE") { |namespace| options[:sides] << namespace }
-  end.parse!
-
-  options[:lib].each { |dir| $LOAD_PATH.unshift(File.expand_path(dir)) }
-  options[:lib].each do |dir|
-    Dir.glob("**/*.rb", base: dir).sort.each { |file| require File.expand_path(file, dir) }
-  end
-
-  parity = RbsParity.new(sig_dirs: options[:sig], lib_dirs: options[:lib], native_namespaces: options[:native], supplied: options[:supplied])
-  found = parity.violations
-  found += options[:sides].flat_map { |namespace| SignatureSides.new(parity.environment, namespace:).violations }
-  abort <<~ERROR if found.any?
-    ❌ Signatures and implementations disagree:
-    #{found.map { |line| "  #{line}" }.join("\n")}
-
-    Fix the signature or the implementation.
-  ERROR
-
-  puts "✅ Every signature has an implementation, every public method a signature, and sig/_internal/ what no game can reach"
-end
+exit RbsParity.main(ARGV) if $PROGRAM_NAME == __FILE__
