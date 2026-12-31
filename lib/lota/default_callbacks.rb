@@ -61,15 +61,12 @@ module Lota
       return unless Native::Window.open?
 
       if !Native::Graphics.open? || !Native::Event.open? || !Graphics.created? || !Window.open?
-        success = status = nil
-        if Native::Graphics.open? && Native::Event.open?
-          success, status = begin
-            [true, Window.set_mode(800, 600)]
-          rescue *Callbacks::ERRORS
-            [false, nil]
-          end
+        opened = begin
+          Native::Graphics.open? && Native::Event.open? && Window.set_mode(800, 600)
+        rescue *Callbacks::ERRORS
+          # No window, as when set_mode answers false.
         end
-        unless success && status
+        unless opened
           Native::Window.show_message_box("Initialization error", msg, "error", false)
           return
         end
@@ -111,6 +108,7 @@ module Lota
       trace.each_line(chomp: true) do |l|
         next if l.empty? || l.match?(/boot(?:_sequence)?.rb/)
 
+        # pym permit next-line MethodExpression: the header is one line, and no frame holds its words, so gsub replaces no more than sub does
         err << l.sub("stack traceback:", "Traceback\n")
       end
 
