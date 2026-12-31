@@ -44,6 +44,15 @@ class WindowsChecksTest < Minitest::Test
     end
   end
 
+  def test_a_command_that_is_no_check_ends_with_2_and_names_the_checks
+    [%w[public_send], []].each do |arguments|
+      output, status = run_script(*arguments)
+
+      assert_equal 2, status
+      assert_match(/\Ausage: windows_checks.rb notices\|werror\|.*\|tests /, output)
+    end
+  end
+
   # The task that delivers the gem asks for one, having loaded without the
   # bundle all that it needs.
   def test_the_rake_tasks_load_and_run_without_the_bundle
@@ -51,5 +60,16 @@ class WindowsChecksTest < Minitest::Test
 
     assert_equal 1, status, output
     assert output.end_with?("no precompiled gem given for lota\n"), output
+  end
+
+  # Each command that a job or windows_checks.sh gives is one there is.
+  def test_the_jobs_give_commands_that_there_are
+    usage, = run_script
+    given = Dir[File.join(ROOT, ".github/{workflows/*.yml,windows_checks.sh}")].flat_map do |file|
+      File.read(file, encoding: Encoding::UTF_8).lines.grep_v(/^\s*#/).join.scan(/windows_checks\.rb (\w+)/).flatten
+    end
+
+    refute_empty given
+    assert_empty given.uniq - usage[/windows_checks.rb (\S+)/, 1].split("|")
   end
 end

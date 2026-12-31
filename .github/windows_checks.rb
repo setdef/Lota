@@ -5,177 +5,38 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-# The checks the Windows jobs of .github/workflows/ci.yml run, in
-# the Ruby mise.toml pins, each a command:
+# The checks the Windows jobs of .github/workflows/ci.yml run, in the Ruby
+# mise.toml pins, without Bundler, whose Gemfile has gems that this Ruby
+# would have to compile. Each is a command, and a class in
+# tasks/windows_checks/ says how it judges:
 #
-# [notices BUILD SOURCE] Every file of SOURCE that ninja compiled in BUILD,
-#   with each notice of copyright and each license its first lines state,
-#   for ext/lota/licenses.rb.
-# [werror COMPILE_COMMANDS] Compiles a file of Lota's with an array read
-#   out of bounds, with the extension's own command, and passes only if
-#   that fails as an error while the same file without the read compiles.
-# [tidy COMPILE_COMMANDS] Checks with clang-tidy, as rake
-#   cpp:tidy:platform does on macOS and Linux, the sources only Windows
-#   compiles, with the commands COMPILE_COMMANDS gives them, and passes
-#   only if it read at least one and found nothing.
-# [closure] Every DLL that the extension, the preloader, and the DLLs in
-#   lib/lota/libraries import, and passes only if each is Windows',
-#   Ruby's, or one of those, and none of them imports from Ruby's DLL a
-#   function of Windows' kernel32.dll.
-# [load] Loads Lota with a decoy of each DLL in lib/lota/libraries (SDL3.dll
-#   and OpenAL32.dll) on the PATH, which Windows searches, and passes only
-#   if each comes from lib/lota/libraries and nothing comes from the decoys
-#   or MSYS2, and if a decoy answers when the extension loads without the
-#   preloader, as a control.
-# [opengl] Runs the +lota+ program on test/games/opengl, and passes only
-#   if SDL made an OpenGL context for its window, which the engine used or
-#   refused for its version.
-# [restart] Runs the +lota+ program on test/games/restart, which restarts
-#   twice and then quits with status 3, and passes only if each run read
-#   the value the run before it chose, and every run was the first
-#   process, since a game restarts in its process, as LÖVE's does
-#   (Lota::Restart).
-# [package] Builds the precompiled gem into pkg/, as rake package:native
-#   does, from the extension, the preloader, and the DLLs the job built,
-#   after downloading the source archives the gem carries.
-# [deliver GEM...] Installs the precompiled gems into an empty GEM_HOME
-#   and runs lota from them, as rake package:deliver does.
-# [mesa BIN [FOLDER]] Copies Mesa's OpenGL from the MSYS2 directory BIN
-#   beside Ruby's own program, or into FOLDER, beside another, such as a
-#   fused game's, where Windows looks first for the opengl32.dll SDL
-#   loads by name, ahead of System32's, whose OpenGL 1.1 LÖVE refuses:
-#   opengl32.dll, its driver libgallium_wgl.dll, and every DLL of BIN
-#   either needs, but none the folder has already.
-# [tests LOGS [--quick] [--shared | --desktop]] Runs each file of the
-#   tests rake test runs (TEST_SUITES in tasks/test_suites.rb), but those
-#   tasks/windows_excluded.rb leaves out, in a Ruby of its own, as Minitest's task
-#   does, each within TEST_BUDGET seconds, keeps what each printed in
-#   LOGS, and passes only if every file passed. With --quick each file
-#   leaves out the tests the quick gate leaves out (QUICK_EXCLUDE in
-#   tasks/test_suites.rb). The tests that need the desktop to themselves
-#   (tasks/windows_desktop.rb) run with the rest, unless --shared leaves
-#   them out, for a desktop that other programs share, or --desktop runs
-#   them alone, from only the files that hold them. Without --quick and
-#   --desktop, it also records which lines and branches the tests run, and
-#   lists the files with some that they miss.
-#
-# package, deliver, and tests load tasks/*.rake without Bundler, whose
-# Gemfile holds gems the Ruby would have to compile.
+# [notices BUILD SOURCE] Lists the files of SOURCE that ninja compiled in
+#   BUILD by the notices and licenses they state, for ext/lota/licenses.rb.
+# [werror COMPILE_COMMANDS] Fails when the extension's compile command, from
+#   CMake's compilation database, lets a warning pass.
+# [tidy COMPILE_COMMANDS] Fails when clang-tidy finds something in the C++
+#   that only Windows compiles.
+# [closure] Fails when a DLL that Lota's binaries import is neither Windows',
+#   Ruby's, nor Lota's.
+# [load] Fails when Windows finds a DLL of Lota's anywhere but in
+#   lib/lota/libraries, with others of the same names on the PATH.
+# [opengl] Fails when SDL makes no OpenGL context for a window.
+# [restart] Fails when a game that restarts loses the value it hands over, or
+#   leaves its process.
+# [package] Builds the precompiled gem into pkg/.
+# [deliver GEM...] Installs the precompiled gems into an empty GEM_HOME and
+#   runs lota from them.
+# [mesa BIN [FOLDER]] Copies Mesa's OpenGL, and what it needs, from the folder
+#   BIN to beside Ruby's program, or into FOLDER.
+# [tests LOGS [--quick] [--shared | --desktop]] Runs each file of rake test's
+#   suite in a Ruby of its own, but for what tasks/windows_excluded.rb names,
+#   and keeps what each printed in LOGS. --quick leaves out what the quick
+#   gate does (QUICK_EXCLUDE in tasks/test_suites.rb). --shared leaves out the
+#   tests that need the desktop to themselves (tasks/windows_desktop.rb), and
+#   --desktop runs those alone. Without --quick and --desktop, it also fails
+#   when the tests miss more code than .config/coverage/windows.yml allows.
 
-require "fileutils"
-require "open3"
-require "rbconfig"
-require "tmpdir"
-require_relative "../tasks/windows_checks/compiled_notices"
-require_relative "../tasks/windows_checks/dll_closure"
-require_relative "../tasks/windows_checks/dll_search"
-require_relative "../tasks/windows_checks/mesa_dlls"
-require_relative "../tasks/windows_checks/opengl_window"
-require_relative "../tasks/windows_checks/packages"
-require_relative "../tasks/windows_checks/restarted_game"
-require_relative "../tasks/windows_checks/warnings_as_errors"
-require_relative "../tasks/windows_checks/windows_tidy"
-require_relative "../tasks/windows_test_run"
-
-# The checks, one method each.
-module WindowsChecks
-  extend self
-
-  def notices(build, source) = CompiledNotices.new(build, source).run
-
-  def werror(commands) = WarningsAsErrors.new(commands).run
-
-  def tidy(commands) = WindowsTidy.new(commands).run
-
-  def closure = DLLClosure.new.run
-
-  def load = DLLSearch.new.run
-
-  def opengl = OpenGLWindow.new.run
-
-  def restart = RestartedGame.new.run
-
-  def package = PackageBuild.new.run
-
-  def deliver(...) = Delivery.new(...).run
-
-  def mesa(...) = MesaDLLs.new(...).run
-
-  # How long a file of tests may run, in seconds.
-  TEST_BUDGET = 900
-
-  def tests(logs, *flags)
-    run = WindowsTestRun.new(flags)
-    RakeTasks.load("coverage", "test")
-    FileUtils.mkdir_p(logs)
-    run.before.each { |name| Rake::Task[name].invoke }
-    files = run.files(Dir[*TEST_SUITES.fetch(:ruby)], units: UNIT_TESTS, excluded: WindowsExcluded::FILES.keys)
-    results = files.map { |file| run_test_file(file, logs, run.options(QUICK_EXCLUDE)) }
-    report(results)
-    puts WindowsExcluded.report
-    failed = results.reject { |result| result[:passed] }
-    abort "#{failed.size} of #{files.size} test files failed: #{failed.map { |result| result[:file] }.join(', ')}" if failed.any?
-
-    puts "All #{files.size} test files passed"
-    run.after.each { |name| Rake::Task[name].invoke }
-  end
-
-  # Runs +file+ as Minitest's task does, with its tests' names and times,
-  # Minitest's +options+, and its output kept in +logs+. RUBYLIB holds lib, as Bundler's setup,
-  # which the gate runs under, puts the gemspec's lib on the load path of
-  # every Ruby a test starts.
-  def run_test_file(file, logs, options = [])
-    log = File.join(logs, "#{file.delete_suffix('.rb').tr('/', '-')}.log")
-    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    environment = { "RUBYLIB" => File.join(ROOT, "lib"), "RUBYOPT" => CoverageRecorder.rubyopt(ENV.fetch("RUBYOPT", nil)) }
-    pid = Process.spawn(environment, RbConfig.ruby, "-w", "-Ilib", "-Itest", file,
-      "--verbose", *options, chdir: ROOT, in: File::NULL, out: log, err: %i[child out])
-    status = wait_within(pid, TEST_BUDGET)
-    seconds = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
-    # A Ruby on Windows writes its lines with CRLF.
-    output = File.binread(log).force_encoding(Encoding::UTF_8).scrub.delete("\r")
-    summary = output[/^\d+ runs, \d+ assertions, \d+ failures, \d+ errors, \d+ skips$/]
-    passed = (status&.success? && summary&.match?(/ 0 failures, 0 errors/)) ? true : false
-    puts "== #{file}: #{passed ? 'passed' : 'FAILED'} in #{seconds.round}s, #{summary || status&.inspect || 'out of time'}"
-    puts output.lines.last(60).join unless passed
-    { file:, passed:, seconds:, summary:, skips: output.scan(/^\s*\d+\) Skipped:\n(.+)\n(.+)$/).map { |pair| pair.join(" ") } }
-  end
-
-  # The Process::Status of +pid+, or nil after ending it and every process
-  # it started when it runs past +seconds+.
-  def wait_within(pid, seconds)
-    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + seconds
-    loop do
-      _, status = Process.wait2(pid, Process::WNOHANG)
-      return status if status
-      break if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
-
-      sleep 0.5
-    end
-    system("taskkill", "/T", "/F", "/PID", pid.to_s, out: File::NULL, err: File::NULL)
-    Process.wait(pid)
-    nil
-  end
-
-  # Each file's result, in the job's summary too.
-  def report(results)
-    lines = ["| File | Result | Seconds | Summary |", "| --- | --- | --- | --- |"]
-    results.each do |result|
-      lines << "| #{result[:file]} | #{result[:passed] ? 'passed' : 'failed'} | #{result[:seconds].round} | " \
-        "#{result[:summary]} |"
-    end
-    skips = results.flat_map { |result| result[:skips].map { |skip| "- #{result[:file]}: #{skip}" } }
-    text = [*lines, "", "Skipped:", *skips].join("\n")
-    puts text
-    summary = ENV.fetch("GITHUB_STEP_SUMMARY", nil)
-    File.write(summary, "#{text}\n", mode: "a") if summary
-  end
-end
+require_relative "../tasks/windows_checks"
 
 $stdout.sync = true
-begin
-  command, *arguments = ARGV
-  WindowsChecks.public_send(command, *arguments)
-rescue WindowsChecks::Failure => e
-  abort e.message
-end
+exit WindowsChecks.run(ARGV)
