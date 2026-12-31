@@ -8,8 +8,9 @@
 require_relative "replaced_method"
 
 module Lota
-  # Stands in for the engine while a test starts a game, so that it opens no
-  # module and no window, and records what the engine was asked for, in order.
+  # Stands in for the engine while a test starts or runs a game, so that it
+  # opens no module and no window, and records what the engine was asked for,
+  # in order.
   module ::FakeEngine
     include ReplacedMethod
 
@@ -36,18 +37,21 @@ module Lota
     # Runs the block while the engine answers from ANSWERS, or from
     # +answers+, and returns the calls it recorded, each a name and then the
     # arguments.
-    def with_engine(answers = {}, &)
+    def with_engine(answers = {}, &) = with_fakes(engine_calls, ANSWERS.merge(answers), &)
+
+    # Runs the block while each owner, method, and name of +fakes+ records a
+    # call and answers what +answers+ has for the name, or what a Proc there
+    # returns for the call's arguments.
+    def with_fakes(fakes, answers, &)
       calls = []
-      answers = ANSWERS.merge(answers)
-      fakes = engine_calls.map { |owner, method, name| [owner, method, recording(calls, name, answers[name])] }
-      replacing_all(fakes, &)
+      replacing_all(fakes.map { |owner, method, name| [owner, method, recording(calls, name, answers[name])] }, &)
       calls
     end
 
     private def recording(calls, name, answer)
       -> (*arguments, **options) do
         calls << [name, *arguments, *(options unless options.empty?)]
-        answer
+        answer.is_a?(Proc) ? answer.call(*arguments) : answer
       end
     end
 
@@ -75,6 +79,6 @@ module Lota
       [[Event, :pump, "pump"], [Timer, :step, "step"], [Window, :set_icon, "set_icon"], [Window, :title=, "title="], [Window, :set_mode, "set_mode"]]
     end
 
-    private def named(owner, label, *methods) = methods.map { |method| [owner, method, "#{label}.#{method}"] }
+    private def named(owner, label, *methods) = methods.map { |method| [owner, method, label ? "#{label}.#{method}" : method.to_s] }
   end
 end
