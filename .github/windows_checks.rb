@@ -34,7 +34,7 @@
 #   twice and then quits with status 3, and passes only if each run read
 #   the value the run before it chose, and every run was the first
 #   process, since a game restarts in its process, as LÖVE's does
-#   (Lota::Restart). It reports the process id.
+#   (Lota::Restart).
 # [package] Builds the precompiled gem into pkg/, as rake package:native
 #   does, from the extension, the preloader, and the DLLs the job built,
 #   after downloading the source archives the gem carries.
@@ -70,6 +70,8 @@ require "tmpdir"
 require_relative "../tasks/windows_checks/dll_closure"
 require_relative "../tasks/windows_checks/dll_search"
 require_relative "../tasks/windows_checks/mesa_dlls"
+require_relative "../tasks/windows_checks/opengl_window"
+require_relative "../tasks/windows_checks/restarted_game"
 require_relative "../tasks/windows_test_run"
 
 # The checks, one method each.
@@ -176,41 +178,9 @@ module WindowsChecks
 
   def load = DLLSearch.new.run
 
-  # Runs the +lota+ program on test/games/opengl, which opens a window with
-  # OpenGL alone, and passes only if SDL made an OpenGL context: the game
-  # reports an OpenGL renderer, or the engine refuses the context for its
-  # version ("Detected OpenGL version", vendor/love/src/modules/window/sdl/
-  # Window.cpp:430-433), as it refuses the OpenGL 1.1 Windows gives a
-  # runner without a GPU.
-  def opengl
-    output, status = Open3.capture2e({ "RUBYOPT" => "-I#{File.join(ROOT, 'lib')}" }, RbConfig.ruby, "-w",
-      File.join(ROOT, "exe/lota"), File.join(ROOT, "test/games/opengl"))
-    puts output
-    opened = status.success? && output.include?("renderer: OpenGL")
-    refused = status.exitstatus == 1 && output.include?("Detected OpenGL version")
-    abort "lota exited #{status.exitstatus} with no OpenGL context" unless opened || refused
+  def opengl = OpenGLWindow.new.run
 
-    puts opened ? "The window opened with OpenGL" : "SDL made an OpenGL context, which the engine refused"
-  end
-
-  def restart
-    log = File.join(Dir.mktmpdir("lota-restart-"), "log")
-    environment = { "RUBYOPT" => "-I#{File.join(ROOT, 'lib')}", "LOTA_RESTART_LOG" => log }
-    output, status = Open3.capture2e(environment, RbConfig.ruby, "-w", File.join(ROOT, "exe/lota"),
-      File.join(ROOT, "test/games/restart"), "chain", "string", "table")
-    puts output
-    abort "lota exited #{status.exitstatus}, not 3" unless status.exitstatus == 3
-
-    loads = File.readlines(log, chomp: true).grep(/\Aload /)
-    puts loads
-    values = loads.map { |line| line[/ restart=(.*) verbose=/, 1] }
-    expected = ["nil", '"café\nline"', '[1.0, {"name" => "ada"}]']
-    abort "the runs read #{values.inspect}, not #{expected.inspect}" unless values == expected
-
-    pids = loads.map { |line| line[/ pid=(\d+)/, 1] }
-    abort "the runs had process ids of their own: #{pids.join(', ')}" unless pids.uniq.size == 1
-    puts "Each restart crossed, every run in the first process: #{pids.first}"
-  end
+  def restart = RestartedGame.new.run
 
   # Builds the precompiled gem into pkg/, as rake package:native does, from
   # what the job built, and the archives sources:fetch keeps.

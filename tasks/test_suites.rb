@@ -109,6 +109,7 @@ UNIT_TESTS = %w[
   test/tasks/tool_stamp_test.rb
   test/tasks/windows_checks/dll_closure_test.rb
   test/tasks/windows_checks/dll_search_test.rb
+  test/tasks/windows_checks/games_test.rb
   test/tasks/windows_checks/mesa_dlls_test.rb
   test/tasks/windows_desktop_test.rb
   test/tasks/windows_excluded_test.rb

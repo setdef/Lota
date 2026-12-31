@@ -301,18 +301,14 @@ jobs:
       # A restart runs the game again in its process (windows_checks.rb).
       - name: Restart a game
         timeout-minutes: 4
-        run: |
-          clean="$(cygpath -u "$(dirname "$(which ruby)")"):/c/Windows/system32:/c/Windows"
-          PATH="$clean" /usr/bin/timeout -k 5 180 ruby .github/windows_checks.rb restart
+        run: /usr/bin/timeout -k 5 180 ruby .github/windows_checks.rb restart
 
       # A window with OpenGL: Windows' own opengl32.dll gives the runner
       # OpenGL 1.1, which the engine refuses, so this shows that SDL could
       # make an OpenGL context on each architecture, not that a game draws.
       - name: Open a window with OpenGL
         timeout-minutes: 4
-        run: |
-          clean="$(cygpath -u "$(dirname "$(which ruby)")"):/c/Windows/system32:/c/Windows"
-          PATH="$clean" /usr/bin/timeout -k 5 180 ruby .github/windows_checks.rb opengl
+        run: /usr/bin/timeout -k 5 180 ruby .github/windows_checks.rb opengl
 
       # The gem's SHA-256 travels with it, as on the other platforms. The
       # package check builds it from what this job built, with the gem's

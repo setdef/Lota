@@ -102,10 +102,10 @@ step "loading Lota's DLLs from Lota's own directory"
 /usr/bin/timeout -k 5 240 ruby .github/windows_checks.rb load
 
 step "a restart"
-PATH="$clean" /usr/bin/timeout -k 5 180 ruby .github/windows_checks.rb restart
+/usr/bin/timeout -k 5 180 ruby .github/windows_checks.rb restart
 
 step "an OpenGL window"
-PATH="$clean" /usr/bin/timeout -k 5 180 ruby .github/windows_checks.rb opengl
+/usr/bin/timeout -k 5 180 ruby .github/windows_checks.rb opengl
 
 step "the tests"
 PATH="$tests_path" ruby .github/windows_checks.rb tests tmp/windows-tests --quick --shared
