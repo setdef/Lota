@@ -5,9 +5,7 @@
 
 # Making a Game on Windows
 
-Lota is a gem with a Ruby in it, the one that the apps you make with Lota run on, so a game runs on one Ruby from your first `lota` to your player's computer. You need another Ruby to install the gem, and, if your game uses gems, a copy of Lota's to install those.
-
-This page goes from a fresh Windows 11 computer to a game that runs, and then to an app you can share.
+This guide sets up a Windows 11 computer, on x64 or ARM64, to make games with Lota. If your game doesn't use gems, you need only its first section. [How Lota runs and ships a game](how-apps-work.md) explains why a game with gems needs a second Ruby.
 
 ## Install Lota and run a game
 
@@ -27,7 +25,11 @@ lota --version
 lota path\to\game
 ```
 
-A game with no `Gemfile` runs now. One that has a `Gemfile` needs its gems first, and you install those with a copy of the Ruby in Lota: Ruby 4.1.0 from release 1.3.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds). Lota never uses the gems of another build of Ruby. Install it by [Outfit's guide](https://github.com/outfit-rb/.github/blob/trunk/docs/how-to/install-with-mise.md), with `version = "1.3.0"` where the guide has `"latest"`. When `ruby -v` prints `ruby 4.1.0` in the game's folder, run:
+A game with no `Gemfile` runs now. If you don't have a game yet, [make your first](first-game.md).
+
+## Install a game's gems
+
+A game that has a `Gemfile` needs its gems, and you install those with a copy of the Ruby in Lota: Ruby 4.1.0 from release 1.3.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds). Lota never uses the gems of another build of Ruby. Install it by [Outfit's guide](https://github.com/outfit-rb/.github/blob/trunk/docs/how-to/install-with-mise.md), with `version = "1.3.0"` where the guide has `"latest"`. When `ruby -v` prints `ruby 4.1.0` in the game's folder, run:
 
 ```powershell
 bundle install
@@ -40,7 +42,7 @@ If PowerShell no longer finds `lota` there, install Lota's gem again, with this 
 
 A gem with a C extension often has a precompiled build for each platform, so that installing it compiles nothing. Each precompiled build lists the versions of Ruby it is for, and some stop at Ruby 4.0. Lota's Ruby is 4.1, for which Bundler skips such a build and locks the gem's source build, which compiles when you install it. RubyGems.org lists each build of a gem, under its version, with the Ruby versions it takes.
 
-So on Ruby 4.1, on every platform, more of a game's gems compile than on Ruby 4.0. On 2026-11-19, ffi 1.17.4, which `listen` needs through `rb-inotify`, and prism 2.1.0, which `rbs`, `steep`, and RuboCop need, were two: each of their precompiled builds takes Ruby older than 4.1, and `bundle lock` on Windows locked `ffi (1.17.4)` and `prism (2.1.0)`, with no platform in their names.
+So more of a game's gems compile on Ruby 4.1 than on Ruby 4.0. ffi 1.17.4, which `listen` needs, and prism 2.1.0, which RuboCop needs, are two. In `Gemfile.lock`, such a gem has no platform after its version.
 
 To compile them, install a compiler from [MSYS2](https://www.msys2.org/):
 
@@ -71,6 +73,10 @@ If your game keeps its gems in `vendor/cache` and installs with `bundle install 
 
 ## Share the game
 
-`lota fuse` builds a Windows app on Windows, into a `.zip` and a `-setup.exe` that a player runs without Ruby. For a game with a gem that has to compile, it needs the compiler from [Gems that compile](#gems-that-compile). [Sharing a game](sharing.md) has the rest: what it needs, its options, signing a Windows app, and how it ships your gems.
+The Lota Fuser makes a Windows app of your game, with a setup program that players expect. [Sharing a game](sharing.md) shows how. If your game has a gem that compiles, the fuser needs the compiler from [Gems that compile](#gems-that-compile) too.
 
-The app opens no console, and turns YJIT on.
+An app on Windows doesn't open a console, so what your game prints goes nowhere. To see it, start the app from Git Bash, and send its output to a file:
+
+```sh
+"Sample Game-x64-mingw-ucrt/Sample Game.exe" > output.txt 2>&1
+```

@@ -76,10 +76,10 @@ module Lota
       refute_includes Fuser::CommandLine::USAGE, "--deb"
     end
 
-    # The sharing guide's CI job looks for these words, to stop a fuser that
+    # The CI guide's job looks for these words, to stop a fuser that
     # is too old for it.
     def test_the_usage_has_the_words_that_the_guides_job_looks_for
-      words = File.read(File.expand_path("../doc/guide/sharing.md", __dir__))[/case "\$usage" in\n\s*\*"([^"]+)"\*\)/, 1]
+      words = File.read(File.expand_path("../doc/guide/apps-in-ci.md", __dir__))[/case "\$usage" in\n\s*\*"([^"]+)"\*\)/, 1]
 
       refute_nil words
       assert_includes Fuser::CommandLine::USAGE, words

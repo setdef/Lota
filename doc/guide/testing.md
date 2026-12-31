@@ -97,7 +97,7 @@ end
 ```
 <!-- SPDX-SnippetEnd -->
 
-Its tests are a second game, in a folder such as `test/engine`, that runs them in `Lota.load` and quits with their status, as LÖVE's own tests are a game that LÖVE runs. With the window and graphics off, it opens no window and needs no display, so it runs on a CI service too:
+Its tests are a second game, in a folder such as `test/engine`, that runs them in `Lota.load` and quits with their status, as LÖVE's own tests are a game that LÖVE runs. With the window and graphics off, it doesn't open a window or need a display, so it runs on a CI service too:
 
 <!-- SPDX-SnippetBegin -->
 <!--

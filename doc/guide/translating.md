@@ -7,7 +7,73 @@
 
 LÖVE's tutorials, wiki, and example games are written in Lua. Lota keeps LÖVE's modules, classes, and functions, and renames them by fixed rules, so you can turn any line of a tutorial into Ruby without guessing. This page gives you those rules, then the places where Ruby and Lua differ enough that a translation needs more than a new name.
 
-Look up what a function does on [LÖVE's wiki](https://love2d.org/wiki/Main_Page), under its LÖVE name. Look up its Ruby signature with `ri`, such as `ri Lota::Graphics.rectangle`; most entries name the LÖVE function they translate. When a rule here is not enough, the full list, with the rules that only matter inside Lota and the reasons behind each, is in [translation.md](../contributors/design/translation.md).
+Look up what a function does on [LÖVE's wiki](https://love2d.org/wiki/Main_Page), under its LÖVE name. Look up its Ruby name in [Lota's reference](https://lota.setdef.com/docs/), whose entries name the LÖVE functions that they translate. When a rule here is not enough, the full list, with the reasons behind each, is in [translation.md](../contributors/design/translation.md).
+
+If you're new to both LÖVE and Lota, [make a first game](first-game.md) before you translate one.
+
+## A small game, translated
+
+Here is a LÖVE game, a square that the right arrow key moves, until Escape ends the game:
+
+<!-- SPDX-SnippetBegin -->
+<!--
+  SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+  SPDX-License-Identifier: MIT-0
+-->
+```lua
+-- main.lua
+function love.load()
+  x = 100
+end
+
+function love.update(dt)
+  if love.keyboard.isDown("right") then
+    x = x + 200 * dt
+  end
+end
+
+function love.draw()
+  love.graphics.setColor(1, 0.5, 0)
+  love.graphics.rectangle("fill", x, 200, 50, 50)
+end
+
+function love.keypressed(key)
+  if key == "escape" then
+    love.event.quit()
+  end
+end
+```
+<!-- SPDX-SnippetEnd -->
+
+And here it is in Lota:
+
+<!-- SPDX-SnippetBegin -->
+<!--
+  SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+  SPDX-License-Identifier: MIT-0
+-->
+```ruby
+# main.rb
+def Lota.load
+  @x = 100
+end
+
+def Lota.update(dt)
+  @x += 200 * dt if Lota::Keyboard.down?(:right)
+end
+
+def Lota.draw
+  Lota::Graphics.color = 1, 0.5, 0
+  Lota::Graphics.rectangle(:fill, @x, 200, 50, 50)
+end
+
+def Lota.keypressed(key)
+  Lota::Event.quit if key == :escape
+end
+```
+<!-- SPDX-SnippetEnd -->
+
+Three things change over and over: `love.keyboard` becomes `Lota::Keyboard`, `isDown` becomes `down?`, and a string that is a name, such as `"right"`, becomes a Symbol. Lua's global `x` becomes `@x`, an instance variable of `Lota`, which every callback can read.
 
 ## The rules
 
