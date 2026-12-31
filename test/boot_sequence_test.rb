@@ -6,6 +6,7 @@
 #++
 
 require_relative "test_helper"
+require_relative "engine_helper"
 require_relative "callback_helper"
 require_relative "replaced_method"
 require "tmpdir"
@@ -308,6 +309,24 @@ module Lota
       boot.settings.graphics = false
 
       assert_equal [:opengl], renderers
+    end
+
+    # boot.lua:283-285 and 301-303: love.markDeprecated for each, even where
+    # t.graphics has the list that wins.
+    def test_t_renderers_and_t_excluderenderers_are_marked_deprecated
+      EngineHelper.forget_deprecations
+      output = Lota.deprecation_output?
+      Lota.deprecation_output = true
+      boot.settings.renderers = [:opengl]
+      boot.settings.excluderenderers = [:metal]
+      boot.settings.graphics.renderers = [:metal]
+
+      out, = capture_io { renderers }
+
+      assert_equal "Lota - Warning: Using deprecated field t.renderers in Lota.conf (replaced by t.graphics.renderers)\n" \
+        "Lota - Warning: Using deprecated field t.excluderenderers in Lota.conf (replaced by t.graphics.excluderenderers)\n", out
+    ensure
+      Lota.deprecation_output = output
     end
 
     private def renderers

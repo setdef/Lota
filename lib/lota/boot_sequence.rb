@@ -503,7 +503,10 @@ module Lota
     private def renderers(graphics)
       renderers = Native::Graphics.default_renderers.map(&:to_sym)
       deprecated = @settings.renderers
-      renderers = deprecated.map(&:to_sym) if deprecated.is_a?(Array)
+      if deprecated.is_a?(Array)
+        Deprecation.mark("t.renderers in Lota.conf", :field, :replaced, "t.graphics.renderers")
+        renderers = deprecated.map(&:to_sym)
+      end
       chosen = graphics&.renderers
       renderers = chosen.map(&:to_sym) if chosen.is_a?(Array)
       renderersstr = @line.value("renderers")
@@ -511,7 +514,10 @@ module Lota
 
       excluderenderers = nil
       deprecated = @settings.excluderenderers
-      excluderenderers = deprecated if deprecated.is_a?(Array)
+      if deprecated.is_a?(Array)
+        Deprecation.mark("t.excluderenderers in Lota.conf", :field, :replaced, "t.graphics.excluderenderers")
+        excluderenderers = deprecated
+      end
       excluded = graphics&.excluderenderers
       excluderenderers = excluded if excluded.is_a?(Array)
       excludestr = @line.value("excluderenderers")
