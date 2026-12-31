@@ -6,6 +6,18 @@
 #++
 
 module Bindings
+  # Runs the file of a list at +path+, in which each of +words+ calls +list+'s
+  # method of that name, and returns +list+. It loads the file, since Coverage
+  # counts no code that a program evaluates from a String.
+  def self.run_list(path, list, *words)
+    vocabulary = Module.new
+    words.each do |word|
+      vocabulary.define_method(word) { |*arguments, **options| list.public_send(word, *arguments, **options) }
+    end
+    Kernel.load(File.expand_path(path), vocabulary)
+    list
+  end
+
   # Which LÖVE functions Lota::Native binds, and how, as ext/lota/bindings.rb
   # lists them.
   #
@@ -60,7 +72,7 @@ module Bindings
 
     # Reads the list at +path+.
     def self.load(path)
-      new.tap { |list| list.instance_eval(File.read(path), path) }
+      Bindings.run_list(path, new, :generate, :generate_forms, :bound_by_hand, :bound_from_lua)
     end
 
     def initialize
@@ -179,7 +191,7 @@ module Bindings
 
     # Reads the exceptions at +path+.
     def self.load(path)
-      new.tap { |exceptions| exceptions.instance_eval(File.read(path), path) }
+      Bindings.run_list(path, new, :native_name)
     end
 
     def initialize
