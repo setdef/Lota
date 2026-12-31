@@ -60,13 +60,10 @@ class LotaTest < Minitest::Test
   def test_no_module_lacks_an_accessor
     EngineHelper.open_window
     own = %w[
-      Lota::Native
       Lota::DefaultCallbacks
       Lota::Object
       Lota::Record
-      Lota::Deprecation
       Lota::Info
-      Lota::ErrorMessage
     ]
     own.each { |name| assert Object.const_defined?(name), "#{name}, listed as Lota's own, is not defined" }
     modules = Lota.constants.map { |name| Lota.const_get(name) }.grep(Module)
@@ -93,8 +90,6 @@ class LotaTest < Minitest::Test
       Boot
       Data
       DefaultCallbacks
-      Deprecation
-      ErrorMessage
       Event
       Filesystem
       Font
@@ -105,7 +100,6 @@ class LotaTest < Minitest::Test
       Keyboard
       Math
       Mouse
-      Native
       Object
       Physics
       Record

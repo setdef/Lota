@@ -12,9 +12,6 @@ require_relative "extra_arguments"
 # A method raises ArgumentError for more arguments than it reads, where LÖVE
 # ignores them (rule 44 of doc/contributors/design/translation.md).
 class ExtraArgumentsTest < Minitest::Test
-  # Lota's own modules that no game calls.
-  PRIVATE = /\ALota::(?:Native|Callbacks|Deprecation|Fuser?|CLI)\b/
-
   # Where Lota's Ruby is. Some tests are inside module Lota, to reach what
   # no game can, so a process that runs their files too has test classes
   # among Lota's constants.
@@ -61,7 +58,7 @@ class ExtraArgumentsTest < Minitest::Test
   end
 
   private def splatting(mod, seen = {})
-    return [] if seen.key?(mod) || mod.name.match?(PRIVATE)
+    return [] if seen.key?(mod)
 
     seen[mod] = true
     inner = mod.constants(false).select { |name| lotas?(mod, name) }.map { |name| mod.const_get(name) }

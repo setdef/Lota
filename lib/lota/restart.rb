@@ -122,7 +122,7 @@ module Lota
           @kept = nil
           snapshot.restore(directory.call)
           GC.start(full_mark: true, immediate_sweep: true)
-          Lota::Native.close_modules
+          Native.close_modules
           @value = kept.first
         end
       end

@@ -67,4 +67,5 @@ module Lota
       NAMES.fetch(name) { "#{constant}.#{function}" }
     end
   end
+  private_constant :ErrorMessage
 end

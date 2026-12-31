@@ -124,5 +124,6 @@ module Lota
       $stdout.puts("Lota - Warning: #{notice(info)}")
     end
   end
+  private_constant :Deprecation
   # SPDX-SnippetEnd
 end

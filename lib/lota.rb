@@ -44,11 +44,15 @@ module Lota
 end
 require "lota/native"
 
-# Ruby runs exit procs on the main thread, after the game and before it
-# frees what is left. Releases the collector queued on other threads happen
-# here, so none is lost (doc/contributors/design/engine.md); Ruby itself then
-# frees the remaining wrappers on the main thread.
-at_exit { Lota::Native.drain_release_queue }
+module Lota
+  private_constant :Native
+
+  # Ruby runs exit procs on the main thread, after the game and before it
+  # frees what is left. Releases the collector queued on other threads happen
+  # here, so none is lost (doc/contributors/design/engine.md); Ruby itself then
+  # frees the remaining wrappers on the main thread.
+  at_exit { Native.drain_release_queue }
+end
 
 require_relative "lota/enum_name"
 require_relative "lota/lua"
