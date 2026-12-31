@@ -157,9 +157,6 @@ tasks/gem_command.rb:
 tasks/headless.rake:
   lines: 12
   branches: 8
-tasks/headless.rb:
-  lines: 220
-  branches: 79
 tasks/ios.rake:
   lines: 18
   branches: 2
@@ -187,18 +184,12 @@ tasks/lovetest_image.rb:
 tasks/native.rake:
   lines: 29
   branches: 0
-tasks/native_format.rb:
-  lines: 147
-  branches: 32
 tasks/native_gem.rb:
   lines: 138
   branches: 10
 tasks/package.rake:
   lines: 35
   branches: 0
-tasks/package_check.rb:
-  lines: 177
-  branches: 65
 tasks/parity.rake:
   lines: 12
   branches: 2
