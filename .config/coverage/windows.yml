@@ -190,9 +190,6 @@ tasks/push_check.rake:
 tasks/push_check.rb:
   lines: 8
   branches: 5
-tasks/rbs_parity.rb:
-  lines: 38
-  branches: 40
 tasks/red_before_green.rake:
   lines: 22
   branches: 4

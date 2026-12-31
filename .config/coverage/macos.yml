@@ -169,9 +169,6 @@ tasks/push_check.rake:
 tasks/push_check.rb:
   lines: 0
   branches: 2
-tasks/rbs_parity.rb:
-  lines: 30
-  branches: 32
 tasks/red_before_green.rake:
   lines: 10
   branches: 4
