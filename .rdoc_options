@@ -24,7 +24,6 @@ exclude:
 - sig/_internal/
 - sig/fiddle\.rbs$
 - sig/lota/callables\.rbs$
-- sig/lota/graphics\.rbs$
 - lib/lota/app(/|\.rb$)
 - lib/lota/arg\.rb$
 - lib/lota/archive\.rb$
