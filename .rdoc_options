@@ -23,7 +23,7 @@ exclude:
 - sig/_internal/
 - sig/fiddle\.rbs$
 - sig/lota/graphics\.rbs$
-- sig/lota/graphics/(canvas_formats|image_formats|shader|texture_formats)\.rbs$
+- sig/lota/graphics/(canvas_formats|image_formats|texture_formats)\.rbs$
 - sig/lota/physics/world\.rbs$
 - sig/lota/window\.rbs$
 - lib/lota/app(/|\.rb$)

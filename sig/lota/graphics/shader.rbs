@@ -3,16 +3,66 @@
 
 module Lota
   module Graphics
+    # A program the graphics card runs for every vertex and every pixel it
+    # draws, matching LÖVE's Shader class (src/modules/graphics/Shader.h).
+    #
+    # Glows, blurs, dissolves, and soft lighting are shaders. A shader is
+    # written in LÖVE's dialect of GLSL: a pixel shader's `effect` function
+    # returns each pixel's color, and a vertex shader's `position` function
+    # places each vertex. Lota::Graphics.shader= draws with one until you
+    # set another, or `nil` for LÖVE's own.
+    #
+    # Values the shader reads, its uniforms, come from the game through
+    # send and send_color.
+    #
+    # ### Example
+    #
+    #     glow = Lota::Graphics::Shader.new(<<~GLSL)
+    #       uniform float strength;
+    #       vec4 effect(vec4 color, Image tex, vec2 tc, vec2 pc) {
+    #         return Texel(tex, tc) * color * strength;
+    #       }
+    #     GLSL
+    #     glow.send("strength", 1.5)
+    #     Lota::Graphics.shader = glow
+    #     Lota::Graphics.draw(card, 100, 100)
+    #     Lota::Graphics.shader = nil
     class Shader < Object
+      # One member of a buffer a shader declares, which #buffer_format
+      # returns, translated from the table
+      # love.graphics's Shader:getBufferFormat makes
+      # (src/modules/graphics/wrap_Shader.cpp, w_Shader_getBufferFormat): a
+      # frozen value with LÖVE's field names (rule 28 of
+      # doc/contributors/design/translation.md).
+      #
+      # name
+      # :   The member's String name.
+      #
+      # format
+      # :   Symbol of its data format, such as `:floatvec2`.
+      #
+      # arraylength
+      # :   Integer length of the array the member is, or 0.
+      #
+      # ### Example
+      #
+      #     shader.buffer_format("Particles").first.name # => "position"
       class BufferFormat < ::Data
         include Record
 
+        # The name the shader's buffer declares the member by.
         attr_reader name: String
 
+        # The kind of value the member holds, such as `:floatvec2`, two
+        # floats.
         attr_reader format: Symbol
 
+        # How many values the member is an array of, or 0 when it isn't an
+        # array.
         attr_reader arraylength: Integer
 
+        # Makes a BufferFormat with the three fields.
+        # Lota::Graphics::Shader#buffer_format makes each one a game reads.
         def self.new: (name: String, format: Symbol, arraylength: Integer) -> instance
       end
 
@@ -22,22 +72,189 @@ module Lota
 
       type value = Float | Integer | bool | Symbol | Texture | GraphicsBuffer | Math::Transform | Lota::Data | Array[Float | Integer | bool | Array[Float | Integer]]
 
+      # Compiles a shader, matching love.graphics.newShader
+      # (src/modules/graphics/wrap_Graphics.cpp, w_newShader).
+      #
+      # first
+      # :   The source of a pixel shader, a vertex shader, or both in
+      #     one, as GLSL in a String; the name of a file in the game's
+      #     folder that holds it; or a Lota::Filesystem::File or
+      #     Lota::Filesystem::FileData of it. LÖVE passes over an argument of
+      #     another kind.
+      #
+      # second
+      # :   Another such source, the other stage, or `nil`.
+      #
+      # defines
+      # :   A Hash of names to define before the source, each with a
+      #     String, number, or boolean value (true is 1, false 0), or an
+      #     Array of names to define with no value.
+      #
+      # debugname
+      # :   A String name for the shader, which debug_name returns
+      #     and graphics debuggers show.
+      #
+      # write
+      # :   Whether the vertex and pixel stages may write to storage
+      #     buffers and storage textures.
+      #
+      # LÖVE tells the stages apart by the functions each defines. A String
+      # that names no file but looks like a file name, short and with an
+      # extension, is taken for a misspelled one. Uses of names LÖVE 12
+      # deprecated in the source, such as texture2D, print a notice, as in
+      # LÖVE.
+      #
+      # Raises RuntimeError with LÖVE's message when the source does not
+      # compile, a file cannot be read, or no window is open;
+      # ArgumentError for a malformed `defines`; TypeError, naming `first`,
+      # when neither source is a String or a file; and ThreadError off the
+      # main thread.
+      #
+      # ### Examples
+      #
+      #     Lota::Graphics::Shader.new("shaders/dissolve.glsl")
+      #     Lota::Graphics::Shader.new(pixelcode, vertexcode, debugname: "card glow")
+      #     Lota::Graphics::Shader.new(pixelcode, defines: { "SAMPLES" => 9 })
       def self.new: (source first, ?source second, ?defines: defines, ?debugname: String?, ?write: boolish) -> Shader
 
+      # The warnings the compiler gave, matching Shader:getWarnings
+      # (src/modules/graphics/wrap_Shader.cpp, w_Shader_getWarnings): a
+      # String, empty when there were none.
+      #
+      # Raises ThreadError off the main thread.
+      #
+      # ### Example
+      #
+      #     shader.warnings # => ""
       def warnings: () -> String
 
+      # The format of one element of a buffer the shader declares, as an
+      # Array of BufferFormat, matching Shader:getBufferFormat
+      # (src/modules/graphics/wrap_Shader.cpp, w_Shader_getBufferFormat).
+      #
+      # name
+      # :   The buffer's String name in the shader.
+      #
+      # Raises RuntimeError with LÖVE's message for a buffer the shader
+      # does not declare, and ThreadError off the main thread.
+      #
+      # ### Example
+      #
+      #     shader.buffer_format("Particles").map(&:name) # => ["position", "velocity"]
       def buffer_format: (text_or_number name) -> Array[BufferFormat]
 
+      # Sends values to the uniform `name`, matching Shader:send
+      # (src/modules/graphics/wrap_Shader.cpp, w_Shader_send).
+      #
+      # name
+      # :   The uniform's name in the shader, as a String, such as
+      #     `"strength"`, `"lights[2]"`, or
+      #     `"light.color"`.
+      #
+      # values
+      # :   One value for each element of an array uniform, from its
+      #     first on: a number for a float, int, or uint; true or false for
+      #     a bool; an Array of numbers or booleans for a vector; an Array
+      #     for a matrix, flat or of rows, or a Lota::Math::Transform for a
+      #     mat4, after an optional `:row` or `:column` layout (row by
+      #     default); a Lota::Graphics::Texture for a sampler; or a
+      #     Lota::Graphics::GraphicsBuffer for a texel or storage buffer.
+      #
+      # A Lota::Data sends its bytes instead, as LÖVE packs the uniform:
+      # `send(name, data, offset = 0, size = nil)`, with a matrix's
+      # layout before `data` or, LÖVE's older order, after it.
+      #
+      # Ruby's own Object#send is still `__send__` and `public_send`.
+      #
+      # Raises RuntimeError with LÖVE's message for a uniform the shader
+      # does not have or does not use; TypeError for a value of the wrong
+      # kind; ArgumentError for an unknown layout, and for more values than
+      # the uniform has elements; and ThreadError off the main thread.
+      #
+      # ### Examples
+      #
+      #     shader.send("strength", 1.5)
+      #     shader.send("offsets", [0, 1], [1, 0], [0, -1])
+      #     shader.send("rotation", :column, [[1, 0], [0, 1]])
+      #     shader.send("noise", noise_texture)
       def send: (text_or_number name, *value values) -> nil
 
+      # Sends colors to the vec3 or vec4 uniform `name`,
+      # matching Shader:sendColor (src/modules/graphics/wrap_Shader.cpp,
+      # w_Shader_sendColors).
+      #
+      # name
+      # :   The uniform's name, as a String.
+      #
+      # colors
+      # :   One Array of red, green, blue, and alpha, each from 0 to
+      #     1, for each element of the uniform; or a Lota::Data of them, as
+      #     send takes one.
+      #
+      # Each component is clamped from 0 to 1, and red, green, and blue
+      # become linear while gamma correction is on, as
+      # Lota::Graphics.color= treats a color. Returns true, as LÖVE does.
+      #
+      # Raises RuntimeError for a uniform that is not a vec3 or a vec4, and
+      # as send raises.
+      #
+      # ### Example
+      #
+      #     shader.send_color("tint", [1, 0.5, 0, 1])
       def send_color: (text_or_number name, *value colors) -> bool
 
+      # Whether the shader has the uniform `name` and uses it,
+      # matching Shader:hasUniform (src/modules/graphics/wrap_Shader.cpp,
+      # w_Shader_hasUniform).
+      #
+      # name
+      # :   The uniform's name, as a String.
+      #
+      # Raises ThreadError off the main thread.
+      #
+      # ### Example
+      #
+      #     shader.uniform?("strength") # => true
       def uniform?: (text_or_number name) -> bool
 
+      # Whether the shader has the stage `stage`, matching Shader:hasStage
+      # (src/modules/graphics/wrap_Shader.cpp, w_Shader_hasStage).
+      #
+      # stage
+      # :   `:vertex`, `:pixel`, or `:compute`.
+      #
+      # Raises ArgumentError for an unknown stage, and ThreadError off the
+      # main thread.
+      #
+      # ### Example
+      #
+      #     shader.stage?(:pixel) # => true
       def stage?: (Symbol | String stage) -> bool
 
+      # The size of a compute shader's local thread groups,
+      # matching Shader:getLocalThreadgroupSize
+      # (src/modules/graphics/wrap_Shader.cpp,
+      # w_Shader_getLocalThreadgroupSize).
+      #
+      # Returns an Array of the Integer x, y, and z sizes, or of `nil` for a
+      # shader with no compute stage, as LÖVE returns nil (rule 4 of
+      # doc/contributors/design/translation.md). Raises ThreadError off the main
+      # thread.
+      #
+      # ### Example
+      #
+      #     x, y, z = shader.local_threadgroup_size # => [nil]
       def local_threadgroup_size: () -> Array[Integer?]
 
+      # The name the shader was given with `debugname`, or `nil`,
+      # matching Shader:getDebugName (src/modules/graphics/wrap_Shader.cpp,
+      # w_Shader_getDebugName).
+      #
+      # Raises ThreadError off the main thread.
+      #
+      # ### Example
+      #
+      #     Lota::Graphics::Shader.new(code, debugname: "glow").debug_name # => "glow"
       def debug_name: () -> String?
     end
   end
