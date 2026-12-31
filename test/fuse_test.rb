@@ -703,6 +703,8 @@ module Lota
     def test_the_command_takes_notarize_and_sign_command
       assert_equal ["game", { sign: "Me (T)", notarize: "sample-profile", sign_command: "sign-it /a %1" }],
         CLI::FuseCommand.parse(["game", "--sign", "Me (T)", "--notarize", "sample-profile", "--sign-command=sign-it /a %1"])
+      assert_equal [".", { sign_command: "sign-it /d=Pong %1", out: "builds" }],
+        CLI::FuseCommand.parse(["--sign-command=sign-it /d=Pong %1", "--out", "builds"])
       %w[--notarize --sign-command].each do |option|
         error = assert_raises(Fuse::Error) { CLI::FuseCommand.parse([option]) }
 
@@ -1352,8 +1354,12 @@ module Lota
     end
 
     def test_the_command_prints_its_help
-      stdout, = capture_io { assert_raises(SystemExit) { CLI.call(%w[fuse --help]) } }
+      stdout, short = %w[--help -h].map do |option|
+        said, = capture_io { assert_equal 0, assert_raises(SystemExit) { CLI.call(["fuse", option]) }.status }
+        said
+      end
 
+      assert_equal stdout, short
       assert_includes stdout, "Usage: lota fuse [path] [options]"
       assert_includes stdout, "replace it before you ship"
       assert_includes stdout, "--exclude PATTERN"
