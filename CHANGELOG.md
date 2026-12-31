@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - On a computer that Lota has no build for, `gem install` lists the platforms that it has builds for.
+- When your `Gemfile.lock` lacks a platform that Lota has a build for, `bundle install` and `fledge build` give the command that adds it.
 - On Windows, an app turns YJIT on, as it does on macOS and Linux.
 - An app checks itself without a window: give its program `--lota-check` first, and it loads the game's `conf.rb` and `main.rb` and the app's gems, says what is missing, and exits with 1 if anything is ([Checking an app without a window](doc/guide/sharing.md#checking-an-app-without-a-window)).
 - The fuser writes the installer that players expect on each system, whether you drop a game on it or run it in CI: a `-setup.exe` that needs no administrator on Windows, and a `.deb` on Linux, as it writes a `.dmg` on macOS. `--deb` changes nothing now, and you can leave it out.

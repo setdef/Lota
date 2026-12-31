@@ -8,9 +8,10 @@
 require_relative "../../lib/lota/version"
 
 module Lota
-  # What the install of Lota's source gem says on a desktop, as it stops.
-  # RubyGems and Bundler take that gem on a computer that Lota has no build
-  # for, and Fledge takes it for a phone's app.
+  # What Lota's source gem says for a desktop, as its extension's build stops.
+  # RubyGems, Bundler, and fledge build take that gem for a platform that Lota
+  # has no build for, or that a project's Gemfile.lock lacks. Only a phone's
+  # app can be built with it.
   module NoBuild
     # The computers that Lota has a build for, by RubyGems' platform, and the
     # oldest system each needs.
@@ -22,6 +23,9 @@ module Lota
       "aarch64-mingw-ucrt" => "Windows 11 on ARM64",
     }.freeze
 
+    # What this gem is for, whichever platform it was taken for.
+    PURPOSE = "This gem is for apps on phones."
+
     # Ends the process, saying why the gem, or the clone, in the folder
     # +root+ can't be built.
     def self.stop(root)
@@ -30,22 +34,41 @@ module Lota
       abort "Lota builds LÖVE's engine from vendor/love. Run git submodule update --init in #{root}."
     end
 
-    # What a person reads whose computer is of +local+, a Gem::Platform.
+    # What a person reads when this gem was taken for +local+, a
+    # Gem::Platform. While fledge build --target compiles, RubyGems gives the
+    # app's platform there and not the computer's, and nothing is installed, so
+    # the text says neither "this computer" nor "installed".
     def self.message(local = Gem::Platform.local)
       name = platform(local)
-      <<~MESSAGE
-        Lota #{VERSION} wasn't installed. This gem is for apps on phones, and for computers that Lota has no build for.
+      BUILDS.key?(name) ? unlocked(name) : unbuilt(name)
+    end
 
-        This computer's platform is #{name}. Lota has builds for these, on the system named or a later one:
+    # For the platform +name+, whose build Bundler would have taken had the
+    # project locked it. Bundler can lock +ruby+ and the platform of the
+    # computer it runs on alone, so this is what a second system meets.
+    def self.unlocked(name)
+      <<~MESSAGE
+        Lota #{VERSION} has a build for #{name} (#{BUILDS.fetch(name)}, or later), but this gem isn't it. #{PURPOSE}
+
+        Your project's Gemfile.lock lacks that build. In the project, run:
+
+            bundle lock --add-platform #{name}
+
+        Then run the command that stopped again. If you have Fledge and no Bundler, run fledge bundle in place of bundle.
+      MESSAGE
+    end
+
+    # For the platform +name+, which Lota has no build for.
+    def self.unbuilt(name)
+      <<~MESSAGE
+        Lota #{VERSION} has no build for #{name}. It has builds for these, on the system named or a later one:
 
         #{BUILDS.map { |build, system| "    #{build.ljust(20)}#{system}" }.join("\n")}
 
-        If #{name} is one of them, your project's Gemfile.lock lacks it. In the project, run:
-
-            bundle lock --add-platform #{name}
-            bundle install
+        #{PURPOSE}
       MESSAGE
     end
+    private_class_method :unlocked, :unbuilt
 
     # The name of the platform +local+ as Lota's gems have it: without the
     # version of macOS, and with the gnu that RubyGems leaves out.

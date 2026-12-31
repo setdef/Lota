@@ -190,7 +190,7 @@ class ExtconfTest < Minitest::Test
       output, status = Open3.capture2e(RbConfig.ruby, "-I", root, ruby, chdir: root)
 
       refute status.success?
-      assert_includes output, "Lota #{Lota::VERSION} wasn't installed."
+      assert_includes output, "This gem is for apps on phones."
       refute_path_exists File.join(root, "Makefile")
     end
   end

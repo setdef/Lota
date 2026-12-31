@@ -98,7 +98,7 @@ class Release
 
   # What installing the source gem on a desktop prints as it stops
   # (ext/lota/extconf.rb), as rake package:check expects it too.
-  SOURCE_REFUSAL = "for computers that Lota has no build for"
+  SOURCE_REFUSAL = "This gem is for apps on phones."
 
   # [root] The repository.
   def initialize(root:)

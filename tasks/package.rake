@@ -132,7 +132,7 @@ def packages
       native_packaged: [NativeGem::REUSE_TOML, Licensing::SOURCES, Licensing::NOTICES],
       extension: "lib/lota/native",
       native: native_gem,
-      refusal: "for computers that Lota has no build for",
+      refusal: "This gem is for apps on phones.",
       smoke: <<~RUBY,
         require "lota"
         module Lota

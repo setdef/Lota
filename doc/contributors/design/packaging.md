@@ -56,7 +56,7 @@ The price is two files with one name, and the wrong one in a game's app would pu
 - A build that is given the app's gem as the library stops, since that gem has no manifest of Lota's notices at its top.
 - A release refuses a library gem (`Release#assemble`).
 
-A third gem has the name `lota` and no platform. Fledge writes one for each app, which stops at install and says that the app has no build for the computer. A phone build takes a gem of that name too, Lota's source gem, so a release publishes the source gem in the place of Fledge's, and its `extconf.rb` does what Fledge's does on a desktop. It asks for no version of Ruby: RubyGems would stop at the version, and the person would never learn that no Ruby helps on their computer.
+A third gem has the name `lota` and no platform. Fledge writes one for each app, which stops at install and says that the app has no build for the computer. A phone build takes a gem of that name too, Lota's source gem, so a release publishes the source gem in the place of Fledge's, and its `extconf.rb` does what Fledge's does on a desktop. It asks for no version of Ruby: RubyGems would stop at the version, and the person would never learn that no Ruby helps on their computer. It also stops `bundle install` and `fledge build` where Lota does have a build: Bundler can lock `ruby` and the platform of the computer it runs on alone, and a project then takes the source gem on every other system. So the message tells the two cases apart, and gives the command that locks the build.
 
 ## Platform gems
 

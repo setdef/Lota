@@ -11,26 +11,44 @@ require "tmpdir"
 require_relative "../../ext/lota/no_build"
 
 module Lota
-  # What a person reads when RubyGems or Bundler takes Lota's source gem on a
-  # desktop (ext/lota/extconf.rb stops there).
+  # What a person reads when RubyGems, Bundler, or fledge build takes Lota's
+  # source gem for a desktop (ext/lota/extconf.rb stops there).
   class NoBuildTest < Minitest::Test
     def text_for(platform)
       Lota::NoBuild.message(Gem::Platform.new(platform))
     end
 
-    def test_it_says_which_computers_lota_has_a_build_for
+    def test_where_lota_has_no_build_it_lists_the_builds_and_no_command
       text = text_for("x86_64-linux-musl")
 
-      assert_includes text, "Lota #{Lota::VERSION} wasn't installed."
-      assert_includes text, "This computer's platform is x86_64-linux-musl."
+      assert_includes text, "Lota #{Lota::VERSION} has no build for x86_64-linux-musl."
       assert_equal Fuse::PLATFORMS, text.scan(/^    (\S+) +(?:macOS|Linux|Windows) /).flatten
+      refute_includes text, "bundle"
     end
 
-    # A Gemfile.lock can lock the source gem alone on a computer that has a
-    # build.
-    def test_it_gives_the_platform_as_lotas_gems_have_it
+    # A Gemfile.lock that Bundler wrote on one system can lock the source gem
+    # alone for another that has a build.
+    def test_where_lota_has_a_build_it_says_how_to_lock_it
       { "x86_64-linux" => "x86_64-linux-gnu", "x64-mingw-ucrt" => "x64-mingw-ucrt", "arm64-darwin-25" => "arm64-darwin" }
-        .each { |local, platform| assert_includes text_for(local), "bundle lock --add-platform #{platform}\n" }
+        .each do |local, platform|
+          text = text_for(local)
+
+          assert_includes text, "Lota #{Lota::VERSION} has a build for #{platform} ("
+          assert_includes text, "bundle lock --add-platform #{platform}\n"
+          refute_includes text, "has no build"
+        end
+    end
+
+    # fledge build --target runs extconf.rb on one computer for another, and
+    # installs nothing on either.
+    def test_it_says_nothing_of_this_computer_or_of_an_install
+      %w[x86_64-linux-musl x64-mingw-ucrt].each do |platform|
+        refute_match(/this computer|wasn't installed/i, text_for(platform))
+      end
+    end
+
+    def test_it_says_what_the_gem_is_for
+      %w[x86_64-linux-musl x64-mingw-ucrt].each { |platform| assert_includes text_for(platform), Lota::NoBuild::PURPOSE }
     end
 
     # What NoBuild.stop prints for a gem or a clone in +root+.
