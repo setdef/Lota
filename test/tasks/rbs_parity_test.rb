@@ -22,8 +22,8 @@ class RbsParityTest < Minitest::Test
   end
 
   def teardown
-    %i[RbsParityModuleWithNew RbsParityModuleWithoutNew RbsParityClassWithInitialize RbsParityWrapped RbsParityInherited RbsParityModuleWithName RbsParityShape RbsParityCircle RbsParityGame].each do |name|
-      Object.__send__(:remove_const, name) if Object.const_defined?(name, false)
+    Object.constants.grep(/\ARbsParity[A-Z]/).each do |name|
+      Object.__send__(:remove_const, name) unless name == :RbsParityTest
     end
     FileUtils.rm_rf(@root)
   end
@@ -182,5 +182,261 @@ class RbsParityTest < Minitest::Test
     RBS
 
     assert_empty found
+  end
+
+  def test_a_public_method_with_no_signature_is_reported_and_a_private_one_is_not
+    found = violations(<<~RUBY, "module RbsParityUnsigned\nend\n")
+      module RbsParityUnsigned
+        def self.singleton = 1
+        def instance = 1
+
+        private def hidden = 1
+        protected def guarded = 1
+      end
+    RUBY
+
+    assert_equal [
+      "RbsParityUnsigned#instance: public in lib/ but has no signature",
+      "RbsParityUnsigned.singleton: public in lib/ but has no signature",
+], found
+  end
+
+  def test_a_declaration_that_is_no_module_in_lib_is_reported
+    found = violations("RbsParityNumber = 1\n", <<~RBS)
+      class RbsParityNumber
+      end
+
+      class RbsParityAbsent
+      end
+    RBS
+
+    assert_equal [
+      "RbsParityAbsent: declared in sig/ but not defined in lib/",
+      "RbsParityNumber: declared in sig/ but not defined in lib/",
+], found
+  end
+
+  # Data.define and Struct.new put what they generate on the class itself
+  # or a superclass with no name, and give it class methods of its own that
+  # RBS's signatures of Data and Struct describe.
+  def test_what_data_and_struct_generate_is_the_classs_own
+    found = violations(<<~RUBY, <<~RBS)
+      class RbsParityPoint < Data.define(:x)
+      end
+
+      RbsParityPair = Struct.new(:left)
+    RUBY
+      class RbsParityPoint
+        attr_reader x: Integer
+
+        def self.new: (x: Integer) -> RbsParityPoint
+      end
+
+      class RbsParityPair
+        attr_accessor left: Integer
+
+        def self.new: (?Integer left) -> RbsParityPair
+      end
+    RBS
+
+    assert_empty found
+  end
+
+  def test_initialize_is_no_signature_of_what_data_implements
+    found = violations(<<~RUBY, <<~RBS)
+      RbsParityValue = Data.define(:x)
+    RUBY
+      class RbsParityValue
+        attr_reader x: Integer
+
+        def initialize: (x: Integer) -> void
+      end
+    RBS
+
+    assert_equal [
+      "RbsParityValue#initialize: declared in sig/ but Data#initialize implements it; declare self.new instead",
+      "RbsParityValue.new: public in lib/ but has no signature",
+], found
+  end
+
+  def test_a_class_with_neither_new_nor_initialize_is_reported
+    found = violations("class RbsParityBare\nend\n", <<~RBS)
+      class RbsParityBare
+        def self.new: () -> RbsParityBare
+      end
+    RBS
+
+    assert_equal ["RbsParityBare.new: declared in sig/ but neither new nor initialize is defined in lib/"], found
+  end
+
+  # RBS has no protected, so a protected method is declared public.
+  def test_visibility_is_compared_with_protected_declared_public
+    found = violations(<<~RUBY, <<~RBS)
+      class RbsParitySeen
+        def shown = 1
+        def secret = 1
+        protected def guarded = 1
+        private def open = 1
+        private def hidden = 1
+      end
+    RUBY
+      class RbsParitySeen
+        def guarded: () -> Integer
+
+        def open: () -> Integer
+
+        private
+
+        def secret: () -> Integer
+
+        def hidden: () -> Integer
+
+        public
+
+        def shown: () -> Integer
+      end
+    RBS
+
+    assert_equal [
+      "RbsParitySeen#open: public in sig/ but private in lib/",
+      "RbsParitySeen#secret: private in sig/ but public in lib/",
+], found
+  end
+
+  def test_each_attribute_declares_the_methods_it_stands_for
+    found = violations(<<~RUBY, <<~RBS)
+      class RbsParityAttributes
+        class << self
+          attr_reader :shared
+        end
+
+        attr_reader :read
+        attr_writer :written
+      end
+    RUBY
+      class RbsParityAttributes
+        attr_reader self.shared: Integer
+
+        attr_reader read: Integer
+
+        attr_writer written: Integer
+
+        attr_accessor both: Integer
+      end
+    RBS
+
+    assert_equal [
+      "RbsParityAttributes#both: declared in sig/ but not defined in lib/",
+      "RbsParityAttributes#both=: declared in sig/ but not defined in lib/",
+], found
+  end
+
+  def test_an_alias_declares_a_method_of_the_instance_or_the_module
+    found = violations(<<~RUBY, <<~RBS)
+      module RbsParityAliases
+        def self.one = 1
+        def one = 1
+      end
+    RUBY
+      module RbsParityAliases
+        def self.one: () -> Integer
+
+        def one: () -> Integer
+
+        alias self.uno self.one
+
+        alias un one
+      end
+    RBS
+
+    assert_equal [
+      "RbsParityAliases#un: declared in sig/ but not defined in lib/",
+      "RbsParityAliases.uno: declared in sig/ but not defined in lib/",
+], found
+  end
+
+  # A self? method is module_function's: public on the module, private on
+  # what includes it.
+  def test_a_module_function_is_a_public_singleton_and_a_private_instance_method
+    found = violations(<<~RUBY, <<~RBS)
+      module RbsParityFunctions
+        module_function
+
+        def add = 1
+      end
+
+      module RbsParityNotFunctions
+        def self.add = 1
+        def add = 1
+      end
+    RUBY
+      module RbsParityFunctions
+        def self?.add: () -> Integer
+      end
+
+      module RbsParityNotFunctions
+        def self?.add: () -> Integer
+      end
+    RBS
+
+    assert_equal ["RbsParityNotFunctions#add: private in sig/ but public in lib/"], found
+  end
+
+  def test_an_interface_declares_its_methods_and_nothing_for_its_other_members
+    found = violations(<<~RUBY, <<~RBS)
+      module RbsParityIncluding
+        def own = 1
+      end
+    RUBY
+      interface _RbsParityOther
+        def other: () -> Integer
+      end
+
+      interface _RbsParityOwn
+        include _RbsParityOther
+
+        def own: () -> Integer
+      end
+
+      module RbsParityIncluding
+        include _RbsParityOwn
+        include _RbsParityUndeclared
+        include Comparable
+      end
+    RBS
+
+    assert_empty found
+  end
+
+  # What rake rbs:parity runs: the lib dirs are put on the load path, and
+  # every file in them is loaded.
+  def test_the_command_loads_the_libraries_and_says_that_the_two_agree
+    File.write(File.join(@lib, "command.rb"), "module RbsParityCommand\n  def self.run = 1\nend\n")
+    File.write(File.join(@sig, "command.rbs"), "module RbsParityCommand\n  def self.run: () -> Integer\nend\n")
+    load_path = []
+    out = StringIO.new
+
+    status = RbsParity.main(["--sig", @sig, "--lib", @lib], load_path:, out:, err: StringIO.new)
+
+    assert_equal [0, [@lib]], [status, load_path]
+    assert_equal "✅ Every signature has an implementation, every public method a signature, and sig/_internal/ " \
+      "what no game can reach\n", out.string
+  end
+
+  def test_the_command_lists_what_disagrees_and_fails
+    File.write(File.join(@lib, "loose.rb"), "module RbsParityLoose\n  Kept = 1\n  def self.run = 1\nend\n")
+    File.write(File.join(@sig, "loose.rbs"), "module RbsParityLoose\n  Kept: Integer\nend\n")
+    out = StringIO.new
+    err = StringIO.new
+
+    status = RbsParity.main(["--sig", @sig, "--lib", @lib, "--sides", "RbsParityLoose"], load_path: [], out:, err:)
+
+    assert_equal [1, ""], [status, out.string]
+    assert_equal <<~ERROR, err.string
+      ❌ Signatures and implementations disagree:
+        RbsParityLoose.run: public in lib/ but has no signature
+
+      Fix the signature or the implementation.
+    ERROR
   end
 end
