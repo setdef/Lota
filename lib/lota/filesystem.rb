@@ -292,7 +292,7 @@ module Lota
     end
 
     def self.real_directory(filename)
-      Native::Filesystem.real_directory(filename)
+      Native::Filesystem.real_directory(filename) #: [String] | [nil, String]
     end
 
     def self.exists(path)

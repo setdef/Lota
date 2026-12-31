@@ -223,7 +223,7 @@ module Lota
       # ### Example
       #
       #     red, green, blue, alpha = image_data.pixel(0, 0)
-      def pixel: (Float | Integer x, Float | Integer y) -> Array[Float]
+      def pixel: (Float | Integer x, Float | Integer y) -> [Float, Float, Float, Float]
 
       # Sets the color of a pixel, matching ImageData:setPixel as LÖVE
       # runs it, in its LuaJIT code (src/modules/image/wrap_ImageData.lua),

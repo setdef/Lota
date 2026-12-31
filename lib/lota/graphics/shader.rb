@@ -233,7 +233,7 @@ module Lota
       end
 
       def local_threadgroup_size
-        native.local_threadgroup_size
+        native.local_threadgroup_size #: [Integer, Integer, Integer] | [nil]
       end
 
       def debug_name

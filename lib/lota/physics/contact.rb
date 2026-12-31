@@ -21,7 +21,8 @@ module Lota
       end
 
       def shapes
-        @native.shapes.map { |shape| Physics.__send__(:shape, shape) }
+        first, second = @native.shapes
+        [Physics.__send__(:shape, first), Physics.__send__(:shape, second)]
       end
 
       def children

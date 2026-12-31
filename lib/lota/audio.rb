@@ -156,7 +156,7 @@ module Lota
     end
 
     def self.set_playback_device(name = nil)
-      Native::Audio.set_playback_device(name)
+      Native::Audio.set_playback_device(name) #: [true] | [false, String]
     end
 
     def self.recording_devices
@@ -168,7 +168,7 @@ module Lota
     end
 
     def self.output_spatialization
-      Native::Audio.output_spatialization
+      Native::Audio.output_spatialization #: [bool, String?]
     end
 
     def self.output_spatialization_filters

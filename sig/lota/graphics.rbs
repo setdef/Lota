@@ -820,7 +820,7 @@ module Lota
     def self.capture_screenshot: (text_or_number | Lota::Thread::Channel | callable target) -> nil
                                | () { (Lota::Image::ImageData image_data) -> void } -> nil
 
-    type callable = ::Object & _Callable
+    type callable = ::Proc | ::Method | (::Object & _Callable)
 
     # Rotates what is drawn after it by `angle`, matching
     # love.graphics.rotate (src/modules/graphics/wrap_Graphics.cpp,
@@ -1003,7 +1003,7 @@ module Lota
     # ### Example
     #
     #     width, height = Lota::Graphics.dimensions # => [800, 600]
-    def self.dimensions: () -> Array[Integer]
+    def self.dimensions: () -> [Integer, Integer]
 
     # Sets the color everything is drawn in, matching
     # love.graphics.setColor (src/modules/graphics/wrap_Graphics.cpp,
@@ -1042,7 +1042,7 @@ module Lota
     # ### Example
     #
     #     red, green, blue, alpha = Lota::Graphics.color # => [1.0, 1.0, 1.0, 1.0]
-    def self.color: () -> Array[Float]
+    def self.color: () -> [Float, Float, Float, Float]
 
     # Sets how wide lines and outlines are drawn, matching
     # love.graphics.setLineWidth (src/modules/graphics/wrap_Graphics.cpp,
@@ -1842,7 +1842,7 @@ module Lota
     # ### Example
     #
     #     mode, alphamode = Lota::Graphics.blend_mode # => [:alpha, :alphamultiply]
-    def self.blend_mode: () -> Array[Symbol]
+    def self.blend_mode: () -> [Symbol, Symbol]
 
     # Sets how what is drawn mixes with what is already there, by the
     # graphics card's own terms, matching love.graphics.setBlendState
@@ -1882,7 +1882,7 @@ module Lota
     # ### Example
     #
     #     Lota::Graphics.blend_state # => [:add, :add, :srcalpha, :one, :oneminussrcalpha, :oneminussrcalpha]
-    def self.blend_state: () -> Array[Symbol?]
+    def self.blend_state: () -> [Symbol?, Symbol?, Symbol?, Symbol?, Symbol?, Symbol?]
 
     type render_target = [Texture, Hash[Symbol, Integer]]
 
@@ -2190,7 +2190,7 @@ module Lota
     # ### Example
     #
     #     x, y, width, height = Lota::Graphics.scissor # => []
-    def self.scissor: () -> Array[Float]
+    def self.scissor: () -> ([Float, Float, Float, Float] | [])
 
     # Limits drawing to where the current scissor and a rectangle overlap,
     # matching love.graphics.intersectScissor
@@ -2265,7 +2265,7 @@ module Lota
     # ### Example
     #
     #     action, comparemode, value = Lota::Graphics.stencil_state # => [:keep, :always, 0, ...]
-    def self.stencil_state: () -> Array[Symbol | Integer]
+    def self.stencil_state: () -> [Symbol, Symbol, Integer, Integer, Integer]
 
     # Sets the stencil to one of its common uses, matching
     # love.graphics.setStencilMode (src/modules/graphics/wrap_Graphics.cpp,
@@ -2391,7 +2391,7 @@ module Lota
     #     mode, value = Lota::Graphics.stencil_test # => [:always, 0]
     #
     # [SPDX-SnippetEnd]: #
-    def self.stencil_test: () -> Array[Symbol | Integer]
+    def self.stencil_test: () -> [Symbol, Integer]
 
     # Whether colors are blended in linear space, as a game asks with
     # `t.gammacorrect`, matching love.graphics.isGammaCorrect

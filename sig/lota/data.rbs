@@ -80,7 +80,9 @@ module Lota
     #     Lota::Data.compress(:data, :lz4, save_bytes, 9).format # => :lz4
     #
     # [SPDX-SnippetEnd]: #
-    def self.compress: (Symbol | String container, Symbol | String format, source source, ?number_or_text? level) -> (String | CompressedData)
+    def self.compress: (:string | "string" container, Symbol | String format, source source, ?number_or_text? level) -> String
+                     | (:data | "data" container, Symbol | String format, source source, ?number_or_text? level) -> CompressedData
+                     | (Symbol | String container, Symbol | String format, source source, ?number_or_text? level) -> (String | CompressedData)
 
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -108,7 +110,9 @@ module Lota
     #     Lota::Data.decompress(:string, :zlib, packed) # => "helloworld"
     #
     # [SPDX-SnippetEnd]: #
-    def self.decompress: (Symbol | String container, CompressedData | Symbol | String compressed, ?source? source) -> (String | Data)
+    def self.decompress: (:string | "string" container, CompressedData | Symbol | String compressed, ?source? source) -> String
+                       | (:data | "data" container, CompressedData | Symbol | String compressed, ?source? source) -> Data
+                       | (Symbol | String container, CompressedData | Symbol | String compressed, ?source? source) -> (String | Data)
 
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -138,7 +142,9 @@ module Lota
     #     Lota::Data.encode(:string, :hex, "hi") # => "6869"
     #
     # [SPDX-SnippetEnd]: #
-    def self.encode: (Symbol | String container, Symbol | String format, source source, ?number_or_text? line_length) -> (String | Data)
+    def self.encode: (:string | "string" container, Symbol | String format, source source, ?number_or_text? line_length) -> String
+                   | (:data | "data" container, Symbol | String format, source source, ?number_or_text? line_length) -> Data
+                   | (Symbol | String container, Symbol | String format, source source, ?number_or_text? line_length) -> (String | Data)
 
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -155,7 +161,9 @@ module Lota
     #     Lota::Data.decode(:string, :base64, "aGk=") # => "hi"
     #
     # [SPDX-SnippetEnd]: #
-    def self.decode: (Symbol | String container, Symbol | String format, source source) -> (String | Data)
+    def self.decode: (:string | "string" container, Symbol | String format, source source) -> String
+                   | (:data | "data" container, Symbol | String format, source source) -> Data
+                   | (Symbol | String container, Symbol | String format, source source) -> (String | Data)
 
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -189,6 +197,8 @@ module Lota
     #
     # [SPDX-SnippetEnd]: #
     def self.hash: () -> Integer
+                 | (:string | "string" container, Symbol | String function, source source) -> String
+                 | (:data | "data" container, Symbol | String function, source source) -> Data
                  | (Symbol | String container, Symbol | String function, source source) -> (String | Data)
                  | (Symbol | String function, source source) -> String
 
@@ -224,7 +234,9 @@ module Lota
     #     Lota::Data.pack(header, 4, "<I4", 1024)
     #
     # [SPDX-SnippetEnd]: #
-    def self.pack: (Symbol | String | ByteData container, *(packable | nil) arguments) -> (String | Data)
+    def self.pack: (:string | "string" container, *(packable | nil) arguments) -> String
+                 | (:data | "data" container, *(packable | nil) arguments) -> Data
+                 | (Symbol | String | ByteData container, *(packable | nil) arguments) -> (String | Data)
 
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team

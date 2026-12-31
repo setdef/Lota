@@ -480,7 +480,7 @@ module Lota
     # ### Example
     #
     #     Lota::Filesystem.real_directory("settings.txt").first # => ".../Lota/asteroids"
-    def self.real_directory: (text_or_number filename) -> Array[String | nil]
+    def self.real_directory: (text_or_number filename) -> ([String] | [nil, String])
 
     # Whether `path` names a file or directory the filesystem can find,
     # matching love.filesystem.exists

@@ -44,8 +44,8 @@ module Lota
       #     file.open(:r) # => [true]
       #     file.open(:r) { |f| f.read.first } # => "ada 120\n"
       #     missing.open(:r) { |f| f.read.first } # => [nil, "Could not open file missing.txt. Does not exist."]
-      def open: (Symbol | String mode) -> Array[bool | nil | String]
-              | [T] (Symbol | String mode) { (File file) -> T } -> (T | Array[bool | nil | String])
+      def open: (Symbol | String mode) -> ([bool] | [nil, String])
+              | [T] (Symbol | String mode) { (File file) -> T } -> (T | ([bool] | [nil, String]))
 
       # Closes the file, matching File:close
       # (src/modules/filesystem/wrap_File.cpp, w_File_close), and returns
@@ -100,7 +100,7 @@ module Lota
       # ### Example
       #
       #     file.size # => [8]
-      def size: () -> Array[Integer | nil | String]
+      def size: () -> ([Integer] | [nil, String])
 
       # Reads from the file, matching File:read
       # (src/modules/filesystem/wrap_File.cpp, w_File_read).
@@ -123,7 +123,11 @@ module Lota
       #     file.read # => ["ada 120\n", 8]
       #     file.read(3) # => ["ada", 3]
       #     data, size = file.read(:data)
-      def read: (?(Symbol | String | number_or_text)? container, ?(number_or_text)? size) -> Array[String | FileData | Integer | nil]
+      def read: () -> ([String, Integer] | [nil, String])
+              | (:string | "string" container, ?number_or_text? size) -> ([String, Integer] | [nil, String])
+              | (:data | "data" container, ?number_or_text? size) -> ([FileData, Integer] | [nil, String])
+              | (Float | Integer | nil size) -> ([String, Integer] | [nil, String])
+              | ((Symbol | String | number_or_text)? container, ?number_or_text? size) -> ([String | FileData, Integer] | [nil, String])
 
       # Writes to the file, matching File:write
       # (src/modules/filesystem/wrap_File.cpp, w_File_write).
@@ -144,7 +148,7 @@ module Lota
       # ### Example
       #
       #     file.write("ada 120\n") # => [true]
-      def write: (text_or_number | Lota::Data data, ?number_or_text? size) -> Array[bool | nil | String]
+      def write: (text_or_number | Lota::Data data, ?number_or_text? size) -> ([bool] | [nil, String])
 
       # Writes what the file holds in its buffer, matching File:flush
       # (src/modules/filesystem/wrap_File.cpp, w_File_flush), and returns
@@ -154,7 +158,7 @@ module Lota
       # ### Example
       #
       #     file.flush # => [true]
-      def flush: () -> Array[bool | nil | String]
+      def flush: () -> ([bool] | [nil, String])
 
       # Whether reading has reached the end of the file,
       # matching File:isEOF (src/modules/filesystem/wrap_File.cpp,
@@ -173,7 +177,7 @@ module Lota
       # ### Example
       #
       #     file.tell # => [0]
-      def tell: () -> Array[Integer | nil | String]
+      def tell: () -> ([Integer] | [nil, String])
 
       # Moves to `position`, in bytes from the file's start,
       # matching File:seek (src/modules/filesystem/wrap_File.cpp, w_File_seek),
@@ -201,7 +205,7 @@ module Lota
       # ### Example
       #
       #     file.set_buffer(:full, 10_000) # => [true]
-      def set_buffer: (Symbol | String mode, ?(number_or_text)? size) -> Array[bool | nil | String]
+      def set_buffer: (Symbol | String mode, ?(number_or_text)? size) -> ([bool] | [nil, String])
 
       # How the file buffers what is written to it and the buffer's size,
       # matching File:getBuffer (src/modules/filesystem/wrap_File.cpp,

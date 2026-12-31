@@ -16,7 +16,7 @@ module Lota
       end
 
       def open(mode)
-        opened = @native.open(EnumName.of(mode))
+        opened = @native.open(EnumName.of(mode)) #: [bool] | [nil, String]
         return opened unless block_given? && opened.first
 
         begin
@@ -48,7 +48,7 @@ module Lota
       end
 
       def size
-        @native.size
+        @native.size #: [Integer] | [nil, String]
       end
 
       def read(container = nil, size = (no_size = true) && nil)
@@ -64,7 +64,7 @@ module Lota
       private def read_into(container, size)
         @native.read(container, size || -1).map do |value|
           value.is_a?(Native::FileData) ? FileData.__send__(:from_native, value) : value
-        end
+        end #: [String | FileData, Integer] | [nil, String]
       end
 
       def write(data, size = nil)
@@ -76,7 +76,7 @@ module Lota
       end
 
       def flush
-        @native.flush
+        @native.flush #: [bool] | [nil, String]
       end
 
       def eof?
@@ -84,7 +84,7 @@ module Lota
       end
 
       def tell
-        @native.tell
+        @native.tell #: [Integer] | [nil, String]
       end
 
       def seek(position)
@@ -92,7 +92,7 @@ module Lota
       end
 
       def set_buffer(mode, size = 0)
-        @native.set_buffer(EnumName.of(mode), size)
+        @native.set_buffer(EnumName.of(mode), size) #: [bool] | [nil, String]
       end
 
       def buffer

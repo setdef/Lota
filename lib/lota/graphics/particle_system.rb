@@ -104,8 +104,8 @@ module Lota
       end
 
       def emission_area
-        distribution, *rest = @native.emission_area
-        [distribution.to_sym, *rest]
+        distribution, dx, dy, angle, outward = @native.emission_area
+        [distribution.to_sym, dx, dy, angle, outward]
       end
 
       def direction=(direction)

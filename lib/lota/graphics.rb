@@ -829,7 +829,8 @@ module Lota
     end
 
     def self.blend_mode
-      Native::Graphics.blend_mode.map(&:to_sym)
+      blend, alpha = Native::Graphics.blend_mode
+      [blend.to_sym, alpha.to_sym]
     end
 
     def self.blend_state=(state)
@@ -843,7 +844,7 @@ module Lota
     end
 
     def self.blend_state
-      Native::Graphics.blend_state.map { |name| name&.to_sym }
+      Native::Graphics.blend_state.map { |name| name&.to_sym } #: [Symbol?, Symbol?, Symbol?, Symbol?, Symbol?, Symbol?]
     end
 
     def self.canvas
@@ -943,7 +944,7 @@ module Lota
     end
 
     def self.scissor
-      Native::Graphics.scissor
+      Native::Graphics.scissor #: [Float, Float, Float, Float] | []
     end
 
     def self.intersect_scissor(x, y, width, height)
@@ -964,8 +965,8 @@ module Lota
     end
 
     def self.stencil_state
-      action, compare, *numbers = Native::Graphics.stencil_state
-      [action.to_sym, compare.to_sym, *numbers]
+      action, compare, value, read_mask, write_mask = Native::Graphics.stencil_state
+      [action.to_sym, compare.to_sym, value, read_mask, write_mask]
     end
 
     def self.stencil_mode=(mode)
@@ -1015,8 +1016,8 @@ module Lota
     def self.stencil_test
       Deprecation.mark("Lota::Graphics.stencil_test", :function, :replaced, "Lota::Graphics.stencil_mode or stencil_state",
         where: Deprecation.where(caller_locations(1, 1)))
-      state = stencil_state
-      [state.fetch(1), state.fetch(2)]
+      _, mode, value = stencil_state
+      [mode, value]
     end
 
     # SPDX-SnippetEnd
@@ -1111,7 +1112,8 @@ module Lota
       else
         raise TypeError, "wrong argument type #{callable.class} (#{SCREENSHOT_TARGETS})" unless callable.respond_to?(:call)
 
-        Native::Graphics.capture_screenshot(-> (image) { callable.call(Lota::Image::ImageData.__send__(:from_native, image)) })
+        receiver = callable #: ::Object & _Callable
+        Native::Graphics.capture_screenshot(-> (image) { receiver.call(Lota::Image::ImageData.__send__(:from_native, image)) })
       end
     end
 

@@ -29,7 +29,7 @@ module Lota
       end
 
       def id
-        @native.id
+        @native.id #: [Integer, Integer?]
       end
 
       def guid

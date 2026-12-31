@@ -18,7 +18,7 @@ module Lota
 
       private def contact_filter_function: (callable filter) -> contact_filter_function
 
-      private def hit: (Array[Native::Shape | Float] results) -> Array[Shape? | Float]
+      private def hit: ([Native::Shape, Float, Float, Float, Float, Float] | [] results) -> ([Shape, Float, Float, Float, Float, Float] | [])
     end
   end
 end

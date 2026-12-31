@@ -463,7 +463,7 @@ module Lota
       #     mesh.draw_range # => []
       #     mesh.draw_range = 1, 10
       #     mesh.draw_range # => [1, 10]
-      def draw_range: () -> Array[Integer]
+      def draw_range: () -> ([Integer, Integer] | [])
     end
   end
 end

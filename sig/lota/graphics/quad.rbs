@@ -62,7 +62,7 @@ module Lota
       # ### Example
       #
       #     Lota::Graphics::Quad.new(0, 8, 16, 16, sheet).viewport # => [0.0, 8.0, 16.0, 16.0]
-      def viewport: () -> Array[Float]
+      def viewport: () -> [Float, Float, Float, Float]
 
       # Moves the rectangle the quad shows, matching Quad:setViewport
       # (src/modules/graphics/wrap_Quad.cpp, w_Quad_setViewport).
@@ -89,7 +89,7 @@ module Lota
       # ### Example
       #
       #     Lota::Graphics::Quad.new(0, 0, 16, 16, 64, 32).texture_dimensions # => [64.0, 32.0]
-      def texture_dimensions: () -> Array[Float]
+      def texture_dimensions: () -> [Float, Float]
 
       # The layer of an array texture the quad shows, an Integer counting
       # from 1, matching Quad:getLayer (src/modules/graphics/wrap_Quad.cpp,

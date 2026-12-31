@@ -234,7 +234,7 @@ module Lota
       # ### Example
       #
       #     x, y, z = shader.local_threadgroup_size # => [nil]
-      def local_threadgroup_size: () -> Array[Integer?]
+      def local_threadgroup_size: () -> ([Integer, Integer, Integer] | [nil])
 
       # The name the shader was given with `debugname`, or `nil`,
       # matching Shader:getDebugName (src/modules/graphics/wrap_Shader.cpp,

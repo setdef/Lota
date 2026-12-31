@@ -32,7 +32,7 @@ module Lota
       # ### Example
       #
       #     a, b = joint.bodies
-      def bodies: () -> Array[Body]
+      def bodies: () -> [Body, Body]
 
       # Where the Joint holds each Body, in the World's coordinates, as an
       # Array of the first anchor's x and y and the second's,
@@ -41,7 +41,7 @@ module Lota
       # ### Example
       #
       #     x1, y1, x2, y2 = joint.anchors
-      def anchors: () -> Array[Float]
+      def anchors: () -> [Float, Float, Float, Float]
 
       # The force on the second Body at its anchor for a step of `dt`
       # seconds, as an Array of its x and y, matching Joint:getReactionForce.
@@ -49,7 +49,7 @@ module Lota
       # ### Example
       #
       #     fx, fy = joint.reaction_force(1 / 60.0)
-      def reaction_force: (number_or_text dt) -> Array[Float]
+      def reaction_force: (number_or_text dt) -> [Float, Float]
 
       # The torque on the second Body for a step of `dt` seconds, as a
       # Float, matching Joint:getReactionTorque.
@@ -181,7 +181,7 @@ module Lota
       # ### Example
       #
       #     x, y = joint.target
-      def target: () -> Array[Float]
+      def target: () -> [Float, Float]
 
       # Moves the point the joint pulls its Body toward,
       # matching MouseJoint:setTarget, whose two values rule 6 of
@@ -382,7 +382,7 @@ module Lota
       # ### Example
       #
       #     lower, upper = joint.limits
-      def limits: () -> Array[Float]
+      def limits: () -> [Float, Float]
 
       # Sets the joint's lower and upper limits at once,
       # matching RevoluteJoint:setLimits, whose two values rule 6 of
@@ -639,7 +639,7 @@ module Lota
       # ### Example
       #
       #     lower, upper = joint.limits
-      def limits: () -> Array[Float]
+      def limits: () -> [Float, Float]
 
       # Sets the joint's lower and upper limits at once,
       # matching PrismaticJoint:setLimits, whose two values rule 6 of
@@ -656,7 +656,7 @@ module Lota
       # ### Example
       #
       #     ax, ay = joint.axis
-      def axis: () -> Array[Float]
+      def axis: () -> [Float, Float]
 
       # The angle between the two Bodies the joint holds as its rest, in
       # radians, as a Float, matching PrismaticJoint:getReferenceAngle.
@@ -820,7 +820,7 @@ module Lota
       # ### Example
       #
       #     ax, ay = joint.axis
-      def axis: () -> Array[Float]
+      def axis: () -> [Float, Float]
     end
 
     # Hangs two Bodies from fixed points on a rope over a pulley, matching
@@ -844,7 +844,7 @@ module Lota
       # ### Example
       #
       #     x1, y1, x2, y2 = joint.ground_anchors
-      def ground_anchors: () -> Array[Float]
+      def ground_anchors: () -> [Float, Float, Float, Float]
 
       # The length of the rope from the first ground anchor to the first Body,
       # in pixels, as a Float, matching PulleyJoint:getLengthA.
@@ -904,7 +904,7 @@ module Lota
       # ### Example
       #
       #     first, second = gear.joints
-      def joints: () -> Array[Joint?]
+      def joints: () -> [Joint, Joint]
     end
 
     # Keeps two Bodies at most a length apart, matching LÖVE's RopeJoint.
@@ -953,7 +953,7 @@ module Lota
       # ### Example
       #
       #     x, y = joint.linear_offset
-      def linear_offset: () -> Array[Float]
+      def linear_offset: () -> [Float, Float]
 
       # Sets the offset the joint drives the second Body to,
       # matching MotorJoint:setLinearOffset, whose two values rule 6 of

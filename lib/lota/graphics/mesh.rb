@@ -309,7 +309,7 @@ module Lota
       end
 
       def draw_range
-        @native.draw_range
+        @native.draw_range #: [Integer, Integer] | []
       end
     end
   end

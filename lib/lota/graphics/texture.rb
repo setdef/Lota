@@ -161,7 +161,8 @@ module Lota
       end
 
       def wrap
-        @native.wrap.map(&:to_sym)
+        horizontal, vertical, depth = @native.wrap
+        [horizontal.to_sym, vertical.to_sym, depth.to_sym]
       end
 
       def depth_sample_mode=(mode)

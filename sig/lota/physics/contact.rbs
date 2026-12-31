@@ -19,7 +19,7 @@ module Lota
       # ### Example
       #
       #     a, b = contact.shapes
-      def shapes: () -> Array[Shape?]
+      def shapes: () -> [Shape, Shape]
 
       # The two Shapes' children that touch, counting from 1, as an Array of
       # Integers, matching Contact:getChildren.
@@ -27,7 +27,7 @@ module Lota
       # ### Example
       #
       #     contact.children # => [1, 1]
-      def children: () -> Array[Integer]
+      def children: () -> [Integer, Integer]
 
       # The direction from the first Shape to the second, as an Array of its
       # x and y, matching Contact:getNormal.
@@ -35,7 +35,7 @@ module Lota
       # ### Example
       #
       #     nx, ny = contact.normal
-      def normal: () -> Array[Float]
+      def normal: () -> [Float, Float]
 
       # Where the Shapes touch, as an Array of each point's x and y, none,
       # one, or two of them, matching Contact:getPositions.
@@ -147,7 +147,7 @@ module Lota
       # ### Example
       #
       #     a, b = contact.fixtures
-      def fixtures: () -> Array[Shape?]
+      def fixtures: () -> [Shape, Shape]
     end
   end
 end

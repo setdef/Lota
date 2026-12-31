@@ -203,7 +203,7 @@ module Lota
       # ### Example
       #
       #     batch.color # => [1.0, 1.0, 1.0, 1.0]
-      def color: () -> Array[Float]
+      def color: () -> [Float, Float, Float, Float]
 
       # The Integer number of sprites in the batch,
       # matching SpriteBatch:getCount
@@ -258,7 +258,7 @@ module Lota
       #     batch.draw_range # => []
       #     batch.draw_range = 1, 100
       #     batch.draw_range # => [1, 100]
-      def draw_range: () -> Array[Integer]
+      def draw_range: () -> ([Integer, Integer] | [])
 
       # Takes an attribute from a buffer or a mesh for each sprite,
       # matching SpriteBatch:attachAttribute

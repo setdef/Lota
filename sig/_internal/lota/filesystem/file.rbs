@@ -8,7 +8,7 @@ module Lota
 
       private def self.from_native: (Native::File native) -> File
 
-      private def read_into: (String? container, (number_or_text)? size) -> Array[String | FileData | Integer | nil]
+      private def read_into: (String? container, (number_or_text)? size) -> ([String | FileData, Integer] | [nil, String])
     end
   end
 end

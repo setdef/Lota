@@ -63,7 +63,7 @@ module Lota
       # ### Example
       #
       #     id, instance_id = joystick.id # => [1, 1]
-      def id: () -> Array[Integer?]
+      def id: () -> [Integer, Integer?]
 
       # The device's GUID, a String of 32 hexadecimal digits that is the
       # same for every device of its model, matching Joystick:getGUID. The

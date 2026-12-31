@@ -224,7 +224,7 @@ module Lota
     #     x, y, width, height = Lota::Window.safe_area # => [0, 0, 800, 600]
     #
     # [SPDX-SnippetEnd]: #
-    def self.safe_area: () -> Array[Integer]
+    def self.safe_area: () -> [Integer, Integer, Integer, Integer]
 
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -900,7 +900,7 @@ module Lota
     # [SPDX-SnippetEnd]: #
     def self.show_message_box: (text_or_number title, text_or_number message, ?(Array[String] | Symbol | String)? buttons_or_type, *(Symbol | String | bool)? options, ?enterbutton: number_or_text?, ?escapebutton: number_or_text?) -> (bool | Integer)
 
-    type file_dialog_callable = ::Object & _FileDialogCallable
+    type file_dialog_callable = ::Proc | ::Method | (::Object & _FileDialogCallable)
 
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team

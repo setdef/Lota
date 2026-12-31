@@ -229,7 +229,7 @@ module Lota
     #     Lota::Event.restart({ level: 2, lives: 3 }) # {"level" => 2.0, "lives" => 3.0}
     def self.restart: (*carried arguments) -> bool
 
-    type callable = ::Object & _Callable
+    type callable = ::Proc | ::Method | (::Object & _Callable)
 
     # Sets the callable the operating system's own loop draws the window
     # with, matching love.event.setModalDrawCallback

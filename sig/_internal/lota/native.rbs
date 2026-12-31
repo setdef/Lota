@@ -266,11 +266,11 @@ module Lota
       def seek: (number_or_text pos) -> bool
 
 
-      def read: (?text_or_number? container, ?(number_or_text) size) -> Array[String | FileData | Integer | nil]
+      def read: (?text_or_number? container, ?(number_or_text) size) -> ([String, Integer] | [FileData, Integer] | [nil, String])
 
-      def write_string: (text_or_number contents, ?number_or_text? size) -> Array[bool | nil | String]
+      def write_string: (text_or_number contents, ?number_or_text? size) -> ([bool] | [nil, String])
 
-      def write_data: (Data::Data data, ?number_or_text? size) -> Array[bool | nil | String]
+      def write_data: (Data::Data data, ?number_or_text? size) -> ([bool] | [nil, String])
     end
 
     class ImageData < Data::Data
@@ -292,7 +292,7 @@ module Lota
 
       def format: () -> String
 
-      def pixel: (Float | Integer x, Float | Integer y) -> Array[Float]
+      def pixel: (Float | Integer x, Float | Integer y) -> [Float, Float, Float, Float]
 
       def set_pixel: (Array[Float | Integer | Array[Float | Integer] | nil] arguments) -> nil
 
@@ -1356,7 +1356,7 @@ module Lota
 
       def set_callbacks: (Array[::Lota::Physics::World::contact_function?] functions) -> nil
 
-      def callbacks: () -> Array[::Lota::Physics::World::callback]
+      def callbacks: () -> [::Lota::Physics::World::callback, ::Lota::Physics::World::callback, ::Lota::Physics::World::callback, ::Lota::Physics::World::callback]
 
       def set_contact_filter: (::Lota::Physics::World::contact_filter_function? filter) -> nil
 
@@ -1368,9 +1368,9 @@ module Lota
 
       def ray_cast: [T] (Float | Integer x1, Float | Integer y1, Float | Integer x2, Float | Integer y2, Array[(^(Shape, *(Float | T)) -> (Float | Integer)) | T | nil] call) -> nil
 
-      def ray_cast_any: (number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text? mask) -> Array[Shape | Float]
+      def ray_cast_any: (number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text? mask) -> ([Shape, Float, Float, Float, Float, Float] | [])
 
-      def ray_cast_closest: (number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text? mask) -> Array[Shape | Float]
+      def ray_cast_closest: (number_or_text x1, number_or_text y1, number_or_text x2, number_or_text y2, ?number_or_text? mask) -> ([Shape, Float, Float, Float, Float, Float] | [])
     end
 
     class Body
@@ -1416,13 +1416,13 @@ module Lota
 
       def set_mask: (Array[number_or_text] masks) -> nil
 
-      def compute_aabb: (number_or_text x, number_or_text y, number_or_text r, ?number_or_text child_index) -> Array[Float]
+      def compute_aabb: (number_or_text x, number_or_text y, number_or_text r, ?number_or_text child_index) -> [Float, Float, Float, Float]
 
-      def bounding_box: (?number_or_text child_index) -> Array[Float]
+      def bounding_box: (?number_or_text child_index) -> [Float, Float, Float, Float]
 
-      def compute_mass: (number_or_text density) -> Array[Float]
+      def compute_mass: (number_or_text density) -> [Float, Float, Float, Float]
 
-      def ray_cast: (Array[number_or_text] ray, Array[number_or_text | nil] rest) -> Array[Float]
+      def ray_cast: (Array[number_or_text] ray, Array[number_or_text | nil] rest) -> ([Float, Float, Float] | [])
 
       def set_user_data: (::Object? value) -> nil
 
@@ -1500,7 +1500,7 @@ module Lota
 
       def release: () -> bool
 
-      def reaction_force: (number_or_text dt) -> Array[Float]
+      def reaction_force: (number_or_text dt) -> [Float, Float]
 
       def set_user_data: (::Object? value) -> nil
 
@@ -1684,7 +1684,7 @@ module Lota
 
       def self.new_fixture: (Body body, Shape shape, number_or_text density) -> Shape
 
-      def self.distance: (Shape shape_a, Shape shape_b) -> Array[Float]
+      def self.distance: (Shape shape_a, Shape shape_b) -> [Float, Float, Float, Float, Float]
     end
   end
 end

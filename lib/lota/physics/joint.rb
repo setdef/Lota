@@ -25,7 +25,8 @@ module Lota
       end
 
       def bodies
-        native.bodies.map { |body| Body.__send__(:from_native, body) }
+        first, second = native.bodies
+        [Body.__send__(:from_native, first), Body.__send__(:from_native, second)]
       end
 
       def anchors
@@ -487,7 +488,8 @@ module Lota
       end
 
       def joints
-        @native.joints.map { |joint| Physics.__send__(:joint, joint) }
+        first, second = @native.joints
+        [Physics.__send__(:joint, first), Physics.__send__(:joint, second)]
       end
     end
 

@@ -209,7 +209,7 @@ module Lota
       # ### Example
       #
       #     least, most = fire.particle_lifetime
-      def particle_lifetime: () -> Array[Float]
+      def particle_lifetime: () -> [Float, Float]
 
       # Moves the emitter, and leaves the particles where they are,
       # matching ParticleSystem:setPosition
@@ -232,7 +232,7 @@ module Lota
       # ### Example
       #
       #     x, y = fire.position
-      def position: () -> Array[Float]
+      def position: () -> [Float, Float]
 
       # Moves the emitter, and the particles with it, matching ParticleSystem:moveTo
       # (src/modules/graphics/wrap_ParticleSystem.cpp, w_ParticleSystem_moveTo).
@@ -279,7 +279,7 @@ module Lota
       # ### Example
       #
       #     distribution, dx, dy, angle, relative = fire.emission_area
-      def emission_area: () -> Array[Symbol | Float | bool]
+      def emission_area: () -> [Symbol, Float, Float, Float, bool]
 
       # Sets the direction particles go in, in radians,
       # matching ParticleSystem:setDirection
@@ -345,7 +345,7 @@ module Lota
       # ### Example
       #
       #     least, most = fire.speed
-      def speed: () -> Array[Float]
+      def speed: () -> [Float, Float]
 
       # Sets the acceleration along the x and y axes,
       # matching ParticleSystem:setLinearAcceleration
@@ -370,7 +370,7 @@ module Lota
       # ### Example
       #
       #     min_x, min_y, max_x, max_y = fire.linear_acceleration
-      def linear_acceleration: () -> Array[Float]
+      def linear_acceleration: () -> [Float, Float, Float, Float]
 
       # Sets the acceleration toward or away from the emitter,
       # matching ParticleSystem:setRadialAcceleration
@@ -394,7 +394,7 @@ module Lota
       # ### Example
       #
       #     least, most = fire.radial_acceleration
-      def radial_acceleration: () -> Array[Float]
+      def radial_acceleration: () -> [Float, Float]
 
       # Sets the acceleration at right angles to the direction away from the
       # emitter, matching ParticleSystem:setTangentialAcceleration
@@ -418,7 +418,7 @@ module Lota
       # ### Example
       #
       #     least, most = fire.tangential_acceleration
-      def tangential_acceleration: () -> Array[Float]
+      def tangential_acceleration: () -> [Float, Float]
 
       # Sets how fast particles slow down, matching ParticleSystem:setLinearDamping
       # (src/modules/graphics/wrap_ParticleSystem.cpp,
@@ -441,7 +441,7 @@ module Lota
       # ### Example
       #
       #     least, most = fire.linear_damping
-      def linear_damping: () -> Array[Float]
+      def linear_damping: () -> [Float, Float]
 
       # Sets the size of a particle through its life,
       # matching ParticleSystem:setSizes
@@ -516,7 +516,7 @@ module Lota
       # ### Example
       #
       #     least, most = fire.rotation
-      def rotation: () -> Array[Float]
+      def rotation: () -> [Float, Float]
 
       # Sets how fast particles turn, in radians a second,
       # matching ParticleSystem:setSpin
@@ -539,7 +539,7 @@ module Lota
       # ### Example
       #
       #     start, finish = fire.spin
-      def spin: () -> Array[Float]
+      def spin: () -> [Float, Float]
 
       # Sets how much the spin of each particle varies, from 0 to 1,
       # matching ParticleSystem:setSpinVariation
@@ -584,7 +584,7 @@ module Lota
       # ### Example
       #
       #     x, y = fire.offset
-      def offset: () -> Array[Float]
+      def offset: () -> [Float, Float]
 
       # Sets the colors of a particle through its life,
       # matching ParticleSystem:setColors

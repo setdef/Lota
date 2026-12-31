@@ -19,7 +19,7 @@ module Lota
 
     private def self.vsync_of: (::Object? value, Integer default) -> Integer
 
-    private def self.file_dialog_callable: (file_dialog_callable? callable, Proc? block) -> file_dialog_callable
+    private def self.file_dialog_callable: (file_dialog_callable? callable, Proc? block) -> (::Object & _FileDialogCallable)
 
     private def self.dialog_string: (::Object? value, Symbol name) -> String
 

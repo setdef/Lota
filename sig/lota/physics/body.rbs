@@ -81,7 +81,7 @@ module Lota
       # ### Example
       #
       #     x, y = body.position
-      def position: () -> Array[Float]
+      def position: () -> [Float, Float]
 
       # Moves the Body, matching Body:setPosition, whose two values rule 6 of
       # doc/contributors/design/translation.md makes one Array.
@@ -263,7 +263,7 @@ module Lota
       # ### Example
       #
       #     body.shapes.size # => 1
-      def shapes: () -> Array[Shape?]
+      def shapes: () -> Array[Shape]
 
       # The Body's Shapes, as #shapes gives them,
       # matching Body:getFixtures, which LÖVE 12 deprecates for Body:getShapes
@@ -272,7 +272,7 @@ module Lota
       # ### Example
       #
       #     body.fixtures.size # => 1
-      def fixtures: () -> Array[Shape?]
+      def fixtures: () -> Array[Shape]
 
       # The Joints attached to the Body, as an Array,
       # matching Body:getJoints.
@@ -280,7 +280,7 @@ module Lota
       # ### Example
       #
       #     body.joints.size # => 1
-      def joints: () -> Array[Joint?]
+      def joints: () -> Array[Joint]
 
       # The Contacts of the Body's Shapes, as an Array,
       # matching Body:getContacts.
@@ -296,7 +296,7 @@ module Lota
       # ### Example
       #
       #     x, y = body.local_center
-      def local_center: () -> Array[Float]
+      def local_center: () -> [Float, Float]
 
       # The center of mass in the World's coordinates, as an Array of
       # Floats, matching Body:getWorldCenter.
@@ -304,7 +304,7 @@ module Lota
       # ### Example
       #
       #     x, y = body.world_center
-      def world_center: () -> Array[Float]
+      def world_center: () -> [Float, Float]
 
       # The point `x`, `y` of the World in the Body's coordinates, as an
       # Array of Floats, matching Body:getLocalPoint.
@@ -312,7 +312,7 @@ module Lota
       # ### Example
       #
       #     lx, ly = body.local_point(10, 10)
-      def local_point: (number_or_text x, number_or_text y) -> Array[Float]
+      def local_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
       # The point `x`, `y` of the Body in the World's coordinates, as an
       # Array of Floats, matching Body:getWorldPoint.
@@ -320,7 +320,7 @@ module Lota
       # ### Example
       #
       #     wx, wy = body.world_point(10, 10)
-      def world_point: (number_or_text x, number_or_text y) -> Array[Float]
+      def world_point: (number_or_text x, number_or_text y) -> [Float, Float]
 
       # Points of the World in the Body's coordinates, as an Array of
       # Floats, matching Body:getLocalPoints.
@@ -354,7 +354,7 @@ module Lota
       # ### Example
       #
       #     vx, vy = body.world_vector(5, 10)
-      def world_vector: (number_or_text x, number_or_text y) -> Array[Float]
+      def world_vector: (number_or_text x, number_or_text y) -> [Float, Float]
 
       # The world vector `x`, `y` in the Body's own frame, as an Array of
       # its x and y, matching Body:getLocalVector.
@@ -417,7 +417,7 @@ module Lota
       # ### Example
       #
       #     x, y, mass, inertia = body.mass_data
-      def mass_data: () -> Array[Float]
+      def mass_data: () -> [Float, Float, Float, Float]
 
       # Sets the center of mass, the mass, and the inertia,
       # matching Body:setMassData, whose four values rule 6 of
@@ -513,7 +513,7 @@ module Lota
       # ### Example
       #
       #     vx, vy = body.linear_velocity
-      def linear_velocity: () -> Array[Float]
+      def linear_velocity: () -> [Float, Float]
 
       # Sets the velocity, matching Body:setLinearVelocity, whose two values
       # rule 6 of doc/contributors/design/translation.md makes one Array.

@@ -333,7 +333,7 @@ module Lota
     # ### Example
     #
     #     Lota::Audio.set_playback_device("Headphones") # => [true]
-    def self.set_playback_device: (?text_or_number? name) -> Array[bool | String]
+    def self.set_playback_device: (?text_or_number? name) -> ([true] | [false, String])
 
     # The recording devices, such as microphones, as an Array of
     # Lota::Audio::RecordingDevice, matching love.audio.getRecordingDevices
@@ -372,7 +372,7 @@ module Lota
     # ### Example
     #
     #     Lota::Audio.output_spatialization # => [false, nil]
-    def self.output_spatialization: () -> Array[bool | String | nil]
+    def self.output_spatialization: () -> [bool, String?]
 
     # The names of the spatial filters the system has, as an Array,
     # matching love.audio.getOutputSpatializationFilters

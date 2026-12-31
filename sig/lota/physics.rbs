@@ -69,7 +69,7 @@ module Lota
     # ### Example
     #
     #     distance, x1, y1, x2, y2 = Lota::Physics.distance(left, right)
-    def self.distance: (Shape shape1, Shape shape2) -> Array[Float]
+    def self.distance: (Shape shape1, Shape shape2) -> [Float, Float, Float, Float, Float]
 
     # The linear stiffness and damping that give a spring between `body1` and
     # `body2` the `frequency`, in hertz, and the `damping_ratio`, as an Array

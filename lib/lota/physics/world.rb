@@ -150,9 +150,10 @@ module Lota
         return unless callable
 
         parameters = Callbacks.parameters(callable)
+        receiver = callable #: ::Object & _Callable
         call = lambda do |a, b, contact, *impulses|
           arguments = [Physics.__send__(:shape, a), Physics.__send__(:shape, b), Contact.__send__(:from_native, contact), *impulses]
-          callable.call(*Callbacks.declared(parameters, arguments))
+          receiver.call(*Callbacks.declared(parameters, arguments))
         end
         [callable, call]
       end
@@ -161,12 +162,13 @@ module Lota
       # #contact_function makes them, with the two Shapes.
       private def contact_filter_function(filter)
         parameters = Callbacks.parameters(filter)
-        [filter, -> (a, b) { filter.call(*Callbacks.declared(parameters, [Physics.__send__(:shape, a), Physics.__send__(:shape, b)])) }]
+        receiver = filter #: ::Object & _Callable
+        [filter, -> (a, b) { receiver.call(*Callbacks.declared(parameters, [Physics.__send__(:shape, a), Physics.__send__(:shape, b)])) }]
       end
 
       # A ray's hit, with its Shape wrapped.
       private def hit(results)
-        results.map { |value| value.is_a?(Native::Shape) ? Physics.__send__(:shape, value) : value }
+        results.map { |value| value.is_a?(Native::Shape) ? Physics.__send__(:shape, value) : value } #: [Shape, Float, Float, Float, Float, Float] | []
       end
     end
   end

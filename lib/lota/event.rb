@@ -62,7 +62,8 @@ module Lota
         raise TypeError, "wrong argument type #{callable.class} (expected a callable)"
       end
 
-      Native::Event.set_modal_draw_callback(callable && -> { Variant.results(callable.call) })
+      frame = callable #: (::Object & _Callable)?
+      Native::Event.set_modal_draw_callback(frame && -> { Variant.results(frame.call) })
     end
   end
 end

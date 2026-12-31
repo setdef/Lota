@@ -107,7 +107,7 @@ module Lota
     # ### Example
     #
     #     x, y = Lota::Mouse.position # => [412.0, 230.0]
-    def self.position: () -> Array[Float]
+    def self.position: () -> [Float, Float]
 
     # The pointer's position on the display it is on, and that display, counting
     # from 1, as an Array of two Floats and an Integer, matching
