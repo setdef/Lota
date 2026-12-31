@@ -187,9 +187,6 @@ tasks/reference_love.rb:
 tasks/reference_lovetest.rb:
   lines: 33
   branches: 6
-tasks/release.rake:
-  lines: 65
-  branches: 12
 tasks/release.rb:
   lines: 107
   branches: 50

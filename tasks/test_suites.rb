@@ -99,6 +99,7 @@ UNIT_TESTS = %w[
   test/tasks/phone_notices_test.rb
   test/tasks/player_app_test.rb
   test/tasks/push_check_test.rb
+  test/tasks/release_tasks_test.rb
   test/tasks/rbs_parity_test.rb
   test/tasks/release_apps_test.rb
   test/tasks/release_engines_test.rb

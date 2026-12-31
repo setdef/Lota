@@ -163,9 +163,6 @@ tasks/red_before_green.rb:
 tasks/reference_love.rb:
   lines: 0
   branches: 4
-tasks/release.rake:
-  lines: 37
-  branches: 11
 tasks/release.rb:
   lines: 5
   branches: 16

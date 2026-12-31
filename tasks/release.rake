@@ -37,7 +37,7 @@ namespace :api do
   desc "Check that each break of Lota's API, as sig/ declares it, since the last release is marked in CHANGELOG.md (a commit, or HEAD)"
   task :check, [:sha] do |_task, args|
     release_task do |release|
-      sha = release.commit(args[:sha].to_s.empty? ? "HEAD" : args[:sha])
+      sha = release.commit(args[:sha] || "HEAD")
       release.fetch_release_tags(sha)
       previous = release.previous(sha)
       breaks = previous ? api_breaks(release, previous, sha) : []
@@ -51,7 +51,7 @@ namespace :release do
   desc "Check that a commit (HEAD) pins a released Ruby if its version is 1.0.0 or later"
   task :ruby, [:sha] do |_task, args|
     release_task do |release|
-      sha = release.commit(args[:sha].to_s.empty? ? "HEAD" : args[:sha])
+      sha = release.commit(args[:sha] || "HEAD")
       version = release.version(sha)
       ReleaseRuby.check(version, release.rubies(sha))
       puts "✅ The Ruby that #{sha} pins may ship in Lota #{version}"

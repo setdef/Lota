@@ -10,7 +10,8 @@ require_relative "../replaced_method"
 
 # Runs the tasks of one of the repository's Rake files in this process, with
 # the commands they would run recorded instead. A test class says which file
-# with rake_file.
+# with rake_file, and names the tasks that the file finds already defined, as
+# the Rakefile has Bundler's before it loads release.rake.
 module RakeFile
   include ReplacedMethod
 
@@ -21,10 +22,11 @@ module RakeFile
   # per process: loading it again would lose what Ruby counted of its lines.
   @applications = {}
 
-  def self.application(path)
+  def self.application(path, defined)
     @applications[path] ||= Rake::Application.new.tap do |application|
       previous = Rake.application
       Rake.application = application
+      defined.each { |name| application.define_task(Rake::Task, name) { raise "#{name} ran" } }
       load path
     ensure
       Rake.application = previous
@@ -33,8 +35,8 @@ module RakeFile
 
   def self.included(test)
     super
-    test.define_singleton_method(:rake_file) do |path|
-      define_method(:application) { RakeFile.application(File.expand_path("../../#{path}", __dir__)) }
+    test.define_singleton_method(:rake_file) do |path, defined: []|
+      define_method(:application) { RakeFile.application(File.expand_path("../../#{path}", __dir__), defined) }
     end
   end
 
