@@ -22,7 +22,6 @@ exclude:
 - (\A|/)(bin|ext|ipad|tasks)/
 - sig/_internal/
 - sig/fiddle\.rbs$
-- sig/lota/audio/filter\.rbs$
 - sig/lota/graphics\.rbs$
 - sig/lota/graphics/(canvas_formats|graphics_buffer|image_formats|mesh|shader|texture_formats)\.rbs$
 - sig/lota/physics/world\.rbs$
