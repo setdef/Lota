@@ -166,9 +166,6 @@ tasks/linux_build.rb:
 tasks/lovetest_image.rb:
   lines: 4
   branches: 8
-tasks/native_format.rb:
-  lines: 91
-  branches: 26
 tasks/native_gem.rb:
   lines: 7
   branches: 4
