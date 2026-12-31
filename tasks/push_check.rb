@@ -121,6 +121,10 @@ class PushCheck
   # reads, by the Rakefile, or its gem.
   DOCUMENTED = %r{\A(?:lib/.+\.rb\z|sig/|README\.rdoc\z|Rakefile\z|\.rdoc_options\z|Gemfile\.lock\z)}
 
+  # A change that can leave a doc comment off its signature: the Ruby, the
+  # signatures, what RDoc leaves out, and Conveyance's settings and pin.
+  MOVABLE = %r{\A(?:lib/|sig/|\.rdoc_options\z|\.config/conveyance/|mise\.(?:toml|lock)\z)}
+
   # A change that can change what RubyCritic finds: the Ruby and the
   # signatures it reads, its settings, or its gems.
   CRITIQUED = %r{\A(?:lib/|sig/|\.rubycritic\.yml\z|Gemfile\.lock\z)}
@@ -149,6 +153,7 @@ class PushCheck
     Trigger.new(paths: TYPED, name: "steep"),
     Trigger.new(paths: METHODS, name: "rbs:parity:built", loads_build: true),
     Trigger.new(paths: DOCUMENTED, name: "rdoc:coverage"),
+    Trigger.new(paths: MOVABLE, name: "lint:conveyance"),
     Trigger.new(paths: CRITIQUED, name: "rubycritic"),
     Trigger.new(paths: WORKFLOWS, name: "lint:workflows"),
     Trigger.new(paths: FLOORS, name: "coverage:floors[%<range>s]"),

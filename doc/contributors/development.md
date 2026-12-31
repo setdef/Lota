@@ -23,7 +23,7 @@ The submodules hold what Lota builds against. `vendor/love` is LÖVE's source at
 
 `bin/setup` needs [mise](https://mise.jdx.dev). It does the rest:
 
-- It installs the tools `mise.toml` pins: Ruby, CMake, Ninja, ccache, clang-format, clang-tidy, the REUSE tool, actionlint, shellcheck, Cutter's command line, Alibi, CrossLint, Poka-Yoke Mutation, and on Linux patchelf.
+- It installs the tools `mise.toml` pins: Ruby, CMake, Ninja, ccache, clang-format, clang-tidy, the REUSE tool, actionlint, shellcheck, Cutter's command line, Alibi, CrossLint, Conveyance, Poka-Yoke Mutation, and on Linux patchelf.
 - Among them is Ruby, which mise downloads from the releases of [outfit-rb/builds](https://github.com/outfit-rb/builds), and compiles nothing. It checks each download against the SHA-256 in `mise.lock`. Lota's lockfile needs mise 2026.12.2 or newer.
 - It runs `bundle install`, which puts the gems in the checkout's own `vendor/bundle` rather than in the Ruby's gem folder, which every checkout using that Ruby shares. Then it runs `rake sources:fetch`, which downloads the source archives the precompiled gem carries, such as OpenAL Soft's, into `vendor/sources`, and keeps each only if its SHA-256 matches `ext/lota/licenses.rb`. On Linux it also downloads the release of each library LÖVE's Makefile builds. On Linux and macOS the downloads go into one cache that every checkout on the computer shares, `lota/sources` in `XDG_CACHE_HOME` (or `~/.cache`), one fetch at a time, and each checkout links them in file by file. The gate runs `sources:fetch` first, so it downloads only what no checkout here has fetched yet.
 - It installs pre-commit's hook, which checks that `Gemfile.lock` matches the `Gemfile` when you commit a change to either, and Lota's pre-push hook (below), and writes the API documentation into `tmp/rdoc`. With `CI=true`, as on a CI runner or a build machine that only runs the checks, it skips pre-commit's hooks and the documentation.
@@ -188,6 +188,7 @@ It runs these checks at once. `rake test:smoke:built` and `rake rbs:parity:built
 - `rake lint:cutter`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over `CHANGELOG.md`, `.config/cutter.yml`, the files that state Lota's version, and the workflows, by the rules that Cutter releases by ([releasing.md](releasing.md));
 - Steep over Lota's code, and RBS over the signatures that a game's developer gets (`rake rbs:public`), when they change `lib/`, `sig/`, `Steepfile`, or `Gemfile.lock`;
 - `rake rbs:parity:built`, once the build ends, when they change `lib/`, `sig/`, `ext/`, or what writes the bindings, which fails a method that has no signature, a signature that has no method, and a signature on the wrong side of `sig/_internal/` ([public-surface.md](design/public-surface.md)). `rake rbs:parity` builds first, and then runs the same check;
+- `rake lint:conveyance`, when they change `lib/`, `sig/`, `.rdoc_options`, `.config/conveyance/`, or the pins in `mise.toml` or `mise.lock`, which fails a doc comment that isn't on its signature ([below](#where-doc-comments-go));
 - `rake rdoc:coverage`, when they change the Ruby in `lib/`, `sig/`, `.rdoc_options`, or `README.rdoc`, which fails a public class, module, constant, attribute, or method without documentation;
 - RubyCritic, `rake rubycritic`, when they change `lib/`, `sig/`, its settings, or `Gemfile.lock`;
 - `rake lint:workflows`, when they change `.github/workflows/` or `.github/actions/`, which runs actionlint and ShellCheck;
@@ -218,7 +219,7 @@ bundle exec rake quick_gate
 bundle exec rake
 ```
 
-`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, Cutter's check, Alibi, CrossLint, and the package checks. Once every test has run, it checks the coverage floors ([above](#what-no-test-runs-rake-coverage)). `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
+`bundle exec rake` is the gate, and it must pass with no errors and no warnings. It builds LÖVE's engine and Lota's extension, runs the tests (the native ones a second time under AddressSanitizer and UndefinedBehaviorSanitizer), the parity harness, RuboCop, RubyCritic, Steep, the signature and RDoc checks, REUSE, clang-format, clang-tidy, Cutter's check, Alibi, CrossLint, Conveyance, and the package checks. Once every test has run, it checks the coverage floors ([above](#what-no-test-runs-rake-coverage)). `bundle exec rake rubocop:autocorrect_all` first saves a round trip.
 
 The checks run at once, in lanes (`tasks/gate.rake`). Each check's output prints whole when it ends, and the gate closes with a table of how long each check took. `LOTA_GATE_JOBS=1` runs them one after another.
 
@@ -306,6 +307,18 @@ $ mise x -- alibi add .config/alibi/rubocop-directives-never.kdl lib/lota/exampl
 `alibi add` asks what you tried, what shows the check has to be off there, why no change to the code satisfies it, and the reason. Each file in `.config/alibi/` says what it bans and why. Commit it with the code. Only Alibi writes these files. When the code an alibi quotes changes, the check fails until you remove the alibi and, if the check is still off there, add it again.
 
 Alibi has no build for Windows on ARM64, and its Linux build needs glibc 2.38. There `rake lint:alibi` says so and checks nothing, and CI checks your push.
+
+### Where doc comments go
+
+A public declaration's doc comment is on its signature in `sig/` ([documentation_style.md](documentation_style.md)). [Conveyance](https://github.com/setdef/Conveyance) fails one that is in `lib/`, and `rake lint:conveyance` runs it, before your push and in the gates. This moves such a comment onto its declaration:
+
+```console
+$ mise x -- conveyance move
+```
+
+It moves no comment while one has nowhere to go, and says what to do about that one. A `:call-seq:` on its own stays in `lib/`, so take it out of a comment before the move, and put it back above the method afterwards. `rake rdoc:coverage` is the other half: it fails a public declaration in `sig/` that has no doc comment.
+
+Conveyance has no build for Windows or Linux on ARM64 or for macOS on Intel, and its macOS build needs macOS 26. There `rake lint:conveyance` says so and checks nothing, and CI checks your push.
 
 ### How files relate
 

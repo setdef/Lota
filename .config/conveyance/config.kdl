@@ -1,0 +1,10 @@
+// SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// What Conveyance, https://github.com/setdef/Conveyance, holds to (rake
+// lint:conveyance): each doc comment in lib/ is on its declaration in sig/,
+// as Markdown, which is how RDoc reads a comment there. It passes over the
+// files that .rdoc_options leaves out.
+move {
+    rdoc as=markdown
+}

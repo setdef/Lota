@@ -410,6 +410,10 @@ class RakeTasksTest < Minitest::Test
     assert_includes prerequisites("lint:all"), "alibi"
   end
 
+  def test_the_lint_gate_checks_that_each_doc_comment_is_on_a_signature
+    assert_includes prerequisites("lint:all"), "conveyance"
+  end
+
   def test_the_lint_gate_checks_how_files_relate
     assert_includes prerequisites("lint:all"), "crosslint"
   end

@@ -77,6 +77,17 @@ strip_components = 1
 bin_path = "."
 os = ["linux/x64", "macos/arm64", "windows/x64"]
 
+# Conveyance moves each doc comment onto its signature in sig/, and fails
+# one that isn't there (.config/conveyance/, rake lint:conveyance). It has no
+# build for Windows or Linux on ARM64 or for macOS on Intel, and its macOS
+# build needs macOS 26 (tasks/tool_build.rb). Its program is at the top of
+# the archive's one folder, which strip_components takes off.
+[tools."github:setdef/Conveyance"]
+version = "1.1.0"
+strip_components = 1
+bin_path = "."
+os = ["linux/x64", "macos/arm64", "windows/x64"]
+
 # Alibi fails the gates at each place where a check is switched off with no
 # alibi in .config/alibi/ (rake lint:alibi). It has no build for Windows on
 # ARM64, and its Linux build needs glibc 2.38 (tasks/lint.rake).

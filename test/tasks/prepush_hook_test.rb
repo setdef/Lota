@@ -52,6 +52,7 @@ class PrePushHookTest < Minitest::Test
     namespace(:rbs) { namespace(:parity) { task(:built) { stand_in("rbs:parity:built") } } }
     namespace(:lint) do
       task(:alibi) { stand_in("lint:alibi") }
+      task(:conveyance) { stand_in("lint:conveyance") }
       task(:crosslint) { stand_in("lint:crosslint") }
       task(:cutter) { stand_in("lint:cutter") }
     end
@@ -128,6 +129,7 @@ class PrePushHookTest < Minitest::Test
     assert_equal [
       "compile",
       "lint:alibi",
+      "lint:conveyance",
       "lint:crosslint",
       "lint:cutter",
       "rbs:parity:built",

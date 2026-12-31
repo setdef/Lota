@@ -8,10 +8,7 @@
 # with "- " as text.
 #
 # sig/fiddle.rbs isn't Lota's, and sig/lota/callables.rbs has interfaces,
-# which a game can't name. RDoc lists everything a signature file
-# declares, so the other signature files named below wait until each thing
-# they declare has a doc comment, and until then their comments are in lib/
-# (https://github.com/setdef/Lota/issues/11).
+# which a game can't name.
 #
 # A pattern can't start with ^ or \A alone: RDoculous matches it to a whole
 # path, and RDoc to one from here.

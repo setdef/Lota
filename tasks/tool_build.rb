@@ -68,6 +68,11 @@ class ToolBuild
     "aarch64-mingw" => "Windows on ARM64",
     "x86_64-darwin" => "macOS on Intel",
   })
+  CONVEYANCE = new(name: "Conveyance", glibc: { "x86_64-linux" => "2.28" }, darwin: 25, unbuilt: {
+    "aarch64-mingw" => "Windows on ARM64",
+    "aarch64-linux" => "Linux on ARM64",
+    "x86_64-darwin" => "macOS on Intel",
+  })
   CROSSLINT = new(name: "CrossLint", glibc: { "x86_64-linux" => "2.39" }, darwin: 25, unbuilt: {
     "aarch64-mingw" => "Windows on ARM64",
     "aarch64-linux" => "Linux on ARM64",

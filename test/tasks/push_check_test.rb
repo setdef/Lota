@@ -77,6 +77,16 @@ class PushCheckTest < Minitest::Test
     refute_includes names(%w[README.md]), ruby
   end
 
+  # conveyance check reads the Ruby, the signatures, what RDoc leaves out,
+  # and its settings.
+  def test_a_change_to_the_ruby_or_the_signatures_checks_that_each_doc_comment_is_on_a_signature
+    assert_includes names(%w[lib/lota.rb]), "lint:conveyance"
+    assert_includes names(%w[sig/lota.rbs]), "lint:conveyance"
+    assert_includes names(%w[.rdoc_options]), "lint:conveyance"
+    assert_includes names(%w[.config/conveyance/config.kdl]), "lint:conveyance"
+    refute_includes names(%w[tasks/gate.rake]), "lint:conveyance"
+  end
+
   def test_a_change_to_the_coverage_floors_checks_that_none_allows_more
     assert_includes names(%w[.config/coverage/linux.yml]), "coverage:floors[#{RANGE}]"
     refute_includes names(%w[.config/cutter.yml]), "coverage:floors[#{RANGE}]"

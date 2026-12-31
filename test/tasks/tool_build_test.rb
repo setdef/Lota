@@ -65,6 +65,19 @@ class ToolBuildTest < Minitest::Test
     assert_equal "CrossLint has no build for macOS on Intel", crosslint("x86_64-darwin25")
   end
 
+  def test_conveyance_runs_where_it_has_a_build_and_says_why_elsewhere
+    conveyance = -> (arch, glibc: nil, release: "25.0.0") { ToolBuild::CONVEYANCE.missing(arch:, glibc:, release:) }
+
+    assert_nil conveyance.call("arm64-darwin25")
+    assert_nil conveyance.call("x86_64-linux", glibc: "2.28")
+    assert_nil conveyance.call("x64-mingw-ucrt")
+    assert_equal "Conveyance's macOS build needs macOS 26", conveyance.call("arm64-darwin24", release: "24.6.0")
+    assert_equal "Conveyance's Linux build needs glibc 2.28, and this computer has 2.27", conveyance.call("x86_64-linux", glibc: "2.27")
+    assert_equal "Conveyance has no build for Windows on ARM64", conveyance.call("aarch64-mingw-ucrt")
+    assert_equal "Conveyance has no build for Linux on ARM64", conveyance.call("aarch64-linux", glibc: "2.43")
+    assert_equal "Conveyance has no build for macOS on Intel", conveyance.call("x86_64-darwin25")
+  end
+
   # Ubuntu 22.04, where CI's Linux gates run, has glibc 2.35.
   def test_cutters_build_for_linux_on_arm64_needs_a_newer_glibc_than_its_other
     assert_nil cutter("x86_64-linux", glibc: "2.35")
