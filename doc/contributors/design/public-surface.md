@@ -28,12 +28,12 @@ class Texture
 end
 ```
 
-`initialize_copy` is the one private method declared outside: a game calls it by `clone` and `dup`, and the reference documents what the copy is.
-
 That line is how about 50 public classes, which each wrap one of `Lota::Native`'s, are checked in full without naming it in public. `Lota::Object` defines the protected reader, and each class's internal signature narrows what the reader returns and types `@native`. Two rules follow:
 
 - **A class with subclasses that wrap other engine classes has no type for `@native`.** Steep takes one type for an instance variable in a class and all its subclasses. So the signatures of `Lota::Object`, `Lota::Data`, `Lota::Physics::Shape`, and `Lota::Physics::Joint` say `native ()`, which declares the reader without the variable, and their code calls `native`. In their code, Steep doesn't check `@native`, and its default level says nothing.
 - **`rake rbs:parity` accepts a reader that a subclass's signature narrows,** though the subclass doesn't define it. A reader only returns what each class set. It still refuses any other inherited method.
+
+`initialize_copy` is the one private method declared outside: a game calls it by `clone` and `dup`, and the reference documents what the copy is.
 
 Types that public methods take or return stay in public, whichever code uses them most. `Lota::Event` has the types of an event's arguments, which the private `Lota::Variant` reads.
 
@@ -54,7 +54,7 @@ Three checks keep the sides right:
 
 ## The reference
 
-RDoc reads `lib/` and `sig/`, and gives a page to a class that `private_constant` hides. So `.rdoc_options` leaves out `sig/_internal/`, each file of `lib/` that defines only internals, and an internal class or module has a file with nothing public in it. RDoc does leave out a private constant that holds a value, so such a one can stay beside the code that reads it. It also leaves out the folders of code that isn't Lota's library, such as `tasks/`. `rake rdoc` and [RDoculous](https://github.com/setdef/RDoculous) read `.rdoc_options`, and `lota.gemspec` passes the same list to the RDoc that `gem install` runs, which doesn't. The gemspec also lists the signatures for that RDoc, which looks in the gem's `lib/` alone by itself. `:nodoc:` isn't used, since RDoc ignores it in several places without a word. Alibi fails a commit that brings one back.
+RDoc reads `lib/` and `sig/`, and gives a page to a class that `private_constant` hides. So `.rdoc_options` leaves out `sig/_internal/` and each file of `lib/` that defines only internals, and an internal class or module has a file with nothing public in it. RDoc does leave out a private constant that holds a value, so such a one can stay beside the code that reads it. It also leaves out the folders of code that isn't Lota's library, such as `tasks/`. `rake rdoc` and [RDoculous](https://github.com/setdef/RDoculous) read `.rdoc_options`, and `lota.gemspec` passes the same list to the RDoc that `gem install` runs, which doesn't. The gemspec also lists the signatures for that RDoc, which looks in the gem's `lib/` alone by itself. `:nodoc:` isn't used, since RDoc ignores it in several places without a word. Alibi fails a commit that brings one back.
 
 ## What this doesn't do
 
