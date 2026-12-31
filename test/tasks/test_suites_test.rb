@@ -38,13 +38,13 @@ class TestSuitesTest < Minitest::Test
   end
 
   # rake test:at_once, after the unit tests, runs every file of test:ruby but
-  # test/tasks/rake_tasks_test.rb, on each system but Windows.
-  def test_the_unit_tests_and_at_once_run_every_test_file_but_the_rake_tasks_tests
+  # test/tasks/sanitized_suite_test.rb, on each system but Windows.
+  def test_the_unit_tests_and_at_once_run_every_test_file_but_the_sanitized_suites
     at_once = AtOnce.new(suite: TEST_SUITES.fetch(:ruby), units: UNIT_TESTS, harness_units: PARITY_UNITS, env: {},
       platform: "x86_64-linux")
     run = Dir.chdir(TreeHelper::ROOT) { UNIT_TESTS + at_once.files }
 
-    assert_equal %w[test/tasks/rake_tasks_test.rb], files(TEST_SUITES.fetch(:ruby)) - run
+    assert_equal %w[test/tasks/sanitized_suite_test.rb], files(TEST_SUITES.fetch(:ruby)) - run
     assert_empty AtOnce::SLICES.keys - run
     assert_equal run.uniq, run
   end

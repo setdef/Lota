@@ -43,9 +43,9 @@ class AtOnce
     test/tasks/release_source_gem_test.rb
   ].freeze
 
-  # The files no such run takes. test/tasks/rake_tasks_test.rb runs Lota's
-  # Rake tasks, the sanitized suite among them, for minutes.
-  LEAVES_OUT = %w[test/tasks/rake_tasks_test.rb].freeze
+  # The files no such run takes. test/tasks/sanitized_suite_test.rb runs the
+  # sanitized suite, for minutes.
+  LEAVES_OUT = %w[test/tasks/sanitized_suite_test.rb].freeze
 
   # The files whose tests would keep one process running after the others end,
   # and how many processes share each.

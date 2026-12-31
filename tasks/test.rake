@@ -25,7 +25,7 @@ Rake::Task["test"].clear if Rake::Task.task_defined?("test")
 # sanitized suite, which it runs a part of. The committed bindings are
 # checked before anything builds anyway (bindings:check).
 QUICK_LEAVES_OUT = %w[
-  RakeTasksTest#test_the_native_suite_passes_under_the_sanitizers
+  SanitizedSuiteTest#test_the_native_suite_passes_under_the_sanitizers
   LotaRunTest
   CloseModulesTest
   InProcessRestartTest
@@ -86,7 +86,7 @@ QUICK_SANITIZED = %w[
 # (tasks/at_once.rb).
 def at_once = AtOnce.new(suite: TEST_SUITES.fetch(:ruby), units: UNIT_TESTS, harness_units: PARITY_UNITS)
 
-# test:ruby includes a test that runs test:native (test/tasks/rake_tasks_test.rb),
+# test:ruby includes a test that runs test:native (test/tasks/sanitized_suite_test.rb),
 # so rake test runs both.
 desc "Run all tests, test:native among them"
 task test: %w[test:ruby]

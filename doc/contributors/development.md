@@ -100,7 +100,7 @@ When a process crashes, `rake test:at_once` prints everything it printed. The la
 
 It leaves these to CI:
 
-- `test/tasks/rake_tasks_test.rb`, which runs Lota's Rake tasks, the sanitized suite among them, for minutes.
+- `test/tasks/sanitized_suite_test.rb`, which runs the sanitized suite, for minutes.
 - On macOS, the tests that move the pointer, take the keyboard focus, fill the screen, or replace what you copied. `tasks/mac_desktop.rb` lists each one with its reason.
 - On Windows, the tests that do any of those (`tasks/windows_desktop.rb`), and those that Windows never runs ([windows.md](windows.md)).
 
@@ -128,7 +128,7 @@ The floors are in `.config/coverage/`, a file for each system, since each has co
 - `rake "coverage:floors[OLD..NEW]"` fails when a commit lets a file miss more than before.
 - When you move a file that has a floor, move its entry to the new path by hand. The check follows a move that git sees as a rename.
 
-CI checks the floors after you push, in the gate on Linux and macOS and in the Windows checks, and the checks before a push don't. CI runs more tests than `rake coverage` does, such as those that take the pointer and `test/tasks/rake_tasks_test.rb`, which runs Lota's Rake tasks, so a line that only those tests run passes in CI and counts as missed by `rake coverage`. On a Mac, `rake coverage` fails for files under `tasks/` for that reason: of what it names, answer for the files you changed.
+CI checks the floors after you push, in the gate on Linux and macOS and in the Windows checks, and the checks before a push don't. CI runs more tests than `rake coverage` does, such as those that take the pointer and `test/tasks/sanitized_suite_test.rb`, so a line that only those tests run passes in CI and counts as missed by `rake coverage`. Test such a line in a test that `rake coverage` runs too, so that `rake coverage` passes on a checkout that nobody has changed, and what it reports comes from your change.
 
 The count takes in every Ruby file git knows, except those in `test/`, `vendor/`, and `doc/`: `lib/`, `exe/`, `ext/`, `tasks/`, `ipad/`, `.github/`, `bin/`, and the `Rakefile`. A file that no process loads misses all it has. `rake lint:alibi` fails for a SimpleCov comment that takes code out of the count ([below](#switching-a-check-off)). Three kinds of code need care, because Ruby doesn't count them:
 
@@ -181,7 +181,7 @@ It runs these checks at once. `rake test:smoke:built` and `rake rbs:parity:built
 
 - RuboCop, `rake rubocop:changed`, over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or the gems RuboCop runs on;
 - the unit tests;
-- `rake test:smoke:built`, once the build ends, which runs the test files that the commits add or change, and `test/native/readme_games_test.rb`, which runs the README's games with `lota`, so Lota loads, opens a window, and runs a game. It also runs the tests that compare a list, or what a walk of the files finds, with Lota's files, such as the reference's test and the source gem's, whatever the commits change. `AtOnce::SMOKE_TESTS` and `AtOnce::LISTING_TESTS` in `tasks/at_once.rb` list the files that always run; add one only if the checks still take about a minute with it. Like `rake test:at_once` (above), it never runs `test/tasks/rake_tasks_test.rb`, or a test that would take your keyboard, pointer, or focus. It runs neither the parity games nor the sanitized tests;
+- `rake test:smoke:built`, once the build ends, which runs the test files that the commits add or change, and `test/native/readme_games_test.rb`, which runs the README's games with `lota`, so Lota loads, opens a window, and runs a game. It also runs the tests that compare a list, or what a walk of the files finds, with Lota's files, such as the reference's test and the source gem's, whatever the commits change. `AtOnce::SMOKE_TESTS` and `AtOnce::LISTING_TESTS` in `tasks/at_once.rb` list the files that always run; add one only if the checks still take about a minute with it. Like `rake test:at_once` (above), it never runs `test/tasks/sanitized_suite_test.rb`, or a test that would take your keyboard, pointer, or focus. It runs neither the parity games nor the sanitized tests;
 - the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml`, `LICENSES/`, or `tasks/ruby_header.rb`. It also fails a Ruby file whose header `rake reuse:normalize_ruby` would rewrite;
 - `rake lint:alibi`, over every file git knows, which fails a check switched off with no alibi ([below](#switching-a-check-off));
 - `rake lint:crosslint`, which fails files that no longer relate as `.config/crosslint/` says ([below](#how-files-relate));

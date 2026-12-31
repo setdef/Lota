@@ -9,39 +9,21 @@ require_relative "tree_helper"
 require_relative "../engine_helper"
 require_relative "../replaced_method"
 require_relative "../lovetest/lovetest_skips"
+require_relative "rake_application"
 require_relative "../../tasks/windows_desktop"
-require "rake"
 
 # Loads the repository's Rakefile and runs the engine and C++ tasks that
 # finish in seconds against the real tree. The engine build itself is too
-# slow for the unit suite; the default task runs it.
+# slow for the unit suite; the default task runs it, and
+# test/tasks/sanitized_suite_test.rb the sanitized one.
 class RakeTasksTest < Minitest::Test
   include TreeHelper
+  include RakeApplication
   include ReplacedMethod
 
   # What runs the Rakefile's top level, whose methods and whose sh and ruby
   # a task's block calls.
   MAIN = TOPLEVEL_BINDING.receiver
-
-  # The Rakefile defines constants, so it loads once per process. Its
-  # tasks land in whichever application is current as it loads, and Rake
-  # changes into the Rakefile's directory.
-  def self.application
-    @application ||= Rake::Application.new.tap do |application|
-      Rake.application = application
-      application.init("rake", ["--rakefile", File.join(ROOT, "Rakefile")])
-      application.load_rakefile
-    end
-  end
-
-  def setup
-    @previous = Rake.application
-    Rake.application = self.class.application
-  end
-
-  def teardown
-    Rake.application = @previous
-  end
 
   # Runs a task again, even if it ran before, and returns its stdout. A
   # task that aborts, as a failed gate does, fails the test with what it
@@ -62,12 +44,6 @@ class RakeTasksTest < Minitest::Test
   def prerequisites(name)
     Rake::Task[name].prerequisites
   end
-
-  # What a sanitized run printed to stderr, where ASan's and UBSan's
-  # reports go, and Ruby's [BUG] report when a crash reaches Ruby's
-  # signal handler, less the memory map that report ends with, a
-  # line for each of thousands of regions.
-  def reported(err) = err.lines.grep_v(/\A\h+-\h+ [-r][-w][-x]/).join
 
   # rake bench opens a window for each of dozens of runs, so the gate
   # never runs it; it builds what it runs, Lota and the reference love.
@@ -303,7 +279,7 @@ class RakeTasksTest < Minitest::Test
   def test_the_quick_gate_excludes_the_slow_tests_and_keeps_the_rest
     pattern = Regexp.new(QUICK_EXCLUDE[%r{\A/(.*)/\z}, 1])
 
-    assert_match pattern, "RakeTasksTest#test_the_native_suite_passes_under_the_sanitizers"
+    assert_match pattern, "SanitizedSuiteTest#test_the_native_suite_passes_under_the_sanitizers"
     assert_match pattern, "GravityWarsTest#test_the_translation_matches_love_frame_by_frame"
     refute_match pattern, "ArkanoidTest#test_1_01_theballthebricktheplatform_matches_love_frame_by_frame"
     refute_match pattern, "RakeTasksTest#test_default_task_is_the_gate"
@@ -433,63 +409,6 @@ class RakeTasksTest < Minitest::Test
 
     refute_empty tasks
     assert_empty tasks.reject { |task| task.is_a?(TestFiles::Task) }.map(&:name)
-  end
-
-  # A test of the native suite that skips everywhere but Linux.
-  OFF_LINUX_SKIP = /^\s*skip\b.*\bunless TestHome::LINUX$/
-
-  # How many of the native suite's tests skip off Linux, counted from
-  # their source, as LovetestSkips counts Lövetest's, so that a skip added
-  # off Linux is counted without a number written down for it. A skip in a
-  # file's setup skips each of its tests, as refused_dialogs_test.rb's does.
-  def off_linux_skips
-    Dir.glob(TEST_SUITES.fetch(:native), base: ROOT).sum { |file| off_linux_skips_in(File.read(File.join(ROOT, file))) }
-  end
-
-  def off_linux_skips_in(source)
-    method = nil
-    source.each_line.sum do |line|
-      method = Regexp.last_match(1) if line =~ /^\s*def (\w+)/
-      next 0 unless line.match?(OFF_LINUX_SKIP)
-
-      (method == "setup") ? source.scan(/^\s*def test_/).size : 1
-    end
-  end
-
-  # rake test runs the sanitized suite through this test, so every line of
-  # test:native runs in the gate. Its skips, counted from Lövetest's Lua
-  # (test/lovetest/lovetest_skips.rb), are Lövetest's discard,
-  # requestAttention, showMessageBox, openURL, vibrate, pump, and wait
-  # tests, which Lövetest skips everywhere (test/lovetest/tests/graphics.rb,
-  # window.rb, system.rb, and event.rb), its getSource, setSource, and
-  # RecordingDevice tests, the last of which skips where OpenAL Soft plays
-  # into the wave writer, as the suite's does everywhere
-  # (test/lovetest/tests/filesystem.rb and audio.rb), and, on a GitHub
-  # runner on Linux, the window tests xvfb cannot pass (window.rb). Off
-  # Linux, each of the suite's tests that skips unless TestHome::LINUX
-  # skips too, counted from the tests' source (OFF_LINUX_SKIP), such as the
-  # sanitizers' own LeakSanitizer test, as LeakSanitizer runs at exit on
-  # Linux only (test/sanitizers/sanitizer_test.rb), and the file dialog
-  # tests that answer zenity (test/native/file_dialog_test.rb). Lövetest's
-  # isEnabled, getName, and getData sensor tests skip too where the machine
-  # has neither an accelerometer nor a gyroscope
-  # (test/lovetest/tests/sensor.rb), which this asks the machine, opening
-  # the sensor module as the suite will.
-  def test_the_native_suite_passes_under_the_sanitizers
-    task = Rake::Task["test:native"].tap(&:reenable)
-    failure = nil
-    out, err = capture_subprocess_io do
-      task.invoke
-    rescue RuntimeError => e
-      failure = e
-    end
-
-    assert_nil failure, "#{failure&.message}\n#{out}\n#{reported(err)}"
-    EngineHelper.open_modules(:Sensor)
-    sensorless = %i[accelerometer gyroscope].none? { |sensor_type| Lota::Sensor.sensor?(sensor_type) }
-    skips = LovetestSkips.expected + (TestHome::LINUX ? 0 : off_linux_skips) + (sensorless ? 3 : 0)
-    assert_match(/^\d+ runs, \d+ assertions, 0 failures, 0 errors, #{skips} skips$/, out)
-    assert_includes err, "#{SanitizedBuild::PRELOADS.fetch(ENGINE_PLATFORM)}="
   end
 
   def test_engine_source_list_matches_vendor_love

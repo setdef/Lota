@@ -175,7 +175,7 @@ class SanitizedBuildTest < Minitest::Test
       RUBY
 
       environment, *command = tree(root, "/usr/bin/c++").command([probe])
-      output, status = Open3.capture2e({ "TEST" => "test/tasks/rake_tasks_test.rb" }.merge(environment), *command)
+      output, status = Open3.capture2e({ "TEST" => "test/tasks/sanitized_suite_test.rb" }.merge(environment), *command)
       assert status.success?, output
       assert_includes output, "1 runs, 1 assertions, 0 failures"
     end

@@ -120,13 +120,13 @@ UNIT_PRELUDE = %(require "unit_guard"; UnitGuard.install)
 # The gate runs test:ruby as the shards below, which together hold exactly
 # its files, so that it runs them at the same time (tasks/gate.rake). The
 # unit tests are a shard, run as test:unit runs them; the generator's
-# tests and rake_tasks_test.rb, the slowest, are shards of their own;
-# test/tasks/rake_tasks_test.rb also runs the C++ gates and the sanitized
+# tests and the tests of Lota's Rake tasks, the slowest, are shards of their
+# own; test/tasks/sanitized_suite_test.rb, in the latter, runs the sanitized
 # suite.
 RUBY_SHARDS = {
   unit: UNIT_TESTS,
   generator: %w[test/tasks/bindings/**/*_test.rb],
-  rake_tasks: %w[test/tasks/rake_tasks_test.rb],
+  rake_tasks: %w[test/tasks/rake_tasks_test.rb test/tasks/sanitized_suite_test.rb],
 }.then do |shards|
   taken = shards.values.flat_map { |globs| Dir[*globs] }
   shards.merge(

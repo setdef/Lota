@@ -43,9 +43,9 @@ module TestFiles
   # Minitest's TestTask reads (minitest/test_task.rb, make_test_cmd). A
   # task reads them as it starts its run, so the run itself starts without
   # them. A test that invokes a test task in its own process, as
-  # test/tasks/rake_tasks_test.rb invokes test:native, would otherwise run
+  # test/tasks/sanitized_suite_test.rb invokes test:native, would otherwise run
   # the files the outer run was told to: rake test:ruby
-  # TEST=test/tasks/rake_tasks_test.rb ran that file again in test:native,
+  # TEST= naming that file ran it again in test:native,
   # whose run ran it again, one process inside another, without end. A,
   # Minitest's options, still reaches the run, so A=--verbose names each
   # test of a nested run as well.

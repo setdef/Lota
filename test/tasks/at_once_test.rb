@@ -24,7 +24,7 @@ class AtOnceTest < Minitest::Test
     "test/a_test.rb",
     "test/unit_test.rb",
     "test/native/readme_games_test.rb",
-    "test/tasks/rake_tasks_test.rb",
+    "test/tasks/sanitized_suite_test.rb",
     NOT_ON_WINDOWS,
     "test/parity/run_test.rb",
   ].freeze
@@ -56,7 +56,7 @@ class AtOnceTest < Minitest::Test
     end
   end
 
-  def test_it_runs_the_suite_but_the_unit_tests_and_the_rake_tasks_tests
+  def test_it_runs_the_suite_but_the_unit_tests_and_the_sanitized_suites_test
     in_test_tree do
       assert_equal ["test/a_test.rb", "test/native/readme_games_test.rb", NOT_ON_WINDOWS], at_once(env: {}).files
     end
@@ -78,7 +78,7 @@ class AtOnceTest < Minitest::Test
 
   def test_the_smoke_tier_runs_its_games_and_the_tests_a_push_changes
     in_test_tree do
-      changed = ["test/parity/run_test.rb", "test/unit_test.rb", "test/tasks/rake_tasks_test.rb", "lib/lota.rb"]
+      changed = ["test/parity/run_test.rb", "test/unit_test.rb", "test/tasks/sanitized_suite_test.rb", "lib/lota.rb"]
 
       assert_equal ["test/parity/run_test.rb", *AtOnce::LISTING_TESTS, *AtOnce::SMOKE_TESTS].sort, at_once.smoke_files(changed)
     end

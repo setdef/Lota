@@ -41,6 +41,7 @@ module WindowsExcluded
     "test/tasks/reference_lovetest_test.rb" => NO_PARITY,
     "test/tasks/retry_test.rb" => "it runs bin/retry, #{NO_SHEBANG}",
     "test/tasks/sanitized_build_test.rb" => "it asks /usr/bin/c++ for AddressSanitizer's runtime",
+    "test/tasks/sanitized_suite_test.rb" => "it loads Lota's Rake tasks, which need #{NO_BUNDLE}",
     "test/tasks/setup_test.rb" => "it runs bin/setup, #{NO_SHEBANG}; Windows has bin/setup.ps1",
     "test/tasks/vulkan_present_patch_test.rb" => "it applies a patch with #{NO_PATCH}",
     "test/tasks/vulkan_swap_chain_patches_test.rb" => "it applies patches with #{NO_PATCH}",
