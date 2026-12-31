@@ -105,6 +105,7 @@ UNIT_TESTS = %w[
   test/tasks/reuse_report_test.rb
   test/tasks/ruby_header_test.rb
   test/tasks/same_binary_test.rb
+  test/tasks/same_members_test.rb
   test/tasks/signature_sides_test.rb
   test/tasks/test_files_test.rb
   test/tasks/test_pool_test.rb
