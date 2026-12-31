@@ -3,35 +3,62 @@
 
 module Lota
   module Graphics
+    # The renderer's limits, which Lota::Graphics.system_limits returns,
+    # translated from the table love.graphics.getSystemLimits returns
+    # (src/modules/graphics/wrap_Graphics.cpp, w_getSystemLimits): a
+    # frozen value with a field for each of LÖVE's limit names (rule 28 of
+    # doc/contributors/design/translation.md), each a Float, as LÖVE holds it.
+    #
+    # ### Example
+    #
+    #     Lota::Graphics.system_limits.texturesize # => 16384.0
     class SystemLimits < ::Data
       include Record
 
+      # The largest size of a point, in pixels.
       attr_reader pointsize: Float
 
+      # The largest width or height of a two-dimensional texture, in pixels.
       attr_reader texturesize: Float
 
+      # The largest width, height, or depth of a volume texture, in pixels.
       attr_reader volumetexturesize: Float
 
+      # The largest width or height of a cube texture's face, in pixels.
       attr_reader cubetexturesize: Float
 
+      # The most layers an array texture can have.
       attr_reader texturelayers: Float
 
+      # The most elements a texel buffer can have.
       attr_reader texelbuffersize: Float
 
+      # The largest size of a shader storage buffer, in bytes.
       attr_reader shaderstoragebuffersize: Float
 
+      # The most thread groups a compute shader can run along x in one
+      # dispatch.
       attr_reader threadgroupsx: Float
 
+      # The most thread groups a compute shader can run along y in one
+      # dispatch.
       attr_reader threadgroupsy: Float
 
+      # The most thread groups a compute shader can run along z in one
+      # dispatch.
       attr_reader threadgroupsz: Float
 
+      # The most canvases that drawing can go to at once.
       attr_reader multicanvas: Float
 
+      # The most antialiasing samples a canvas can take for each pixel.
       attr_reader texturemsaa: Float
 
+      # The most anisotropic filtering a texture's filter can ask for.
       attr_reader anisotropy: Float
 
+      # Makes a SystemLimits from a field for each limit.
+      # Lota::Graphics.system_limits makes the one a game reads.
       def self.new: (pointsize: Float, texturesize: Float, volumetexturesize: Float, cubetexturesize: Float, texturelayers: Float, texelbuffersize: Float, shaderstoragebuffersize: Float, threadgroupsx: Float, threadgroupsy: Float, threadgroupsz: Float, multicanvas: Float, texturemsaa: Float, anisotropy: Float) -> instance
                   | (**Float fields) -> instance
     end
