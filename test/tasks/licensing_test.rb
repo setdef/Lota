@@ -517,6 +517,30 @@ license: ["LGPL-2.0-or-later", "GPL-2.0-or-later"],
     assert_empty ios.values.select { |component| component.fetch("license").any? { |license| license.include?("LGPL") } }
   end
 
+  # A library the Windows bundle links statically is built from the same
+  # release as the Linux library, and FreeType without bzip2.
+  def test_each_windows_work_is_recorded_as_the_linux_library_built_from_its_release
+    {
+      "zlib" => "libz.so.1",
+      "libogg" => "libogg.so.0",
+      "libtheoradec" => "libtheoradec.so.2",
+      "libvorbis" => "libvorbis.so.0",
+      "libvorbisfile" => "libvorbisfile.so.3",
+      "libmodplug" => "libmodplug.so.1",
+      "HarfBuzz" => "libharfbuzz.so",
+    }.each do |name, soname|
+      work = record.works.find { |work| work.name == "#{name} (Windows)" }
+      linux = record.framework_for(soname)
+
+      assert_equal [linux.copyright, linux.license], [work.copyright, work.license], name
+    end
+    freetype = record.works.find { |work| work.name == "FreeType (Windows)" }
+    linux = record.framework_for("libfreetype.so.6")
+
+    assert_equal linux.copyright.grep_v(/Julian Seward/), freetype.copyright
+    assert_equal linux.license - ["bzip2-1.0.6"], freetype.license
+  end
+
   def test_a_framework_the_record_lacks_is_unrecorded
     error = assert_raises(Licensing::Unrecorded) { Licensing.new("record.rb").framework_for("Y.framework") }
 

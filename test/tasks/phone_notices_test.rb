@@ -18,6 +18,30 @@ class PhoneNoticesTest < Minitest::Test
 
   VULKAN = ["Vulkan-Headers", "volk", "Vulkan Memory Allocator"].freeze
 
+  # For each library a phone's notices name, the desktop library it is
+  # recorded as, from the same release or built from the same files.
+  DESKTOP_COUNTERPARTS = {
+    "Android" => {
+      "zlib" => "libz.so.1",
+      "libogg" => "libogg.so.0",
+      "libtheoradec" => "libtheoradec.so.2",
+      "libvorbis" => "libvorbis.so.0",
+      "libvorbisfile" => "libvorbisfile.so.3",
+      "libmodplug" => "libmodplug.so.1",
+      "HarfBuzz" => "libharfbuzz.so",
+      "SDL" => "libSDL3.so.0",
+    },
+    "iOS" => {
+      "FreeType" => "freetype.framework",
+      "HarfBuzz" => "harfbuzz.framework",
+      "libvorbis" => "vorbis.framework",
+      "libogg" => "ogg.framework",
+      "libtheora" => "theora.framework",
+      "libmodplug" => "libmodplug.framework",
+      "SDL" => "SDL3.framework",
+    },
+  }.freeze
+
   def record
     @record ||= Licensing.load(File.join(ROOT, "ext/lota/licenses.rb"))
   end
@@ -75,6 +99,53 @@ class PhoneNoticesTest < Minitest::Test
     assert_equal ["libopenal.so", true, "1.24.3"], [openal.file, openal.separate, openal.version]
     assert_equal "app/sources/openal-soft-1.24.3.tar.bz2", openal.source&.file
     assert_equal ["libSDL3.so", true, "3.4.22"], by_name.fetch("SDL").then { |sdl| [sdl.file, sdl.separate, sdl.version] }
+  end
+
+  def test_each_phones_libraries_are_credited_as_the_desktop_libraries_built_like_them
+    DESKTOP_COUNTERPARTS.each do |phone, counterparts|
+      by_name = components(phone).to_h { |component| [component.name, component] }
+
+      counterparts.each do |name, desktop|
+        recorded = record.framework_for(desktop)
+        component = by_name.fetch(name)
+
+        assert_equal [recorded.copyright, recorded.license], [component.copyright, component.license], "#{phone}'s #{name}"
+      end
+    end
+  end
+
+  # Android's FreeType is built without bzip2, and its OpenAL Soft with the
+  # backend for OpenSL ES, which is the Android Open Source Project's.
+  def test_androids_freetype_and_openal_soft_differ_from_linuxs_in_what_android_compiles
+    by_name = components("Android").to_h { |component| [component.name, component] }
+    freetype = record.framework_for("libfreetype.so.6")
+    openal = record.framework_for("libopenal.so.1")
+
+    assert_equal freetype.license - ["bzip2-1.0.6"], by_name.fetch("FreeType").license
+    assert_equal freetype.copyright.grep_v(/Julian Seward/), by_name.fetch("FreeType").copyright
+    assert_equal openal.license + ["Apache-2.0"], by_name.fetch("OpenAL Soft").license
+    assert_equal openal.copyright + ["2011 The Android Open Source Project"], by_name.fetch("OpenAL Soft").copyright
+  end
+
+  # The record of a phone's works goes by the libraries the engine's build
+  # for it links.
+  def test_each_archive_a_phones_engine_links_is_recorded_for_that_phone
+    ios = File.read(File.join(ROOT, "ext/lota/engine/dependencies_ios.cmake"))[/foreach\(library IN ITEMS ([^)]+)\)/, 1]
+    android = File.read(File.join(ROOT, "ext/lota/engine/dependencies_android.cmake"))
+      .scan(%r{LOTA_ANDROID_DEPS_DIR\}/lib/(\w+\.a)$}).flatten
+    linked = {
+      "iOS" => ios.split.map { |name| "vendor/love-apple-dependencies/iOS/libraries/#{name}.xcframework/ios-arm64/lib.a" },
+      "Android" => android.map { |name| "tmp/android/deps/arm64-v8a/lib/#{name}" },
+    }
+
+    linked.each do |phone, archives|
+      refute_empty archives
+      archives.each do |archive|
+        path = File.join(ROOT, archive)
+
+        assert(record.works.any? { |work| work.platform == phone && work.covers?(path, ROOT) }, "#{phone}: #{archive}")
+      end
+    end
   end
 
   def test_no_work_of_another_platform_reaches_a_phone
