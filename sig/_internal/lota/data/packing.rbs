@@ -4,7 +4,7 @@
 module Lota
   class Data
     module Packing
-      type option = :int | :uint | :float | :char | :string | :zstr | :padding | :paddalign | :nop
+      type option = :int | :uint | :float | :char | :string | :zstr | :padding | :paddalign | nil
 
       MAXINTSIZE: Integer
 
@@ -12,18 +12,18 @@ module Lota
 
       MAXALIGN: Integer
 
-      MAXSIZE: Integer
+      SIZE_T: Integer
 
-      NATIVE_LITTLE: bool
+      MAXSIZE: Integer
 
       FIXED: Hash[String, [option, Integer]]
 
       UNSIGNED: Integer
 
+      SIGNED: Range[Integer]
+
       class Format
         attr_reader little: bool
-
-        attr_reader maxalign: Integer
 
         def initialize: (String format) -> void
 
@@ -54,7 +54,7 @@ module Lota
 
       private def self.pack_uint: (String packed, ::Object? value, Integer size, bool little) -> String
 
-      private def self.packint: (String packed, Integer n, bool little, Integer size, bool negative) -> String
+      private def self.packint: (String packed, Integer n, bool little, Integer size) -> String
 
       private def self.unpackint: (String data, Integer at, bool little, Integer size, bool signed) -> Integer
 

@@ -5,6 +5,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
+require "rbconfig/sizeof"
+
 module Lota
   class Data
     # Lua 5.3's string.pack, string.unpack, and string.packsize, which
@@ -30,25 +32,25 @@ module Lota
       # MAXINTSIZE, the most bytes of an integer (line 180).
       MAXINTSIZE = 16
       # SZINT, the bytes of a lua_Integer (line 189).
-      SZINT = [0].pack("j!").bytesize
+      SZINT = RbConfig::SIZEOF.fetch("ptrdiff_t")
       # MAXALIGN, the alignment of the widest of a double, a pointer, and
-      # a lua_Integer (lines 200-205).
-      MAXALIGN = [[0.0].pack("d").bytesize, [0].pack("j!").bytesize].max
+      # a lua_Integer (lines 200-205), where a double is the widest.
+      MAXALIGN = RbConfig::SIZEOF.fetch("double")
+      # A size_t's bytes.
+      SIZE_T = RbConfig::SIZEOF.fetch("size_t")
       # MAXSIZE, a size that fits in an int (lines 155-156).
       MAXSIZE = (2 ** 31) - 1
-      # nativeendian (lines 193-196).
-      NATIVE_LITTLE = [1].pack("s").getbyte(0) == 1
       # The options of a fixed size and kind (getoption, lines 290-325).
       FIXED = {
         "b" => [:int, 1],
         "B" => [:uint, 1],
-        "h" => [:int, [0].pack("s!").bytesize],
-        "H" => [:uint, [0].pack("s!").bytesize],
-        "l" => [:int, [0].pack("l!").bytesize],
-        "L" => [:uint, [0].pack("l!").bytesize],
+        "h" => [:int, RbConfig::SIZEOF.fetch("short")],
+        "H" => [:uint, RbConfig::SIZEOF.fetch("short")],
+        "l" => [:int, RbConfig::SIZEOF.fetch("long")],
+        "L" => [:uint, RbConfig::SIZEOF.fetch("long")],
         "j" => [:int, SZINT],
         "J" => [:uint, SZINT],
-        "T" => [:uint, [0].pack("J!").bytesize],
+        "T" => [:uint, SIZE_T],
         "f" => [:float, 4],
         "d" => [:float, 8],
         "n" => [:float, 8],
@@ -56,18 +58,20 @@ module Lota
         "z" => [:zstr, 0],
         "X" => [:paddalign, 0],
       }.freeze
-      # Bits of a lua_Unsigned.
+      # Every bit of a lua_Unsigned, and the range of a lua_Integer.
       UNSIGNED = (2 ** (8 * SZINT)) - 1
+      SIGNED = (-(2 ** ((8 * SZINT) - 1))..((2 ** ((8 * SZINT) - 1)) - 1))
 
       # A format string being read, with the byte order and alignment its
       # options set (Header, lines 222-226).
       class Format
-        attr_reader :little, :maxalign
+        attr_reader :little
 
         def initialize(format)
           @format = format
           @index = 0
-          @little = NATIVE_LITTLE
+          # Every processor Lota builds for is little-endian.
+          @little = true
           @maxalign = 1
         end
 
@@ -84,16 +88,16 @@ module Lota
           if option == :paddalign && (done? || (next_option = self.option).first == :char || (align = next_option.last).zero?)
             raise ArgumentError, "invalid next option for option 'X'"
           end
-          return [option, size, 0] if align <= 1 || option == :char
+          return [option, size, 0] if align.zero? || option == :char
 
-          align = @maxalign if align > @maxalign
+          align = [align, @maxalign].min
           raise ArgumentError, "format asks for alignment not power of 2" unless align.nobits?(align - 1)
 
           [option, size, (align - (totalsize & (align - 1))) & (align - 1)]
         end
 
         # getoption (lines 290-325): the next option and its size, or
-        # :nop for one that only sets the byte order or the alignment.
+        # nil for one that only sets the byte order or the alignment.
         def option
           character = @format.byteslice(@index)
           @index += 1
@@ -102,12 +106,11 @@ module Lota
           case character
           when "i" then [:int, limited(4)]
           when "I" then [:uint, limited(4)]
-          when "s" then [:string, limited([0].pack("J!").bytesize)]
+          when "s" then [:string, limited(SIZE_T)]
           when "c" then [:char, number(-1).tap { |size| raise "missing size for format option 'c'" if size == -1 }]
-          when " " then [:nop, 0]
-          when "<" then setting { @little = true }
+          when " " then [nil, 0]
+          when "<", "=" then setting { @little = true }
           when ">" then setting { @little = false }
-          when "=" then setting { @little = NATIVE_LITTLE }
           when "!" then setting { @maxalign = limited(MAXALIGN) }
           else raise "invalid format option '#{character}'"
           end
@@ -115,7 +118,7 @@ module Lota
 
         private def setting
           yield
-          [:nop, 0]
+          [nil, 0]
         end
 
         # getnum (lines 251-261): the numeral at the reading position, or
@@ -169,11 +172,11 @@ module Lota
             packed << bytes << ("\0" * (size - bytes.bytesize))
           when :string
             bytes = string(values[arg]).b
-            unless size >= [0].pack("J!").bytesize || bytes.bytesize < (1 << (size * 8))
+            unless bytes.bytesize < (1 << (size * 8))
               raise ArgumentError, "string length does not fit in given size"
             end
 
-            packint(packed, bytes.bytesize, reader.little, size, false)
+            packint(packed, bytes.bytesize, reader.little, size)
             packed << bytes
             totalsize += bytes.bytesize
           when :zstr
@@ -248,10 +251,7 @@ module Lota
       # posrelat (lines 160-164): a position counted back from the end
       # when negative.
       private_class_method def self.relative(pos, length)
-        if pos >= 0 then pos
-        elsif -pos > length then 0
-        else length + pos + 1
-        end
+        pos.negative? ? length + pos + 1 : pos
       end
 
       # Kint (lines 414-422): a signed integer, which must fit in +size+
@@ -260,9 +260,10 @@ module Lota
         n = integer(value)
         if size < SZINT
           lim = 1 << ((size * 8) - 1)
-          raise ArgumentError, "integer overflow" unless -lim <= n && n < lim
+          raise ArgumentError, "integer overflow" unless (-lim...lim).cover?(n)
         end
-        packint(packed, n & UNSIGNED, little, size, n.negative?)
+
+        packint(packed, n, little, size)
       end
 
       # Kuint (lines 423-429): an unsigned integer, which must fit in
@@ -271,39 +272,29 @@ module Lota
         n = integer(value) & UNSIGNED
         raise ArgumentError, "unsigned overflow" if size < SZINT && n >= (1 << (size * 8))
 
-        packint(packed, n, little, size, false)
+        packint(packed, n, little, size)
       end
 
-      # packint (lines 364-378).
-      private_class_method def self.packint(packed, n, little, size, negative)
-        bytes = Array.new(size, 0)
-        bytes[little ? 0 : size - 1] = n & 0xFF
-        (1...size).each do |i|
-          n >>= 8
-          bytes[little ? i : size - 1 - i] = n & 0xFF
-        end
-        (SZINT...size).each { |i| bytes[little ? i : size - 1 - i] = 0xFF } if negative && size > SZINT
+      # packint (lines 364-378): a negative +n+ is extended with its sign,
+      # as Ruby's Integer#>> extends it.
+      private_class_method def self.packint(packed, n, little, size)
+        bytes = Array.new(size) { |i| (n >> (8 * i)) & 0xFF }
+        bytes.reverse! unless little
         packed << bytes.pack("C*")
       end
 
-      # unpackint (lines 515-538).
+      # unpackint (lines 515-538): the lua_Integer of +size+ bytes from
+      # +at+, which more bytes than it has must not overflow.
       private_class_method def self.unpackint(data, at, little, size, signed)
-        limit = [size, SZINT].min
-        res = (limit - 1).downto(0).reduce(0) do |sum, i|
-          (sum << 8) | data.getbyte(at + (little ? i : size - 1 - i)).to_i
+        bytes = data.byteslice(at, size).to_s.bytes
+        bytes.reverse! if little
+        value = bytes.reduce(0) { |sum, byte| (sum << 8) | byte }
+        value -= 1 << (8 * size) if signed && value[(8 * size) - 1] == 1
+        unless (signed ? SIGNED : 0..UNSIGNED).cover?(value)
+          raise "#{size}-byte integer does not fit into Lua Integer"
         end
-        if size < SZINT
-          if signed
-            mask = 1 << ((size * 8) - 1)
-            res = (res ^ mask) - mask
-          end
-        elsif size > SZINT
-          mask = (!signed || res < (1 << ((SZINT * 8) - 1))) ? 0 : 0xFF
-          (limit...size).each do |i|
-            raise "#{size}-byte integer does not fit into Lua Integer" if data.getbyte(at + (little ? i : size - 1 - i)) != mask
-          end
-        end
-        (res >= (1 << ((SZINT * 8) - 1))) ? res - (1 << (SZINT * 8)) : res
+
+        (value > SIGNED.end) ? value - UNSIGNED - 1 : value
       end
 
       # The pack directive of a float of +size+ bytes in the byte order.
