@@ -20,8 +20,9 @@ require_relative "../../tasks/lota_gem"
 # installing it, and running a game from it is .github/app_gem.sh's, on a
 # computer that can build one.
 class LotaGemTest < Minitest::Test
-  # Building the app reads the conf.rb it writes for it in this process, which defines Lota.conf. Booting reads no
-  # conf.rb while it is defined, so CallbackHelper takes it away again.
+  # Building the app reads the conf.rb it writes for it in this process,
+  # which defines Lota.conf. Booting reads no conf.rb while it is
+  # defined, so CallbackHelper takes it away again.
   include CallbackHelper
   include ReplacedMethod
 

@@ -81,7 +81,7 @@ This is an exclusive list of places where project information may live, even tem
 
 ## Security
 
-Lota and its fuser open games that other people made, and the fuser turns a game into an app that runs on its players' computers, so treat every path, setting, archive, and line of output that comes from a game as untrusted input.
+Lota and its fuser open games that other people made, and `lota fuse` turns a game into an app that runs on its players' computers, so treat every path, setting, archive, and line of output that comes from a game as untrusted input.
 
 - Start a subprocess with an array of arguments, never a single string a shell would parse.
 - Build file paths from parts with `File.join` or `Pathname`, and check that a path built from outside input stays inside the directory you meant it for.

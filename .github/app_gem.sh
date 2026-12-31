@@ -2,12 +2,14 @@
 # SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
-# Installs the gem that developers install, Lota's app (tasks/lota_gem.rb),
-# with the Ruby on PATH, into an empty gem folder, and does with it what a
-# developer does: runs a game that opens a window, installs the gems of one
-# with a Gemfile with the ruby in the folder RUBY, runs it, runs its test
-# there, and makes an app of it with the fuser. The Ruby on PATH can't be a 4.1, which could hide that
-# something ran on it. It takes the network, and a window needs a display.
+# Installs the gem that developers install, Lota's app
+# (tasks/lota_gem.rb), with the Ruby on PATH, into an empty gem folder,
+# and does with it what a developer does: runs a game that opens a
+# window, installs the gems of one with a Gemfile with the ruby in the
+# folder RUBY, runs it, runs its test there, and makes an app of it with
+# the fuser. The Ruby on PATH can't be a 4.1, which could hide that
+# something ran on it. It takes the network, and a window needs a
+# display.
 #
 #   bash .github/app_gem.sh GEM RUBY FUSER [NAME=VALUE...]
 #

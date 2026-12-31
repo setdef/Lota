@@ -30,33 +30,35 @@ module Lota
   # docs/how-to/build-from-an-app.md, at the tag Fuse::FLEDGE_REF names).
   # The new app runs only on the system it was made on.
   #
-  # A game whose Gemfile asks for gems needs them in its app, and Gems says
-  # which and writes the project for them. The fuser has the Bundler of its Fledge lock the project (<tt>fledge
-  # bundle</tt>), and Fledge gets the gems and compiles those that have to
-  # be. That needs the network, and what the gems need. Every other game
-  # gets the fuser's Gemfile, and Lota alone.
+  # A game whose Gemfile asks for gems needs them in its app, and Gems
+  # says which and writes the project for them. The fuser has the
+  # Bundler of its Fledge lock the project (<tt>fledge bundle</tt>), and
+  # Fledge gets the gems and compiles those that have to be. That needs
+  # the network, and what the gems need. Every other game gets the
+  # fuser's Gemfile, and Lota alone.
   #
-  # Fuser turns the archive into that project, as Fledge leaves it to the
-  # app it builds from: it unpacks the archive with Lota::Archive, through
-  # the engine's filesystem, as the +lota+ program unpacks one, and refuses
-  # what Lota::Archive refuses; reads the game's conf.rb without opening a
-  # window (Lota::BootSequence#read_settings), or, when it raises, leaves the
-  # settings LÖVE's defaults, as LÖVE starts a game whose conf.lua raised
-  # with the name and identity it gave the game before (boot.lua:394-396
-  # and 440-442), so the app is made, as fusing a LÖVE game runs none of
-  # its code, and shows the error when it starts; and writes the project:
-  # the game,
-  # without its <tt>.gitignore</tt> files, for which Fledge would run Git,
-  # in a folder named for its identity (Fuse.folder_name), so it saves
-  # where LÖVE's fused game saves (doc/contributors/design/game.md),
+  # Fuser turns the archive into that project, as Fledge leaves it to
+  # the app it builds from: it unpacks the archive with Lota::Archive,
+  # through the engine's filesystem, as the +lota+ program unpacks one,
+  # and refuses what Lota::Archive refuses; reads the game's conf.rb
+  # without opening a window (Lota::BootSequence#read_settings), or,
+  # when it raises, leaves the settings LÖVE's defaults, as LÖVE starts
+  # a game whose conf.lua raised with the name and identity it gave the
+  # game before (boot.lua:394-396 and 440-442), so the app is made, as
+  # fusing a LÖVE game runs none of its code, and shows the error when
+  # it starts; and writes the project: the game, without its
+  # <tt>.gitignore</tt> files, for which Fledge would run Git, in a
+  # folder named for its identity (Fuse.folder_name), so it saves where
+  # LÖVE's fused game saves (doc/contributors/design/game.md),
   # <tt>fledge.kdl</tt> with the app's name (Fuse.app_name) and a
   # placeholder identifier (Fuse.placeholder_identifier), the entry
   # script (Fuse.entry_script), and the app's notices, which are the
-  # fuser's own, since the new app ships the very Lota gem the fuser ships,
-  # at the same paths. Then it runs <tt>fledge build</tt> with a cache in
-  # the work folder that starts with DOWNLOADS, so that the build leaves
-  # nothing on the person's computer but the app. The app comes as an
-  # archive and as the installer of its system, one of INSTALLERS.
+  # fuser's own, since the new app ships the very Lota gem the fuser
+  # ships, at the same paths. Then it runs <tt>fledge build</tt> with a
+  # cache in the work folder that starts with DOWNLOADS, so that the
+  # build leaves nothing on the person's computer but the app. The app
+  # comes as an archive and as the installer of its system, one of
+  # INSTALLERS.
   #
   # The engine's filesystem takes one source in a process, and conf.rb
   # defines <tt>Lota.conf</tt>, so each archive is made into an app in a

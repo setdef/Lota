@@ -271,7 +271,7 @@ $ "Lota Fuser" --build "Sample Game.lota" dist --identifier com.example.SampleGa
 | Resource | Description |
 | --- | --- |
 | [lota.setdef.com/docs](https://lota.setdef.com/docs/) | The documentation site: this README, the guides, the API reference, the changelog, and the example games, for `trunk` and for each release from 0.1.2 on |
-| [`lib/`](lib) | The API reference in the source, for reading on GitHub. Most entries name the LÖVE function they translate |
+| [`sig/`](sig) | The API reference in the source, with each method's types, for reading on GitHub. Most entries name the LÖVE function they translate |
 | [The guides](doc/guide/README.md) | A map of every guide, by what you want to do |
 | [Your first game](doc/guide/first-game.md) | A small game, built from an empty folder to an app that you can give away |
 | [Translating LÖVE code](doc/guide/translating.md) | Every naming rule, and how Lota differs from Lua where Ruby has no equivalent |

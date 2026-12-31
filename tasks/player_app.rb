@@ -7,13 +7,14 @@
 
 require_relative "no_game_app"
 
-# Builds Lota's app, which plays a game in one file, a .lota, or a game's
-# folder, opened with it or dropped on its no-game screen, as LÖVE's own
-# app plays a .love (doc/contributors/design/packaging.md, "A game in one
-# file"). It is built with Lota::Fuse and the Fledge it pins, from a folder of its own that holds no game: its entry
-# script starts the game whose path its program is given, as a file
-# manager gives the path of a file opened with it on Windows and Linux, or
-# the file macOS opened it with, which arrives as an Apple event, and with
+# Builds Lota's app, which plays a game in one file, a .lota, or a
+# game's folder, opened with it or dropped on its no-game screen, as
+# LÖVE's own app plays a .love (doc/contributors/design/packaging.md, "A
+# game in one file"). It is built with Lota::Fuse and the Fledge it
+# pins, from a folder of its own that holds no game: its entry script
+# starts the game whose path its program is given, as a file manager
+# gives the path of a file opened with it on Windows and Linux, or the
+# file macOS opened it with, which arrives as an Apple event, and with
 # none it starts the no-game screen, as the +lota+ program does
 # (Lota::Boot). Like LÖVE's app, it plays a game unfused, so the game
 # saves where the +lota+ program saves it, and restarts as it restarts;
