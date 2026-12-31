@@ -77,6 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - A lambda or a `Method` for a World's callbacks and contact filter, a file dialog, a screenshot, and `Lota::Event.modal_draw_callback=`.
   - The String that `Lota::Data` returns when you name the container `:string`, and the Shapes and Joints in a World's or a Body's lists, which are never `nil`.
 - The signature of `Lota::Audio::Effect#highlimit` says `true` or `false`, which is what it returns, and not a Float.
+- Pushing an Array or a Hash that holds itself to a `Lota::Thread::Channel`, or starting a thread with one, raises `RuntimeError` with LÖVE's message, `Cycle detected in table`. It raised `SystemStackError`, and a frozen one went into the channel and raised `SystemStackError` where it was read.
 - The changelog in a release's gems, and at its tag, has the release's changes under its version and date. They were under `[Unreleased]` there.
 
 ## [0.9.1] - 2026-12-26

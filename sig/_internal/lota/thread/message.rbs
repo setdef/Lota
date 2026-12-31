@@ -22,7 +22,7 @@ module Lota
 
       private def self.pointer_in?: (::Object? value, ?Array[::Object] outer) -> bool
 
-      def self.carry: (::Object? value) -> ::Object?
+      def self.carry: (::Object? value, ?Array[::Object] outer) -> ::Object?
 
       def self.receive: (::Object? value) -> ::Object?
     end

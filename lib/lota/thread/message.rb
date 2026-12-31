@@ -35,16 +35,15 @@ module Lota
       end
 
       # +value+ as a value Ractors share, for the argument at +position+ of
-      # the method +name+: itself when it is one, and otherwise a frozen
-      # copy, as Ractor.make_shareable copies it, with each engine object in
-      # it carried as a Carried, as LÖVE's Variant carries any of its
-      # objects. Raises ArgumentError, with LÖVE's message
+      # the method +name+: a frozen copy, as Ractor.make_shareable copies
+      # what Ractors can't share as it is, with each engine object in it
+      # carried as a Carried, as LÖVE's Variant carries any of its objects.
+      # Raises RuntimeError, with LÖVE's message, for a table that holds
+      # itself, and ArgumentError, with LÖVE's message
       # +expected+, for a value that cannot be one, such as a Proc, which
       # LÖVE refuses as it refuses a Lua function, and for a Fiddle::Pointer,
       # with NO_POINTER.
       def self.share(value, position, name, expected)
-        return value if Ractor.shareable?(value)
-
         raise ArgumentError, "bad argument ##{position} to '#{name}' (#{NO_POINTER})" if pointer_in?(value)
 
         begin
@@ -67,14 +66,22 @@ module Lota
       end
 
       # +value+ with each engine object in it, inside Arrays and Hashes too,
-      # replaced by its Carried.
-      def self.carry(value)
+      # replaced by its Carried. Raises RuntimeError for a table inside
+      # itself, one of +outer+, as luax_checkvariant does
+      # (src/common/runtime.cpp:778-784).
+      def self.carry(value, outer = [])
+        raise "Cycle detected in table" if outer.any? { |table| table.equal?(value) }
+
         case value
         when Lota::Object
           Carried.new(lota_class: value.class,
             carried: Ractor.make_shareable(Native::Thread.carry(value.__send__(:native))))
-        when Array then value.map { |element| carry(element) }
-        when Hash then value.to_h { |key, element| [carry(key), carry(element)] }
+        when Array
+          inside = [*outer, value]
+          value.map { |element| carry(element, inside) }
+        when Hash
+          inside = [*outer, value]
+          value.to_h { |key, element| [carry(key, inside), carry(element, inside)] }
         else value
         end
       end

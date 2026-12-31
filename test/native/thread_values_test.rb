@@ -124,6 +124,19 @@ class ThreadValuesTest < Minitest::Test
     assert_equal [0, false], [@channel.count, thread.running?]
   end
 
+  # luax_checkvariant (src/common/runtime.cpp:778-784). A frozen table is one
+  # that Ractors share as it is.
+  def test_a_table_that_holds_itself_is_refused_with_loves_message
+    list = [1].tap { |table| table << { deep: table } }
+    hash = {}.tap { |table| table[:deep] = [table] }
+    frozen = [].tap { |table| (table << table).freeze }
+    thread = Lota::Thread::Thread.new("nil\n")
+    calls = [list, hash, frozen].flat_map { |table| [-> { @channel.push(table) }, -> { thread.start(table) }] }
+
+    assert_equal ["Cycle detected in table"] * 6, calls.map { |call| assert_raises(RuntimeError, &call).message }
+    assert_equal [0, false], [@channel.count, thread.running?]
+  end
+
   # wrap_ThreadModule.cpp, w_newThread: text with a line's end, or of 1024
   # bytes, is the code itself, and other text the name of its file.
   def test_a_threads_code_is_text_a_file_or_data
