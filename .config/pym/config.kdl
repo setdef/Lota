@@ -27,6 +27,10 @@ minitest {
     test-files "test/*_test.rb" "test/native/**/*_test.rb" "test/lovetest/**/*_test.rb" "!test/native/allocation_test.rb" "!test/**/left_state_test.rb" "!test/{crash_report,installed_gem}_test.rb" "!test/native/{binding,bundle,capture,close_modules,deprecation_drawing,forms,fuser_run,hung_process}_test.rb" "!test/native/{in_process_restart,lota_run,no_game_run,ractor,readme_games,refused_dialogs,thread_module}_test.rb" "!test/native/{compaction,gc_wall_time,lovetest_image,memory,release_queue}_test.rb"
 }
 
+// The highest miss rate, in percent, that a run over all of lib may have
+// (rake mutation). It only goes down (rake mutation:limit).
+andon 12.8
+
 reporters clear-text progress html json
 
 // The tests take under two minutes on an idle computer.

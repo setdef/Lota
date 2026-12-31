@@ -161,7 +161,7 @@ Answer each miss in one of these ways, the first that fits:
 - Write a test that fails with the change, or make one stricter.
 - Accept the change with a [permit](https://github.com/setdef/PokaYokeMutation/blob/v0.4.1/docs/reference/deviation-permit-comments.md), a comment that gives the reason, when the changed code does the same, or no game could tell the difference.
 
-A limit on the miss rate of a run over all of `lib/` goes in `.config/pym/config.kdl`, as `andon`, and only goes down. `rake mutation:limit`, which CI's quick gate runs on every push, fails when the limit is higher than a commit had it, or gone. `pym` compares a run with the limit and with nothing else, so the task reads the file's history, which takes a full clone.
+`andon` in `.config/pym/config.kdl` is the highest miss rate, in percent, that a run over all of `lib/` may have, and it only goes down. A run over the files you name has no limit. `rake mutation:limit`, which CI's quick gate runs on every push, fails when the limit is higher than a commit had it, or gone. `pym` compares a run with the limit and with nothing else, so the task reads the file's history, which takes a full clone.
 
 `.config/pym/config.kdl` says which files and tests take part. `pym` can change the code only in the processes that it starts itself, so a test that runs a game or a program of its own never fails for a change, and code that only such tests run is a miss (`NoControls`). Test that code in the test's own process too. `test/mutation_process.rb` lists the tests that can't take part, and gives each process a home and a display to itself.
 
