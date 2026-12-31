@@ -3,41 +3,122 @@
 
 module Lota
   module Window
+    # The window's settings, which Lota::Window.mode returns, translated
+    # from the table love.window.getMode returns
+    # (src/modules/window/wrap_Window.cpp, w_getMode): a frozen value with
+    # LÖVE's field names (rule 28 of doc/contributors/design/translation.md),
+    # each as Lota::Window.set_mode takes it.
+    #
+    # fullscreentype
+    # :   `:desktop` or `:exclusive`.
+    #
+    # fullscreen
+    # :   Whether the window fills the screen.
+    #
+    # vsync
+    # :   Integer: 1, 0, or -1.
+    #
+    # msaa
+    # :   Integer number of antialiasing samples.
+    #
+    # stencil
+    # :   Whether the window has a stencil buffer.
+    #
+    # depth
+    # :   Whether it has a depth buffer.
+    #
+    # resizable
+    # :   Whether the player can resize it.
+    #
+    # minwidth
+    # :   Integer smallest width the player can resize it to.
+    #
+    # minheight
+    # :   Integer smallest height.
+    #
+    # borderless
+    # :   Whether it has no border.
+    #
+    # centered
+    # :   Whether it opens centered.
+    #
+    # displayindex
+    # :   Integer display it is on, counting from 1.
+    #
+    # usedpiscale
+    # :   Whether sizes count in units of the DPI scale.
+    #
+    # refreshrate
+    # :   Float refresh rate of its display, in Hz.
+    #
+    # x
+    # :   Integer position of its left edge on its display.
+    #
+    # y
+    # :   Integer position of its top edge.
+    #
+    # ### Example
+    #
+    #     _, _, flags = Lota::Window.mode
+    #     flags.resizable # => false
     class Mode < ::Data
       include Record
 
+      # How the window fills the screen when it does: `:desktop`, a borderless
+      # window the size of the desktop, or `:exclusive`, a change of the
+      # display's mode.
       attr_reader fullscreentype: Symbol
 
+      # `true` while the window fills the screen.
       attr_reader fullscreen: bool
 
+      # How drawing waits for the display's refresh: 1 to wait, 0 not to, or
+      # -1 to wait unless a frame is late.
       attr_reader vsync: Integer
 
+      # The antialiasing samples the window takes for each pixel; 0 when it
+      # has no antialiasing.
       attr_reader msaa: Integer
 
+      # `true` when the window has a stencil buffer.
       attr_reader stencil: bool
 
+      # `true` when the window has a depth buffer.
       attr_reader depth: bool
 
+      # `true` when the player can resize the window.
       attr_reader resizable: bool
 
+      # The smallest width the player can resize the window to.
       attr_reader minwidth: Integer
 
+      # The smallest height the player can resize the window to.
       attr_reader minheight: Integer
 
+      # `true` when the window has no border.
       attr_reader borderless: bool
 
+      # `true` when the window was set to open centered on its display.
       attr_reader centered: bool
 
+      # The display the window is on, counting from 1.
       attr_reader displayindex: Integer
 
+      # `true` when the window's sizes count in units of the DPI scale, and
+      # `false` when they count in pixels.
       attr_reader usedpiscale: bool
 
+      # How often the window's display redraws, in Hz.
       attr_reader refreshrate: Float
 
+      # Where the window's left edge is on its display.
       attr_reader x: Integer
 
+      # Where the window's top edge is on its display.
       attr_reader y: Integer
 
+      # Makes a Mode with the sixteen fields. Lota::Window.mode makes each one
+      # a game reads.
       def self.new: (fullscreentype: Symbol, fullscreen: bool, vsync: Integer, msaa: Integer, stencil: bool, depth: bool, resizable: bool, minwidth: Integer, minheight: Integer, borderless: bool, centered: bool, displayindex: Integer, usedpiscale: bool, refreshrate: Float, x: Integer, y: Integer) -> instance
     end
   end
