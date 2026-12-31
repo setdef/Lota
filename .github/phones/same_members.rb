@@ -20,55 +20,63 @@
 #
 # Usage: ruby same_members.rb ONE.a TWO.a
 
-# Fledge's temporary build folder's name, which differs in every build.
-FLEDGE_WORK = /\.?fledge-build-?\d{8}-\d+-[a-z0-9]+/n
+module SameMembers
+  # Fledge's temporary build folder's name, which differs in every build.
+  FLEDGE_WORK = /fledge-build-?\d{8}-\d+-[a-z0-9]+/n
 
-def members(path)
-  data = File.binread(path)
-  raise "#{path} is not an archive" unless data.start_with?("!<arch>\n")
+  # Each member of the archive at +path+, as its name and its bytes.
+  def self.members(path)
+    data = File.binread(path)
+    raise "#{path} is not an archive" unless data.start_with?("!<arch>\n")
 
-  offset = 8
-  names = nil
-  list = []
-  while offset + 60 <= data.bytesize
-    header = data.byteslice(offset, 60)
-    name = header[0, 16].rstrip
-    size = Integer(header[48, 10].strip)
-    body = data.byteslice(offset + 60, size)
-    if (length = name[%r{\A#1/(\d+)\z}, 1])
-      name = body.byteslice(0, Integer(length)).delete("\0")
-      body = body.byteslice(Integer(length)..)
-    elsif name == "//"
-      names = body
-    elsif (index = name[%r{\A/(\d+)\z}, 1]) && names
-      name = names.byteslice(Integer(index)..)[%r{\A[^/\n]*}]
+    offset = 8
+    names = nil
+    list = []
+    while offset + 60 <= data.bytesize
+      header = data.byteslice(offset, 60)
+      name = header[0, 16].rstrip
+      size = Integer(header[48, 10].strip)
+      body = data.byteslice(offset + 60, size)
+      if (length = name[%r{\A#1/(\d+)\z}, 1])
+        name = body.byteslice(0, Integer(length)).delete("\0")
+        body = body.byteslice(Integer(length)..)
+      elsif name == "//"
+        names = body
+      elsif (index = name[%r{\A/(\d+)\z}, 1])
+        name = names.byteslice(Integer(index)..)[%r{\A[^/\n]*}]
+      end
+      list << [name, body] unless name == "//"
+      offset += 60 + size + (size.odd? ? 1 : 0)
     end
-    list << [name, body] unless name == "//"
-    offset += 60 + size + (size.odd? ? 1 : 0)
+    list
   end
-  list
+
+  # Whether the archives at +one+ and +two+ hold the same members, and a
+  # line that says so or what differs.
+  def self.compare(one, two)
+    first, second = [one, two].map { |path| members(path) }
+    return [false, "#{one} holds #{first.size} members, #{two} #{second.size}"] unless first.size == second.size
+
+    forgiven = []
+    different = []
+    first.zip(second).each_with_index do |((name, body), (other_name, other_body)), index|
+      next if name == other_name && body == other_body
+
+      if name == other_name && body.gsub(FLEDGE_WORK, "fledge-build") == other_body.gsub(FLEDGE_WORK, "fledge-build")
+        forgiven << name
+      else
+        different << "member #{index}: #{name} (#{body.bytesize} bytes) and #{other_name} (#{other_body.bytesize} bytes)"
+      end
+    end
+    return [false, "#{different.size} of #{first.size} members differ: #{different.join('; ')}"] unless different.empty?
+
+    but = ", but for the name of fledge build's temporary folder in #{forgiven.join(', ')}" unless forgiven.empty?
+    [true, "the same #{first.size} members#{but}"]
+  end
 end
 
-one, two = ARGV.map { |path| members(path) }
-if one.size != two.size
-  puts "#{ARGV[0]} holds #{one.size} members, #{ARGV[1]} #{two.size}"
-  exit 1
+if $PROGRAM_NAME == __FILE__
+  same, report = SameMembers.compare(*ARGV)
+  puts report
+  exit(same)
 end
-forgiven = []
-different = []
-one.zip(two).each_with_index do |((name, body), (other_name, other_body)), index|
-  next if name == other_name && body == other_body
-
-  if name == other_name && body.gsub(FLEDGE_WORK, ".fledge-build") == other_body.gsub(FLEDGE_WORK, ".fledge-build")
-    forgiven << name
-  else
-    different << "member #{index}: #{name} (#{body.bytesize} bytes) and #{other_name} (#{other_body.bytesize} bytes)"
-  end
-end
-unless different.empty?
-  puts "#{different.size} of #{one.size} members differ: #{different.join('; ')}"
-  exit 1
-end
-print "the same #{one.size} members"
-print ", but for the name of fledge build's temporary folder in #{forgiven.join(', ')}" unless forgiven.empty?
-puts
