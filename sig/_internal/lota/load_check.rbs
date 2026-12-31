@@ -4,15 +4,20 @@
 module Lota
   # Checks that an app holds what its game needs to start, without a window.
   module LoadCheck
+    # ENV, or a Hash in its place.
+    interface _Environment
+      def update: (Hash[String, String] variables) -> top
+    end
+
     ARGUMENT: String
 
     UNSEEN: Hash[String, String]
 
     WINDOWLESS: String
 
-    def self.call: () { () -> void } -> Integer
+    def self.call: (?env: _Environment, ?bundler: singleton(::Bundler)) { () -> void } -> Integer
 
-    private def self.load_gems: () -> Array[String]
+    private def self.load_gems: (?bundler: singleton(::Bundler)) -> Array[String]
 
     private def self.shipped_groups: (::Bundler::Definition definition) -> Array[Symbol]
   end

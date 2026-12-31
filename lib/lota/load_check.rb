@@ -33,10 +33,13 @@ module Lota
     # Loads the game's code, which the block does, and then the app's gems.
     # Prints what loaded and returns 0, or prints what stood in the way on
     # standard error and returns 1.
-    def self.call
-      ENV.update(UNSEEN)
+    #
+    # [env] The environment that SDL and OpenAL Soft read.
+    # [bundler] What requires the gems of the app's Gemfile (load_gems).
+    def self.call(env: ENV, **)
+      env.update(UNSEEN)
       yield
-      puts "The game's code loads, and so do the app's gems: #{load_gems.join(', ')}."
+      puts "The game's code loads, and so do the app's gems: #{load_gems(**).join(', ')}."
       0
     rescue *Callbacks::ERRORS, SystemExit => e
       warn "The game's code or one of its gems doesn't load:\n#{e.full_message(highlight: false)}"
@@ -45,9 +48,10 @@ module Lota
     end
 
     # Requires each gem that the app's Gemfile lists and the app ships, as
-    # Bundler.require does, and returns their names.
-    private_class_method def self.load_gems
-      ::Bundler.require(*shipped_groups(::Bundler.definition)).map(&:name)
+    # Bundler.require does, and returns their names. An app without Bundler
+    # fails the check here, after its game's code.
+    private_class_method def self.load_gems(bundler: ::Bundler)
+      bundler.require(*shipped_groups(bundler.definition)).map(&:name)
     end
 
     # The groups of the Gemfile that +definition+ read whose gems for this
