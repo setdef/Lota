@@ -31,6 +31,3 @@ end
 
 desc "Check Lota's code with Steep, and the public signatures on their own"
 task steep: %w[steep:check rbs:public]
-
-desc "Run RBS linting (signature and implementation parity)"
-task "lint:rbs" => "rbs:parity"
