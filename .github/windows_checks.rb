@@ -52,7 +52,7 @@
 #   does, each within TEST_BUDGET seconds, keeps what each printed in
 #   LOGS, and passes only if every file passed. With --quick each file
 #   leaves out the tests the quick gate leaves out (QUICK_EXCLUDE in
-#   tasks/test.rake). The tests that need the desktop to themselves
+#   tasks/test_suites.rb). The tests that need the desktop to themselves
 #   (tasks/windows_desktop.rb) run with the rest, unless --shared leaves
 #   them out, for a desktop that other programs share, or --desktop runs
 #   them alone, from only the files that hold them. Without --quick and
