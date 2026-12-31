@@ -120,7 +120,7 @@ class RbsParity
   # Struct.new generated on its anonymous superclass.
   private def public_methods_of(mod)
     owners = [mod]
-    owners << owners.last.superclass while owners.last.is_a?(Class) && owners.last.superclass&.name.nil?
+    owners << owners.last.superclass while owners.last.is_a?(Class) && owners.last.superclass.name.nil?
     owners.flat_map do |owner|
       owner.public_instance_methods(false).map { |name| [:instance, name] } +
         owner.singleton_class.public_instance_methods(false).map { |name| [:singleton, name] }
@@ -164,7 +164,7 @@ class RbsParity
   # Each attribute an instance has a reader for, with its class's name.
   private def readers
     @readers ||= environment.class_decls.flat_map do |type_name, entry|
-      own = entry.each_decl.select { |decl| ours_rbs?(decl) }.flat_map(&:members).grep(RBS::AST::Members::AttrReader)
+      own = entry.each_decl.flat_map(&:members).grep(RBS::AST::Members::AttrReader)
       own.select { |member| member.kind == :instance }.map { |member| [type_name.to_s.delete_prefix("::"), member.name] }
     end.to_set
   end
@@ -269,17 +269,9 @@ class RbsParity
   # {"Lota::Graphics::SpriteBatch" => {[:instance, :add] => :public, ...}}
   private def declared
     @declared ||= environment.class_decls.each_with_object({}) do |(type_name, entry), result|
-      decls = entry.each_decl.select { |decl| ours_rbs?(decl) }
-      next if decls.empty?
-
       methods = result[type_name.to_s.delete_prefix("::")] = {}
-      decls.each { |decl| collect_members(decl.members, methods) }
+      entry.each_decl { |decl| collect_members(decl.members, methods) }
     end
-  end
-
-  private def ours_rbs?(decl)
-    path = File.expand_path(decl.location.buffer.name.to_s)
-    @sig_dirs.any? { |dir| path.start_with?("#{dir}/") }
   end
 
   private def collect_members(members, methods)
@@ -339,7 +331,8 @@ class RbsParity
   end
 
   private def load_environment
-    # Only our own declarations matter, so skip RBS core and stdlib.
+    # Only our own declarations matter, so skip RBS core and stdlib: what
+    # the loader reads is what the sig dirs have.
     loader = RBS::EnvironmentLoader.new(core_root: nil)
     @sig_dirs.each { |dir| loader.add(path: Pathname(dir)) }
     RBS::Environment.from_loader(loader).resolve_type_names
