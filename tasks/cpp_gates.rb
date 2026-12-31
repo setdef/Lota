@@ -33,10 +33,6 @@ module CppGates
   # clang-tidy finds.
   def self.tidy_reads?(paths) = paths.any? { |path| path.match?(TIDY_READS) }
 
-  # Those of +sources+, absolute paths, that +paths+ name from the
-  # repository's +root+.
-  def self.among(sources, paths, root: Dir.pwd) = sources & paths.map { |path| File.expand_path(path, root) }
-
   # A gate's outcome: what it checked, and what it found.
   class Result < Data.define(:checked, :problems)
     # Whether the gate passes.

@@ -11,13 +11,6 @@ require_relative "../../tasks/cpp_gates"
 # Which sources the gates for Lota's C++ check, and what they make of what
 # clang-format or clang-tidy found.
 class CppResultTest < Minitest::Test
-  def test_the_sources_a_push_changes_are_those_among_its_paths
-    root = File.expand_path("/lota")
-    sources = %w[ext/a.cpp ext/b.cpp].map { |path| File.join(root, path) }
-
-    assert_equal [sources.first], CppGates.among(sources, %w[README.md ext/a.cpp ext/b.hpp ext/gone.cpp], root:)
-  end
-
   def test_a_gate_with_no_problem_says_how_many_files_it_checked
     out, = capture_io { CppGates::Result.new(checked: 3, problems: []).conclude("cpp:tidy") }
 

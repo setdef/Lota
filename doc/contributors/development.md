@@ -171,11 +171,11 @@ bundle exec rake push_check
 
 `rake push_check` is what the pre-push hook (below) runs, over the commits you have not pushed, or over the commits of a range you name as `git rev-list` takes it, `rake "push_check[OLD..NEW]"`. It's the same on Linux, macOS, and Windows.
 
-The checks are a smoke tier: in about a minute, they show that your commits didn't break Lota outright. CI runs everything else after the push, the rest of the tests, the coverage floors, the parity games, the sanitized suite, and the checks of the packaged gem among it.
+The checks are a smoke tier: in about a minute, they show that your commits didn't break Lota outright. CI runs everything else after the push, the rest of the tests, the coverage floors, the parity games, the sanitized suite, clang-tidy, and the checks of the packaged gem among it.
 
 First it builds what the tests load, as `rake sources:fetch` and `rake compile` do. That takes seconds when little changed, and many minutes on a computer that has never built Lota, so the build has an hour before `rake push_check` ends it as hung. On Windows, run it, or push, from a UCRT64 shell, whose `PATH` has the compiler ([windows.md](windows.md)).
 
-It runs these checks at once. `rake test:smoke:built`, `rake rbs:parity:built`, and clang-tidy read what the build makes, so they start once it ends. The others start with the build, so they cost a push little time beyond the build's:
+It runs these checks at once. `rake test:smoke:built` and `rake rbs:parity:built` read what the build makes, so they start once it ends. The others start with the build, so they cost a push little time beyond the build's:
 
 - RuboCop, `rake rubocop:changed`, over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or the gems RuboCop runs on;
 - the unit tests;
@@ -195,7 +195,6 @@ It runs these checks at once. `rake test:smoke:built`, `rake rbs:parity:built`, 
 - `rake red_before_green:apart` over the commits, which is `red_before_green:unit` (below) in a checkout of its own, since it puts each commit's parent's code where it runs;
 - `rake coverage:floors`, when they change `.config/coverage/`, which fails a floor that allows more misses than before ([above](#what-no-test-runs-rake-coverage));
 - `rake cpp:format`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, or the tasks that run those checks;
-- `rake cpp:tidy:changed`, once the build ends, which runs clang-tidy over the C++ sources they change, some seconds for each. It can't read the build's commands on Windows, and checks nothing there. clang-tidy over every source takes minutes, so CI runs it, in the quick gate and the gate. A fault in a header can show only there.
 
 `rake push_check` prints what the build and each check printed and how long each took as it ends. When one fails, it ends the rest. A build still running is left to finish first, since one cut short can leave half-written files behind. The tests, the licensing check, Alibi, CrossLint, and Cutter's check run whatever the commits change.
 

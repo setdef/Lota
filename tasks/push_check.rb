@@ -15,7 +15,7 @@ require_relative "locked_gems"
 # in about a minute that the commits didn't break Lota outright; CI's quick
 # gate (rake quick_gate) and the gate run everything else after the push,
 # the rest of the tests, the coverage floors, the parity games, the
-# sanitized suite, and the checks of the packaged gem among it.
+# sanitized suite, clang-tidy, and the checks of the packaged gem among it.
 #
 # First it builds what the tests load, which takes seconds on a computer
 # that has built Lota and many minutes on one that hasn't, so it has a
@@ -88,9 +88,6 @@ class PushCheck
   CPP = %r{\A(?:ext/.+\.(?:c|cc|cpp|cxx|m|mm|h|hh|hpp|hxx)\z|ext/\.clang-(?:format|tidy)\z|tasks/bindings/|
     tasks/(?:cpp_gates\.rb|cpp\.rake)\z)}x
 
-  # A change to a source that clang-tidy can check.
-  CPP_SOURCES = %r{\Aext/.+\.(?:c|cc|cpp|cxx|m|mm)\z}
-
   # A change that can change what rake bindings:generate writes, or a file
   # it wrote: LÖVE's source, the generator, the lists it reads, or the
   # clang-format it lays the C++ out with.
@@ -160,7 +157,6 @@ class PushCheck
     Trigger.new(paths: BINDINGS, name: "bindings:check"),
     Trigger.new(paths: ENGINE_LISTS, name: "engine:sources:check"),
     Trigger.new(paths: CPP, name: "cpp:format"),
-    Trigger.new(paths: CPP_SOURCES, name: "cpp:tidy:changed[%<range>s]", loads_build: true),
   ].freeze
 
   # The check of +range+ in the checkout at +root+.
