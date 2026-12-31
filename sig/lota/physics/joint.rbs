@@ -167,6 +167,14 @@ module Lota
       #     Lota::Physics::MouseJoint.new(body, 10, 10)
       def self.new: (Body body, number_or_text x, number_or_text y) -> MouseJoint
 
+      # The Body that the Joint pulls, and `nil`, since it pulls toward a point
+      # and not a second Body, as an Array, matching Joint:getBodies.
+      #
+      # ### Example
+      #
+      #     body, = joint.bodies
+      def bodies: () -> [Body, nil]
+
       # The world point the joint pulls its Body toward, as an Array of its
       # x and y Floats, matching MouseJoint:getTarget.
       #

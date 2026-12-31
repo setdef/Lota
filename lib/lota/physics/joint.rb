@@ -107,6 +107,11 @@ module Lota
         from_native(Native::Physics.new_mouse_joint(body.__send__(:native), x, y))
       end
 
+      def bodies
+        body, = @native.bodies
+        [Body.__send__(:from_native, body), nil]
+      end
+
       def target
         @native.target
       end

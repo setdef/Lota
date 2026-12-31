@@ -25,6 +25,12 @@ class PhysicsMouseJointTest < Minitest::Test
     @joint = Physics::MouseJoint.new(@body, 0, 0)
   end
 
+  # getBodies gives the Body that the joint pulls, and nil, since there is no
+  # second (MouseJoint.cpp:108-116, wrap_Joint.cpp:95-109).
+  def test_the_joint_has_only_the_body_that_it_pulls
+    assert_equal [@body, nil], @joint.bodies
+  end
+
   # setTarget moves where the joint pulls, and the World's steps then
   # carry the Body there (MouseJoint.cpp, b2MouseJoint::SetTarget).
   def test_the_body_follows_a_target_the_game_moves
