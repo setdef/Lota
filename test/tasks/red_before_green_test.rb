@@ -80,6 +80,18 @@ class RedBeforeGreenTest < Minitest::Test
     end
   end
 
+  # The iOS kit's code is in ipad/, outside lib/.
+  def test_the_parents_ios_kit_code_is_put_back_too
+    in_repository do |root|
+      calc = CALC_TEST.sub('require "calc"', %(require_relative "../ipad/calc"))
+      commit(root, "feat: kit", "ipad/calc.rb" => CALC, "test/calc_test.rb" => calc)
+      sha = commit(root, "fix: kit", "ipad/calc.rb" => CALC.sub("+", "-"),
+        "test/calc_test.rb" => calc.sub("3, Calc.add(1, 2)", "-1, Calc.add(1, 2)"))
+
+      assert_equal({ "CalcTest#test_add" => :red }, outcomes(checker(root).check(sha)))
+    end
+  end
+
   def test_a_test_that_passes_against_the_parent_was_never_red
     in_repository do |root|
       sha = commit(root, "test: zero",

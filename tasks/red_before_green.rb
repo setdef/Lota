@@ -13,8 +13,8 @@ require "tmpdir"
 
 # Checks that each test a commit adds or changes fails against the code
 # the commit started from: the commit's test/ run against its parent's
-# lib/, ext/, exe/, tasks/, and bin/. A test that passes there was never
-# seen failing, so nothing shows it tests what the commit changed (rake
+# lib/, ext/, exe/, tasks/, bin/, and ipad/. A test that passes there was
+# never seen failing, so nothing shows it tests what the commit changed (rake
 # red_before_green, and CI's Linux gate on every trunk push).
 #
 # It works in the checkout it is given, which must be clean in those
@@ -37,7 +37,7 @@ class RedBeforeGreen
     "paragraph); put it in one paragraph with Co-Authored-By:"
 
   # What the parent's code is taken from; test/ comes from the commit.
-  IMPLEMENTATION = %w[lib ext exe tasks bin].freeze
+  IMPLEMENTATION = %w[lib ext exe tasks bin ipad].freeze
 
   # What a native rebuild follows, and what makes one of LÖVE's engine.
   NATIVE = %w[ext tasks].freeze
