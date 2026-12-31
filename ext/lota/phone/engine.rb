@@ -143,7 +143,7 @@ module Lota
     def self.sums(text)
       text.each_line.reject { |line| line.strip.empty? }.to_h do |line|
         sha256, name = line.strip.split(/\s+\*?/, 2)
-        raise Failure, "#{line.strip.inspect} is not a line of SHA256SUMS" unless sha256&.match?(/\A\h{64}\z/) && name
+        raise Failure, "#{line.strip.inspect} is not a line of SHA256SUMS" unless sha256.match?(/\A\h{64}\z/) && name
 
         [name, sha256.downcase]
       end
@@ -188,7 +188,7 @@ module Lota
     # [out] Where progress goes.
     # [transport] Called with a URI, answers an Answer.
     # [pause] Called with the seconds to wait before a new try.
-    def initialize(target, ext:, pin: File.exist?(PIN) ? File.read(PIN) : "", url: nil, out: $stdout,
+    def initialize(target, ext:, pin: File.read(PIN), url: nil, out: $stdout,
       transport: self.class.method(:get), pause: -> (seconds) { sleep(seconds) }
     )
       raise Failure, "Lota builds no phone engine for #{target}; it builds #{TARGETS.join(', ')}" unless
@@ -361,7 +361,7 @@ module Lota
           when "5" then FileUtils.mkdir_p(destination)
           when "0", "\0"
             FileUtils.mkdir_p(File.dirname(destination))
-            File.binwrite(destination, size.zero? ? "" : io.read(size))
+            File.binwrite(destination, io.read(size))
             io.read((BLOCK - (size % BLOCK)) % BLOCK)
           else raise Failure, "#{path} is not a file or a folder (type #{type.inspect}); a bundle holds no other"
           end
@@ -421,7 +421,7 @@ module Lota
         prefix = prefix.delete("\0")
         path = (prefix.empty? ? name : "#{prefix}/#{name}").delete_suffix("/")
         segments = path.split("/")
-        if path.empty? || path.start_with?("/") || segments.any? { |segment| segment.empty? || segment == ".." }
+        if path.empty? || segments.any? { |segment| segment.empty? || segment == ".." }
           raise Failure, "the archive names #{path.inspect}, outside the folder it unpacks into"
         end
 

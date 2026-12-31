@@ -118,7 +118,7 @@ module Lota
     # The lines of link.txt in the bundle unpacked at +folder+, with the
     # engine unpacked at +engine+.
     def self.link(folder, engine)
-      File.readlines(File.join(folder, "link.txt"), chomp: true).reject(&:empty?).map { |line| line.gsub(ENGINE, engine) }
+      File.readlines(File.join(folder, "link.txt"), chomp: true).map { |line| line.gsub(ENGINE, engine) }
     end
 
     # Raised inside #fetch for a bundle built from other files than the
