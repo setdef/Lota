@@ -9,7 +9,7 @@ module Lota
   # settings, open the modules it wants, open its window, and run its loop,
   # in the order LÖVE does them.
   #
-  # A Boot does all of that. `lota fuse` writes the entry script of a
+  # A Boot does all of that. The Lota Fuser writes the entry script of a
   # desktop's app, and the `lota` program needs none.
   #
   # Use it in the entry script of an app that you package yourself.
@@ -46,7 +46,7 @@ module Lota
     #     found the game (boot.lua:76-96) and Lota from who starts it:
     #     the `lota` program leaves it `false`, unless the arguments hold
     #     `--fused`, and the entry script
-    #     `lota fuse` writes, which ships a game, passes `true`. A
+    #     of a shipped game passes `true`. A
     #     fused game saves in the system's application data folder under its
     #     identity alone, where LÖVE's fused games save; one that is not
     #     saves in a `Lota` folder there (doc/contributors/design/game.md).

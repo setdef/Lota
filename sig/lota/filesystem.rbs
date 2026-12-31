@@ -18,7 +18,7 @@ module Lota
   # your home without it), then a folder named `Lota`, or on Linux `lota`,
   # as LÖVE names its own `LOVE` and `love`, then the game's identity,
   # which is its folder's name until its conf.rb names another
-  # (`t.identity`). A shipped game, which `lota fuse` fuses,
+  # (`t.identity`). A shipped game, in an app of its own,
   # saves without Lota's folder, where LÖVE's fused games save
   # (doc/contributors/design/game.md). FileData carries bytes and a name into
   # the engine.
@@ -55,8 +55,8 @@ module Lota
     # Only the first call counts, as in LÖVE, and Lota::Boot makes it
     # before the game's code runs, so a game cannot change it: it is how
     # the program that starts a game says what it is. The `lota` program
-    # marks the game not fused, unless given `--fused`; the entry script `lota fuse` writes,
-    # which ships a game, marks it fused (Lota::Boot.new's `fused`).
+    # marks the game not fused, unless given `--fused`; the entry script of a
+    # shipped game marks it fused (Lota::Boot.new's `fused`).
     #
     # ### Example
     #
