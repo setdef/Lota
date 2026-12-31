@@ -69,7 +69,11 @@ module Lota
         printed,
       )
     ensure
+      # After Lota::Event.wait, one Lota::Event.clear can leave a message in
+      # SDL's queue, for a later test that pumps to receive, so this pumps
+      # before the teardown clears.
       LotaNativeTest.press_key(SPACE, false)
+      Lota::Event.pump
     end
 
     # w_restart (wrap_Event.cpp:138-153) queues a quit message whose first
