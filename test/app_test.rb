@@ -6,6 +6,7 @@
 #++
 
 require_relative "test_helper"
+require_relative "replaced_method"
 require "lota/app"
 
 module Lota
@@ -13,6 +14,8 @@ module Lota
   # the environment it gives one, and what it makes of the answer of the
   # developer's Ruby. test/app_bundle_test.rb runs games.
   class AppTest < Minitest::Test
+    include ReplacedMethod
+
     RUBY = App::OwnRuby.new(folder: "/app/gems")
 
     # A program that answers each question with +answer+, or raises it.
@@ -88,6 +91,26 @@ module Lota
 
       assert_empty ruby.gems
       assert_includes ruby.advice, "the command ruby printed something else than Lota asked it for."
+    end
+
+    # An extension of one doesn't load in the other, or crashes it.
+    def test_builds_for_another_computer_or_with_another_kind_of_libruby_differ
+      build = RbConfig::CONFIG.merge("arch" => "x86_64-linux", "LIBRUBY_RELATIVE" => "no")
+      others = [{ "arch" => "aarch64-linux" }, { "LIBRUBY_RELATIVE" => "yes" }]
+
+      assert_equal 3, [build, *others.map { |other| build.merge(other) }].map { |it| App::RubyBuild.facts(it) }.uniq.size
+    end
+
+    # A version manager picks a Ruby by its own variables, and RUBYOPT could
+    # have that Ruby load and print anything.
+    def test_the_shells_ruby_is_asked_in_the_games_folder_without_what_ruby_reads
+      asked = nil
+      shell = { "PATH" => "/shims", "RUBYOPT" => "-w", "rubylib" => "/lib", "MISE_RUBY_VERSION" => "4.1.0" }
+      program = -> (*given) { (asked = given) && Answering.new("") }
+      ruby = replacing(App::BriefProgram, :new, program) { App::ShellRuby.in("/game", shell) }
+
+      assert_equal [{ "PATH" => "/shims", "MISE_RUBY_VERSION" => "4.1.0" }, %w[ruby -], "/game"], asked
+      assert_includes ruby.advice, "In /game, "
     end
 
     def test_a_ruby_that_gives_no_answer_gives_no_gems_and_says_why

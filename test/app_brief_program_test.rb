@@ -6,13 +6,16 @@
 #++
 
 require_relative "test_helper"
-require "lota/app/brief_program"
+require_relative "replaced_method"
+require "lota/app/shell_ruby"
 require "tmpdir"
 
 module Lota
   # Programs that answer Lota within a time limit, or don't. Each here is a
   # Ruby, run in a folder of its own.
   class AppBriefProgramTest < Minitest::Test
+    include ReplacedMethod
+
     ENVIRONMENT = ENV.to_h.reject { |name, _| name.match?(/\ARUBY/) }.merge("GREETING" => "hello").freeze
 
     # A program that runs +script+ and has +limit+ seconds.
@@ -31,6 +34,15 @@ module Lota
       assert_equal %w[hello true], program("-").answer("require 'tmpdir'; #{question}").lines(chomp: true)
     end
 
+    # Such as the BUNDLE_GEMFILE of the app that Lota is.
+    def test_it_keeps_lotas_other_variables_from_the_program
+      environment = ENVIRONMENT.except("LOTA_TEST_HOME")
+      asked = App::BriefProgram.new(environment, [RbConfig.ruby, "--disable=gems", "-"], Dir.tmpdir, limit: 60)
+
+      assert ENV.key?("LOTA_TEST_HOME")
+      assert_equal "false\n", asked.answer('$stdout.binmode.puts ENV.key?("LOTA_TEST_HOME")')
+    end
+
     def test_a_program_that_prints_nothing_gives_nothing
       assert_equal "", program("-e", "").answer("")
     end
@@ -40,6 +52,23 @@ module Lota
 
       assert_equal "didn't answer in 0.2 seconds", failure(program("-e", "sleep", limit: 0.2))
       assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 30
+    end
+
+    def test_a_program_that_never_answers_does_not_go_on_running
+      waiter = nil
+      detach = Process.method(:detach)
+      replacing(Process, :detach, -> (pid) { waiter = detach.call(pid) }) { failure(program("-e", "sleep", limit: 0.2)) }
+
+      assert waiter.join(30), "it still runs"
+    ensure
+      Process.kill(:KILL, waiter.pid) if waiter&.alive?
+    end
+
+    # The time limit is the one that Lota gives a developer's Ruby.
+    def test_a_ruby_that_lota_asks_tells_its_build_and_where_its_gems_are
+      ruby = App::ShellRuby.new(Dir.tmpdir, App::BriefProgram.new(ENVIRONMENT, [RbConfig.ruby, "-"], Dir.tmpdir))
+
+      refute_empty ruby.gems
     end
 
     def test_a_program_that_fails_is_said_to
