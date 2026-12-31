@@ -7,6 +7,7 @@
 
 require_relative "native_helper"
 require_relative "../engine_helper"
+require_relative "../replaced_method"
 
 module Lota
   # LÖVE 12's drawing state and readback that Lövetest has no test for
@@ -24,6 +25,8 @@ module Lota
   # 2584-2592), and stencil, setStencilTest, and getStencilTest
   # (wrap_Graphics.lua:55-96).
   class GraphicsStateTest < Minitest::Test
+    include ReplacedMethod
+
     Graphics = Lota::Graphics
     RED = [1.0, 0.0, 0.0, 1.0].freeze
     BLACK = [0.0, 0.0, 0.0, 1.0].freeze
@@ -276,6 +279,49 @@ module Lota
       end
     end
 
+    def test_clear_given_nothing_clears_to_transparent_black
+      canvas = Graphics::Canvas.new(4, 4)
+      canvas.render_to do
+        Graphics.clear(1, 1, 1, 1)
+        Graphics.clear
+      end
+
+      assert_equal [0.0, 0.0, 0.0, 0.0], Graphics.readback_texture(canvas).pixel(0, 0)
+    end
+
+    # The alpha is 1 when left out, in each form.
+    def test_clear_takes_an_alpha_in_each_form
+      cleared = [[0, 0, 1, 0, false, false], [0, 0, 1, nil, false, false], [[0, 0, 1, 0]], [[0, 0, 1]]].map do |arguments|
+        canvas = Graphics::Canvas.new(4, 4)
+        canvas.render_to { Graphics.clear(*arguments) }
+        Graphics.readback_texture(canvas).pixel(0, 0).last
+      end
+
+      assert_equal [0.0, 1.0, 0.0, 1.0], cleared
+    end
+
+    # Clears a canvas's color to black and then its depth, by the block, and
+    # returns whether what is drawn behind that depth shows.
+    def drawn_behind_a_depth
+      canvas = Graphics::Canvas.new(4, 4)
+      Graphics.push(:all)
+      Graphics.set_canvas(canvas, depth: true)
+      Graphics.clear(0, 0, 0, 1)
+      yield
+      Graphics.depth_mode = :greater, false
+      Graphics.rectangle(:fill, 0, 0, 4, 4)
+      Graphics.pop
+      Graphics.readback_texture(canvas).pixel(0, 0) != BLACK
+    end
+
+    def test_clear_clears_the_depth_to_the_number_after_the_stencils
+      [[false], [0, 0, 0, 1], [[]]].each do |color|
+        shown = [0, 1].map { |depth| drawn_behind_a_depth { Graphics.clear(*color, false, depth) } }
+
+        assert_equal [true, false], shown, color.inspect
+      end
+    end
+
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
     # SPDX-License-Identifier: Zlib
@@ -449,6 +495,69 @@ module Lota
       end
 
       assert_equal [RED, BLACK, BLACK], [pixels.pixel(0, 0), pixels.pixel(3, 0), pixels.pixel(0, 3)]
+    end
+
+    def test_a_second_stencil_replaces_the_first
+      pixels = drawn_with_stencil do
+        Graphics.stencil { Graphics.rectangle(:fill, 0, 0, 2, 4) }
+        Graphics.stencil { Graphics.rectangle(:fill, 2, 0, 2, 4) }
+        Graphics.stencil_state = :keep, :equal, 1
+        Graphics.color = 1, 0, 0, 1
+        Graphics.rectangle(:fill, 0, 0, 4, 4)
+      end
+
+      assert_equal [BLACK, RED], [pixels.pixel(0, 0), pixels.pixel(3, 0)]
+    end
+
+    # The notice begins with the place, which tells a developer what to change.
+    def test_each_deprecated_name_is_marked_where_the_game_used_it
+      Graphics.set_canvas(Graphics::Canvas.new(4, 4), stencil: true)
+      font = Graphics.font
+      calls = [
+        -> { Graphics.canvas_formats },
+        -> { Graphics.image_formats },
+        -> { Graphics.set_new_font(12) },
+        -> { Graphics.stencil { nil } },
+        -> { Graphics.stencil_test = :greater, 1 },
+        -> { Graphics.stencil_test },
+      ]
+      marked = []
+      replacing(Deprecation, :mark, -> (*, where: "") { marked << where }) { calls.each(&:call) }
+
+      assert_equal calls.map { |call| "#{call.source_location[0]}:#{call.source_location[1]}: " }, marked
+    ensure
+      Graphics.font = font if font
+    end
+
+    def test_graphics_is_created_once_there_is_a_window
+      assert_predicate Graphics, :created?
+    end
+
+    def test_a_scissor_is_the_rectangle_it_was_set_to
+      Graphics.scissor = 1, 2, 3, 4
+
+      assert_equal [1, 2, 3, 4], Graphics.scissor
+    ensure
+      Graphics.scissor = nil
+    end
+
+    # Shaders have atomic operations on images of whole numbers alone.
+    def test_a_format_of_fractions_has_no_atomic_operations
+      refute Graphics.texture_formats(canvas: true, computewrite: true, shaderatomics: true).rgba8
+    end
+
+    def test_a_color_in_a_text_has_an_alpha
+      canvas = Graphics::Canvas.new(16, 16)
+      visible = [0, 1].map do |alpha|
+        canvas.render_to do
+          Graphics.clear(0, 0, 0, 1)
+          Graphics.print([[1, 1, 1, alpha], "M"])
+        end
+        pixels = Graphics.readback_texture(canvas)
+        (0..15).to_a.product((0..15).to_a).any? { |x, y| pixels.pixel(x, y) != BLACK }
+      end
+
+      assert_equal [false, true], visible
     end
 
     def test_stencil_puts_the_state_back_when_the_block_raises_and_is_deprecated

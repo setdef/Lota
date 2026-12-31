@@ -71,6 +71,31 @@ class BufferCopyTest < Minitest::Test
     assert_equal [1.0, 2.0], floats(dest).last(2)
   end
 
+  # Without an offset, the bytes go to the start.
+  def test_a_readback_into_a_byte_data_starts_where_it_is_told
+    buffer = buffer_of([1, 2], [3, 4])
+    placed = [[], [8]].map do |offset|
+      now, later = Lota::Data::ByteData.new(16), Lota::Data::ByteData.new(16)
+      Lota::Graphics.readback_buffer(buffer, 0, 8, now, *offset)
+      Lota::Graphics.readback_buffer_async(buffer, 0, 8, later, *offset).wait
+      [floats(now), floats(later)]
+    end
+
+    assert_equal [[[1.0, 2.0, 0.0, 0.0]] * 2, [[0.0, 0.0, 1.0, 2.0]] * 2], placed
+  end
+
+  # A 2D texture has one slice, so the number there changes nothing.
+  def test_a_2d_textures_slice_may_stand_before_its_mipmap
+    canvas = Lota::Graphics::Canvas.new(2, 2)
+    pixels = pixels_of([0, 255, 0, 255])
+    Lota::Graphics.copy_buffer_to_texture(pixels, canvas, 0, 0, 1, 1)
+    readback = Lota::Graphics.readback_texture_async(canvas, 1, 1)
+    readback.wait
+
+    assert_equal [[0.0, 1.0, 0.0, 1.0]] * 2,
+      [Lota::Graphics.readback_texture(canvas, 1, 1), readback.image_data].map { |image| image.pixel(1, 1) }
+  end
+
   def test_readback_buffer_reports_a_range_or_a_destination_that_does_not_fit
     buffer = buffer_of([1, 2], [3, 4])
 
@@ -183,12 +208,15 @@ class BufferCopyTest < Minitest::Test
     #endif
   GLSL
 
-  def drawn_from_shader
+  # Draws the texture it is given.
+  TEXTURED = FULLSCREEN.sub("return vec4(1.0, 0.0, 0.0, 1.0)", "return Texel(tex, vec2(0.5))")
+
+  def drawn_from_shader(source = FULLSCREEN)
     skip "shaders need GLSL 3" unless Lota::Graphics.supported.glsl3
 
     canvas = Lota::Graphics::Canvas.new(4, 4)
     pixels = drawn_on(canvas) do
-      Lota::Graphics.shader = Lota::Graphics::Shader.new(FULLSCREEN)
+      Lota::Graphics.shader = Lota::Graphics::Shader.new(source)
       yield
     end
     pixels.pixel(2, 2)
@@ -203,6 +231,30 @@ class BufferCopyTest < Minitest::Test
     indices = Lota::Graphics::Buffer.new(:uint16, [0, 1, 2], index: true)
 
     assert_equal [1.0, 0.0, 0.0, 1.0], drawn_from_shader { Lota::Graphics.draw_from_shader(indices, 3, 1, 1) }
+  end
+
+  BLUE = [0.0, 0.0, 1.0, 1.0].freeze
+
+  # The indices from the fourth on make the triangle, and those before it
+  # nothing.
+  def test_a_shader_that_draws_from_no_mesh_can_read_a_texture
+    blue = Lota::Graphics::Canvas.new(2, 2).tap { |canvas| canvas.render_to { Lota::Graphics.clear(0, 0, 1) } }
+    indices = Lota::Graphics::Buffer.new(:uint16, [0, 0, 0, 0, 1, 2], index: true)
+
+    assert_equal BLUE, drawn_from_shader(TEXTURED) { Lota::Graphics.draw_from_shader(:triangles, 3, 1, blue) }
+    assert_equal BLUE, drawn_from_shader(TEXTURED) { Lota::Graphics.draw_from_shader(indices, 3, 1, 4, blue) }
+  end
+
+  def test_what_a_shader_draws_as_a_buffer_says_can_read_a_texture
+    skip "indirect draws are not supported" unless Lota::Graphics.supported.indirectdraw
+
+    blue = Lota::Graphics::Canvas.new(2, 2).tap { |canvas| canvas.render_to { Lota::Graphics.clear(0, 0, 1) } }
+    indices = Lota::Graphics::Buffer.new(:uint16, [0, 1, 2], index: true)
+    vertices = Lota::Graphics::Buffer.new(:uint32, [3, 1, 0, 0], indirectarguments: true)
+    indexed = Lota::Graphics::Buffer.new(:uint32, [3, 1, 0, 0, 0], indirectarguments: true)
+
+    assert_equal BLUE, drawn_from_shader(TEXTURED) { Lota::Graphics.draw_from_shader_indirect(:triangles, vertices, 1, blue) }
+    assert_equal BLUE, drawn_from_shader(TEXTURED) { Lota::Graphics.draw_from_shader_indirect(indices, indexed, 1, blue) }
   end
 
   def test_draw_from_shader_reports_what_it_cannot_draw

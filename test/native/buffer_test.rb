@@ -522,13 +522,19 @@ module Lota
 
       mesh = Lota::Graphics::Mesh.new([[0, 0], [2, 0], [2, 2]], :triangles)
       arguments = Lota::Graphics::Buffer.new(:uint32, [3, 1, 0, 0], indirectarguments: true)
-      canvas = Lota::Graphics::Canvas.new(4, 4)
-      Lota::Graphics.push(:all)
-      Lota::Graphics.canvas = canvas
-      Lota::Graphics.draw_indirect(mesh, arguments, 1)
-      Lota::Graphics.draw_indirect(mesh, arguments, 1, Lota::Math::Transform.new(1, 1))
-      Lota::Graphics.pop
+      # Which of a pixel at the mesh's right corner, and of one that the
+      # Transform moves that corner to, a call draws.
+      drawn = [[], [Lota::Math::Transform.new(2, 2)]].map do |placement|
+        canvas = Lota::Graphics::Canvas.new(4, 4)
+        Lota::Graphics.push(:all)
+        Lota::Graphics.canvas = canvas
+        Lota::Graphics.draw_indirect(mesh, arguments, 1, *placement)
+        Lota::Graphics.pop
+        pixels = Lota::Graphics.readback_texture(canvas)
+        [pixels.pixel(1, 0).last, pixels.pixel(3, 2).last]
+      end
 
+      assert_equal [[1.0, 0.0], [0.0, 1.0]], drawn
       assert_raises(TypeError) { Lota::Graphics.draw_indirect(mesh, :arguments, 1) }
     end
 
@@ -576,6 +582,8 @@ module Lota
       groups = Lota::Graphics::Buffer.new(:uint32, [2, 1, 1], indirectarguments: true)
       shader.__send__(:send, "Values", values)
       Lota::Graphics.dispatch_indirect(shader, groups)
+
+      assert_equal [1.0, 1.0], Lota::Data.unpack("<ff", Lota::Graphics.readback_buffer(values, 0, 8)).first(2)
       Lota::Graphics.dispatch_indirect(shader, groups, 1)
     end
 
