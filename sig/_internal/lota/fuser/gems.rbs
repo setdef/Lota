@@ -1,0 +1,72 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  class Fuser
+    class Gems
+      UNREACHABLE: Integer
+
+      GUIDE: String
+
+      RELEASES: String
+
+      @game: String
+
+      @archive: String
+
+      @platform: String
+
+      @git: Fuse::Git
+
+      @groups: Fuse::Groups
+
+      @lockfile: String
+
+      @bundle: Fuse::GameGems?
+
+      @shipped: Array[String]?
+
+      @definition: ::Bundler::Definition?
+
+      def initialize: (String game, String archive, ?platform: String, ?git: Fuse::Git) -> void
+
+      def names: () -> Array[String]
+
+      def check: () -> void
+
+      def announcement: () -> String
+
+      def write: (String project, at: String) -> void
+
+      def lock: () { (Array[String] words) -> Integer } -> void
+
+      def check_conf: (StandardError | ScriptError error) -> void
+
+      def build_advice: () -> String
+
+      private def check_lota: () -> void
+
+      private def check_locked: () -> void
+
+      private def check_ruby: () -> void
+
+      private def check_group: () -> void
+
+      private def check_git: () -> void
+
+      private def failure: (Integer status) -> String
+
+      private def listed: () -> String
+
+      private def shipped: () -> Array[String]
+
+      private def bundle: () -> Fuse::GameGems
+
+      private def definition: () -> ::Bundler::Definition
+
+      private def read_gemfile: () -> ::Bundler::Definition
+
+      private def refuse: (String message) -> bot
+    end
+  end
+end

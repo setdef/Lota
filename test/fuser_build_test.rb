@@ -9,6 +9,7 @@ require_relative "test_helper"
 require_relative "callback_helper"
 require_relative "fuser_fixture"
 require_relative "replaced_method"
+require "digest"
 require "lota/fuser"
 require "stringio"
 
@@ -132,16 +133,83 @@ module Lota
       assert_equal project_of("SampleGame", "conf.rb", "lib/helper.rb", "main.rb"), @fuser.record.fetch("files").keys
     end
 
-    # Its app would hold none of the gems, and the person reads that here,
-    # rather than its players in an error.
-    def test_a_game_with_a_gemfile_makes_no_app_and_leads_to_the_guide
-      status, out, err = main(GAME.merge("Gemfile" => "gem \"rainbow\"\n"))
-      guide = File.read(File.expand_path("../doc/guide/sharing.md", __dir__))
+    PLATFORM = Fuse.platform_name(Fuse.this_platform)
 
-      assert_equal [1, "", nil], [status, out, @fuser.record]
-      assert_includes err, "lota fuser: Sample Game.lota has a Gemfile. The fuser can't put gems in an app"
-      assert_match(%r{: https://github\.com/setdef/Lota/blob/trunk/doc/guide/sharing\.md#a-game-with-gems$}, err)
-      assert_match(/^#+ A game with gems$/, guide)
+    # A game that asks for a gem, with what Bundler left in its folder.
+    WITH_A_GEM = GAME.merge(
+      "Gemfile" => "gem \"rainbow\"\n",
+      "Gemfile.lock" => "GEM\n  specs:\n    rainbow (3.0.0)\n\nPLATFORMS\n  #{PLATFORM}\n\nDEPENDENCIES\n  rainbow\n",
+      "vendor/cache/rainbow-3.0.0.gem" => "rainbow",
+      "vendor/bundle/x.rb" => "",
+      ".bundle/config" => ""
+    ).freeze
+
+    # The fuser's Fledge locks the project, and builds it with the game's gems
+    # and the fuser's Lota.
+    def test_a_game_with_gems_is_locked_by_the_fusers_fledge_and_built_with_them
+      status, _, err = main(WITH_A_GEM)
+      files = @fuser.record.fetch("files")
+
+      assert_equal 0, status, err
+      assert err.start_with?("Sample Game.lota uses gems (rainbow). "), err
+      assert_includes files.fetch("Gemfile"), %(eval_gemfile "game/SampleGame/Gemfile"\n\ngem "lota")
+      assert_equal "locked by bundle lock --add-platform #{PLATFORM} --add-checksums\nCHECKSUMS\n  lota (1.2.3-x86_64-linux-gnu) " \
+        "sha256=#{Digest::SHA256.hexdigest("Lota's gem")}\n", files.fetch("Gemfile.lock")
+      assert_equal [".bundle/config", FuserFixture::CACHED_GEM, "vendor/cache/rainbow-3.0.0.gem"], files.keys.grep(/vendor|bundle/)
+    end
+
+    # Bundler keeps what it downloads in the person's home unless it is told
+    # of another folder, and Git asks for a password.
+    def test_what_gets_the_gems_leaves_nothing_behind_and_asks_nobody
+      main(WITH_A_GEM)
+      environment = @fuser.record.fetch("environment")
+
+      assert_equal File.join(environment.fetch("XDG_CACHE_HOME"), "bundler"), environment.fetch("BUNDLE_USER_CACHE")
+      assert environment.fetch("BUNDLE_GEMFILE").end_with?("/project/Gemfile")
+      assert_equal "0", environment.fetch("GIT_TERMINAL_PROMPT")
+    end
+
+    def test_a_lock_that_fails_makes_no_app
+      @fuser.lock_fails_with(17)
+      status, _, err = main(WITH_A_GEM)
+
+      assert_equal [1, nil], [status, @fuser.record]
+      assert_includes err, "lota fuser: the game's gems (rainbow) come over the network, and Bundler couldn't reach a server"
+    end
+
+    # Fledge may say only that a gem didn't compile.
+    def test_a_failed_build_of_a_game_with_gems_says_which_they_are_and_leads_to_the_guide
+      @fuser.fails_with(1)
+      _, _, err = main(WITH_A_GEM)
+
+      assert_includes err, "Fledge says above why.\nThe game uses gems (rainbow). When one of them didn't compile, this computer needs a C " \
+        "compiler: https://github.com/setdef/Lota/blob/trunk/doc/guide/sharing.md#a-game-with-gems\n"
+      assert_match(/^#+ A game with gems$/, File.read(File.expand_path("../doc/guide/sharing.md", __dir__)))
+    end
+
+    def test_a_game_that_lacks_what_its_gems_need_makes_no_app
+      status, _, err = main(WITH_A_GEM.except("Gemfile.lock"))
+
+      assert_equal [1, nil], [status, @fuser.record]
+      assert_includes err, "lota fuser: Sample Game.lota has a Gemfile and no Gemfile.lock"
+    end
+
+    # The app would start, under the archive's name in place of its own.
+    def test_a_conf_that_requires_one_of_the_games_gems_makes_no_app
+      status, _, err = main(WITH_A_GEM.merge("conf.rb" => "def Lota.conf(t)\n  require \"no_such_gem\"\nend\n"))
+
+      assert_equal [1, nil], [status, @fuser.record]
+      assert_includes err, "lota fuser: Sample Game.lota's conf.rb raised LoadError: cannot load such file -- no_such_gem\n"
+    end
+
+    # Its app is every other's: the fuser's Gemfile, and nothing locked.
+    def test_a_game_whose_gemfile_lists_only_tools_is_made_into_an_app_as_any_other
+      status, _, err = main(GAME.merge("Gemfile" => "gem \"minitest\", group: :test\n", ".bundle/config" => ""))
+      files = @fuser.record.fetch("files")
+
+      assert_equal [0, "fledge build: what Fledge says\n"], [status, err]
+      assert_equal project_of("SampleGame", "Gemfile", "conf.rb", "lib/helper.rb", "main.rb"), files.keys
+      assert_equal FuserFixture::FUSER, files.slice(*FuserFixture::FUSER.keys)
     end
 
     # Fusing a LÖVE game runs none of its code, and a conf.lua that raises

@@ -11,6 +11,7 @@ require "tmpdir"
 require_relative "archive"
 require_relative "fuse"
 require_relative "fuser/command_line"
+require_relative "fuser/gems"
 require_relative "notices"
 
 module Lota
@@ -18,16 +19,22 @@ module Lota
   # inside the fuser app, an app Fledge built that ships Lota and Fledge
   # (doc/contributors/design/packaging.md, "A game in one file").
   #
-  # The person who drops a game on the fuser has no Ruby, no Bundler, no
-  # Git, no compiler, and maybe no network. So the fuser holds what a
-  # build needs: Fledge, in the tools folder that <tt>build-tools</tt> in
+  # The person who drops a game on the fuser may have no Ruby, no Bundler,
+  # no Git, no compiler, and no network. So the fuser holds what a build
+  # needs: Fledge, in the tools folder that <tt>build-tools</tt> in
   # its <tt>fledge.kdl</tt> gives it; the Lota gem it runs on, compiled for
   # its system, which Fledge puts in the new app as it is; its Gemfile and
   # lockfile, which ask for that gem alone; and, in DOWNLOADS, the files of
   # the runtime that Fledge would otherwise download (Fledge's
   # docs/how-to/build-from-an-app.md, at the tag Fuse::FLEDGE_REF names).
-  # The new app holds Lota and no other gem, and runs only on the system it
-  # was made on.
+  # The new app runs only on the system it was made on.
+  #
+  # A game whose Gemfile asks for gems needs them in its app, and Gems says
+  # which and writes the project for them, as <tt>lota fuse</tt> does. The
+  # fuser has the Bundler of its Fledge lock the project (<tt>fledge
+  # bundle</tt>), and Fledge gets the gems and compiles those that have to
+  # be. That needs the network, and what the gems need. Every other game
+  # gets the fuser's Gemfile, and Lota alone.
   #
   # Fuser turns the archive into that project, as Fledge leaves it to the
   # app it builds from: it unpacks the archive with Lota::Archive, through
@@ -83,8 +90,10 @@ module Lota
     # a Debian package on Linux.
     INSTALLERS = %w[dmg nsis deb].freeze
 
-    # Where a developer reads how to make an app of a game that has gems.
-    GEMS_GUIDE = "https://github.com/setdef/Lota/blob/trunk/doc/guide/sharing.md#a-game-with-gems"
+    # What keeps Git from asking for a password that nobody is there to
+    # give, and from waiting for a server that sends less than 1000 bytes a
+    # second for a minute. Bundler and Fledge limit their own requests.
+    GIT_LIMITS = { "GIT_TERMINAL_PROMPT" => "0", "GIT_HTTP_LOW_SPEED_LIMIT" => "1000", "GIT_HTTP_LOW_SPEED_TIME" => "60" }.freeze
 
     # What a developer asks of the app, beyond what the game says of it.
     #
@@ -182,11 +191,17 @@ module Lota
 
       Dir.mktmpdir("lota-fuser-") do |work|
         game = unpack(File.join(work, "unpacked"))
-        check_gems(game)
+        gems = read_gems(game)
         project = File.join(work, PROJECT)
-        write_project(project, game, read_settings(game))
-        write_bundle(project)
-        build(project, fill_cache(File.join(work, "cache")))
+        settings = read_settings(game)
+        error = conf_error
+        gems&.check_conf(error) if error
+        cache = fill_cache(File.join(work, "cache"))
+        gems ? gems.write(project, at: Fuser.place(settings, @archive)) : copy_bundle(project)
+        cache_lota(project)
+        write_project(project, game, settings)
+        lock(gems, project, cache) if gems
+        build(project, cache, advice: gems&.build_advice)
       end
     end
 
@@ -206,6 +221,12 @@ module Lota
       nodes = Fuse.fledge_nodes(name, options.identifier || Fuse.placeholder_identifier(identity), Fuse.folder_name(identity),
         version: options.app_version, icon: options.icon)
       Fuse::Node.document("Written by the Lota fuser.", [*nodes, Fuse::Node.build("installers", *INSTALLERS)])
+    end
+
+    # Where the project has the game in the archive at the path +archive+,
+    # whose conf.rb leaves +settings+: a folder named for its identity.
+    def self.place(settings, archive)
+      File.join(Fuse::GAME_FOLDER, Fuse.folder_name(Fuse.identity(settings, archive)))
     end
 
     # Opens the engine's filesystem with the archive as its source, as
@@ -232,16 +253,15 @@ module Lota
       raise Error, e.message
     end
 
-    # Raises Error when the game unpacked in +game+ has a Gemfile. The app
-    # would hold none of its gems, and the game would stop at the first one
-    # it requires, on its players' computers.
-    private def check_gems(game)
+    # The gems the game unpacked in +game+ needs in its app beside Lota, or
+    # +nil+ when it needs none. Raises Error when it needs what this
+    # computer or its lockfile lacks.
+    private def read_gems(game)
       return unless File.file?(File.join(game, "Gemfile"))
 
-      name = File.basename(@archive)
-      raise Error, "#{name} has a Gemfile. The fuser can't put gems in an app, only Lota and Ruby's standard library.\n" \
-        "If the game needs its gems, make the app another way: #{GEMS_GUIDE}\n" \
-        "If it doesn't, make #{name} again without Gemfile and Gemfile.lock, and give that to the fuser."
+      gems = Gems.new(game, File.basename(@archive))
+      gems.check
+      gems unless gems.names.empty?
     end
 
     # Makes the app, as call does, printing each path on +out+ and the
@@ -276,15 +296,18 @@ module Lota
     end
 
     # Writes the project in the folder +project+, with the game unpacked
-    # in +game+ whose conf.rb leaves +settings+.
+    # in +game+ whose conf.rb leaves +settings+. The app of a game with a
+    # Gemfile leaves out Bundler's folders, as that of <tt>lota fuse</tt>
+    # does.
     private def write_project(project, game, settings)
       identity = Fuse.identity(settings, @archive)
-      folder = Fuse.folder_name(identity)
       name = Fuse.app_name(settings, File.basename(@archive, File.extname(@archive)))
+      place = Fuser.place(settings, @archive)
+      FileUtils.rm_rf(Fuse::LEFT_OUT.map { |path| File.join(game, path) }) if File.file?(File.join(game, "Gemfile"))
       FileUtils.mkdir_p(File.join(project, Fuse::GAME_FOLDER))
-      File.rename(game, File.join(project, Fuse::GAME_FOLDER, folder))
+      File.rename(game, File.join(project, place))
       File.write(File.join(project, "fledge.kdl"), Fuser.fledge_kdl(name, identity, @options))
-      File.write(File.join(project, "main.rb"), Fuse.entry_script(folder))
+      File.write(File.join(project, "main.rb"), Fuse.entry_script(File.basename(place)))
       FileUtils.cp(notices, File.join(project, Notices::FILE))
       Fuse.drop_gitignores(project)
     end
@@ -296,13 +319,43 @@ module Lota
 
     # Gives the project in the folder +project+ the fuser's gems: its
     # Gemfile, and its lockfile, which has the SHA-256 of the gem's file
-    # that goes in <tt>vendor/cache</tt>. So nothing is left for Bundler to
-    # do, and Fledge finds the gem on no server.
-    private def write_bundle(project)
+    # that cache_lota puts in <tt>vendor/cache</tt>. So nothing is left for
+    # Bundler to do, and Fledge finds the gem on no server.
+    private def copy_bundle(project)
+      FileUtils.mkdir_p(project)
+      FileUtils.cp(%w[Gemfile Gemfile.lock].map { |name| File.join(@entry, name) }, project)
+    end
+
+    # Puts the fuser's Lota gem in the <tt>vendor/cache</tt> of the project in
+    # the folder +project+.
+    private def cache_lota(project)
       cache = File.join(project, "vendor", "cache")
       FileUtils.mkdir_p(cache)
-      FileUtils.cp(%w[Gemfile Gemfile.lock].map { |name| File.join(@entry, name) }, project)
-      FileUtils.cp(@gem_file || Fuse.installed_gem(Fuse.this_platform), cache)
+      FileUtils.cp(lota_gem, cache)
+    end
+
+    # The path of the Lota gem's file.
+    private def lota_gem
+      @gem_file ||= Fuse.installed_gem(Fuse.this_platform)
+    end
+
+    # Has the Bundler of the fuser's Fledge lock +gems+, the game's, for the
+    # project in the folder +project+, with +cache+ in place of the person's.
+    private def lock(gems, project, cache)
+      warn gems.announcement
+      gems.lock do |words|
+        system(environment(project, cache), *@fledge, "bundle", *words, chdir: project, out: :err)
+        status = $? #: Process::Status
+        status.exitstatus || 1
+      end
+      Fuse::GameGems.pin(project, lota_gem)
+    end
+
+    # What Fledge, and the Bundler and Git that it runs, read from the
+    # environment for the project in the folder +project+: no bundle but the
+    # project's, and +cache+ for all that they keep.
+    private def environment(project, cache)
+      Fuse.environment(project).merge(GIT_LIMITS, "XDG_CACHE_HOME" => cache, "BUNDLE_USER_CACHE" => File.join(cache, "bundler"))
     end
 
     # Makes +folder+ a cache for Fledge, with the fuser's DOWNLOADS in it,
@@ -316,12 +369,13 @@ module Lota
     # Runs <tt>fledge build</tt> on +project+ into the folder of
     # #initialize's +out+, with +cache+ in place of the person's, and
     # returns the paths it printed. What Fledge says goes to this program's
-    # standard error.
-    private def build(project, cache)
+    # standard error. Raises Error, with +advice+ if there is any, when it
+    # fails.
+    private def build(project, cache, advice: nil)
       command = [*@fledge, "build", "--out", @out, *Fuse::Signing.of(@options).arguments, project]
-      output = IO.popen({ "XDG_CACHE_HOME" => cache }, command, &:read)
+      output = IO.popen(environment(project, cache), command, &:read)
       status = $? #: Process::Status
-      raise Error, "fledge build failed (exit status #{status.exitstatus}). Fledge says above why." unless status.success?
+      raise Error, "fledge build failed (exit status #{status.exitstatus}). Fledge says above why.#{advice}" unless status.success?
 
       output.lines(chomp: true)
     end

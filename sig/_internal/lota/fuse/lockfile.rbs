@@ -22,7 +22,9 @@ module Lota
 
       attr_reader specs: Array[Spec]
 
-      def self.new: (platforms: Array[String], dependencies: Array[String], specs: Array[Spec]) -> instance
+      attr_reader git: Array[String]
+
+      def self.new: (platforms: Array[String], dependencies: Array[String], specs: Array[Spec], git: Array[String]) -> instance
 
       SPEC: Regexp
 

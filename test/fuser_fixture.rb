@@ -36,15 +36,22 @@ class FuserFixture
 
   # The fake fledge: records what it was given beside itself and prints the
   # path of an archive in its --out folder, or exits with the status that a
-  # file beside it has.
+  # file beside it has. As <tt>fledge bundle</tt>, it writes in the lockfile
+  # what it was given, and the entry of Lota that Bundler leaves there, or
+  # exits with the status that another file has.
   FAKE_FLEDGE = <<~'RUBY'
     require "json"
+    if ARGV.first == "bundle"
+      exit Integer(File.read("#{__FILE__}.lock_status")) if File.file?("#{__FILE__}.lock_status")
+      File.write("Gemfile.lock", "locked by #{ARGV.join(' ')}\nCHECKSUMS\n  lota (1.2.3-x86_64-linux-gnu)\n")
+      exit
+    end
     read = lambda do |folder|
       files = Dir.glob("**/*", File::FNM_DOTMATCH, base: folder).reject { |path| File.directory?(File.join(folder, path)) }
       files.sort.to_h { |path| [path, File.read(File.join(folder, path))] }
     end
     File.write("#{__FILE__}.json", JSON.dump("arguments" => ARGV, "cache" => read.call(ENV.fetch("XDG_CACHE_HOME")),
-      "files" => read.call(ARGV.last)))
+      "files" => read.call(ARGV.last), "environment" => ENV.to_h))
     warn "fledge build: what Fledge says"
     exit Integer(File.read("#{__FILE__}.status")) if File.file?("#{__FILE__}.status")
     puts File.join(ARGV[ARGV.index("--out") + 1], "Sample Game-x86_64-linux.tar.gz")
@@ -65,6 +72,9 @@ class FuserFixture
 
   # Has the fake fledge fail with +status+.
   def fails_with(status) = File.write("#{@fake}.status", status.to_s)
+
+  # Has the fake <tt>fledge bundle</tt> fail with +status+.
+  def lock_fails_with(status) = File.write("#{@fake}.lock_status", status.to_s)
 
   # What the fake fledge recorded, or nil when it never ran.
   def record

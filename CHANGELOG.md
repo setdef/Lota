@@ -18,10 +18,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Windows, an app turns YJIT on, as it does on macOS and Linux.
 - An app checks itself without a window: give its program `--lota-check` first, and it loads the game's `conf.rb` and `main.rb` and the app's gems, says what is missing, and exits with 1 if anything is ([Checking an app without a window](doc/guide/sharing.md#checking-an-app-without-a-window)).
 - The fuser writes the installer that players expect on each system, whether you drop a game on it or run it in CI: a `-setup.exe` that needs no administrator on Windows, and a `.deb` on Linux, as it writes a `.dmg` on macOS. `--deb` changes nothing now, and you can leave it out.
+- The fuser makes an app of a game with its gems in it, from a `.lota` with the game's `Gemfile` and `Gemfile.lock`, where it made one that stopped at the first gem it required. That needs the network, and a C compiler for a gem with no build for the system. When the fuser can't get a gem, it says which, and what to do ([A game with gems](doc/guide/sharing.md#a-game-with-gems)).
 
 ### Changed
 
-- **Breaking:** The fuser refuses a `.lota` with a `Gemfile` in it, and says what to do. It made an app without the game's gems, which stopped at the first one it required. If the game needs none of them, leave `Gemfile` and `Gemfile.lock` out of the `.lota`. If it does, build it with `lota fuse`.
 - **Breaking:** The gem `lota` is an app with Ruby 4.1.0 in it, and `lota` runs every game on that Ruby, with YJIT on. Any Ruby whose RubyGems is 3.2.3 or later can install it, so you don't need Ruby 4.1, or [Outfit](https://github.com/outfit-rb/builds)'s build of it, for Lota, unless your game uses gems. To move a game:
   - Uninstall the old gem with `gem uninstall lota`, and install the new one with `gem install --local`, as before.
   - If your game has a `Gemfile`, keep it in the game's folder, the one with `main.rb`. Install Ruby 4.1.0 from release 1.3.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds), [with mise](https://github.com/outfit-rb/.github/blob/trunk/docs/how-to/install-with-mise.md) for one, and in that folder run `bundle _4.1.4_ update --bundler`, with that Ruby's Bundler, and then `bundle install`. `lota .` then runs the game with its gems. Lota never uses the gems of another build of Ruby.

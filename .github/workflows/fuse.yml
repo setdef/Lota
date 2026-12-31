@@ -47,6 +47,9 @@
 # every request to the network fails, and must write the system's installer
 # beside it. That app is checked
 # and run as a fused game is, and on macOS both apps' seals are checked.
+# The fuser then makes test/games/fuse_gems and fuse_path_gems into apps,
+# with the network, and each app must load its gems. With a request to the
+# network that fails, it must say that it couldn't reach a server.
 # What the fuser itself is, the archive a person downloads, is kept as an
 # artifact, fuser-PLATFORM, which a release publishes.
 #
@@ -386,6 +389,47 @@ jobs:
           "$program" --lota-check > "$RUNNER_TEMP/check.out" 2>&1 || status=$?
           cat "$RUNNER_TEMP/check.out"
           [ "$status" = 0 ] && grep -F "The game's code loads" "$RUNNER_TEMP/check.out"
+
+      - name: Make games with gems into apps with the fuser
+        timeout-minutes: 20
+        if: matrix.game == 'fuser'
+        run: |
+          folder="${PLATFORM%-gnu}"
+          # The program of the app that Fledge wrote in the folder $1.
+          program_in() {
+            local root name
+            root=$(ls -d "$1"/*-"$folder")
+            name=$(basename "$root"); name="${name%-"$folder"}"
+            case "$RUNNER_OS" in
+              macOS) echo "$root/$name.app/Contents/MacOS/$name" ;;
+              Windows) echo "$root/$name.exe" ;;
+              *) echo "$root/$name" ;;
+            esac
+          }
+          fuser=$(program_in "$RUNNER_TEMP/run/My Apps")
+          work="$RUNNER_TEMP/with-gems"
+          mkdir -p "$work"
+          for game in fuse_gems fuse_path_gems; do
+            if [ "$RUNNER_OS" = Windows ]; then
+              (cd "test/games/$game" && files=(*) && "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -c --format zip -f "$(cygpath -w "$work/$game.lota")" "${files[@]}")
+            else
+              (cd "test/games/$game" && zip -q -r -X "$work/$game.lota" .)
+            fi
+          done
+          status=0
+          https_proxy=http://127.0.0.1:9 "$fuser" --build "$work/fuse_gems.lota" "$work/offline" > "$work/offline.out" 2>&1 || status=$?
+          cat "$work/offline.out"
+          [ "$status" = 1 ] && [ ! -e "$work/offline" ]
+          grep -F "Bundler couldn't reach a server" "$work/offline.out"
+          check() {
+            "$fuser" --build "$work/$1.lota" "$work/$1"
+            status=0
+            "$(program_in "$work/$1")" --lota-check > "$work/$1.out" 2>&1 || status=$?
+            cat "$work/$1.out"
+            [ "$status" = 0 ] && grep -F "the app's gems: $2, lota." "$work/$1.out"
+          }
+          check fuse_gems rainbow
+          check fuse_path_gems sample_helper
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.game == 'fuser'

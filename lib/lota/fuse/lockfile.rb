@@ -8,8 +8,8 @@
 module Lota
   class Fuse
     # What a game's Gemfile.lock records: the platforms it locks, the gems
-    # its Gemfile asks for, and each gem it locks, with its version and the
-    # platform of the build it locks.
+    # its Gemfile asks for, each gem it locks, with its version and the
+    # platform of the build it locks, and the names of those from Git.
     #
     # A game that has a Gemfile was made with the versions its lockfile
     # locks, so the project Fuse writes takes the lockfile with it (Fuse
@@ -24,7 +24,7 @@ module Lota
     #   locked.platforms                    # => ["arm64-darwin", "x86_64-linux-gnu"]
     #   locked.versions("lota")             # => ["0.1.3"]
     #   locked.covers?("x64-mingw-ucrt")    # => false
-    class Lockfile < ::Data.define(:platforms, :dependencies, :specs)
+    class Lockfile < ::Data.define(:platforms, :dependencies, :specs, :git)
       # A gem the lockfile locks: its +name+, its +version+, and the
       # +platform+ of the build it locks, or +nil+ for a gem that is the
       # same on every platform.
@@ -65,7 +65,7 @@ module Lota
           Spec.new(name: name.to_s, version: version.to_s, platform:)
         end
         new(platforms: section(text, "PLATFORMS"), dependencies: section(text, "DEPENDENCIES").map { |line| line[/\A[^\s!]+/].to_s },
-          specs:)
+          specs:, git: text.scan(/^GIT\n(?:  .*\n)*/).join.scan(SPEC).map { |name, *| name.to_s })
       end
 
       # The lines of the section +title+ of +text+, each without the spaces

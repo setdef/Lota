@@ -14,7 +14,7 @@ module Lota
 
     INSTALLERS: Array[String]
 
-    GEMS_GUIDE: String
+    GIT_LIMITS: Hash[String, String]
 
     # What a developer asks of the app, beyond what the game says of it.
     class Options < ::Data
@@ -66,13 +66,15 @@ module Lota
 
     def call: () -> Array[String]
 
-    private def check_gems: (String game) -> void
+    private def read_gems: (String game) -> Gems?
 
     # Makes the app, as call does, printing each path on +out+ and the
     # warning, if there is one, on +err+.
     def report: (IO | StringIO out, IO | StringIO err) -> void
 
     def self.fledge_kdl: (String name, String identity, ?Options options) -> String
+
+    def self.place: (Settings settings, String archive) -> String
 
     private def unpack: (String cache) -> String
 
@@ -88,10 +90,18 @@ module Lota
 
     private def notices: () -> String
 
-    private def write_bundle: (String project) -> void
+    private def copy_bundle: (String project) -> void
+
+    private def cache_lota: (String project) -> void
+
+    private def lota_gem: () -> String
+
+    private def lock: (Gems gems, String project, String cache) -> void
+
+    private def environment: (String project, String cache) -> Hash[String, String?]
 
     private def fill_cache: (String folder) -> String
 
-    private def build: (String project, String cache) -> Array[String]
+    private def build: (String project, String cache, ?advice: String?) -> Array[String]
   end
 end

@@ -160,9 +160,9 @@ That APK is signed with your Android SDK's debug key. The task also writes a rel
 
 ## Making an app with no terminal
 
-The fuser is an app that makes a `.lota` into an app of its own, with no Ruby, Git, compiler, or network on the computer. Open the `.lota` with the fuser: on macOS choose Lota Fuser in Finder's Open With, or run `open -a "Lota Fuser" "Sample Game.lota"`; on Windows and Linux, open it with the fuser as the desktop opens a file with an app, or on Windows drop it on `Lota Fuser.exe`, either of which hands the file to the fuser's program. Or drop the `.lota` on the fuser's window. The window shows what the fuser made: the app goes beside the `.lota`, in an archive and an installer. [What the fuser writes](#what-the-fuser-writes) lists them, and says which to give a player. Games dropped while one is made wait their turn. The fuser refuses what `lota` refuses in a `.lota`, and a game with a `Gemfile` (see [A game with gems](#a-game-with-gems)), before it writes anything, and says why. It holds everything that a build needs, Fledge and a runtime among it, so the app it makes:
+The fuser is an app that makes a `.lota` into an app of its own, with no Ruby, Git, compiler, or network on the computer. [A game with gems](#a-game-with-gems) needs more. Open the `.lota` with the fuser: on macOS choose Lota Fuser in Finder's Open With, or run `open -a "Lota Fuser" "Sample Game.lota"`; on Windows and Linux, open it with the fuser as the desktop opens a file with an app, or on Windows drop it on `Lota Fuser.exe`, either of which hands the file to the fuser's program. Or drop the `.lota` on the fuser's window. The window shows what the fuser made: the app goes beside the `.lota`, in an archive and an installer. [What the fuser writes](#what-the-fuser-writes) lists them, and says which to give a player. Games dropped while one is made wait their turn. The fuser refuses what `lota` refuses in a `.lota` before it writes anything, and says why. It holds everything that a build needs, Fledge and a runtime among it. The app it makes:
 
-- holds the game as plain files, without its `.gitignore` files, and Lota, so the game can require nothing else but Ruby's standard library;
+- holds the game as plain files, without its `.gitignore` files, with Lota, Ruby's standard library, and the gems that the game's `Gemfile` asks for;
 - runs only on the system it was made on;
 - is named and saves as `lota fuse` would name it and save it. An app made by dropping a game has the placeholder identifier `com.example.<identity>`, no version, no icon of its own, and no signature of yours. Give the fuser's program the options in [Making apps in CI](#making-apps-in-ci) for those.
 
@@ -183,7 +183,7 @@ The window prints what it shows too, each time it changes, so a fuser started fr
 
 ## Making apps in CI
 
-You can't build for Windows on your Mac, but a CI service has a runner of each system. The fuser's program makes an app with no window and no desktop, from a release's download: the runner needs no Ruby, Lota, Fledge, or compiler.
+You can't build for Windows on your Mac, but a CI service has a runner of each system. The fuser's program makes an app with no window and no desktop, from a release's download: the runner needs no Ruby, Lota, or Fledge, and no compiler unless [one of the game's gems](#a-game-with-gems) does.
 
 The program takes `--build`, then the `.lota`, the folder to write to if it isn't the `.lota`'s own, and these options, which mean what `lota fuse`'s [options](#options) of the same names mean:
 
@@ -382,15 +382,38 @@ Run it from the Actions tab, or push a tag such as `v1.0.0`. Each job keeps its 
 
 ### A game with gems
 
-The fuser puts Lota and Ruby's standard library in an app, and no other gem. So it refuses a `.lota` with a `Gemfile` in it, rather than make an app that stops at the first gem it requires:
+If your game's `Gemfile` asks for gems, the fuser puts them in the app, whether you drop the game on it or run it in CI. Zip `Gemfile` and `Gemfile.lock` with the game, as the CI job does when you have committed both. The app gets the gems that one from `lota fuse` gets: [Your gems](#your-gems) says which, and how to ship another group. For that, zip the game's `.bundle/config` too, or set `BUNDLE_WITH` where the fuser runs.
 
-- **If your game needs its gems,** build its app with [`lota fuse`](#the-command), on a computer or a CI runner of each system you ship for. [Your gems](#your-gems) says which of them the app gets.
-- **If your game needs none of them,** as when its `Gemfile` lists only your tools, leave `Gemfile` and `Gemfile.lock` out of the `.lota`. In the CI job, list them in the game's `.gitattributes`, and `git archive` leaves them out:
+A game without a `Gemfile`, or whose `Gemfile` lists only your tools, in groups that no app gets, needs nothing that this section lists.
 
-  ```
-  Gemfile export-ignore
-  Gemfile.lock export-ignore
-  ```
+The computer that runs the fuser needs:
+
+- The network, for the servers that `Gemfile.lock` lists. The fuser says which gems it is about to get, and keeps nothing that it downloads.
+- A C compiler, only for a gem with a C extension and no build for the system. [What you need](#what-you-need) says how to install one. On Windows, [Making a game on Windows](windows.md#gems-that-compile) shows it.
+- [Git](https://git-scm.com), only if your `Gemfile` takes a gem from Git, in any group.
+
+`Gemfile.lock` has to lock every system that you ship for. In the game's folder:
+
+```console
+$ bundle lock --add-platform arm64-darwin x86_64-linux-gnu aarch64-linux-gnu x64-mingw-ucrt aarch64-mingw-ucrt
+```
+
+When something is missing, the fuser makes no app, and its window, or standard error in CI, says what to do:
+
+| What the fuser says | What to do |
+| --- | --- |
+| The game `has a Gemfile and no Gemfile.lock` | Run `bundle install` in the game's folder, and zip `Gemfile.lock` too. |
+| Its `Gemfile.lock` `doesn't lock the game's gems` for this platform | Run the `bundle lock` command in this section, and zip the game again. |
+| Its `Gemfile.lock` locks another version of Lota | Use the fuser of that version, or run `bundle update lota` in the game's folder. |
+| Its `Gemfile` asks for another Ruby | Write `ruby "~> 4.1.0"` in the `Gemfile`, and run `bundle install`. |
+| Its `Gemfile` has `gem "lota"` in a group that the app doesn't get | Delete that line, and run `bundle install`. Every app has Lota. |
+| It takes a gem from Git, `and this computer has no Git` | Install Git. |
+| `Bundler couldn't reach a server` | Connect the computer to the network. |
+| A gem's extension `did not compile` | Install the compiler that the message names, or the library that the compiler's output names. |
+| Its `conf.rb` raised `LoadError` | The fuser reads `conf.rb` for the app's name, before it has the gems. Require the gem in `main.rb` instead. |
+
+> [!WARNING]
+> A game's `conf.rb` and `Gemfile` are Ruby, and the fuser runs both to make the app. A gem that compiles runs code too. Make apps only of games that you trust.
 
 ### Signing secrets
 

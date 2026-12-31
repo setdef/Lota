@@ -26,6 +26,11 @@ module Lota
         new(with: settings[:with], without: settings[:without] - settings[:with])
       end
 
+      # Whether the app gets a gem that the Gemfile lists in +groups+.
+      def ship?(groups)
+        groups.intersect?([:default, *with] - without)
+      end
+
       # Bundler's settings for a project whose app gets these groups, as its
       # <tt>.bundle/config</tt> has them, the level Bundler reads before any
       # other (Bundler::Settings#[] and #configs, at Bundler 4.1.4).
