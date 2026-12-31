@@ -74,8 +74,8 @@ module Lota
       #
       #   shape.body.x # => 0.0
       def body
-        native = @native.body
-        native && Body.__send__(:from_native, native)
+        body = native.body
+        body && Body.__send__(:from_native, body)
       end
 
       # Which kind of Shape this is, as a Symbol, matching Shape:getType:
@@ -87,7 +87,7 @@ module Lota
       #
       #   Lota::Physics::RectangleShape.new(body, 10, 10).get_type # => :polygon
       def get_type
-        @native.get_type.to_sym
+        native.get_type.to_sym
       end
 
       # How many children the Shape has, as an Integer: one, but for a
@@ -97,7 +97,7 @@ module Lota
       #
       #   shape.child_count # => 1
       def child_count
-        @native.child_count
+        native.child_count
       end
 
       # The Shape's radius, as a Float, matching Shape:getRadius: a
@@ -107,7 +107,7 @@ module Lota
       #
       #   shape.radius # => 20.0
       def radius
-        @native.radius
+        native.radius
       end
 
       # Whether the Shape only senses what overlaps it, without colliding,
@@ -117,7 +117,7 @@ module Lota
       #
       #   shape.sensor? # => false
       def sensor?
-        @native.sensor?
+        native.sensor?
       end
 
       # Sets whether the Shape only senses, matching Shape:setSensor.
@@ -127,7 +127,7 @@ module Lota
       #
       #   shape.sensor = true
       def sensor=(sensor)
-        @native.set_sensor(sensor)
+        native.set_sensor(sensor)
       end
 
       # The density, as a Float, matching Shape:getDensity.
@@ -136,7 +136,7 @@ module Lota
       #
       #   shape.density # => 1.0
       def density
-        @native.density
+        native.density
       end
 
       # Sets the density, matching Shape:setDensity; the Body's mass
@@ -146,7 +146,7 @@ module Lota
       #
       #   shape.density = 5
       def density=(density)
-        @native.set_density(density)
+        native.set_density(density)
       end
 
       # The friction, as a Float, matching Shape:getFriction.
@@ -155,7 +155,7 @@ module Lota
       #
       #   shape.friction # => 0.2
       def friction
-        @native.friction
+        native.friction
       end
 
       # Sets the friction, matching Shape:setFriction.
@@ -164,7 +164,7 @@ module Lota
       #
       #   shape.friction = 1
       def friction=(friction)
-        @native.set_friction(friction)
+        native.set_friction(friction)
       end
 
       # The restitution, how much it bounces, as a Float, matching
@@ -174,7 +174,7 @@ module Lota
       #
       #   shape.restitution # => 0.0
       def restitution
-        @native.restitution
+        native.restitution
       end
 
       # Sets the restitution, matching Shape:setRestitution.
@@ -183,7 +183,7 @@ module Lota
       #
       #   shape.restitution = 0.5
       def restitution=(restitution)
-        @native.set_restitution(restitution)
+        native.set_restitution(restitution)
       end
 
       # The categories the Shape is in, from 1 to 16, as an Array of
@@ -193,7 +193,7 @@ module Lota
       #
       #   shape.category # => [1]
       def category
-        @native.category
+        native.category
       end
 
       # Puts the Shape in the +categories+, from 1 to 16, matching
@@ -209,7 +209,7 @@ module Lota
       #   shape.category = 3, 5, 6
       def category=(categories)
         given = categories.is_a?(Array) ? categories : [categories]
-        @native.set_category(ListArgument.values(given).flatten)
+        native.set_category(ListArgument.values(given).flatten)
       end
 
       # The categories the Shape does not collide with, as an Array of
@@ -219,7 +219,7 @@ module Lota
       #
       #   shape.mask # => []
       def mask
-        @native.mask
+        native.mask
       end
 
       # Sets the categories the Shape does not collide with, matching
@@ -230,7 +230,7 @@ module Lota
       #   shape.mask = 1, 2, 3
       def mask=(masks)
         given = masks.is_a?(Array) ? masks : [masks]
-        @native.set_mask(ListArgument.values(given).flatten)
+        native.set_mask(ListArgument.values(given).flatten)
       end
 
       # The collision group, as an Integer, matching Shape:getGroupIndex:
@@ -241,7 +241,7 @@ module Lota
       #
       #   shape.group_index # => 0
       def group_index
-        @native.group_index
+        native.group_index
       end
 
       # Sets the collision group, matching Shape:setGroupIndex.
@@ -250,7 +250,7 @@ module Lota
       #
       #   shape.group_index = -1
       def group_index=(index)
-        @native.set_group_index(index)
+        native.set_group_index(index)
       end
 
       # The category bits, the mask bits, and the group, as an Array of
@@ -260,7 +260,7 @@ module Lota
       #
       #   categories, mask, group = shape.filter_data
       def filter_data
-        @native.filter_data
+        native.filter_data
       end
 
       # Sets the category bits, the mask bits, and the group at once,
@@ -272,7 +272,7 @@ module Lota
       #   shape.filter_data = 1, 65535, 0
       def filter_data=(filter_data)
         categories, mask, group = ArgumentCount.several(filter_data, 3)
-        @native.set_filter_data(categories, mask, group)
+        native.set_filter_data(categories, mask, group)
       end
 
       # The Shape itself, matching Fixture:getShape, which LÖVE 12 keeps on
@@ -299,7 +299,7 @@ module Lota
       #   shape.test_point(10, 10, 0, 15, 15)
       def test_point(x, y, angle = nil, px = nil, py = nil)
         ArgumentCount.none_after(2, px.nil? && py.nil?) if angle.nil?
-        @native.test_point(x, y, angle, px, py)
+        native.test_point(x, y, angle, px, py)
       end
 
       # Where the ray from +x1+, +y1+ to +x2+, +y2+, as far as
@@ -317,7 +317,7 @@ module Lota
       def ray_cast(x1, y1, x2, y2, max_fraction, *arguments)
         ArgumentCount.check(arguments.size + 5, 5..9)
         ArgumentCount.none_after(6, arguments.drop(2).all?(&:nil?)) if arguments[1].nil?
-        @native.ray_cast([x1, y1, x2, y2, max_fraction], arguments)
+        native.ray_cast([x1, y1, x2, y2, max_fraction], arguments)
       end
 
       # The bounding box of the Shape placed at +x+, +y+ turned by
@@ -331,7 +331,7 @@ module Lota
       #
       #   x1, y1, x2, y2 = shape.compute_aabb(0, 0, 0)
       def compute_aabb(x, y, angle, child = nil)
-        @native.compute_aabb(x, y, angle, child.nil? ? 1 : child)
+        native.compute_aabb(x, y, angle, child.nil? ? 1 : child)
       end
 
       # The bounding box of the Shape where its Body is, as #compute_aabb
@@ -341,7 +341,7 @@ module Lota
       #
       #   x1, y1, x2, y2 = shape.bounding_box
       def bounding_box(child = nil)
-        @native.bounding_box(child.nil? ? 1 : child)
+        native.bounding_box(child.nil? ? 1 : child)
       end
 
       # The center of mass, the mass, and the inertia the Shape would have
@@ -352,7 +352,7 @@ module Lota
       #
       #   x, y, mass, inertia = shape.compute_mass(1000)
       def compute_mass(density)
-        @native.compute_mass(density)
+        native.compute_mass(density)
       end
 
       # The center of mass, the mass, and the inertia the Shape gives its
@@ -362,7 +362,7 @@ module Lota
       #
       #   x, y, mass, inertia = shape.mass_data
       def mass_data
-        @native.mass_data
+        native.mass_data
       end
 
       # The value the game attached to the Shape, or +nil+, matching
@@ -372,7 +372,7 @@ module Lota
       #
       #   shape.user_data # => "player"
       def user_data
-        @native.user_data
+        native.user_data
       end
 
       # Attaches any value to the Shape, matching Shape:setUserData.
@@ -381,7 +381,7 @@ module Lota
       #
       #   shape.user_data = "player"
       def user_data=(value)
-        @native.set_user_data(value)
+        native.set_user_data(value)
       end
 
       # Whether the Shape was destroyed, matching Shape:isDestroyed.
@@ -390,7 +390,7 @@ module Lota
       #
       #   shape.destroyed? # => false
       def destroyed?
-        @native.destroyed?
+        native.destroyed?
       end
 
       # Takes the Shape off its Body, matching Shape:destroy.
@@ -399,7 +399,7 @@ module Lota
       #
       #   shape.destroy
       def destroy
-        @native.destroy
+        native.destroy
       end
     end
 

@@ -41,7 +41,7 @@ module Lota
       #
       #   joint.get_type # => :distance
       def get_type
-        @native.get_type.to_sym
+        native.get_type.to_sym
       end
 
       # The two Bodies the Joint joins, as an Array, matching
@@ -51,7 +51,7 @@ module Lota
       #
       #   a, b = joint.bodies
       def bodies
-        @native.bodies.map { |body| Body.__send__(:from_native, body) }
+        native.bodies.map { |body| Body.__send__(:from_native, body) }
       end
 
       # Where the Joint holds each Body, in the World's coordinates, as an
@@ -62,7 +62,7 @@ module Lota
       #
       #   x1, y1, x2, y2 = joint.anchors
       def anchors
-        @native.anchors
+        native.anchors
       end
 
       # The force on the second Body at its anchor for a step of +dt+
@@ -72,7 +72,7 @@ module Lota
       #
       #   fx, fy = joint.reaction_force(1 / 60.0)
       def reaction_force(dt)
-        @native.reaction_force(dt)
+        native.reaction_force(dt)
       end
 
       # The torque on the second Body for a step of +dt+ seconds, as a
@@ -82,7 +82,7 @@ module Lota
       #
       #   joint.reaction_torque(1 / 60.0) # => 0.0
       def reaction_torque(dt)
-        @native.reaction_torque(dt)
+        native.reaction_torque(dt)
       end
 
       # Whether the two Bodies collide with each other, matching
@@ -92,7 +92,7 @@ module Lota
       #
       #   joint.collide_connected # => true
       def collide_connected
-        @native.collide_connected
+        native.collide_connected
       end
 
       # The value the game attached to the Joint, or +nil+, matching
@@ -102,7 +102,7 @@ module Lota
       #
       #   joint.user_data # => "hello"
       def user_data
-        @native.user_data
+        native.user_data
       end
 
       # Attaches any value to the Joint, matching Joint:setUserData.
@@ -111,7 +111,7 @@ module Lota
       #
       #   joint.user_data = "hello"
       def user_data=(value)
-        @native.set_user_data(value)
+        native.set_user_data(value)
       end
 
       # Whether the Joint was destroyed, matching Joint:isDestroyed.
@@ -120,7 +120,7 @@ module Lota
       #
       #   joint.destroyed? # => false
       def destroyed?
-        @native.destroyed?
+        native.destroyed?
       end
 
       # Destroys the Joint, matching Joint:destroy.
@@ -129,7 +129,7 @@ module Lota
       #
       #   joint.destroy
       def destroy
-        @native.destroy
+        native.destroy
       end
 
       # LÖVE's luax_optboolean (src/common/runtime.cpp:270-275): +value+
