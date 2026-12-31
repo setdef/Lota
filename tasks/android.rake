@@ -6,6 +6,7 @@
 #++
 
 require_relative "android_build"
+require_relative "android_ndk"
 require_relative "android_player_app"
 require_relative "phone_gem"
 require_relative "phone_notices"
@@ -30,18 +31,9 @@ namespace :android do
   desc "Install the NDK Lota builds with into tmp/android/ndk, on x86-64 Linux without an Android SDK, and print " \
     "its ANDROID_NDK_ROOT"
   task :ndk do
-    abort "❌ rake android:ndk installs Linux's NDK; elsewhere use sdkmanager \"ndk;30.0.16248370\"" unless
-      RUBY_PLATFORM.start_with?("x86_64-linux")
-
-    root = File.expand_path(File.join("tmp/android/ndk", AndroidBuild::NDK.directory))
-    unless File.file?(File.join(root, "source.properties"))
-      SourceArchive.new(AndroidBuild::NDK, root: ".").fetch
-      FileUtils.rm_rf(File.dirname(root))
-      FileUtils.mkdir_p(File.dirname(root))
-      sh "unzip", "-q", AndroidBuild::NDK.path, "-d", File.dirname(root)
-    end
+    root = AndroidNdk.new(run: -> (*command) { sh(*command) }).install
     puts "ANDROID_NDK_ROOT=#{root}"
-  rescue SourceArchive::Failure => e
+  rescue AndroidNdk::Failure, SourceArchive::Failure => e
     abort "❌ #{e.message}"
   end
 

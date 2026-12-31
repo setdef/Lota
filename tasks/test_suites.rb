@@ -57,6 +57,7 @@ UNIT_TESTS = %w[
   test/version_test.rb
   test/lovetest/lovetest_skips_test.rb
   test/tasks/android_build_test.rb
+  test/tasks/android_ndk_test.rb
   test/tasks/android_player_app_test.rb
   test/tasks/api_check_test.rb
   test/tasks/api_diff_test.rb
