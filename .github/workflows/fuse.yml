@@ -811,6 +811,8 @@ jobs:
           end
           RUBY
           apt-get remove --assume-yes git
+          # The shell remembers where it found git.
+          hash -r
           if command -v git; then echo "::error::the container still has Git"; exit 1; fi
 
       - name: lota fuse makes an app of a game with no gem to compile
