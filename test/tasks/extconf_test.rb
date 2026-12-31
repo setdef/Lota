@@ -210,7 +210,7 @@ class ExtconfTest < Minitest::Test
   # phone scripts, and lib/lota/version.rb, pinning +pin+ (the text of
   # ext/lota/phone/engines.txt). Returns extconf.rb's path.
   def phone_gem(root, pin: "")
-    %w[extconf.rb no_build.rb phone/ios.rb phone/android.rb phone/engine.rb phone/extension.rb phone/target.rb].each do |file|
+    %w[extconf.rb no_build.rb phone/build.rb phone/ios.rb phone/android.rb phone/engine.rb phone/extension.rb phone/target.rb].each do |file|
       write(root, "ext/lota/#{file}", File.read(File.join(ROOT, "ext/lota", file)))
     end
     write(root, "lib/lota/version.rb", File.read(File.join(ROOT, "lib/lota/version.rb")))
@@ -426,6 +426,58 @@ class ExtconfTest < Minitest::Test
       assert_includes output, "whose ABI differs."
       assert_includes output, "So Lota compiles its extension for android-x86_64."
       assert_includes output, "Lota's Android build needs CMAKE_TOOLCHAIN_FILE"
+    end
+  end
+
+  # A stand-in for CMake in +dir+, on a PATH: it writes phone_link.txt as
+  # a build does, and builds nothing.
+  def fake_cmake(dir)
+    script = write(dir, "cmake.rb", <<~RUBY)
+      if ARGV.first == "--build"
+        File.write(File.join(ARGV[1], "phone_link.txt"), "-lc++\\n")
+      else
+        Dir.mkdir(ARGV[ARGV.index("-B") + 1])
+      end
+    RUBY
+    return write(dir, "cmake.bat", "@\"#{RbConfig.ruby}\" \"#{script}\" %*\r\n") if Gem.win_platform?
+
+    write(dir, "cmake", "#!/bin/sh\nexec #{[RbConfig.ruby, script].shelljoin} \"$@\"\n").tap { |file| File.chmod(0o755, file) }
+  end
+
+  # The repository's extconf.rb itself, through each phone's script, as far
+  # as the Makefile, which names what the extension links.
+  def test_each_phones_script_writes_a_makefile_for_what_its_build_links
+    { IOS_SIMULATOR => "native_ios", ANDROID_X86_64 => "native_android" }.each do |phone, source|
+      in_tree do |root|
+        write(root, "clone/vendor/love/src/common/Object.h")
+        fake_cmake(File.join(root, "bin"))
+        env = path_first(File.join(root, "bin")).merge("CMAKE_TOOLCHAIN_FILE" => "toolchain.cmake")
+
+        output, status = Open3.capture2e(env, RbConfig.ruby, "-r", phone_rbconfig(root, phone), EXTCONF,
+          "--with-lota-source=#{root}/clone", "--with-lota-sdl3=sdl3", "--with-lota-android-deps=deps",
+          "--with-rice-dir=rice", chdir: root)
+
+        assert status.success?, output
+        makefile = File.read(File.join(root, "Makefile"))
+        assert_match(/^ORIG_SRCS = #{source}\.c$/, makefile)
+        assert_match(%r{^LOCAL_LIBS = .*lib/lota/liblota_native\.a .*liblota_engine\.a$}, makefile)
+        assert_match(/^LIBS = .* -lc\+\+/, makefile)
+      end
+    end
+  end
+
+  # What a phone build lacks ends it with its message and no backtrace.
+  def test_a_phone_script_ends_with_the_message_of_what_its_build_lacks
+    in_tree do |root|
+      write(root, "clone/vendor/love/src/common/Object.h")
+
+      output, status = Open3.capture2e(RbConfig.ruby, "-r", phone_rbconfig(root, ANDROID_X86_64), EXTCONF,
+        "--with-lota-source=#{root}/clone", chdir: root)
+
+      refute status.success?
+      assert_includes output, "Lota's Android build from source needs --with-lota-android-deps=DIR, from rake " \
+        "android:deps\n"
+      refute_includes output, "Failure"
     end
   end
 

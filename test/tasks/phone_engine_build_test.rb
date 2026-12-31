@@ -76,12 +76,10 @@ class PhoneEngineBuildTest < Minitest::Test
   end
 
   def test_the_extconfs_pass_the_same_engine_options
-    %w[ios android].each do |phone|
-      extconf = File.read(File.join(ROOT, "ext/lota/phone/#{phone}.rb"))
+    extconfs = File.read(File.join(ROOT, "ext/lota/phone/build.rb"))
 
-      %w[-DCMAKE_BUILD_TYPE=Release -DENGINE_SOURCE_DIR:PATH -DLOTA_NATIVE_TEST=OFF -DLOTA_SANITIZE=OFF].each do |option|
-        assert_includes extconf, option, "phone/#{phone}.rb"
-      end
+    %w[-DCMAKE_BUILD_TYPE=Release -DENGINE_SOURCE_DIR:PATH -DLOTA_NATIVE_TEST=OFF -DLOTA_SANITIZE=OFF].each do |option|
+      assert_includes extconfs, option
     end
   end
 
