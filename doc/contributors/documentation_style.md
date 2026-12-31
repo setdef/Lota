@@ -9,6 +9,26 @@ This project follows a strict and specific documentation style designed to be he
 
 **All agents and contributors must adhere to these standards.**
 
+## Where Doc Comments Go
+
+The doc comment of a public class, module, constant, or method goes right above its declaration in the matching `.rbs` file of `sig/`, so that a caller finds its types and its words in one place. `rake rdoc`, `ri`, and the documentation site read it there, as Markdown.
+
+A `.rb` file has the comments that are about its code: why it does what it does, inside a method or above a private one. It also keeps a `:call-seq:`, alone, above its method, since RDoc reads that directive there and nowhere else:
+
+<!-- SPDX-SnippetBegin -->
+<!--
+  SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+  SPDX-License-Identifier: MIT-0
+-->
+```ruby
+# :call-seq:
+#   read(filename, size = nil)
+#   read(container, filename, size = nil)
+def self.read(first, second = nil, third = nil)
+end
+```
+<!-- SPDX-SnippetEnd -->
+
 ## 1. Core Philosophy
 
 *   **Context, Problem, Solution (Alexandrian Form):** Do not just say *what* a class does. Explain *why* it exists. Start with the context, state the problem (the pain point without this tool), and then present the class as the solution.
@@ -44,12 +64,19 @@ When Lota declines to bind something (`love.thread`, for example, which manages 
 
 When a class or method mirrors LÖVE, say so and cite the source file it binds or ports (and lines when they matter):
 
-```ruby
+<!-- SPDX-SnippetBegin -->
+<!--
+  SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+  SPDX-License-Identifier: MIT-0
+-->
+```rbs
 # Saves the current transformation and restores it when the block returns.
 #
 # ... matching love.graphics.push and love.graphics.pop
 # (src/modules/graphics/wrap_Graphics.cpp).
+def self.push: () { () -> void } -> void
 ```
+<!-- SPDX-SnippetEnd -->
 
 These citations are for contributors verifying parity. Keep them short, place them after the user-facing prose, and never let them replace the Context-Problem-Solution narrative. A citation answers "where did this shape come from?" It does not answer "why would I call this?"
 
@@ -66,7 +93,7 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
 3.  **Problem (Narrative):** A sentence or two identifying the specific difficulty, complexity, or "pain" the user faces in this context without the class.
 4.  **Solution (Narrative):** A sentence explaining how this class solves that problem, often starting with "This class..." or "Use it to...".
 5.  **Usage (Narrative):** A concrete "Use it to..." sentence listing common applications.
-6.  **Example:** A comprehensive, copy-pasteable code example using `=== Examples`. Provide **multiple** examples to cover different use cases (e.g., basic usage vs. advanced configuration).
+6.  **Example:** A comprehensive, copy-pasteable code example under `### Examples`. Provide **multiple** examples to cover different use cases (e.g., basic usage vs. advanced configuration).
 
 ### Example
 
@@ -76,10 +103,12 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
   SPDX-FileCopyrightText: 2025 setdef <kerrick@setdef.com>
   SPDX-License-Identifier: MIT-0
 -->
-```ruby
+```rbs
 # A class for managing resources.
 # It allows the user to store objects by integer ID.
 # Supports adding, fetching, and closing.
+class ResourceTable
+end
 ```
 <!-- SPDX-SnippetEnd -->
 
@@ -89,7 +118,7 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
   SPDX-FileCopyrightText: 2025 setdef <kerrick@setdef.com>
   SPDX-License-Identifier: MIT-0
 -->
-```ruby
+```rbs
 # Stores managed objects behind integer handles.
 #
 # Frontend JavaScript cannot hold Ruby objects. Serializing large
@@ -100,6 +129,8 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
 #
 # Use it to share images, file handles, or other heavy objects with
 # the WebView.
+class ResourceTable
+end
 ```
 <!-- SPDX-SnippetEnd -->
 
@@ -117,11 +148,11 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
 
 ### Syntax Standards
 
-*   **Examples:** All public methods must include at least one usage example. Use `=== Example`.
-*   **Attributes:** Use `attr_reader` with documentation comments immediately preceding them.
-*   **Parameters:** Use strict RDoc definition lists `[name] description` for parameters in the `initialize` method.
-*   **Formatting:** Use `+code+` for simple identifiers (e.g., `+nil+`, `+rid+`) and `<tt>` tags for anything with spaces or punctuation (e.g., `<tt>plugin:image|new</tt>`).
-    *   Do **not** use backticks (\`) or markdown-style links `[text](url)`. RDoc does not render them correctly in all contexts.
+*   **Examples:** All public methods must include at least one usage example. Put it under `### Example`, indented by four spaces.
+*   **Attributes:** Put the comment above the `attr_reader` in the signature.
+*   **Parameters:** Describe parameters in a definition list: the name on a line of its own, then `:` and three spaces before the description. Indent each further line of the description by four spaces, with no blank line among them. RDoc takes an indented line after a blank one for code, so a description is one paragraph. `test/doc_comments_test.rb` fails one that is cut in two.
+*   **Formatting:** Put identifiers and code in backticks, such as `nil` or `plugin:image|new`.
+    *   Do **not** use RDoc's `+code+` or `<tt>`, which Markdown shows as typed.
     *   Do **not** use smart quotes.
 
 ### Example
@@ -131,27 +162,34 @@ Every public class must begin with a **Context-Problem-Solution** narrative.
   SPDX-FileCopyrightText: 2025 setdef <kerrick@setdef.com>
   SPDX-License-Identifier: MIT-0
 -->
-```ruby
-  # The unique label identifying this webview.
-  attr_reader :label
+```rbs
+# The unique label identifying this webview.
+attr_reader label: String
 
-  # Creates a new Webview wrapper.
-  #
-  # [label] String, unique among webviews (e.g., <tt>"main"</tt>).
-  # [native] Native::WebView handle from wry.
-  def initialize(label:, native:)
-    super
-  end
+# Creates a new Webview wrapper.
+#
+# label
+# :   String, unique among webviews, such as `"main"`. A second webview
+#     with the same label raises ArgumentError.
+#
+# native
+# :   Native::WebView handle from wry.
+#
+# ### Example
+#
+#     webview = Webview.new(label: "main", native: handle)
+#     webview.label # => "main"
+def initialize: (label: String, native: Native::WebView) -> void
 ```
 <!-- SPDX-SnippetEnd -->
 
 ## 5. RDoc Specifics
 
 *   **No Endless Methods:** Do **not** use Ruby 3.0+ endless method definitions (`def foo = bar`). RDoc currently has a bug where it fails to correctly parse the end of the method, causing subsequent methods to lose their visibility and comment attachment (they show up as undocumented public methods in `rake rdoc:coverage`). Always use standard `def ... end` blocks.
-*   **No YARD:** Do not use `@param`, `@return`, or other YARD tags. Use standard RDoc formats.
+*   **No YARD:** Do not use `@param`, `@return`, or other YARD tags. Write Markdown.
 *   **Directives:** Don't use `:nodoc:`, `:stopdoc:`, or `:enddoc:`. Make internal code private, and give it a file of its own that `.rdoc_options` lists ([public-surface.md](design/public-surface.md)).
-*   **Headings:** Use `===` for section headers like `=== Examples`.
-*   **SPDX in Ruby:** Wrap SPDX headers in `#--` / `#++` so they stay out of the rendered docs.
+*   **Headings:** Use `###` for section headings like `### Examples`.
+*   **SPDX in Ruby:** Wrap SPDX headers in `#--` / `#++` so they stay out of the rendered docs. A signature file's header has a blank line below it, which keeps it out too.
 
 ## 6. Checklist for Agents
 
@@ -162,5 +200,5 @@ Before finalizing documentation, ask:
 4.  Did I cite the LÖVE source this mirrors?
 5.  Did I preserve every behavioral claim and caveat from the LÖVE wiki?
 6.  Did I translate or drop Lua machinery instead of porting it?
-7.  Did I use `+code+` or `<tt>` for symbols and code values?
+7.  Did I put symbols and code values in backticks?
 8.  Did I document every attribute and parameter?
