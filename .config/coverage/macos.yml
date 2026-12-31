@@ -175,9 +175,6 @@ tasks/native_gem.rb:
 tasks/package.rake:
   lines: 11
   branches: 0
-tasks/package_check.rb:
-  lines: 91
-  branches: 37
 tasks/parity.rake:
   lines: 4
   branches: 2
