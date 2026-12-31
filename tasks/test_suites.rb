@@ -62,6 +62,7 @@ UNIT_TESTS = %w[
   test/tasks/api_diff_test.rb
   test/tasks/at_once_test.rb
   test/tasks/binding_source_files_test.rb
+  test/tasks/bindings_port_test.rb
   test/tasks/ccache_test.rb
   test/tasks/changelog_test.rb
   test/tasks/cmake_command_test.rb

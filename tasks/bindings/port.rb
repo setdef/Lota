@@ -1374,7 +1374,7 @@ line: node.line,
       end
       index = call.arguments[1].to_i
       return @self_parameter[:name] if index == 1 && @offset == 1
-      return cast_to(rewrite(call.arguments.last), cast) if index > @arity
+      return default_beyond_arity(call, cast) if index > @arity
 
       parameter = parameters.find { |candidate| candidate.index == index }
       return boolean_value(call, parameter) if Analysis::READERS[call.base_name] == :boolean
@@ -1407,6 +1407,19 @@ line: node.line,
       cast ||= "float" if FLOAT_READERS.include?(call.base_name) && parameter.cpp == "double"
       cast = LUA_INTEGER if cast == "lua_Integer"
       cast_to(value, (cast == parameter.cpp) ? nil : cast)
+    end
+
+    # The C++ expression a read past the binding's last argument becomes:
+    # the default LÖVE takes for an argument left out. A read with none
+    # raises for one, so a binding with so few arguments can't reach it,
+    # and the list has the count wrong.
+    private def default_beyond_arity(call, cast)
+      if call.base_name.match?(/opt/) && call.arguments.size > 2
+        return cast_to(rewrite(call.arguments.last), cast)
+      end
+
+      raise Unsupported, "#{function.love_name} reads argument #{call.arguments[1]}, which its binding leaves out, " \
+        "with no default"
     end
 
     # The C++ expression a read with luax_checkboolean or luax_optboolean
