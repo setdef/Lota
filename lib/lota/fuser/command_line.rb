@@ -17,7 +17,9 @@ module Lota
       USAGE = <<~USAGE
         Usage: --build GAME.lota [FOLDER] [options]
 
-        Makes GAME.lota into an app in FOLDER (default: GAME.lota's folder).
+        Makes GAME.lota into an app in FOLDER (default: GAME.lota's folder),
+        with an installer: a .dmg on macOS, a setup program on Windows, and a
+        .deb on Linux.
 
         Options:
           --identifier ID         The reverse-DNS name the system knows the app
@@ -34,7 +36,6 @@ module Lota
                                   each file's path in place of %1
           --notarize PROFILE      Have Apple notarize the macOS app --sign
                                   signed, with notarytool's PROFILE
-          --deb                   Write a .deb on Linux too
       USAGE
 
       # The options that take a value, as OptionParser reads them.
@@ -66,7 +67,9 @@ module Lota
       end
 
       # The parser of the options. It takes no abbreviation, so that a
-      # mistyped option is never read as another.
+      # mistyped option is never read as another. It takes <tt>--deb</tt>,
+      # which Lota 0.9 needed for a <tt>.deb</tt>, for the CI jobs that
+      # still give it: it changes nothing, since every Linux app gets one.
       private_class_method def self.parser
         OptionParser.new do |parser|
           parser.require_exact = true
@@ -78,6 +81,7 @@ module Lota
       # The Fuser::Options for what the parser read, which it names as the
       # command line does.
       private_class_method def self.options(given)
+        given.delete(:deb)
         empty, = given.find { |_, value| value == "" }
         refuse("--#{empty} needs a value") if empty
         Fuser.options(**given.transform_keys { |name| name.to_s.tr("-", "_").to_sym })

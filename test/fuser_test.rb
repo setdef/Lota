@@ -29,8 +29,9 @@ module Lota
       assert_includes Fuser.fledge_kdl("Game", "Sample: Game").lines(chomp: true), 'ship-ignored "game/Sample_ Game" "NOTICES.txt"'
     end
 
-    def test_the_app_asks_for_no_installer_but_a_disk_image
-      assert_includes Fuser.fledge_kdl("Sample Game", "SampleGame").lines(chomp: true), 'installers "dmg"'
+    # Fledge makes the one for its system.
+    def test_the_app_asks_for_the_installer_of_each_system
+      assert_includes Fuser.fledge_kdl("Sample Game", "SampleGame").lines(chomp: true), 'installers "dmg" "nsis" "deb"'
     end
 
     def test_the_app_takes_the_identifier_version_and_icon_its_developer_gives
@@ -41,12 +42,6 @@ module Lota
       assert_includes nodes, 'version "1.2.3"'
       assert_includes nodes, 'icon "game/SampleGame/art/icon"'
       refute(nodes.any? { |node| node.include?("com.example") })
-    end
-
-    def test_the_app_asks_for_a_debian_package_when_its_developer_does
-      nodes = Fuser.fledge_kdl("Sample Game", "SampleGame", Fuser.options(deb: true)).lines(chomp: true)
-
-      assert_includes nodes, 'installers "dmg" "deb"'
     end
 
     def test_the_command_line_names_the_game_the_folder_and_what_the_app_is_to_be
@@ -68,7 +63,25 @@ module Lota
       assert_equal "game.lota", archive
       assert_equal "dist", folder
       assert_equal Fuser.options(identifier: "org.example.Sample", app_version: "1.2.3", icon: "art/icon", sign: "-",
-        notarize: "sample-profile", deb: true), options
+        notarize: "sample-profile"), options
+    end
+
+    # Lota 0.9's sharing guide has a CI job that gives --deb to whichever
+    # fuser is the newest.
+    def test_the_command_line_takes_the_deb_option_of_earlier_releases_and_changes_nothing
+      *_, options = Fuser::CommandLine.parse(["game.lota", "--deb"])
+
+      assert_equal Fuser.options, options
+      refute_includes Fuser::CommandLine::USAGE, "--deb"
+    end
+
+    # The sharing guide's CI job looks for these words, to stop a fuser that
+    # is too old for it.
+    def test_the_usage_has_the_words_that_the_guides_job_looks_for
+      words = File.read(File.expand_path("../doc/guide/sharing.md", __dir__))[/case "\$usage" in\n\s*\*"([^"]+)"\*\)/, 1]
+
+      refute_nil words
+      assert_includes Fuser::CommandLine::USAGE, words
     end
 
     def test_the_command_line_takes_a_sign_command_as_one_value

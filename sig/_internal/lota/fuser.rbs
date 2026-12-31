@@ -12,6 +12,8 @@ module Lota
 
     DOWNLOADS: String
 
+    INSTALLERS: Array[String]
+
     # What a developer asks of the app, beyond what the game says of it.
     class Options < ::Data
       # The reverse-DNS name the system knows the app by, or +nil+ for a
@@ -33,20 +35,14 @@ module Lota
       # The notarytool profile Fledge notarizes a macOS app with, or +nil+.
       attr_reader notarize: String?
 
-      # Whether a Linux app comes as a <tt>.deb</tt> too.
-      attr_reader deb: bool
-
-      # The installers the app asks Fledge for.
-      def installers: () -> Array[String]
-
-      def self.new: (identifier: String?, app_version: String?, icon: String?, sign: String?, sign_command: String?, notarize: String?, deb: bool) -> instance
+      def self.new: (identifier: String?, app_version: String?, icon: String?, sign: String?, sign_command: String?, notarize: String?) -> instance
     end
 
     # What each of Options is when it is not given.
-    DEFAULT_OPTIONS: { identifier: String?, app_version: String?, icon: String?, sign: String?, sign_command: String?, notarize: String?, deb: bool }
+    DEFAULT_OPTIONS: { identifier: String?, app_version: String?, icon: String?, sign: String?, sign_command: String?, notarize: String? }
 
     # Options with DEFAULT_OPTIONS for each that +given+ leaves out.
-    def self.options: (?identifier: String?, ?app_version: String?, ?icon: String?, ?sign: String?, ?sign_command: String?, ?notarize: String?, ?deb: bool) -> Options
+    def self.options: (?identifier: String?, ?app_version: String?, ?icon: String?, ?sign: String?, ?sign_command: String?, ?notarize: String?) -> Options
 
     def self.main: (String entry, Array[String] arguments, ?out: IO | StringIO, ?err: IO | StringIO, ?fledge: Array[String]?, ?gem_file: String?) -> Integer
 

@@ -49,8 +49,7 @@ module Lota
   # at the same paths. Then it runs <tt>fledge build</tt> with a cache in
   # the work folder that starts with DOWNLOADS, so that the build leaves
   # nothing on the person's computer but the app. The app comes as an
-  # archive, on macOS as a disk image too, and on Linux, when asked, as a
-  # <tt>.deb</tt>.
+  # archive and as the installer of its system, one of INSTALLERS.
   #
   # The engine's filesystem takes one source in a process, and conf.rb
   # defines <tt>Lota.conf</tt>, so each archive is made into an app in a
@@ -79,6 +78,11 @@ module Lota
     # is.
     DOWNLOADS = "downloads"
 
+    # The installers the fuser asks Fledge for, of which Fledge makes the one
+    # for its system: a disk image on macOS, a setup program on Windows, and
+    # a Debian package on Linux.
+    INSTALLERS = %w[dmg nsis deb].freeze
+
     # What a developer asks of the app, beyond what the game says of it.
     #
     # [identifier] String reverse-DNS name the system knows the app by, or
@@ -91,16 +95,9 @@ module Lota
     #   +nil+.
     # [notarize] String notarytool profile Fledge has Apple notarize the
     #   app with, or +nil+.
-    # [deb] Whether a Linux app comes as a <tt>.deb</tt> too.
     #
     # Make one with Fuser.options, which fills in DEFAULT_OPTIONS.
-    class Options < ::Data.define(:identifier, :app_version, :icon, :sign, :sign_command, :notarize, :deb)
-      # The installers the app asks Fledge for, of which Fledge makes
-      # those for its system: a disk image, and a <tt>.deb</tt> when deb
-      # asks for one.
-      def installers
-        ["dmg", *(deb ? ["deb"] : [])]
-      end
+    class Options < ::Data.define(:identifier, :app_version, :icon, :sign, :sign_command, :notarize)
     end
 
     # What each of Options is when it is not given.
@@ -111,14 +108,13 @@ module Lota
       sign: nil,
       sign_command: nil,
       notarize: nil,
-      deb: false,
     }.freeze
 
     # Options with DEFAULT_OPTIONS for each that +given+ leaves out.
     #
     # === Example
     #
-    #   Lota::Fuser.options(deb: true).identifier # => nil
+    #   Lota::Fuser.options(app_version: "1.0.0").identifier # => nil
     def self.options(**given)
       Options.new(**DEFAULT_OPTIONS, **given)
     end
@@ -191,10 +187,7 @@ module Lota
     end
 
     # The <tt>fledge.kdl</tt> of the project for the app named +name+ of
-    # the game whose identity is +identity+, as +options+ ask for it. Of
-    # the installers it asks for, Fledge makes those for its system, so a
-    # Windows app is left its archive, and a Linux app too unless it asks
-    # for a <tt>.deb</tt>.
+    # the game whose identity is +identity+, as +options+ ask for it.
     #
     # === Example
     #
@@ -204,11 +197,11 @@ module Lota
     #   # kind "windowed"
     #   # identifier "com.example.SampleGame"
     #   # ship-ignored "game/SampleGame" "NOTICES.txt"
-    #   # installers "dmg"
+    #   # installers "dmg" "nsis" "deb"
     def self.fledge_kdl(name, identity, options = Fuser.options)
       nodes = Fuse.fledge_nodes(name, options.identifier || Fuse.placeholder_identifier(identity), Fuse.folder_name(identity),
         version: options.app_version, icon: options.icon)
-      Fuse::Node.document("Written by the Lota fuser.", [*nodes, Fuse::Node.build("installers", *options.installers)])
+      Fuse::Node.document("Written by the Lota fuser.", [*nodes, Fuse::Node.build("installers", *INSTALLERS)])
     end
 
     # Opens the engine's filesystem with the archive as its source, as

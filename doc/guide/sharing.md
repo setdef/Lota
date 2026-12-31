@@ -133,7 +133,7 @@ That APK is signed with your Android SDK's debug key. The task also writes a rel
 
 ## Making an app with no terminal
 
-The fuser is an app that makes a `.lota` into an app of its own, with no Ruby, Git, compiler, or network on the computer. Open the `.lota` with the fuser: on macOS choose Lota Fuser in Finder's Open With, or run `open -a "Lota Fuser" "Sample Game.lota"`; on Windows and Linux, open it with the fuser as the desktop opens a file with an app, or on Windows drop it on `Lota Fuser.exe`, either of which hands the file to the fuser's program. Or drop the `.lota` on the fuser's window. The window shows what the fuser made: the app goes beside the `.lota`, as the files `lota fuse` writes in `dist` for that platform (see [What a player gets](#what-a-player-gets)), but for the Windows `-setup.exe`, which the fuser can't write. Games dropped while one is made wait their turn. The fuser refuses what `lota` refuses in a `.lota`, before it writes anything, and says why. It holds everything that a build needs, Fledge and a runtime among it, so the app it makes:
+The fuser is an app that makes a `.lota` into an app of its own, with no Ruby, Git, compiler, or network on the computer. Open the `.lota` with the fuser: on macOS choose Lota Fuser in Finder's Open With, or run `open -a "Lota Fuser" "Sample Game.lota"`; on Windows and Linux, open it with the fuser as the desktop opens a file with an app, or on Windows drop it on `Lota Fuser.exe`, either of which hands the file to the fuser's program. Or drop the `.lota` on the fuser's window. The window shows what the fuser made: the app goes beside the `.lota`, in an archive and an installer. [What the fuser writes](#what-the-fuser-writes) lists them, and says which to give a player. Games dropped while one is made wait their turn. The fuser refuses what `lota` refuses in a `.lota`, before it writes anything, and says why. It holds everything that a build needs, Fledge and a runtime among it, so the app it makes:
 
 - holds the game as plain files, without its `.gitignore` files, and Lota, so the game can require nothing else but Ruby's standard library;
 - runs only on the system it was made on;
@@ -168,18 +168,27 @@ The program takes `--build`, then the `.lota`, the folder to write to if it isn'
 | `--sign IDENTITY` | A signature: a keychain identity on macOS, a certificate's thumbprint on Windows. |
 | `--sign-command COMMAND` | A signature on Windows from a command of yours, which gets each file's path in place of `%1`. |
 | `--notarize PROFILE` | On macOS, Apple's ticket for the app that `--sign` signed. |
-| `--deb` | On Linux, a `.deb` too. |
 
 It prints each path it wrote on standard output, and exits with 1, saying why, when it can't make the app. Signing a Linux app is refused, since Linux checks no signature.
 
 > [!WARNING]
-> A fuser from an earlier release ignores every option and makes an unsigned app under the placeholder identifier, with exit status 0. To tell which you have, run the program with `--build` alone: a fuser that takes the options lists `--identifier` in what it prints. The CI job checks this before it builds.
+> The fuser of Lota 0.8.0 ignores every option and makes an unsigned app under the placeholder identifier, with exit status 0, and the fuser of Lota 0.9 doesn't write a Windows setup program. To tell which you have, run the program with `--build` alone: a fuser that writes the installer of every system says so in what it prints. The CI job checks this before it builds.
 
-| Runner | What the fuser writes | The installer |
+### What the fuser writes
+
+The fuser writes the same files whether you drop a game on it or run it in CI:
+
+| System | The installer, for most players | The archive |
 | --- | --- | --- |
-| macOS | `NAME-arm64-darwin.tar.gz` and `.dmg` | the `.dmg` |
-| Linux | `NAME-x86_64-linux.tar.gz` or `NAME-aarch64-linux.tar.gz`, and with `--deb` a `.deb` | the `.deb` |
-| Windows | `NAME-x64-mingw-ucrt.zip` or `NAME-aarch64-mingw-ucrt.zip` | none: see [A Windows setup program](#a-windows-setup-program) |
+| macOS | `NAME-arm64-darwin.dmg`, from which a player drags the app to Applications | `NAME-arm64-darwin.tar.gz` |
+| Windows | `NAME-x64-mingw-ucrt-setup.exe` or `NAME-aarch64-mingw-ucrt-setup.exe`, which installs the game for the player who runs it, without an administrator, and adds it to the Start menu and to Windows' list of installed apps | `NAME-x64-mingw-ucrt.zip` or `NAME-aarch64-mingw-ucrt.zip` |
+| Linux | `NAME-x86_64-linux.deb` or `NAME-aarch64-linux.deb`, which installs on Debian, Ubuntu, and systems based on them, and adds the game to the desktop's menu | `NAME-x86_64-linux.tar.gz` or `NAME-aarch64-linux.tar.gz`, for other distributions |
+
+A player with the archive unpacks it and runs the program in it. Beside each file is its SHA-256, in a file whose name ends in `.sha256`.
+
+Give the app an identifier of your own before you hand an installer out. Windows and Debian know an installed app by its identifier, and take a second game under the same one for another version of the first.
+
+The fuser doesn't write an AppImage or an `.rpm`.
 
 ### A CI job
 
@@ -297,17 +306,16 @@ jobs:
             Windows) fuser="$folder/Lota Fuser.exe" ;;
             *) fuser="$folder/Lota Fuser" ;;
           esac
-          # A fuser that takes no options ignores them, so stop rather than
-          # ship an unsigned app under a placeholder identifier.
+          # An earlier fuser ignores the options or writes no Windows setup
+          # program, so stop rather than ship less than you asked for.
           usage=$("$fuser" --build 2>&1 || true)
           case "$usage" in
-            *--identifier*) ;;
-            *) echo "this release's fuser takes no options; use a later release of Lota" >&2; exit 1 ;;
+            *"a setup program on Windows"*) ;;
+            *) echo "this release's fuser doesn't write every installer; use a later release of Lota" >&2; exit 1 ;;
           esac
           options=(--identifier "$IDENTIFIER" --app-version "$APP_VERSION")
           [ -z "${IDENTITY:-}" ] || options+=(--sign "$IDENTITY")
           [ -z "${NOTARY_PROFILE:-}" ] || options+=(--notarize "$NOTARY_PROFILE")
-          [ "$RUNNER_OS" != Linux ] || options+=(--deb)
           "$fuser" --build "$NAME.lota" dist "${options[@]}"
 
       - uses: actions/upload-artifact@v7
@@ -317,6 +325,7 @@ jobs:
           path: |
             dist/*.tar.gz
             dist/*.zip
+            dist/*-setup.exe
             dist/*.dmg
             dist/*.deb
           if-no-files-found: error
@@ -345,10 +354,6 @@ Add these to your repository's secrets. With none of a system's secrets, its app
 | `WINDOWS_CERTIFICATE_PASSWORD` | The `.pfx`'s password |
 
 A certificate kept in a signing service or on a hardware token has no file to import. Leave out the import step, and add `--sign-command` with your service's command to the options on Windows.
-
-### A Windows setup program
-
-The fuser doesn't write a setup program. `lota fuse` writes one, `NAME-x64-mingw-ucrt-setup.exe`, on a Windows runner where Lota is installed, as [What you need](#what-you-need) says, and takes `--sign` or `--sign-command` for it.
 
 ## What the game prints
 

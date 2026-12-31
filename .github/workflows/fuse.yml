@@ -44,7 +44,8 @@
 # lota fuse builds with, and its program, given --build and a .lota of
 # test/games/fuser with only the system's own PATH and variables, makes
 # that game into an app with the Fledge and the runtime it carries, while
-# every request to the network fails. That app is checked
+# every request to the network fails, and must write the system's installer
+# beside it. That app is checked
 # and run as a fused game is, and on macOS both apps' seals are checked.
 # What the fuser itself is, the archive a person downloads, is kept as an
 # artifact, fuser-PLATFORM, which a release publishes.
@@ -85,7 +86,7 @@
 # is that file's, as a developer's would, so the gems have to be of that
 # version. What each job built is kept as an artifact, fused-GAME-PLATFORM:
 # the archive a player unpacks, and on Windows the setup program, on
-# macOS the disk image.
+# macOS the disk image, and for the fuser's game on Linux the .deb.
 #
 # Run by hand with game_repository, it fuses that public repository's
 # game instead, with identifier for its --identifier, and keeps what it
@@ -367,6 +368,12 @@ jobs:
             (cd / && env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$HOME" https_proxy=http://127.0.0.1:9 "$program" --build "$lota")
           fi
           ls -la "$dist"
+          case "$RUNNER_OS" in
+            macOS) installer=.dmg ;;
+            Windows) installer=-setup.exe ;;
+            *) installer=.deb ;;
+          esac
+          [ -f "$dist/Fuser Check-$folder$installer" ] || { echo "::error::the fuser wrote no $installer"; exit 1; }
           made=$(ls -d "$dist"/*-"$folder")
           made_name=$(basename "$made"); made_name="${made_name%-"$folder"}"
           [ "$RUNNER_OS" != macOS ] || codesign --verify --deep --strict --verbose=2 "$made/$made_name.app"
@@ -714,6 +721,7 @@ jobs:
             ${{ runner.temp }}/dist/*.tar.gz
             ${{ runner.temp }}/dist/*-setup.exe
             ${{ runner.temp }}/dist/*.dmg
+            ${{ runner.temp }}/dist/*.deb
             ${{ runner.temp }}/dist/fuse-project/Gemfile.lock
             ${{ runner.temp }}/dist/draw
           if-no-files-found: error

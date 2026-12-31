@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On a computer that Lota has no build for, `gem install` lists the platforms that it has builds for.
 - On Windows, an app turns YJIT on, as it does on macOS and Linux.
+- The fuser writes the installer that players expect on each system, whether you drop a game on it or run it in CI: a `-setup.exe` that needs no administrator on Windows, and a `.deb` on Linux, as it writes a `.dmg` on macOS. `--deb` changes nothing now, and you can leave it out.
 
 ### Changed
 
@@ -35,7 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** An iOS project no longer has `FledgeRuby.xcframework`, and Xcode makes the frameworks of Ruby's and Lota's libraries as it builds. If a host of your own lists `FledgeRuby.xcframework` in a `project.yml`, `fledge ios project` refuses it and says what to write. The iOS kit has `FledgeRuby/` and `Libraries/` in place of `FledgeRuby.xcframework` and `Frameworks/`.
 - **Breaking:** `LOTA_FLEDGE_REF` names a release of Fledge, by its tag or its number, from 0.36.0 on. `lota fuse` refuses a commit or a branch.
 - `lota fuse` needs neither Git nor a C compiler for a game with no gem to compile. Bundler downloads Fledge from RubyGems.org the first time, checks it, and keeps it in `~/.cache/lota/fledge`.
-- The fuser holds Fledge and the runtime of the apps it makes, so an app it makes no longer holds Fledge, and is smaller than the fuser. It never needs Git, and leaves a game's `.gitignore` files out of the app. `--deb` no longer needs `dpkg-deb`.
+- The fuser holds Fledge and the runtime of the apps it makes, so an app it makes no longer holds Fledge, and is smaller than the fuser. It never needs Git, and leaves a game's `.gitignore` files out of the app.
 - `fledge ios project` doesn't need XcodeGen for Lota's iOS host.
 - Lota is built on LÖVE's commit `b7fab9f65`, from 2026-12-29, where it was built on `ffdd3f481`, from 2026-12-22.
 - The signatures in the gem's `sig/`, which Steep and RBS read, declare what a game can call, and are valid on their own. Those of Lota's internal code are in `sig/_internal/`, which RBS skips. `Lota::Object` and `Lota::Data` take no type argument.
