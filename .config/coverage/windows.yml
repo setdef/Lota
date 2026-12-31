@@ -22,9 +22,6 @@ ipad/check_app.rb:
 tasks/android.rake:
   lines: 55
   branches: 8
-tasks/android_build.rb:
-  lines: 47
-  branches: 13
 tasks/api_diff.rb:
   lines: 9
   branches: 19
