@@ -59,7 +59,7 @@ Gem::Specification.new do |spec|
   # not .rdoc_options. That file is read here as text, since Bundler evaluates
   # this one before it chooses the psych gem that YAML would load.
   internal = File.readlines(File.expand_path(".rdoc_options", __dir__), chomp: true).grep(/\A- /)
-  spec.rdoc_options = internal.flat_map { |line| ["--exclude", line.delete_prefix("- ")] }
+  spec.rdoc_options = ["--visibility", "public"] + internal.flat_map { |line| ["--exclude", line.delete_prefix("- ")] }
   # RubyGems documents what is in require_paths and what this lists, and the
   # doc comments are on the signatures.
   spec.extra_rdoc_files = spec.files.grep(%r{\Asig/.+\.rbs\z})

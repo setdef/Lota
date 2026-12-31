@@ -1661,7 +1661,9 @@ class GeneratorTest < Minitest::Test
       wrap::RuboCop::Cop::Lota::RULE_FOUR_METHODS
     end
 
-    assert_match(/\A# frozen_string_literal: true\n\n#--\n# SPDX-.*#\+\+\n\n# shareable_constant_value: literal\n\n# GENERATED /m, source)
+    assert_match(/\A# frozen_string_literal: true\n\n#--\n# SPDX-.*#\+\+\n\n# shareable_constant_value: literal\n\n#--\n# GENERATED .*?#\+\+\n\n/m, source)
+    # The doc comments are on the signatures, in sig/.
+    refute_match(/^ *# .*\n *(?:module|RuboCop::)/, source.sub(/\A.*?^#\+\+\n\n(?=module)/m, ""))
     assert_equal BindingsHelper.generator.rule_four_methods, table
     assert Ractor.shareable?(table)
   end

@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# RuboCop's namespace, where Lota's cop goes when a game's RuboCop loads
+# `lota/rubocop`.
+module RuboCop
+  module Cop
+    # Lota's cops (lib/lota/rubocop).
+    module Lota
+      # Every module function whose Lua original returns several values,
+      # which rule 4 of doc/contributors/design/translation.md makes
+      # return an Array, by the module that holds it, from
+      # tasks/bindings/rules.rb. RuboCop::Cop::Lota::RuleFourCondition
+      # flags a call of one used as a condition.
+      RULE_FOUR_METHODS: Hash[String, Array[String]]
+    end
+  end
+end

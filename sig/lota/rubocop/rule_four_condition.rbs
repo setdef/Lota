@@ -1,0 +1,54 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module RuboCop
+  # RuboCop's cops, and Lota's among them.
+  module Cop
+    module Lota
+      # Flags a call of a module function that rule 4 of
+      # doc/contributors/design/translation.md makes return an Array,
+      # used directly as a condition.
+      #
+      # Lua tests a function's first result: `if love.mouse.getPosition()`.
+      # Where a function returns several values, the Ruby method returns an
+      # Array of all of them, and an Array is always true, even
+      # `[nil, message]`, so the same condition in Ruby never fails.
+      # Take the first result instead, with `.first` or by destructuring.
+      #
+      # The cop knows the module functions (RULE_FOUR_METHODS, generated
+      # from the translation rules, which lib/lota/rubocop/rule_four_methods.rb
+      # says) called on a Lota module, `Lota::Mouse.position`, or
+      # through `lota`, `lota.mouse.position`. It cannot know the
+      # type of any other receiver, so it never flags an instance method,
+      # such as `file.write(data)` on a File, nor a module function
+      # called through a variable.
+      #
+      # A condition is the test of `if`, `unless`, `while`, `until`, or the
+      # ternary, an operand of +&&+ or +||+ that decides one (the left
+      # operand always), and the operand of +!+.
+      #
+      # ### Examples
+      #
+      #     # bad
+      #     if Lota::Mouse.position
+      #     puts "moved" unless lota.mouse.position
+      #
+      #     # good
+      #     if Lota::Mouse.position.first
+      #     x, y = Lota::Mouse.position
+      class RuleFourCondition
+        # The offense's message, with the call it names.
+        MSG: String
+
+        # The node types of loops, whose condition is a test.
+        LOOPS: Array[Symbol]
+
+        # The scope of each accessor of `lota`: "mouse" for "Lota::Mouse".
+        ACCESSORS: Hash[String, String]
+
+        # Flags `node` when it calls a listed module function as a condition.
+        def on_send: (::Object node) -> void
+      end
+    end
+  end
+end

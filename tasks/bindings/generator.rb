@@ -555,21 +555,16 @@ module Bindings
 
         # shareable_constant_value: literal
 
-        #{notice.join.delete_suffix("#\n")}
+        #--
+        #{notice.join.delete_suffix("#\n")}#++
+
         module RuboCop
-          # RuboCop's cops, and Lota's among them.
           module Cop
-            # Lota's cops (lib/lota/rubocop).
             module Lota
             end
           end
         end
 
-        # Every module function whose Lua original returns several values,
-        # which rule 4 of doc/contributors/design/translation.md makes
-        # return an Array, by the module that holds it, from
-        # tasks/bindings/rules.rb. RuboCop::Cop::Lota::RuleFourCondition
-        # flags a call of one used as a condition.
         RuboCop::Cop::Lota::RULE_FOUR_METHODS = {
         #{rows.join("\n")}
         }

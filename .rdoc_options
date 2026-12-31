@@ -15,6 +15,9 @@
 # A pattern can't start with ^ or \A alone: RDoculous matches it to a whole
 # path, and RDoc to one from here.
 ---
+# The reference has what a game can call, which Lota::Object's protected
+# reader isn't.
+visibility: :public
 exclude:
 - (\A|/)(bin|ext|ipad|tasks)/
 - sig/_internal/
