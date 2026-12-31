@@ -11,8 +11,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.10.0] - 2026-12-31
-
 ### Added
 
 - On a computer that Lota has no build for, `gem install` lists the platforms that it has builds for.
@@ -630,8 +628,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dependency on Box2D 2.4, which LÖVE bundles, now linked into `Lota::Native` with LÖVE's physics module, which Lota changes with a patch of its own (`ext/lota/engine/physics.patch`).
 - `Lota::Sound::Decoder#decode`, `channel_count`, `bit_depth`, `sample_rate`, and `duration`.
 
-[Unreleased]: https://github.com/setdef/Lota/compare/v0.10.0...HEAD
-[0.10.0]: https://github.com/setdef/Lota/releases/tag/v0.10.0
+[Unreleased]: https://github.com/setdef/Lota/compare/v0.9.1...HEAD
 [0.9.1]: https://github.com/setdef/Lota/releases/tag/v0.9.1
 [0.9.0]: https://github.com/setdef/Lota/releases/tag/v0.9.0
 [0.8.0]: https://github.com/setdef/Lota/releases/tag/v0.8.0
