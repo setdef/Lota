@@ -482,7 +482,7 @@ placement: "Array[number_or_text] | Transform",
         target = if read[:index] == 1 && @offset == 1
           "#{@self_parameter[:name]}."
         else
-          parameter = parameters.find { |candidate| candidate.index == read[:index] } or next
+          parameter = parameters.find { |candidate| candidate.index == read[:index] }
           given = "#{parameter.name}.has_value()" if parameter.optional
           given = "#{parameter.name} != nullptr" if parameter.nullable
           parameter.optional ? "#{parameter.name}.value()->" : "#{parameter.name}->"
