@@ -45,6 +45,7 @@ exclude:
 - lib/lota/graphics/render_targets\.rb$
 - lib/lota/graphics/texture_settings\.rb$
 - lib/lota/list_argument\.rb$
+- lib/lota/load_check\.rb$
 - lib/lota/lua\.rb$
 - lib/lota/no_game\.rb$
 - lib/lota/notices\.rb$
