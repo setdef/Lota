@@ -10,12 +10,13 @@ require "lota/fuser"
 require "stringio"
 
 module Lota
-  # What the fuser writes for a game in one file, where it finds Fledge, and what its program says when it cannot start
+  # What the fuser writes for a game in one file, where it finds Fledge, and
+  # what its program says when it cannot start
   # (doc/contributors/design/packaging.md, "A game in one file"). That it
-  # unpacks an archive, reads its conf.rb, and runs Fledge is
-  # test/native/fuser_run_test.rb's to prove, in a process of its own, and
-  # that the real Fledge makes an app from it, which starts
-  # without Ruby, is the fuser's run on a real build.
+  # reads a game's conf.rb and runs Fledge is test/fuser_build_test.rb's to
+  # prove, that it unpacks an archive test/native/fuser_run_test.rb's, in a
+  # process of its own, and that the real Fledge makes an app from it, which
+  # starts without Ruby, is the fuser's run on a real build.
   class FuserTest < Minitest::Test
     def test_the_project_names_the_app_and_gives_it_a_placeholder_identifier
       nodes = Fuser.fledge_kdl("Sample Game", "SampleGame").lines(chomp: true)

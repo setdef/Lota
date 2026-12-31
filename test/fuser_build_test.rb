@@ -1,0 +1,229 @@
+# frozen_string_literal: true
+
+#--
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#++
+
+require_relative "test_helper"
+require_relative "callback_helper"
+require_relative "fuser_fixture"
+require_relative "replaced_method"
+require "lota/fuser"
+require "stringio"
+
+module Lota
+  # What the fuser makes of a game once it is out of its archive: the project
+  # that Fledge builds, and what the person who dropped the game reads. The
+  # engine's filesystem takes one archive in a process, so here a folder
+  # stands in for what it unpacks, and test/native/fuser_run_test.rb unpacks
+  # real ones, each in a Ruby of its own.
+  class FuserBuildTest < Minitest::Test
+    include CallbackHelper
+    include ReplacedMethod
+
+    GAME = FuserFixture::GAME
+
+    # A Fuser whose archive has the files in the folder beside it.
+    class Unpacked < Fuser
+      private def unpack(folder)
+        FileUtils.cp_r("#{@archive}.files", folder)
+        folder
+      end
+    end
+
+    def setup
+      super
+      @load_path = $LOAD_PATH.dup
+      @folder = Dir.mktmpdir("lota-fuser-build-")
+      @archive = File.join(@folder, "Sample Game.lota")
+      @fuser = FuserFixture.new(@folder)
+    end
+
+    def teardown
+      $LOAD_PATH.replace(@load_path)
+      FileUtils.rm_rf(@folder)
+      super
+    end
+
+    # Writes the archive that has the game of +files+.
+    def drop(files)
+      File.write(@archive, "an archive")
+      files.each do |name, text|
+        path = File.join("#{@archive}.files", name)
+        FileUtils.mkdir_p((text == :directory) ? path : File.dirname(path))
+        File.write(path, text) unless text == :directory
+      end
+    end
+
+    # The status, standard output, and standard error of the fuser's program
+    # given the game of +files+ and +arguments+.
+    def main(files, *arguments, fledge: @fuser.fledge, gem_file: @fuser.gem_file)
+      drop(files)
+      status = nil
+      out, err = capture_subprocess_io do
+        status = Unpacked.main(@fuser.entry, [@archive, *arguments], out: $stdout, err: $stderr, fledge:, gem_file:)
+      end
+      [status, out, err]
+    end
+
+    # The lines of the project's fledge.kdl.
+    def nodes = @fuser.record.fetch("files").fetch("fledge.kdl").lines(chomp: true)
+
+    # The files of the project of a game with the identity +folder+.
+    def project_of(folder, *game)
+      [*FuserFixture::FUSER.keys, "fledge.kdl", *game.map { |name| "game/#{folder}/#{name}" }, "main.rb", FuserFixture::CACHED_GEM]
+    end
+
+    def test_the_project_has_the_game_what_starts_it_and_the_gem_that_the_fuser_runs_on
+      status, out, = main(GAME, @fuser.out)
+      files = @fuser.record.fetch("files")
+
+      assert_equal [0, "#{@fuser.out}/Sample Game-x86_64-linux.tar.gz\n"], [status, out]
+      assert_equal project_of("SampleGame", "conf.rb", "lib/helper.rb", "main.rb"), files.keys
+      assert_equal Fuse.entry_script("SampleGame"), files.fetch("main.rb")
+      assert_equal FuserFixture::FUSER, files.slice(*FuserFixture::FUSER.keys)
+      assert_equal "Lota's gem", files.fetch(FuserFixture::CACHED_GEM)
+      assert_equal ['name "Sample Game: Deluxe"', 'identifier "com.example.SampleGame"'], nodes.grep(/\A(?:name|identifier) /)
+    end
+
+    def test_without_a_folder_the_app_goes_beside_the_game
+      _, out, = main(GAME)
+
+      assert_equal "#{@folder}/Sample Game-x86_64-linux.tar.gz\n", out
+    end
+
+    # Fledge would download a runtime, and keep it in the person's cache.
+    def test_fledge_builds_with_the_fusers_downloads_as_its_cache
+      _, _, err = main(GAME, @fuser.out)
+
+      assert_equal ["build", "--out", @fuser.out], @fuser.record.fetch("arguments")[...-1]
+      assert_equal({ "fledge/runtimes/v1.2.3/SHA256SUMS" => "sums\n" }, @fuser.record.fetch("cache"))
+      assert_equal "fledge build: what Fledge says\n", err
+    end
+
+    def test_what_the_developer_leaves_out_is_left_to_fledge
+      main(GAME)
+
+      assert_empty nodes.grep(/\A(?:version|icon) /)
+    end
+
+    # The program's own command line, as CI runs it.
+    def test_the_programs_command_line_reaches_the_project_and_fledge
+      signing = ["--sign", "Developer ID Application: Me (TEAM)", "--notarize", "sample-profile"]
+      main(GAME, "--identifier", "org.example.Sample", "--app-version", "1.2.3", *signing)
+
+      assert_equal ['identifier "org.example.Sample"', 'version "1.2.3"'], nodes.grep(/\A(?:identifier|version) /).sort
+      assert_equal signing, @fuser.record.fetch("arguments")[3...-1]
+    end
+
+    def test_a_game_that_names_nothing_is_named_for_its_archive
+      main({ "main.rb" => "\n" })
+
+      assert_equal project_of("Sample Game", "main.rb"), @fuser.record.fetch("files").keys
+      assert_equal ['name "Sample Game"', 'identifier "com.example.Sample-Game"'], nodes.grep(/\A(?:name|identifier) /)
+    end
+
+    # Fledge runs Git for a project with a .gitignore, and the person may
+    # have none. The app ships what the game's .gitignore ignores.
+    def test_a_game_with_a_gitignore_needs_no_git
+      main(GAME.merge(".gitignore" => "*.rb\n", "lib/.gitignore" => "*.rb\n"))
+
+      assert_equal project_of("SampleGame", "conf.rb", "lib/helper.rb", "main.rb"), @fuser.record.fetch("files").keys
+    end
+
+    # Its app would hold none of the gems, and the person reads that here,
+    # rather than its players in an error.
+    def test_a_game_with_a_gemfile_makes_no_app_and_leads_to_the_guide
+      status, out, err = main(GAME.merge("Gemfile" => "gem \"rainbow\"\n"))
+      guide = File.read(File.expand_path("../doc/guide/sharing.md", __dir__))
+
+      assert_equal [1, "", nil], [status, out, @fuser.record]
+      assert_includes err, "lota fuser: Sample Game.lota has a Gemfile. The fuser can't put gems in an app"
+      assert_match(%r{: https://github\.com/setdef/Lota/blob/trunk/doc/guide/sharing\.md#a-game-with-gems$}, err)
+      assert_match(/^#+ A game with gems$/, guide)
+    end
+
+    # Fusing a LÖVE game runs none of its code, and a conf.lua that raises
+    # shows its error when the game starts, before love.init names the save
+    # folder from t.identity (boot.lua:244-247, 394-396, and 440-442). So a
+    # conf.rb that raises, such as one that requires a gem the fuser does not
+    # ship, makes the app all the same, named for its archive, which then
+    # shows that error, and the fuser says so.
+    def test_a_conf_that_raises_makes_the_app_named_for_its_archive_and_says_what_it_raised
+      conf = "def Lota.conf(t)\n  t.identity = \"SampleGame\"\n  require \"no_such_gem\"\nend\n"
+      status, _, err = main(GAME.merge("conf.rb" => conf))
+
+      assert_equal 0, status
+      assert_equal conf, @fuser.record.fetch("files").fetch("game/Sample Game/conf.rb")
+      assert_equal ['name "Sample Game"', 'identifier "com.example.Sample-Game"'], nodes.grep(/\A(?:name|identifier) /)
+      assert_includes err, "\nlota fuser: the game's conf.rb raised LoadError: cannot load such file -- no_such_gem. " \
+        "The app shows that error when it starts, as a fused LÖVE game shows an error in its conf.lua.\n"
+    end
+
+    def test_a_failed_build_says_so_after_what_fledge_said
+      @fuser.fails_with(3)
+      status, out, err = main(GAME)
+
+      assert_equal [1, ""], [status, out]
+      assert_equal "fledge build: what Fledge says\n" \
+        "lota fuser: fledge build failed (exit status 3). Fledge says above why.\n", err
+    end
+
+    def test_the_fuser_runs_its_own_fledge_unless_given_another
+      error = assert_raises(Errno::ENOENT) { main(GAME, fledge: nil) }
+
+      assert_includes error.message, Fuser.fledge_program(@fuser.entry)
+    end
+
+    def test_the_app_ships_the_gem_that_the_fuser_keeps_unless_given_another
+      kept = @fuser.gem_file
+      replacing(Fuse, :installed_gem, -> (platform) { kept if platform == Fuse.this_platform }) { main(GAME, gem_file: nil) }
+
+      assert_equal "Lota's gem", @fuser.record.fetch("files").fetch(FuserFixture::CACHED_GEM)
+    end
+
+    # What the engine's filesystem was told as the fuser opened the archive,
+    # +open+ or not before, and what the fuser made of it: the folder that
+    # the archive was unpacked into, or the message of the Fuser::Error. The
+    # filesystem names +source+ as what it mounted.
+    def unpack(open:, source: @archive, archive: -> (folder) { folder })
+      told = []
+      answers = {
+        open?: -> { open },
+        open: -> { told << :open },
+        init: -> (_) { told << :init },
+        set_source: -> (path) { (told << path) && source.empty? && raise("Could not set source.") },
+      }
+      folder = with_engine(answers.to_a) do
+        replacing(Filesystem, :source, -> { source }) do
+          replacing(Archive, :new, -> (_) { Struct.new(:unpacks) { def unpack(folder) = unpacks.call(folder) }.new(archive) }) do
+            Fuser.new(@archive, entry: @fuser.entry, out: @fuser.out).__send__(:unpack, "unpacked")
+          end
+        end
+      end
+      [told, folder]
+    rescue Fuser::Error => e
+      [told, e.message]
+    end
+
+    def with_engine(answers, &block)
+      (name, answer), *rest = answers
+      name ? replacing(Native::Filesystem, name, answer) { with_engine(rest, &block) } : block.call
+    end
+
+    # LÖVE's filesystem opens once in a process.
+    def test_the_archive_is_unpacked_through_the_engines_filesystem_opened_once
+      assert_equal [[:open, :init, @archive], "unpacked"], unpack(open: false)
+      assert_equal [[@archive], "unpacked"], unpack(open: true)
+    end
+
+    def test_an_archive_that_the_engine_cannot_read_or_lota_refuses_is_said_to_be
+      _, unreadable = unpack(open: true, source: "")
+      _, refused = unpack(open: true, archive: -> (_) { raise Archive::Refused, "its entry is native code" })
+
+      assert_equal "#{@archive} is not a game in one file: it cannot be read as a zip.", unreadable
+      assert_equal "its entry is native code", refused
+    end
+  end
+end
