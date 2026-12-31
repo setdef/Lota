@@ -3,15 +3,40 @@
 
 module Lota
   module Window
+    # One of the modes a display can be set to, which
+    # Lota::Window.fullscreen_modes returns, translated from the tables
+    # love.window.getFullscreenModes returns
+    # (src/modules/window/wrap_Window.cpp, w_getFullscreenModes): a frozen
+    # value with LÖVE's field names (rule 28 of
+    # doc/contributors/design/translation.md).
+    #
+    # width
+    # :   Integer width, in pixels.
+    #
+    # height
+    # :   Integer height, in pixels.
+    #
+    # refreshrate
+    # :   Float refresh rate, in Hz.
+    #
+    # ### Example
+    #
+    #     mode = Lota::Window.fullscreen_modes.first
+    #     Lota::Window.set_mode(mode.width, mode.height, fullscreen: true, fullscreentype: :exclusive)
     class FullscreenMode < ::Data
       include Record
 
+      # How wide the display is in this mode, in pixels.
       attr_reader width: Integer
 
+      # How tall the display is in this mode, in pixels.
       attr_reader height: Integer
 
+      # How often the display redraws in this mode, in Hz.
       attr_reader refreshrate: Float
 
+      # Makes a FullscreenMode with the three fields.
+      # Lota::Window.fullscreen_modes makes each one a game reads.
       def self.new: (width: Integer, height: Integer, refreshrate: Float) -> instance
     end
   end

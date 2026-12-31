@@ -27,7 +27,7 @@ exclude:
 - sig/lota/graphics/(canvas_formats|graphics_buffer|image_formats|mesh|shader|stats|supported|system_limits|texture_formats|texture_types)\.rbs$
 - sig/lota/physics/world\.rbs$
 - sig/lota/window\.rbs$
-- sig/lota/window/(fullscreen_mode|mode)\.rbs$
+- sig/lota/window/mode\.rbs$
 - lib/lota/app(/|\.rb$)
 - lib/lota/arg\.rb$
 - lib/lota/archive\.rb$
