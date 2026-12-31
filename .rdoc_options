@@ -23,7 +23,6 @@ exclude:
 - sig/_internal/
 - sig/fiddle\.rbs$
 - sig/lota/audio/(effect|filter)\.rbs$
-- sig/lota/filesystem/info\.rbs$
 - sig/lota/graphics\.rbs$
 - sig/lota/graphics/(canvas_formats|graphics_buffer|image_formats|mesh|shader|stats|supported|system_limits|texture_formats|texture_types)\.rbs$
 - sig/lota/physics/world\.rbs$
