@@ -116,7 +116,7 @@ The `Gemfile` names Lota's folder and Fledge's version:
 source "https://rubygems.org"
 
 gem "lota", path: "/Users/you/Lota/tmp/phone/lota"
-gem "fledge", "0.37.1", group: :development
+gem "fledge", "0.37.2", group: :development
 ```
 
 Keep Fledge in the `development` group. The app gets only the gems outside every group, and Fledge has a second Ruby in it. If your game has gems, add them here, outside every group.

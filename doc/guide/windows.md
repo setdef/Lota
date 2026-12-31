@@ -29,7 +29,7 @@ A game with no `Gemfile` runs now. If you don't have a game yet, [make your firs
 
 ## Install a game's gems
 
-A game that has a `Gemfile` needs its gems, and you install those with a copy of the Ruby in Lota: Ruby 4.1.0 from release 1.3.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds). Lota never uses the gems of another build of Ruby. Install it by [Outfit's guide](https://github.com/outfit-rb/.github/blob/trunk/docs/how-to/install-with-mise.md), with `version = "1.3.0"` where the guide has `"latest"`. When `ruby -v` prints `ruby 4.1.0` in the game's folder, run:
+A game that has a `Gemfile` needs its gems, and you install those with a copy of the Ruby in Lota: Ruby 4.1.0 from release 1.4.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds). Lota never uses the gems of another build of Ruby. Install it by [Outfit's guide](https://github.com/outfit-rb/.github/blob/trunk/docs/how-to/install-with-mise.md), with `version = "1.4.0"` where the guide has `"latest"`. When `ruby -v` prints `ruby 4.1.0` in the game's folder, run:
 
 ```powershell
 bundle install

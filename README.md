@@ -186,7 +186,7 @@ group :test do
 end
 ```
 
-Install them with Ruby 4.1.0 from release 1.3.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds), the same build as the Ruby in Lota. [Outfit's guide](https://github.com/outfit-rb/.github/blob/trunk/docs/how-to/install-with-mise.md) installs it with [mise](https://mise.jdx.dev), for one project or for your whole computer. Write `version = "1.3.0"` where the guide has `"latest"`. Then, in the game's folder:
+Install them with Ruby 4.1.0 from release 1.4.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds), the same build as the Ruby in Lota. [Outfit's guide](https://github.com/outfit-rb/.github/blob/trunk/docs/how-to/install-with-mise.md) installs it with [mise](https://mise.jdx.dev), for one project or for your whole computer. Write `version = "1.4.0"` where the guide has `"latest"`. Then, in the game's folder:
 
 ```sh
 bundle install

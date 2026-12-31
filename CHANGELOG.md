@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Lota's app, the fuser, and the apps that the fuser makes are built with Fledge 0.37.2 and run on Ruby 4.1.0 from release 1.4.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds), where they ran on release 1.3.0's. `lota` still takes the gems that you installed with release 1.3.0's Ruby, so you don't have to install them again. A phone project takes the same Fledge with `gem "fledge", "0.37.2", group: :development`.
+
 ### Removed
 
 - **Breaking:** `lota fuse`. `lota` takes what `love` takes, and `lota fuse` runs the game in a folder named `fuse`, or says what to do instead. The fuser makes the same apps, from the game in one file, on a computer that has neither Ruby nor Lota. Zip the game's folder as a `.lota`, download the fuser from the release, and drop the `.lota` on it, or run its program with `--build GAME.lota` ([Sharing a game](doc/guide/sharing.md), [The fuser's program](doc/guide/command-line.md#the-fusers-program)). For each option of `lota fuse`:

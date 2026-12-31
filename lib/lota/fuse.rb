@@ -61,7 +61,7 @@ module Lota
     # runtime"), so this moves with the release of outfit-rb/builds in
     # <tt>mise.toml</tt> and with Fledge::LOCKFILE
     # (doc/contributors/development.md, "Moving Ruby's pin").
-    FLEDGE_REF = "v0.37.1"
+    FLEDGE_REF = "v0.37.2"
 
     # The first parts of the placeholder identifier given to a game whose
     # developer gives none: example.com is reserved for examples

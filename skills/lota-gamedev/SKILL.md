@@ -57,7 +57,7 @@ on `$LOAD_PATH`, and files are read relative to it.
 
 The game runs on Lota's Ruby, not on the one in your shell. A game that uses
 gems lists them in a `Gemfile` in its folder. Install them with
-`bundle install` on Ruby 4.1.0 from release 1.3.0 of
+`bundle install` on Ruby 4.1.0 from release 1.4.0 of
 [outfit-rb/builds](https://github.com/outfit-rb/builds), the same build as
 Lota's; [the README](https://github.com/setdef/Lota/blob/trunk/README.md#gems-tests-and-irb)
 says how to get it. `lota .` then finds them through the `ruby` on the `PATH`
