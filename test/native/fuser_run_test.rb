@@ -10,6 +10,7 @@ require_relative "../zip_writer"
 require "json"
 require "tmpdir"
 require "lota/fuse"
+require "lota/fuser"
 
 module Lota
   # The fuser makes a game in one file into an app: it unpacks the archive
@@ -209,6 +210,18 @@ module Lota
       fuse("not a zip") do |output, _status, record, folder|
         assert_nil record
         assert_includes output, "Error: #{File.join(folder, 'Sample Game.lota')} is not a game in one file: it cannot be read as a zip."
+      end
+    end
+
+    # Its app would hold none of the gems, and the person reads that here,
+    # rather than its players in an error.
+    def test_a_game_with_a_gemfile_makes_no_app_and_leads_to_the_guide
+      fuse(GAME.merge("Gemfile" => "gem \"rainbow\"\n"), program: []) do |output, status, record, folder|
+        assert_equal 1, status.exitstatus, output
+        assert_nil record
+        assert_includes output, "lota fuser: Sample Game.lota has a Gemfile. The fuser can't put gems in an app, only Lota and Ruby's " \
+          "standard library.\nIf the game needs its gems, make the app another way: #{Fuser::GEMS_GUIDE}\n"
+        assert_empty Dir.glob(File.join(folder, "out", "*"))
       end
     end
 

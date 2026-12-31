@@ -61,7 +61,7 @@ The fuser app each release publishes makes an app of a `.lota` (the game
 folder zipped, `main.rb` at its top) with no Ruby on the runner:
 `"Lota Fuser" --build game.lota dist`, with `--identifier`, `--app-version`,
 `--icon`, `--sign`, `--sign-command`, and `--notarize`. It writes an archive and an
-installer: a `.dmg`, a `-setup.exe`, or a `.deb`. Its app holds no gem but Lota, so a game with gems takes `lota fuse`. Start from the complete
+installer: a `.dmg`, a `-setup.exe`, or a `.deb`. Its app holds no gem but Lota, and it refuses a `.lota` with a `Gemfile` in it, so a game with gems takes `lota fuse`. Start from the complete
 GitHub Actions job in the [sharing guide](https://github.com/setdef/Lota/blob/trunk/doc/guide/sharing.md#making-apps-in-ci).
 The fuser of Lota 0.8.0 ignores those options and exits 0 with an unsigned
 app, and the fuser of 0.9 writes no `-setup.exe`; one that writes every

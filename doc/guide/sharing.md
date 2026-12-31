@@ -133,7 +133,7 @@ That APK is signed with your Android SDK's debug key. The task also writes a rel
 
 ## Making an app with no terminal
 
-The fuser is an app that makes a `.lota` into an app of its own, with no Ruby, Git, compiler, or network on the computer. Open the `.lota` with the fuser: on macOS choose Lota Fuser in Finder's Open With, or run `open -a "Lota Fuser" "Sample Game.lota"`; on Windows and Linux, open it with the fuser as the desktop opens a file with an app, or on Windows drop it on `Lota Fuser.exe`, either of which hands the file to the fuser's program. Or drop the `.lota` on the fuser's window. The window shows what the fuser made: the app goes beside the `.lota`, in an archive and an installer. [What the fuser writes](#what-the-fuser-writes) lists them, and says which to give a player. Games dropped while one is made wait their turn. The fuser refuses what `lota` refuses in a `.lota`, before it writes anything, and says why. It holds everything that a build needs, Fledge and a runtime among it, so the app it makes:
+The fuser is an app that makes a `.lota` into an app of its own, with no Ruby, Git, compiler, or network on the computer. Open the `.lota` with the fuser: on macOS choose Lota Fuser in Finder's Open With, or run `open -a "Lota Fuser" "Sample Game.lota"`; on Windows and Linux, open it with the fuser as the desktop opens a file with an app, or on Windows drop it on `Lota Fuser.exe`, either of which hands the file to the fuser's program. Or drop the `.lota` on the fuser's window. The window shows what the fuser made: the app goes beside the `.lota`, in an archive and an installer. [What the fuser writes](#what-the-fuser-writes) lists them, and says which to give a player. Games dropped while one is made wait their turn. The fuser refuses what `lota` refuses in a `.lota`, and a game with a `Gemfile` (see [A game with gems](#a-game-with-gems)), before it writes anything, and says why. It holds everything that a build needs, Fledge and a runtime among it, so the app it makes:
 
 - holds the game as plain files, without its `.gitignore` files, and Lota, so the game can require nothing else but Ruby's standard library;
 - runs only on the system it was made on;
@@ -339,7 +339,17 @@ Run it from the Actions tab, or push a tag such as `v1.0.0`. Each job keeps its 
 > [!WARNING]
 > On Windows, keep the step that runs the fuser in `bash`. PowerShell starts a windowed program such as `Lota Fuser.exe` and goes on without waiting for it, so the job would upload before the app is made.
 
-Lota is the only gem in the app. A game with gems of its own takes [`lota fuse`](#the-command) or a Fledge project.
+### A game with gems
+
+The fuser puts Lota and Ruby's standard library in an app, and no other gem. So it refuses a `.lota` with a `Gemfile` in it, rather than make an app that stops at the first gem it requires:
+
+- **If your game needs its gems,** build its app with [`lota fuse`](#the-command), on a computer or a CI runner of each system you ship for. [Your gems](#your-gems) says which of them the app gets.
+- **If your game needs none of them,** as when its `Gemfile` lists only your tools, leave `Gemfile` and `Gemfile.lock` out of the `.lota`. In the CI job, list them in the game's `.gitattributes`, and `git archive` leaves them out:
+
+  ```
+  Gemfile export-ignore
+  Gemfile.lock export-ignore
+  ```
 
 ### Signing secrets
 

@@ -14,6 +14,8 @@ module Lota
 
     INSTALLERS: Array[String]
 
+    GEMS_GUIDE: String
+
     # What a developer asks of the app, beyond what the game says of it.
     class Options < ::Data
       # The reverse-DNS name the system knows the app by, or +nil+ for a
@@ -63,6 +65,8 @@ module Lota
     def initialize: (String archive, entry: String, out: String, ?options: Options, ?fledge: Array[String]?, ?gem_file: String?) -> void
 
     def call: () -> Array[String]
+
+    private def check_gems: (String game) -> void
 
     # Makes the app, as call does, printing each path on +out+ and the
     # warning, if there is one, on +err+.

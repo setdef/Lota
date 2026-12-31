@@ -83,6 +83,9 @@ module Lota
     # a Debian package on Linux.
     INSTALLERS = %w[dmg nsis deb].freeze
 
+    # Where a developer reads how to make an app of a game that has gems.
+    GEMS_GUIDE = "https://github.com/setdef/Lota/blob/trunk/doc/guide/sharing.md#a-game-with-gems"
+
     # What a developer asks of the app, beyond what the game says of it.
     #
     # [identifier] String reverse-DNS name the system knows the app by, or
@@ -179,6 +182,7 @@ module Lota
 
       Dir.mktmpdir("lota-fuser-") do |work|
         game = unpack(File.join(work, "unpacked"))
+        check_gems(game)
         project = File.join(work, PROJECT)
         write_project(project, game, read_settings(game))
         write_bundle(project)
@@ -226,6 +230,18 @@ module Lota
       Archive.new(@archive).unpack(cache)
     rescue Archive::Refused => e
       raise Error, e.message
+    end
+
+    # Raises Error when the game unpacked in +game+ has a Gemfile. The app
+    # would hold none of its gems, and the game would stop at the first one
+    # it requires, on its players' computers.
+    private def check_gems(game)
+      return unless File.file?(File.join(game, "Gemfile"))
+
+      name = File.basename(@archive)
+      raise Error, "#{name} has a Gemfile. The fuser can't put gems in an app, only Lota and Ruby's standard library.\n" \
+        "If the game needs its gems, make the app another way: #{GEMS_GUIDE}\n" \
+        "If it doesn't, make #{name} again without Gemfile and Gemfile.lock, and give that to the fuser."
     end
 
     # Makes the app, as call does, printing each path on +out+ and the
