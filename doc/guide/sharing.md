@@ -52,7 +52,7 @@ A `.lota` is your game's folder as a `.zip`, with `main.rb` at its top and its n
 3. Change the file's name to end in `.lota`: `Sample Game.lota`.
 
 > [!WARNING]
-> Compress the files, and not the folder that they're in. Otherwise `main.rb` is one folder too deep. The fuser makes an app anyway, and the app shows an error in place of your game.
+> Compress the files, and not the folder that they're in. Otherwise `main.rb` is one folder too deep, and the fuser refuses the file.
 
 In a terminal, on a Mac or Linux, this does the same from inside the game's folder, and leaves out `test` and hidden files:
 

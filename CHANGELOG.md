@@ -19,6 +19,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - For `--exclude PATTERN`, leave the files out of the `.lota`. `git archive` leaves out what your `.gitattributes` marks `export-ignore` ([Leave files out of the app](doc/guide/apps-in-ci.md#leave-files-out-of-the-app)).
   - Nothing replaces the variable `LOTA_FLEDGE_REF`. The fuser builds with the Fledge that is in it, so to build with another, use the fuser of another release of Lota.
 
+### Fixed
+
+- The fuser refuses a `.lota` with no `main.rb` at its top, as when you compress the game's folder rather than what is in it, and says what to compress. It made an app that showed only an error.
+
 ## [0.10.0] - 2026-12-31
 
 ### Added

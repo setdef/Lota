@@ -66,6 +66,8 @@ module Lota
 
     def call: () -> Array[String]
 
+    private def check_main: (String game) -> void
+
     private def read_gems: (String game) -> Gems?
 
     # Makes the app, as call does, printing each path on +out+ and the

@@ -142,6 +142,25 @@ module Lota
       assert_equal ['name "Sample Game"', 'identifier "com.example.Sample-Game"'], nodes.grep(/\A(?:name|identifier) /)
     end
 
+    # A file manager zips a folder that way, and macOS adds a folder of its
+    # own beside it.
+    def test_a_game_zipped_with_its_folder_is_refused_before_anything_is_written
+      status, out, err = main({ "__MACOSX/star-catcher/main.rb" => "", "star-catcher/main.rb" => "\n" }, @fuser.out)
+
+      assert_equal [1, "", nil], [status, out, @fuser.record]
+      refute_path_exists @fuser.out
+      assert_equal "lota fuser: Sample Game.lota has no main.rb at its top: main.rb is in its folder \"star-catcher\". " \
+        "Compress what is in that folder, not the folder, and end the new file's name in .lota.\n", err
+    end
+
+    def test_a_game_with_no_main_rb_is_refused_even_with_a_conf_rb
+      status, _, err = main({ "conf.rb" => "\n", "Main.rb" => "\n" })
+
+      assert_equal [1, nil], [status, @fuser.record]
+      assert_equal "lota fuser: Sample Game.lota has no main.rb at its top. In your game's folder, select main.rb and the " \
+        "rest of the game, compress them, and end the new file's name in .lota.\n", err
+    end
+
     # Fledge runs Git for a project with a .gitignore, and the person may
     # have none. The app ships what the game's .gitignore ignores.
     def test_a_game_with_a_gitignore_needs_no_git

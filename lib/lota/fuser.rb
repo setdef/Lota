@@ -193,6 +193,7 @@ module Lota
 
       Dir.mktmpdir("lota-fuser-") do |work|
         game = unpack(File.join(work, "unpacked"))
+        check_main(game)
         gems = read_gems(game)
         project = File.join(work, PROJECT)
         settings = read_settings(game)
@@ -253,6 +254,24 @@ module Lota
       Archive.new(@archive).unpack(cache)
     rescue Archive::Refused => e
       raise Error, e.message
+    end
+
+    # Raises Error unless main.rb is at the top of the game unpacked in
+    # +game+, saying what to compress instead.
+    private def check_main(game)
+      # Dir.children, since File.file? would find Main.rb where the system
+      # ignores case, and the app may run where it doesn't.
+      names = Dir.children(game)
+      return if names.include?("main.rb") && File.file?(File.join(game, "main.rb"))
+
+      # Not __MACOSX, which macOS adds to a zip of a folder.
+      folder = names.sort.find { |name| name != "__MACOSX" && File.file?(File.join(game, name, "main.rb")) }
+      advice = if folder
+        ": main.rb is in its folder #{folder.inspect}. Compress what is in that folder, not the folder,"
+      else
+        ". In your game's folder, select main.rb and the rest of the game, compress them,"
+      end
+      raise Error, "#{File.basename(@archive)} has no main.rb at its top#{advice} and end the new file's name in .lota."
     end
 
     # The gems the game unpacked in +game+ needs in its app beside Lota, or
