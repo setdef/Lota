@@ -106,6 +106,7 @@ UNIT_TESTS = %w[
   test/tasks/windows_excluded_test.rb
   test/tasks/windows_test_run_test.rb
   test/tasks/workflow_checkouts_test.rb
+  test/tasks/workflow_downloads_test.rb
   test/tasks/workflow_limits_test.rb
   test/tasks/workflow_runs_test.rb
   test/tasks/wrap_messages_test.rb
