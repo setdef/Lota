@@ -2,93 +2,1021 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 module Lota
+  # The game's window, translated from love.window.
+  #
+  # A game draws into one window, whose size, title, and mode the player
+  # sees before anything else. Opening it involves the operating system,
+  # which can refuse a mode, and the graphics card, which needs a context
+  # to draw with.
+  #
+  # Lota::Window opens and changes that window through LÖVE's own window
+  # module, so it behaves as a LÖVE game's window does. Lota's boot
+  # sequence opens it from your settings before your game's main.rb runs.
+  # Like Lota::Graphics, it raises ThreadError anywhere but the main
+  # thread.
+  #
+  # Use it to change the window's size or mode, to go fullscreen, to ask
+  # about the displays, or to set its title.
+  #
+  # ### Examples
+  #
+  #     Lota::Window.title = "Asteroids"
+  #     Lota::Window.set_mode(1280, 720, resizable: true, vsync: 0)
+  #
+  #     Lota::Window.set_fullscreen(true, :desktop)
+  #     Lota::Window.display_count # => 2
+  #
+  #     unless Lota::Window.set_mode(1920, 1080, fullscreen: true)
+  #       Lota::Window.set_mode(800, 600) # fall back
+  #     end
   module Window
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Opens the window, or changes it, at `width` by `height`, matching
+    # love.window.setMode (src/modules/window/wrap_Window.cpp, w_setMode
+    # and readWindowSettings).
+    #
+    # width
+    # :   Integer width, in units of the screen's DPI scale; 0 takes the
+    #     desktop's.
+    #
+    # height
+    # :   Integer height, likewise.
+    #
+    # fullscreen
+    # :   Whether the window fills the screen; `false` by default.
+    #
+    # fullscreentype
+    # :   `:desktop` (the default) for a borderless window the
+    #     size of the desktop, or `:exclusive` to change the display's mode.
+    #
+    # vsync
+    # :   Integer: 1 waits for the display's refresh, 0 does not, and
+    #     -1 waits unless a frame is late; `true` is 1 and `false` is 0.
+    #
+    # msaa
+    # :   Integer number of antialiasing samples; 0 by default.
+    #
+    # stencil
+    # :   Whether the window has a stencil buffer; `true` by default.
+    #
+    # depth
+    # :   Whether the window has a depth buffer; `false` by default.
+    #
+    # resizable
+    # :   Whether the player can resize the window; `false` by
+    #     default.
+    #
+    # minwidth
+    # :   Integer smallest width the player can resize it to; 1 by
+    #     default.
+    #
+    # minheight
+    # :   Integer smallest height; 1 by default.
+    #
+    # borderless
+    # :   Whether the window has no border; `false` by default.
+    #
+    # centered
+    # :   Whether the window opens centered on its display; `true`
+    #     by default.
+    #
+    # displayindex
+    # :   Integer display to open on, counting from 1; 1 by
+    #     default.
+    #
+    # display
+    # :   Deprecated, as in LÖVE, for `displayindex`, which it
+    #     replaces when given: an Integer display, counting from 1.
+    #
+    # highdpi
+    # :   Deprecated, as in LÖVE, for `t.highdpi` in Lota.conf:
+    #     `true` or `false`, whether high DPI is allowed, which changes only
+    #     while no window is open.
+    #
+    # usedpiscale
+    # :   Whether sizes count in units of the DPI scale rather
+    #     than in pixels; `true` by default.
+    #
+    # refreshrate
+    # :   Ignored, as LÖVE ignores it: the refresh rate is
+    #     read-only.
+    #
+    # x
+    # :   Integer position of the window's left edge on its display.
+    #
+    # y
+    # :   Integer position of its top edge. When neither `x` nor `y` is
+    #     given, the window's position follows `centered`.
+    #
+    # Each setting left out, or `nil`, takes its default, which is not the
+    # window's current value. Integer settings ignore a value that is not
+    # a number, and true-or-false settings take any value's truthiness, as
+    # LÖVE reads its table; a number for `depth`, LÖVE 11's form, is
+    # whether it is not zero. The first use of each deprecated form prints
+    # LÖVE's notice. Returns `false` when the system
+    # refuses the mode, so the game can fall back (rule 7 of
+    # doc/contributors/design/translation.md). Raises ArgumentError for an
+    # unknown `fullscreentype`, TypeError for a `display`, `x`, or `y` that
+    # is not a number or a `highdpi` that is not `true` or `false`, RuntimeError with LÖVE's
+    # message while a canvas is the target, and ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.set_mode(800, 600, resizable: true, minwidth: 400, minheight: 300)
+    #
+    # [SPDX-SnippetEnd]: #
     def self.set_mode: (number_or_text width, number_or_text height, *nil no_settings, ?fullscreen: bool?, ?fullscreentype: (Symbol | String)?, ?vsync: (number_or_text | bool)?, ?msaa: number_or_text?, ?stencil: bool?, ?depth: (bool | number_or_text)?, ?resizable: bool?, ?minwidth: number_or_text?, ?minheight: number_or_text?, ?borderless: bool?, ?centered: bool?, ?displayindex: number_or_text?, ?display: (number_or_text)?, ?highdpi: bool?, ?usedpiscale: bool?, ?refreshrate: (number_or_text)?, ?x: number_or_text?, ?y: number_or_text?) -> bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Changes some of the window's settings, keeping the rest as they are,
+    # matching love.window.updateMode
+    # (src/modules/window/wrap_Window.cpp, w_updateMode).
+    #
+    # width
+    # :   Integer new width, as set_mode takes it; the window's own
+    #     when left out, with `height`.
+    #
+    # height
+    # :   Integer new height, required with `width`.
+    #
+    # Its settings are set_mode's, each the window's current value when
+    # left out or `nil`, where set_mode takes the default. As LÖVE reads
+    # a table of settings only when given one, the window's position is
+    # kept when no setting is given, and follows `x`, `y`, and `centered`,
+    # as set_mode's does, when any is. Returns `false`
+    # when the system refuses the mode (rule 7 of
+    # doc/contributors/design/translation.md). Raises RuntimeError
+    # (`"Expected at least one argument"`) given neither a size nor a
+    # setting, as LÖVE does given nothing, and otherwise raises as set_mode
+    # does. A `nil` width given alone changes nothing, as in LÖVE.
+    #
+    # ### Examples
+    #
+    #     Lota::Window.update_mode(460, 364)
+    #     Lota::Window.update_mode(resizable: true)
+    #
+    # [SPDX-SnippetEnd]: #
     def self.update_mode: (?(number_or_text)? width, ?(number_or_text)? height, *nil no_settings, ?fullscreen: bool?, ?fullscreentype: (Symbol | String)?, ?vsync: (number_or_text | bool)?, ?msaa: number_or_text?, ?stencil: bool?, ?depth: (bool | number_or_text)?, ?resizable: bool?, ?minwidth: number_or_text?, ?minheight: number_or_text?, ?borderless: bool?, ?centered: bool?, ?displayindex: number_or_text?, ?display: (number_or_text)?, ?highdpi: bool?, ?usedpiscale: bool?, ?refreshrate: (number_or_text)?, ?x: number_or_text?, ?y: number_or_text?) -> bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # The window's width, height, and settings, as an Array (rule 4 of
+    # doc/contributors/design/translation.md) of two Integers and a frozen Mode
+    # with LÖVE's field names (rule 28), matching love.window.getMode
+    # (src/modules/window/wrap_Window.cpp, w_getMode).
+    #
+    # LÖVE also fills in a table the caller passes; a Mode is frozen, so
+    # Lota makes a new one each time. Raises ThreadError off the main
+    # thread.
+    #
+    # ### Example
+    #
+    #     width, height, flags = Lota::Window.mode
+    #     flags.fullscreen # => false
+    #
+    # [SPDX-SnippetEnd]: #
     def self.mode: () -> [Integer, Integer, Mode]
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # The width and height of a display, as an Array (rule 4 of
+    # doc/contributors/design/translation.md), matching
+    # love.window.getDesktopDimensions (src/modules/window/wrap_Window.cpp,
+    # w_getDesktopDimensions).
+    #
+    # displayindex
+    # :   Integer display, counting from 1; the one the window
+    #     is on when `nil` or left out.
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     width, height = Lota::Window.desktop_dimensions # => [1728, 1117]
+    #
+    # [SPDX-SnippetEnd]: #
     def self.desktop_dimensions: (?number_or_text? displayindex) -> [Integer, Integer]
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # The part of the window nothing of the system's covers, such as a
+    # phone's notch, as an Array (rule 4 of
+    # doc/contributors/design/translation.md) of its Integer x, y, width, and
+    # height, matching love.window.getSafeArea
+    # (src/modules/window/wrap_Window.cpp, w_getSafeArea).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     x, y, width, height = Lota::Window.safe_area # => [0, 0, 800, 600]
+    #
+    # [SPDX-SnippetEnd]: #
     def self.safe_area: () -> Array[Integer]
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # How many displays are connected, matching love.window.getDisplayCount
+    # (src/modules/window/wrap_Window.cpp, w_getDisplayCount).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.display_count # => 1
+    #
+    # [SPDX-SnippetEnd]: #
     def self.display_count: () -> Integer
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # The name of a display, matching love.window.getDisplayName
+    # (src/modules/window/wrap_Window.cpp, w_getDisplayName).
+    #
+    # index
+    # :   Integer display, counting from 1.
+    #
+    # Raises RuntimeError for a display that is not connected, and
+    # ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.display_name(1) # => "Built-in Retina Display"
+    #
+    # [SPDX-SnippetEnd]: #
     def self.display_name: (number_or_text index) -> String
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # The way a display is turned, as a Symbol (rule 9 of
+    # doc/contributors/design/translation.md), matching
+    # love.window.getDisplayOrientation (src/modules/window/wrap_Window.cpp,
+    # w_getDisplayOrientation).
+    #
+    # displayindex
+    # :   Integer display, counting from 1; the one the window
+    #     is on when `nil` or left out.
+    #
+    # It is `:unknown`, `:landscape`, `:landscapeflipped`, `:portrait`, or
+    # `:portraitflipped`. Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.display_orientation # => :landscape
+    #
+    # [SPDX-SnippetEnd]: #
     def self.display_orientation: (?number_or_text? displayindex) -> Symbol
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # The modes a display can be set to, as an Array of frozen
+    # FullscreenModes (rules 4 and 28 of
+    # doc/contributors/design/translation.md), matching
+    # love.window.getFullscreenModes (src/modules/window/wrap_Window.cpp,
+    # w_getFullscreenModes).
+    #
+    # displayindex
+    # :   Integer display, counting from 1; the one the window
+    #     is on when `nil` or left out.
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     mode = Lota::Window.fullscreen_modes.first
+    #     mode.width # => 1920
+    #
+    # [SPDX-SnippetEnd]: #
     def self.fullscreen_modes: (?number_or_text? displayindex) -> Array[FullscreenMode]
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether the window is fullscreen and its fullscreen type, as an
+    # Array (rule 4 of doc/contributors/design/translation.md) of a boolean and
+    # `:desktop` or `:exclusive` (rule 9), matching love.window.getFullscreen
+    # (src/modules/window/wrap_Window.cpp, w_getFullscreen).
+    #
+    # The type is the one the window will use when it goes fullscreen, so
+    # it is set even while the window is not. Raises ThreadError off the
+    # main thread.
+    #
+    # ### Example
+    #
+    #     fullscreen, type = Lota::Window.fullscreen # => [false, :desktop]
+    #
+    # [SPDX-SnippetEnd]: #
     def self.fullscreen: () -> [bool, Symbol]
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Makes the window fullscreen, or not, matching love.window.setFullscreen
+    # (src/modules/window/wrap_Window.cpp, w_setFullscreen).
+    #
+    # fullscreen
+    # :   `true` to fill the screen, `false` for a window.
+    #
+    # fullscreentype
+    # :   `:desktop` for a borderless window the size of the
+    #     desktop, or `:exclusive` to change the display's mode; the type
+    #     the window already has when `nil` or left out.
+    #
+    # Returns `false` when the system refuses (rule 7 of
+    # doc/contributors/design/translation.md). Raises TypeError unless
+    # `fullscreen` is `true` or `false`, ArgumentError for an unknown
+    # `fullscreentype`, and ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.set_fullscreen(true, :exclusive) or Lota::Window.set_fullscreen(true)
+    #
+    # [SPDX-SnippetEnd]: #
     def self.set_fullscreen: (bool fullscreen, ?(Symbol | String)? fullscreentype) -> bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Closes the window, matching love.window.close
+    # (src/modules/window/wrap_Window.cpp, w_close), which LÖVE has
+    # deprecated without a replacement. The first use prints LÖVE's notice.
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.close
+    #
+    # [SPDX-SnippetEnd]: #
     def self.close: () -> nil
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # The window's position, as an Array (rule 4 of
+    # doc/contributors/design/translation.md) of the Integer x and y of its top
+    # left corner on its display and that display, counting from 1, matching
+    # love.window.getPosition (src/modules/window/wrap_Window.cpp,
+    # w_getPosition).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     x, y, displayindex = Lota::Window.position # => [100, 100, 1]
+    #
+    # [SPDX-SnippetEnd]: #
     def self.position: () -> [Integer, Integer, Integer]
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Moves the window, matching love.window.setPosition
+    # (src/modules/window/wrap_Window.cpp, w_setPosition), whose values
+    # rule 6 of doc/contributors/design/translation.md makes one Array.
+    #
+    # position
+    # :   An Array of the Integer x and y of the window's top left
+    #     corner, then optionally the Integer display, counting from 1,
+    #     which is the one the window is on when `nil` or left out, and
+    #     whether to wait for the system to move the window, which is `true`
+    #     when left out.
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Examples
+    #
+    #     Lota::Window.position = 100, 100
+    #     Lota::Window.position = 0, 0, 2
+    #
+    # [SPDX-SnippetEnd]: #
     def self.position=: ([Integer, number_or_text] | [Integer, number_or_text, number_or_text?] | [Integer, number_or_text, number_or_text?, bool?] position) -> void
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # The window's icon, an Lota::Image::ImageData, or `nil` when none has
+    # been set, matching love.window.getIcon
+    # (src/modules/window/wrap_Window.cpp, w_getIcon).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.icon # => nil
+    #
+    # [SPDX-SnippetEnd]: #
     def self.icon: () -> Lota::Image::ImageData?
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Sets the window's icon, matching love.window.setIcon
+    # (src/modules/window/wrap_Window.cpp, w_setIcon).
+    #
+    # imagedata
+    # :   Lota::Image::ImageData to show as the icon.
+    #
+    # LÖVE stores the icon before the system can refuse it, so `icon`
+    # answers it even when this returns `false` (rule 7 of
+    # doc/contributors/design/translation.md). Raises TypeError for anything but
+    # an ImageData, and ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.set_icon(Lota::Image::ImageData.new("icon.png"))
+    #
+    # [SPDX-SnippetEnd]: #
     def self.set_icon: (Lota::Image::ImageData imagedata) -> bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # The window's vertical synchronization: 1 waits for the display's
+    # refresh, 0 does not, and -1 waits unless a frame is late. Matches
+    # love.window.getVSync (src/modules/window/wrap_Window.cpp,
+    # w_getVSync).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.vsync # => 1
+    #
+    # [SPDX-SnippetEnd]: #
     def self.vsync: () -> Integer
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Sets the window's vertical synchronization, matching
+    # love.window.setVSync (src/modules/window/wrap_Window.cpp,
+    # w_setVSync).
+    #
+    # vsync
+    # :   Integer 1, 0, or -1, as Lota::Window.vsync answers; `true`
+    #     is 1 and `false` is 0.
+    #
+    # Raises TypeError for anything else, and ThreadError off the main
+    # thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.vsync = 0
+    #
+    # [SPDX-SnippetEnd]: #
     def self.vsync=: (number_or_text | bool vsync) -> void
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether the system may turn the display off while the game runs
+    # without input, matching love.window.isDisplaySleepEnabled
+    # (src/modules/window/wrap_Window.cpp, w_isDisplaySleepEnabled).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.display_sleep_enabled? # => true
+    #
+    # [SPDX-SnippetEnd]: #
     def self.display_sleep_enabled?: () -> bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Lets the system turn the display off while the game runs without
+    # input, or not, matching love.window.setDisplaySleepEnabled
+    # (src/modules/window/wrap_Window.cpp, w_setDisplaySleepEnabled).
+    #
+    # enable
+    # :   `true` to let it, `false` to keep it on.
+    #
+    # Raises TypeError for any other value, and ThreadError off the main
+    # thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.display_sleep_enabled = false
+    #
+    # [SPDX-SnippetEnd]: #
     def self.display_sleep_enabled=: (bool enable) -> void
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether the window has keyboard focus, matching love.window.hasFocus
+    # (src/modules/window/wrap_Window.cpp, w_hasFocus).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.focus? # => true
+    #
+    # [SPDX-SnippetEnd]: #
     def self.focus?: () -> bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether the pointer is over the window, matching
+    # love.window.hasMouseFocus (src/modules/window/wrap_Window.cpp,
+    # w_hasMouseFocus).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.mouse_focus? # => false
+    #
+    # [SPDX-SnippetEnd]: #
     def self.mouse_focus?: () -> bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether the window is shown, matching love.window.isVisible
+    # (src/modules/window/wrap_Window.cpp, w_isVisible).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.visible? # => true
+    #
+    # [SPDX-SnippetEnd]: #
     def self.visible?: () -> bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether another window covers all of this one, matching
+    # love.window.isOccluded (src/modules/window/wrap_Window.cpp,
+    # w_isOccluded).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.occluded? # => false
+    #
+    # [SPDX-SnippetEnd]: #
     def self.occluded?: () -> bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether the window is maximized, matching love.window.isMaximized
+    # (src/modules/window/wrap_Window.cpp, w_isMaximized).
+    #
+    # Some systems answer only after a few frames of the loop.
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.maximized? # => false
+    #
+    # [SPDX-SnippetEnd]: #
     def self.maximized?: () -> bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Whether the window is minimized, matching love.window.isMinimized
+    # (src/modules/window/wrap_Window.cpp, w_isMinimized).
+    #
+    # Some systems answer only after a few frames of the loop.
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.minimized? # => false
+    #
+    # [SPDX-SnippetEnd]: #
     def self.minimized?: () -> bool
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Makes the window as large as the desktop allows, matching
+    # love.window.maximize (src/modules/window/wrap_Window.cpp,
+    # w_maximize). Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.maximize
+    #
+    # [SPDX-SnippetEnd]: #
     def self.maximize: () -> nil
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Puts the window away, matching love.window.minimize
+    # (src/modules/window/wrap_Window.cpp, w_minimize). Raises ThreadError
+    # off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.minimize
+    #
+    # [SPDX-SnippetEnd]: #
     def self.minimize: () -> nil
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Brings the window back from being maximized or minimized, matching
+    # love.window.restore (src/modules/window/wrap_Window.cpp, w_restore).
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.restore
+    #
+    # [SPDX-SnippetEnd]: #
     def self.restore: () -> nil
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Raises the window and asks the system to give it keyboard focus,
+    # matching love.window.focus (src/modules/window/wrap_Window.cpp,
+    # w_focus). Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.focus
+    #
+    # [SPDX-SnippetEnd]: #
     def self.focus: () -> nil
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Asks the system to draw the player's attention to the window,
+    # matching love.window.requestAttention
+    # (src/modules/window/wrap_Window.cpp, w_requestAttention).
+    #
+    # continuous
+    # :   Whether to keep asking until the player focuses the
+    #     window; `false` by default.
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.request_attention(true)
+    #
+    # [SPDX-SnippetEnd]: #
     def self.request_attention: (?bool continuous) -> nil
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # How many pixels the window's units make, as a Float, matching
+    # love.window.getDPIScale (src/modules/window/wrap_Window.cpp,
+    # w_getDPIScale): 2.0 on a Retina display with high DPI allowed, and
+    # 1.0 when sizes count in pixels.
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.dpi_scale # => 2.0
+    #
+    # [SPDX-SnippetEnd]: #
     def self.dpi_scale: () -> Float
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # The scale of the window's display, whatever the window's settings,
+    # as a Float, matching love.window.getNativeDPIScale
+    # (src/modules/window/wrap_Window.cpp, w_getNativeDPIScale).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.native_dpi_scale # => 2.0
+    #
+    # [SPDX-SnippetEnd]: #
     def self.native_dpi_scale: () -> Float
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # A length, or a position, in the window's units as pixels, matching
+    # love.window.toPixels (src/modules/window/wrap_Window.cpp,
+    # w_toPixels).
+    #
+    # wx
+    # :   Float or Integer length, or position across.
+    #
+    # wy
+    # :   Float or Integer position down, when converting a position.
+    #
+    # Returns a Float for one number, and an Array (rule 4 of
+    # doc/contributors/design/translation.md) of two Floats for two. Raises
+    # ThreadError off the main thread.
+    #
+    # ### Examples
+    #
+    #     Lota::Window.to_pixels(50) # => 100.0
+    #     Lota::Window.to_pixels(50, 20) # => [100.0, 40.0]
+    #
+    # [SPDX-SnippetEnd]: #
     def self.to_pixels: (Float | Integer wx, ?(Float | Integer)? wy) -> (Float | Array[Float])
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # A length, or a position, in pixels as the window's units, matching
+    # love.window.fromPixels (src/modules/window/wrap_Window.cpp,
+    # w_fromPixels).
+    #
+    # px
+    # :   Float or Integer length, or position across.
+    #
+    # py
+    # :   Float or Integer position down, when converting a position.
+    #
+    # Returns a Float for one number, and an Array (rule 4 of
+    # doc/contributors/design/translation.md) of two Floats for two. Raises
+    # ThreadError off the main thread.
+    #
+    # ### Examples
+    #
+    #     Lota::Window.from_pixels(100) # => 50.0
+    #     Lota::Window.from_pixels(100, 40) # => [50.0, 20.0]
+    #
+    # [SPDX-SnippetEnd]: #
     def self.from_pixels: (Float | Integer px, ?(Float | Integer)? py) -> (Float | Array[Float])
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # The theme the system shows its windows in, as a Symbol (rule 9 of
+    # doc/contributors/design/translation.md), matching
+    # love.window.getSystemTheme (src/modules/window/wrap_Window.cpp,
+    # w_getSystemTheme).
+    #
+    # It is `:unknown`, `:light`, or `:dark`. Raises ThreadError off the
+    # main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.system_theme # => :dark
+    #
+    # [SPDX-SnippetEnd]: #
     def self.system_theme: () -> Symbol
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # SDL's window, the SDL_Window LÖVE opened, as a Fiddle::Pointer to it,
+    # matching love.window.getPointer (src/modules/window/wrap_Window.cpp,
+    # w_getPointer), which gives Lua its address as a raw pointer
+    # (doc/contributors/design/translation.md). It is a null pointer while no
+    # window is open.
+    #
+    # The pointer is valid only while the window it points to is open, as
+    # in LÖVE: closing the window, or setting a mode that opens a new one,
+    # leaves it pointing at freed memory. Ask again after either.
+    #
+    # Needs the fiddle gem, which Lota does not depend on: add
+    # `gem "fiddle"` to the game's Gemfile. Raises LoadError, saying
+    # so, when Fiddle will not load. Raises ThreadError
+    # off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.pointer.null? # => false
+    #
+    # [SPDX-SnippetEnd]: #
     def self.pointer: () -> Fiddle::Pointer
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Shows a message box, matching love.window.showMessageBox
+    # (src/modules/window/wrap_Window.cpp, w_showMessageBox), which takes
+    # its arguments in one of two forms.
+    #
+    # With a message alone, `show_message_box(title, message, type,
+    # attachtowindow)` shows it and returns whether it could:
+    #
+    # title
+    # :   String shown in the box's title bar.
+    #
+    # message
+    # :   String shown in the box.
+    #
+    # type
+    # :   `:info` (the default), `:warning`, or `:error`.
+    #
+    # attachtowindow
+    # :   Whether the box belongs to the window; `true` by
+    #     default.
+    #
+    # With an Array of button names for its third argument,
+    # `show_message_box(title, message, buttons, type, attachtowindow,
+    # enterbutton:, escapebutton:)` shows them and returns which the
+    # player pressed, counting from 1:
+    #
+    # buttons
+    # :   Array of at least one String.
+    #
+    # enterbutton
+    # :   Integer button Return presses, counting from 1; the
+    #     first by default.
+    #
+    # escapebutton
+    # :   Integer button Escape presses; the last by default.
+    #
+    # LÖVE tells the forms apart by whether its third argument is a table,
+    # which also holds the `enterbutton` and `escapebutton` settings, so
+    # Lota tells them by whether it is an Array, and reads those two as
+    # keywords (rule 10). Raises RuntimeError with LÖVE's message for an
+    # empty Array, ArgumentError for an unknown `type`, or `enterbutton` or
+    # `escapebutton` without buttons, and ThreadError off the main thread.
+    #
+    # ### Examples
+    #
+    #     Lota::Window.show_message_box("Saved", "Your game was saved.")
+    #     Lota::Window.show_message_box("Quit?", "Unsaved progress is lost.", %w[Quit Stay], :warning, escapebutton: 2)
+    #
+    # [SPDX-SnippetEnd]: #
     def self.show_message_box: (text_or_number title, text_or_number message, ?(Array[String] | Symbol | String)? buttons_or_type, *(Symbol | String | bool)? options, ?enterbutton: number_or_text?, ?escapebutton: number_or_text?) -> (bool | Integer)
 
     type file_dialog_callable = ::Object & _FileDialogCallable
 
+    # SPDX-SnippetBegin
+    # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
+    # SPDX-License-Identifier: Zlib
+
+    # Shows the system's dialog for choosing files or a folder, matching
+    # love.window.showFileDialog (src/modules/window/wrap_Window.cpp,
+    # w_showFileDialog), and returns `nil` at once, before the player has
+    # chosen.
+    #
+    # type
+    # :   `:openfile`, `:openfolder`, or `:savefile`.
+    #
+    # callable
+    # :   Anything that answers `call`, or a block, which LÖVE keeps
+    #     to call with the answer (rules 12 and 31 of
+    #     doc/contributors/design/translation.md).
+    #
+    # title
+    # :   String shown in the dialog's title bar.
+    #
+    # acceptlabel
+    # :   String on the button that chooses.
+    #
+    # cancellabel
+    # :   String on the button that cancels.
+    #
+    # defaultname
+    # :   String path the dialog starts at, or the name it
+    #     offers.
+    #
+    # filters
+    # :   Hash of each filter's String name to its String pattern,
+    #     the extensions it shows separated by semicolons, such as
+    #     `"png;jpg"`, or `"*"` for every file.
+    #
+    # multiselect
+    # :   Whether the player may choose several; `false` by
+    #     default.
+    #
+    # attachtowindow
+    # :   Whether the dialog belongs to the window; `false` by
+    #     default, as LÖVE starts its settings zeroed.
+    #
+    # The answer arrives on the main thread when the event queue is pumped,
+    # as Lota's loop does once a frame, after the player has chosen. The
+    # callable receives as many as it declares of: an Array of the chosen
+    # paths, empty when the player cancelled; the name of the filter the
+    # player chose, or `nil` where the system does not say; and the
+    # system's error as a String, or `nil`. An error the callable raises
+    # comes out of Lota::Event.pump as RuntimeError, its message after
+    # `"Error in file dialog callback: "`, as LÖVE turns it into
+    # one.
+    #
+    # Raises ArgumentError for an unknown `type` or for both a callable
+    # and a block, TypeError for no callable, an option of the wrong type,
+    # or a filter whose name or pattern is not a String, and ThreadError
+    # off the main thread.
+    #
+    # ### Examples
+    #
+    #     Lota::Window.show_file_dialog(:openfile, filters: { "Images" => "png;jpg" }) do |files, _filter, error|
+    #       @picture = files.first unless error
+    #     end
+    #
+    #     Lota::Window.show_file_dialog(:savefile, method(:save_to), defaultname: "level.txt")
+    #
+    # [SPDX-SnippetEnd]: #
     def self.show_file_dialog: (Symbol | String type, ?file_dialog_callable? callable, *nil no_settings, ?title: String?, ?acceptlabel: String?, ?cancellabel: String?, ?defaultname: String?, ?filters: Hash[String, text_or_number]?, ?multiselect: bool?, ?attachtowindow: bool?) ?{ (Array[String] files, String? filter, String? error) -> void } -> nil
 
+    # Sets the window's title, matching love.window.setTitle
+    # (src/modules/window/wrap_Window.cpp, w_setTitle).
+    #
+    # title
+    # :   String shown in the window's title bar.
+    #
+    # A title set before the window opens waits for it. Lota's boot
+    # sequence sets it from `t.window.title`, or `t.title`,
+    # in your conf.rb. Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.title = "Level 2"
     def self.title=: (text_or_number title) -> void
 
+    # The window's title, matching love.window.getTitle
+    # (src/modules/window/wrap_Window.cpp, w_getTitle).
+    #
+    # Raises ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.title # => "Untitled"
     def self.title: () -> String
 
+    # Whether the window may use the screen's full resolution where the
+    # system scales it, as on a Retina display, matching
+    # love.window.isHighDPIAllowed (src/modules/window/wrap_Window.cpp,
+    # w_isHighDPIAllowed). `t.highdpi` in Lota.conf sets it, and so does
+    # the deprecated `t.window.highdpi`, as in LÖVE.
+    #
+    # ### Example
+    #
+    #     Lota::Window.high_dpi_allowed? # => false
     def self.high_dpi_allowed?: () -> bool
 
+    # Whether the window is open, matching love.window.isOpen
+    # (src/modules/window/wrap_Window.cpp, w_isOpen).
+    #
+    # It is `false` until Lota::Window.set_mode first opens the window, as
+    # when the settings open none (`t.window = false`). Raises
+    # ThreadError off the main thread.
+    #
+    # ### Example
+    #
+    #     Lota::Window.open? # => true
     def self.open?: () -> bool
   end
 end
