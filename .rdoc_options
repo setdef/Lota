@@ -7,7 +7,8 @@
 # lacks one or has one too many. lota.gemspec reads each line that starts
 # with "- " as text.
 #
-# sig/fiddle.rbs isn't Lota's. RDoc lists everything a signature file
+# sig/fiddle.rbs isn't Lota's, and sig/lota/callables.rbs has interfaces,
+# which a game can't name. RDoc lists everything a signature file
 # declares, so the other signature files named below wait until each thing
 # they declare has a doc comment, and until then their comments are in lib/
 # (https://github.com/setdef/Lota/issues/11).
@@ -22,6 +23,7 @@ exclude:
 - (\A|/)(bin|ext|ipad|tasks)/
 - sig/_internal/
 - sig/fiddle\.rbs$
+- sig/lota/callables\.rbs$
 - sig/lota/graphics\.rbs$
 - sig/lota/graphics/(canvas_formats|image_formats|texture_formats)\.rbs$
 - sig/lota/physics/world\.rbs$

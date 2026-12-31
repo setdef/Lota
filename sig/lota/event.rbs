@@ -229,16 +229,6 @@ module Lota
     #     Lota::Event.restart({ level: 2, lives: 3 }) # {"level" => 2.0, "lives" => 3.0}
     def self.restart: (*carried arguments) -> bool
 
-    # What Lota::Event.modal_draw_callback= takes: an object that answers
-    # `call` with no arguments, such as a Proc, a lambda, or a Method.
-    interface _Callable
-      # Runs while the system moves or resizes the window, in place of the
-      # frame of the game's loop. Returns `nil` to go on, or an exit status,
-      # or an Array of it and a restart value, to end the game
-      # (Lota::Event.modal_draw_callback=).
-      def call: () -> ::Object?
-    end
-
     type callable = ::Object & _Callable
 
     # Sets the callable the operating system's own loop draws the window

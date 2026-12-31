@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# What a callable that Lota takes has to answer. RDoc would give each of
+# these a page, and a game can't name one, so .rdoc_options leaves this file
+# out (doc/contributors/design/public-surface.md).
+
+module Lota
+  module Event
+    interface _Callable
+      def call: () -> ::Object?
+    end
+  end
+
+  module Graphics
+    interface _Callable
+      def call: (Lota::Image::ImageData image_data) -> void
+    end
+  end
+
+  module Window
+    interface _FileDialogCallable
+      def call: (*(Array[String] | String | nil)) -> void
+    end
+  end
+
+  module Physics
+    class World
+      interface _Callable
+        def call: (*(Shape | Contact | Float | nil)) -> ::Object?
+      end
+    end
+  end
+end

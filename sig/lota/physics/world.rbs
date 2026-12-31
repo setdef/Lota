@@ -4,10 +4,6 @@
 module Lota
   module Physics
     class World < Object
-      interface _Callable
-        def call: (*(Shape | Contact | Float | nil)) -> ::Object?
-      end
-
       type callable = ::Object & _Callable
 
       type callback = callable?

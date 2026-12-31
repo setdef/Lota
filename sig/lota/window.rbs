@@ -79,10 +79,6 @@ module Lota
 
     def self.show_message_box: (text_or_number title, text_or_number message, ?(Array[String] | Symbol | String)? buttons_or_type, *(Symbol | String | bool)? options, ?enterbutton: number_or_text?, ?escapebutton: number_or_text?) -> (bool | Integer)
 
-    interface _FileDialogCallable
-      def call: (*(Array[String] | String | nil)) -> void
-    end
-
     type file_dialog_callable = ::Object & _FileDialogCallable
 
     def self.show_file_dialog: (Symbol | String type, ?file_dialog_callable? callable, *nil no_settings, ?title: String?, ?acceptlabel: String?, ?cancellabel: String?, ?defaultname: String?, ?filters: Hash[String, text_or_number]?, ?multiselect: bool?, ?attachtowindow: bool?) ?{ (Array[String] files, String? filter, String? error) -> void } -> nil

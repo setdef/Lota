@@ -75,10 +75,6 @@ module Lota
     def self.capture_screenshot: (text_or_number | Lota::Thread::Channel | callable target) -> nil
                                | () { (Lota::Image::ImageData image_data) -> void } -> nil
 
-    interface _Callable
-      def call: (Lota::Image::ImageData image_data) -> void
-    end
-
     type callable = ::Object & _Callable
 
     def self.rotate: (number_or_text angle) -> nil
