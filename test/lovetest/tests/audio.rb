@@ -76,7 +76,7 @@ class AudioTest < Lovetest::TestMethod
   # (audio.lua:390-396 and 528-536): isPlaying becomes playing? (rule 8).
   def test_play
     # check playing source is detected
-    source = Lota::Audio::Source.new("resources/click.ogg", :static)
+    source = lasting_click
     Lota::Audio.play(source)
     assert_true(source.playing?, "check something playing")
     Lota::Audio.stop
@@ -84,7 +84,7 @@ class AudioTest < Lovetest::TestMethod
 
   def test_stop
     # check source is playing first
-    source = Lota::Audio::Source.new("resources/click.ogg", :static)
+    source = lasting_click
     Lota::Audio.play(source)
     assert_true(source.playing?, "check is playing")
     # check source is then stopped
@@ -421,7 +421,7 @@ class AudioTest < Lovetest::TestMethod
     # check we get a value
     assert_not_nil(Lota::Audio.active_source_count)
     # check source isn't active by default
-    testsource = Lota::Audio::Source.new("resources/click.ogg", :static)
+    testsource = lasting_click
     Lota::Audio.stop(testsource)
     assert_equal(0, Lota::Audio.active_source_count, "check not active")
     # check playing a source marks it as active
@@ -545,7 +545,7 @@ class AudioTest < Lovetest::TestMethod
     nopauses = Lota::Audio.pause
     assert_equal(0, nopauses.size, "check nothing paused")
     # check 1 source paused after playing/pausing 1
-    source = Lota::Audio::Source.new("resources/click.ogg", :static)
+    source = lasting_click
     Lota::Audio.play(source)
     onepause = Lota::Audio.pause
     assert_equal(1, onepause.size, "check 1 paused")
@@ -571,4 +571,12 @@ class AudioTest < Lovetest::TestMethod
     end
   end
   # SPDX-SnippetEnd
+
+  # The click Lövetest plays, looping. It lasts less than a tenth of a
+  # second, which can pass between playing it and asking about it on a busy
+  # computer, and a Source that has ended is neither playing nor active.
+  # love.test.audio.Source loops its Source for the same questions.
+  private def lasting_click
+    Lota::Audio::Source.new("resources/click.ogg", :static).tap { |source| source.looping = true }
+  end
 end
