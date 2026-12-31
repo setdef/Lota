@@ -297,8 +297,9 @@ jobs:
             tar -xzf "$(ls "$RUNNER_TEMP"/fuser/*.tar.gz)" -C "$place"
           fi
 
-      # The game asks for Lota, which no gem server here has, so its gem goes in
-      # the game's vendor/cache.
+      # The game asks for Lota, and the app has to hold the gem this run built,
+      # so that gem goes in the game's vendor/cache, and the Gemfile asks for
+      # its version, since RubyGems.org may have a newer one.
       - name: Lock the gems of test/games/fuse_native, as its developer would
         timeout-minutes: 20
         if: ${{ !inputs.game_repository }}
@@ -306,6 +307,8 @@ jobs:
           game=test/games/fuse_native
           mkdir -p "$game/vendor/cache"
           cp "$RUNNER_TEMP"/gems/lota-*-"$PLATFORM".gem "$game/vendor/cache/"
+          VERSION=$(ruby -r ./lib/lota/version -e 'print Lota::VERSION') \
+            ruby -i -pe 'sub(/^gem "lota"(?=\r?$)/, %(gem "lota", "#{ENV.fetch("VERSION")}"))' "$game/Gemfile"
           (cd "$game" && BUNDLE_GEMFILE="$PWD/Gemfile" "$OLDPWD/bin/retry" bundle lock)
           cat "$game/Gemfile.lock"
 

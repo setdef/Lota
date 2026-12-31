@@ -148,8 +148,9 @@ expect 3 "ruby 4.1.0, dice 6, rainbow, compiled $compiled" with_ruby env GEM_HOM
 expect 0 "1 runs, 1 assertions, 0 failures" with_ruby ruby -S bundle exec ruby dice_test.rb
 
 # The same with Lota in the Gemfile, and installed on RUBY. The lockfile is
-# written again for this platform alone, since no other has its gem here.
-echo 'gem "lota"' >> Gemfile
+# written again, at the version this run built, since RubyGems.org may have
+# a newer one.
+echo "gem \"lota\", \"$version\"" >> Gemfile
 rm Gemfile.lock
 expect 0 "1 gem installed" with_ruby ruby "$root/tasks/gem_command.rb" install --local --no-document "$gem_file"
 expect 0 "Bundle complete" with_ruby ruby -S bundle install
