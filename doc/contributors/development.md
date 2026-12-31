@@ -141,14 +141,14 @@ A test that gives a program another `RUBYOPT` passes it through `CoverageRecorde
 ### What the tests miss: `rake mutation`
 
 ```sh
-bundle exec rake "mutation[lib/lota/callbacks.rb]"
+bundle exec rake "mutation[lib/lota/default_callbacks.rb]"
 ```
 
 Coverage says that a test runs a line, not that any test would notice if the line were wrong. `rake mutation` runs [Poka-Yoke Mutation](https://github.com/setdef/PokaYokeMutation), `pym`, which changes the code of the files you name, one defect at a time, and runs the tests that reach each change. When none fails, that is a miss, and `pym` prints it:
 
 ```
 [FalselyAccepted] BlockStatement
-lib/lota/callbacks.rb:569:7
+lib/lota/default_callbacks.rb:202:7
 -         Audio.stop if Native::Audio.open?
 +         nil if Native::Audio.open?
 ```
