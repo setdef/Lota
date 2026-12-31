@@ -6,6 +6,7 @@
 #++
 
 require "fileutils"
+require_relative "gem_kind"
 require_relative "no_game_app"
 
 # Builds the gem that developers install: Lota as a console app, which
@@ -52,12 +53,24 @@ class LotaGem < NoGameApp
   # Builds the app, and returns the path of its gem for this platform. The
   # gem that Fledge writes for every other platform is deleted, since a
   # release has Lota's source gem in its place (Release#add_source_gem),
-  # which phone builds take.
+  # which phone builds take. Raises Error when the gem lacks the library.
   def call
     gems = super.select { |path| path.end_with?(".gem") }
     other, gem = gems.partition { |path| File.basename(path) == "#{NAME}-#{Lota::VERSION}.gem" }
     FileUtils.rm_f(other.flat_map { |path| [path, "#{path}.sha256"] })
-    gem.fetch(0)
+    gem.fetch(0).tap { |path| check_library(path) }
+  end
+
+  # Raises Error unless the app's gem at +path+ has in it the very file of the
+  # library gem that the app ships. A project of a developer's with gem "lota"
+  # needs that file, since the app itself would put a second Ruby in theirs.
+  # Lota's own commands never read it, so they would work without it.
+  private def check_library(path)
+    library = @gem_file || Fuse.installed_gem(@platform)
+    return if GemKind.library(path) == File.binread(library)
+
+    raise Error, "#{path} doesn't have in it the library it was built from, #{library}, which an app with gem \"lota\" in " \
+      "its Gemfile needs."
   end
 
   # Writes the project of a game, with SCRIPT in place of the game's.

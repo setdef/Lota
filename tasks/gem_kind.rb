@@ -6,6 +6,7 @@
 #++
 
 require "rubygems/package"
+require "tmpdir"
 
 # Tells Lota's two kinds of gem for a platform apart, which have one name,
 # version, and platform, and so one file name: the library gem, which
@@ -20,5 +21,18 @@ module GemKind
   # Whether the gem at +path+ holds Lota's app.
   def self.app?(path)
     Gem::Package.new(path).spec.files.include?(APP_FILE)
+  end
+
+  # The bytes of the library gem in the app's gem at +path+, or nil when it
+  # holds none of the same name, version, and platform. Fledge keeps the file
+  # of each gem that an app ships in the cache folder of the app's gems, which
+  # on Windows is a folder deeper than elsewhere.
+  def self.library(path)
+    package = Gem::Package.new(path)
+    Dir.mktmpdir("lota-gem-kind") do |folder|
+      package.extract_files(folder, "libexec/*/cache/#{package.spec.file_name}")
+      found = Dir.glob("**/*.gem", base: folder).first
+      File.binread(File.join(folder, found)) if found
+    end
   end
 end

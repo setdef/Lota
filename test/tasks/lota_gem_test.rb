@@ -73,6 +73,13 @@ class LotaGemTest < Minitest::Test
   # Where Fledge puts the file of a gem that an app ships, in the app's gem.
   CACHE = "lib/ruby/gems/4.1.0/cache/#{FULL_NAME}.gem"
 
+  def test_the_library_is_read_from_the_apps_gem_on_every_platform
+    ["libexec/#{CACHE}", "libexec/ruby/#{CACHE}"].each do |file|
+      assert_equal "the library", GemKind.library(gem("libexec/fledge.cfg", contents: { file => "the library" }))
+    end
+    assert_nil GemKind.library(gem("libexec/fledge.cfg", "libexec/lib/ruby/gems/4.1.0/cache/rake-13.3.1.gem"))
+  end
+
   def test_the_app_is_a_console_app_of_one_program_whose_gem_is_lota
     nodes = app.__send__(:fledge_nodes, LotaGem::NAME, LotaGem::IDENTITY, LotaGem::IDENTITY).map(&:to_s)
 
@@ -139,6 +146,19 @@ class LotaGemTest < Minitest::Test
 
     refute_match(/bundler|BUNDLED/, lockfile)
     assert_match(/^  lota \(#{Lota::VERSION}-arm64-darwin\) sha256=\h{64}$/, lockfile)
+  end
+
+  # Fledge has to find in the app's gem the library that a project with
+  # gem "lota" needs.
+  def test_an_apps_gem_without_the_very_library_it_was_built_from_is_refused
+    library = library_gem
+    [{}, { "libexec/#{CACHE}" => "another library" }].each do |contents|
+      lota = building(library, gem("libexec/fledge.cfg", into: folder("built"), contents:))
+
+      error = assert_raises(LotaGem::Error) { capture_io { lota.call } }
+      assert_includes error.message, "#{FULL_NAME}.gem"
+      assert_includes error.message, library
+    end
   end
 
   # A build that shipped the app's gem in the place of the library would put
