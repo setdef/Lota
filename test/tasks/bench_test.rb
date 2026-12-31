@@ -330,8 +330,9 @@ class BenchTest < Minitest::Test
   # the JIT an engine reports on a phone, and says the process it started
   # is 42, as devicectl's --json-output does; describing the device writes
   # what devicectl says of an iPhone; copying from a container copies the
-  # file there, failing while it is missing; and ending a process logs it.
-  def stand_in_devicectl(dir, writes: true)
+  # file there, failing while it is missing, and, if +late+, the first time
+  # it is asked; and ending a process logs it.
+  def stand_in_devicectl(dir, writes: true, late: false)
     write(dir, "devicectl.rb", <<~RUBY)
       require "json"
       require "fileutils"
@@ -357,6 +358,11 @@ class BenchTest < Minitest::Test
           "deviceProperties" => { "osVersionNumber" => "27.0", "osBuildUpdate" => "24A437" },
         }))
       in ["device", "copy", "from"]
+        asked = #{File.join(dir, 'asked').dump}
+        if #{late} && !File.exist?(asked)
+          File.write(asked, "")
+          abort "not there yet"
+        end
         source = File.join(containers, value["--domain-identifier"], value["--source"])
         abort "no such file" unless File.exist?(source)
         FileUtils.cp(source, value["--destination"])
@@ -428,6 +434,18 @@ class BenchTest < Minitest::Test
       runner = device_runner(dir, stand_in_devicectl(dir, writes: false), timeout: 1)
 
       assert_raises(Bench::Failure) { runner.call([scenario]) }
+    end
+  end
+
+  # A run whose time is up after one try never asks twice, so a report that
+  # never comes leaves it to the computer's speed whether this is tested.
+  def test_a_phone_run_asks_again_for_a_report_that_is_not_there_yet
+    in_tree do |dir|
+      scenario = Bench::Scenario.new(engine: "lota", jit: "interpreter", name: "rectangle")
+      results = device_runner(dir, stand_in_devicectl(dir, late: true)).call([scenario])
+
+      assert_equal [0.2], results.map(&:draw)
+      assert_equal 2, File.readlines(File.join(dir, "log")).grep(/\Adevice copy /).size
     end
   end
 
