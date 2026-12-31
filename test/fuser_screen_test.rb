@@ -16,11 +16,13 @@ module Lota
   # Lota::Fuser.main prints, so each test starts a real process and reads
   # what it printed.
   class FuserScreenTest < Minitest::Test
-    # Prints the archive's path as an app's, and what Fledge would say, and
-    # exits with the status FUSER_STATUS names.
+    # Prints the archive's path as an app's, what Fledge would say, and what
+    # the fuser itself says in FUSER_SAYS, and exits with the status
+    # FUSER_STATUS names.
     WORKER = <<~RUBY
       warn "fledge build: copying"
       puts ARGV.last.sub(/\\.lota\\z/, "-x86_64-linux.tar.gz")
+      warn ENV["FUSER_SAYS"] if ENV["FUSER_SAYS"]
       exit Integer(ENV.fetch("FUSER_STATUS", "0"))
     RUBY
 
@@ -49,19 +51,32 @@ module Lota
       assert_equal "Making Sample Game.lota into an app...", screen.text
       finish(screen)
 
-      assert_equal "Made Sample Game.lota into an app:\nfledge build: copying\n#{File.expand_path('games/Sample Game-x86_64-linux.tar.gz')}",
+      assert_equal "Made Sample Game.lota into an app:\n#{File.expand_path('games/Sample Game-x86_64-linux.tar.gz')}",
         screen.text
     end
 
     def test_a_game_that_could_not_be_made_into_an_app_shows_why
-      ENV["FUSER_STATUS"] = "1"
+      ENV.update("FUSER_STATUS" => "1", "FUSER_SAYS" => "lota fuser: fledge build failed")
       screen = self.screen
       screen.drop("Sample Game.lota")
       finish(screen)
 
-      assert_match(/\ACould not make Sample Game.lota into an app:\nfledge build: copying\n/, screen.text)
+      assert_equal "Could not make Sample Game.lota into an app:\nfledge build: copying\nlota fuser: fledge build failed", screen.text
     ensure
-      ENV.delete("FUSER_STATUS")
+      %w[FUSER_STATUS FUSER_SAYS].each { |name| ENV.delete(name) }
+    end
+
+    # As when its conf.rb raised, which its players will see.
+    def test_what_the_fuser_says_of_an_app_it_made_follows_its_paths
+      ENV["FUSER_SAYS"] = "lota fuser: the game's conf.rb raised\ntwice"
+      screen = self.screen
+      screen.drop("Sample Game.lota")
+      finish(screen)
+
+      assert_equal ["lota fuser: the game's conf.rb raised", "twice"], screen.text.lines(chomp: true).last(2)
+      refute_includes screen.text, "copying"
+    ensure
+      ENV.delete("FUSER_SAYS")
     end
 
     def test_games_dropped_while_another_is_made_are_made_after_it_in_turn
@@ -74,7 +89,7 @@ module Lota
       finish(screen)
 
       made = %w[First Second Third].map do |name|
-        "Made #{name}.lota into an app:\nfledge build: copying\n#{File.expand_path("#{name}-x86_64-linux.tar.gz")}"
+        "Made #{name}.lota into an app:\n#{File.expand_path("#{name}-x86_64-linux.tar.gz")}"
       end
       assert_equal made.join("\n\n"), screen.text
     end

@@ -21,7 +21,10 @@ module Lota
     # an app in a process of its own (Fuser.main), so the window keeps
     # drawing while Fledge builds. Games dropped while one is
     # made wait their turn, one app at a time. It then shows where each app
-    # went, or what stood in the way, as that process printed it.
+    # went, or everything that process said when it could not make one.
+    # Fledge can warn of many things as it makes an app, in lines longer
+    # than the window is wide, so of an app that was made the window shows
+    # only the paths and what the fuser itself said (FUSER_SAID).
     #
     # The words it shows are in WAITING, MAKING, QUEUED, MADE, and FAILED.
     #
@@ -49,6 +52,18 @@ module Lota
       # What the window says when it could not make an app of the file
       # named by %s, before what stood in the way.
       FAILED = "Could not make %s into an app:"
+
+      # The files, in a folder of their own, of what the process that makes
+      # an app prints: the paths of what it made, and what it and Fledge
+      # said.
+      PATHS = "paths.txt"
+
+      # See PATHS.
+      SAID = "said.txt"
+
+      # What the fuser itself said, after what Fledge did, as Fuser.main
+      # prints it.
+      FUSER_SAID = /^lota fuser: .*/m
 
       # The screen of the fuser whose entry script is in the folder
       # +entry+. +command+ is what runs the making of an app, before the
@@ -107,22 +122,20 @@ module Lota
         return unless path
 
         @name = File.basename(path)
-        log = File.join(Dir.mktmpdir("lota-fuser-log-"), "output.txt")
+        log = Dir.mktmpdir("lota-fuser-log-")
         program, *arguments = command
         @log = log
-        @pid = File.open(log, "w") do |file|
-          spawn(program.to_s, *arguments, path, in: File::NULL, out: file, err: file)
-        end
+        @pid = spawn(program.to_s, *arguments, path, in: File::NULL, out: File.join(log, PATHS), err: File.join(log, SAID))
       end
 
-      # Notes what the process that made the app printed, after the words
-      # its +status+ calls for.
+      # Notes what came of the app whose process ended with +status+.
       private def finish(status)
         log = @log.to_s
-        output = File.read(log).lines(chomp: true).reject(&:empty?)
-        FileUtils.rm_rf(File.dirname(log))
+        paths, said = [PATHS, SAID].map { |file| File.read(File.join(log, file)) }
+        FileUtils.rm_rf(log)
         @pid = nil
-        @results << [format(status.success? ? MADE : FAILED, @name), *output].join("\n")
+        words, shown = status.success? ? [MADE, "#{paths}#{said.to_s[FUSER_SAID]}"] : [FAILED, said.to_s]
+        @results << [format(words, @name), *shown.lines(chomp: true).reject(&:empty?)].join("\n")
       end
 
       # The command that makes an app, before the archive's path.

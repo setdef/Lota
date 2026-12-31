@@ -93,8 +93,13 @@ module Lota
             puts SCREEN.text unless SCREEN.text == shown
           end
 
+          # What a person has to read comes last, so when the words don't
+          # fit, the window shows the end of them.
           def self.draw
-            Graphics.printf(SCREEN.text, 24, 24, Graphics.width - 48)
+            width = Graphics.width - 48
+            _, lines = Graphics.font.wrap(SCREEN.text, width)
+            hidden = [(lines.size * Graphics.font.height) + 48 - Graphics.height, 0].max
+            Graphics.printf(SCREEN.text, 24, 24 - hidden, width)
           end
         end
       RUBY
