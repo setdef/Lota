@@ -6,6 +6,7 @@
 #++
 
 require_relative "tree_helper"
+require_relative "../replaced_method"
 require_relative "../../tasks/native_format"
 
 # NativeFormat::PE reads Windows' DLLs for the precompiled gem: what each
@@ -14,6 +15,7 @@ require_relative "../../tasks/native_format"
 # they run on every platform; the Windows job checks the real ones.
 class NativeFormatPETest < Minitest::Test
   include TreeHelper
+  include ReplacedMethod
 
   X64 = 0x8664
   ARM64 = 0xAA64
@@ -21,8 +23,9 @@ class NativeFormatPETest < Minitest::Test
   # A PE32+ image for +machine+ that imports +imports+ through its import
   # table and +delayed+ through its delay-load import table, with the
   # sections +sections+ besides its .idata, whose long names go in a
-  # string table, and +strings+ in its data.
-  def image(machine: X64, imports: [], delayed: [], sections: [], strings: "")
+  # string table, and +strings+ in its data. It is a PE32 image unless
+  # +plus+, and has +count+ data directories.
+  def image(machine: X64, imports: [], delayed: [], sections: [], strings: "", plus: true, count: 16)
     rva = 0x1000
     names = (imports + delayed).map { |name| "#{name}\0" }
     table = (imports.size + 1) * 20
@@ -34,8 +37,9 @@ class NativeFormatPETest < Minitest::Test
     directories = Array.new(16) { [0, 0] }
     directories[1] = [rva, table] if imports.any?
     directories[13] = [rva + table, delay_table] if delayed.any?
-    optional = [0x20B].pack("v") + ("\0" * 22) + [0x180000000].pack("Q<") + ("\0" * 76) + [16].pack("V") +
-      directories.flatten.pack("V*")
+    magic, before = plus ? [0x20B, 106] : [0x10B, 90]
+    fields = [magic].pack("v") + ("\0" * before)
+    optional = fields + [count].pack("V") + directories.flatten.pack("V*")
     string_table = sections.map { |name| "#{name}\0" }.join
     headers = ["MZ", "\0" * 58, [0x40].pack("V"), "PE\0\0"].join
     symbols = 0x200 + body.bytesize
@@ -178,5 +182,128 @@ class NativeFormatPETest < Minitest::Test
       format.ours(output)
     assert_equal "Windows: 1 source playing\n", format.printed(output)
     assert_includes format.report_libraries, "Get-Process -Id"
+  end
+
+  # The gem carries none, and the check says so of one that slips in, which
+  # it can only once it has read what that image imports.
+  def test_a_32_bit_images_imports_are_read
+    in_tree do |root|
+      path = File.join(root, "a.dll")
+      File.binwrite(path, image(imports: %w[KERNEL32.dll], delayed: %w[dwmapi.dll], plus: false))
+
+      assert_equal %w[KERNEL32.dll dwmapi.dll], format.imports(path)
+    end
+  end
+
+  # An image with fewer data directories than the delay-load import table's
+  # has none.
+  def test_a_table_past_the_images_directories_is_not_read
+    in_tree do |root|
+      path = File.join(root, "a.dll")
+      File.binwrite(path, image(imports: %w[KERNEL32.dll], delayed: %w[dwmapi.dll], count: 2))
+
+      assert_equal %w[KERNEL32.dll], format.imports(path)
+    end
+  end
+
+  def test_a_table_that_no_section_holds_and_a_file_that_is_no_image_fail
+    in_tree do |root|
+      path = File.join(root, "a.dll")
+      broken = image(imports: %w[KERNEL32.dll])
+      # The import table's RVA, in a PE32+ image's second data directory.
+      broken[0x40 + 4 + 20 + 120, 4] = [0x9000].pack("V")
+      File.binwrite(path, broken)
+      error = assert_raises(NativeFormat::Failure) { format.imports(path) }
+      assert_equal "#{path} has no section at RVA 0x9000", error.message
+
+      File.binwrite(path, "text")
+      error = assert_raises(NativeFormat::Failure) { format.machine(path) }
+      assert_equal "#{path} is not a PE image", error.message
+    end
+  end
+
+  def stripped
+    ran = []
+    replacing(NativeFormat, :run!, -> (*command) { ran << command }) { yield }
+    ran
+  end
+
+  def test_staging_strips_the_bundle_its_preloader_and_each_dll
+    in_tree do |root|
+      bundle = gem(root, "native.so" => image, "preload.so" => image)
+      source = write(root, "build/OpenAL32.dll", "dll")
+      stage = File.join(root, "stage")
+      staged = nil
+
+      ran = stripped do
+        format.stage_bundle(bundle)
+        staged = format.stage_library(stage, "libraries", source)
+      end
+
+      target = File.join(stage, "libraries/OpenAL32.dll")
+      assert_equal ["libraries/OpenAL32.dll"], staged
+      assert_equal "dll", File.read(target)
+      assert_equal [bundle, File.join(File.dirname(bundle), "preload.so"), target].map { |path|
+        ["strip", "--strip-debug", path]
+      }, ran
+    end
+  end
+
+  def test_a_bundle_without_its_preloader_is_stripped_alone
+    in_tree do |root|
+      bundle = gem(root, "native.so" => image)
+
+      assert_equal [["strip", "--strip-debug", bundle]], stripped { format.stage_bundle(bundle) }
+    end
+  end
+
+  def test_nothing_is_signed_annotated_apart_or_reported_by_the_loader
+    assert_equal "libraries", format.directory
+    assert_equal "nothing signed on Windows", format.verify("native.so")
+    assert_equal "libraries/a.dll", format.annotation("libraries/a.dll")
+    assert_empty format.report_environment
+  end
+
+  # A module's path that names a file is taken by its real path, as the
+  # installed gem's directory is.
+  def test_a_module_the_run_loaded_is_named_by_its_real_path
+    in_tree do |root|
+      path = write(root, "lib/a.dll")
+
+      assert_equal [File.realpath(path)], format.ours("lota-package-check: mapped #{root}/lib/../lib/a.dll\n")
+    end
+  end
+
+  def with_path(path)
+    saved = ENV.fetch("PATH")
+    ENV["PATH"] = path
+    yield
+  ensure
+    ENV["PATH"] = saved
+  end
+
+  def test_the_toolchain_is_the_environment_above_the_compilers_bin_and_rubys_libraries
+    in_tree do |root|
+      write(root, "ucrt64/bin/gcc.exe")
+
+      with_path([File.join(root, "empty"), File.join(root, "ucrt64/bin")].join(File::PATH_SEPARATOR)) do
+        assert_equal [File.join(root, "ucrt64", ""), RbConfig::CONFIG.fetch("libdir")], format.toolchain
+      end
+      with_path(File.join(root, "empty")) do
+        error = assert_raises(NativeFormat::Failure) { format.toolchain }
+        assert_equal "gcc is not on PATH", error.message
+      end
+    end
+  end
+
+  def test_the_linker_searches_what_the_compiler_lists_its_runtime_and_rubys_libraries
+    answer = lambda do |_compiler, option|
+      (option == "-print-search-dirs") ? "programs: =/bin\nlibraries: =/a/lib;/b/lib; \n" : "/c/lib/libgcc.a\n"
+    end
+
+    replacing(NativeFormat, :run!, answer) do
+      expected = ["/a/lib", "/b/lib", "/c/lib", RbConfig::CONFIG.fetch("libdir")].map { |dir| File.expand_path(dir) }
+      assert_equal expected.uniq, format.library_directories
+    end
   end
 end

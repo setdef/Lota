@@ -83,6 +83,7 @@ UNIT_TESTS = %w[
   test/tasks/package_dependencies_test.rb
   test/tasks/mutation_test.rb
   test/tasks/native_format_pe_test.rb
+  test/tasks/native_format_test.rb
   test/tasks/package_summary_test.rb
   test/tasks/phone_engine_build_test.rb
   test/tasks/phone_engine_test.rb
