@@ -42,17 +42,22 @@ class MutationProcessTest < Minitest::Test
     end
   end
 
-  # A name that no test has any more leaves nothing out.
+  # A name that no test has any more leaves nothing out, and neither does a
+  # name without the modules that its class is in.
   def test_each_test_left_out_exists
-    root = File.expand_path("..", __dir__)
+    tests = Dir[File.expand_path("**/*_test.rb", __dir__)].map { |path| File.read(path) }
     missing = MutationProcess::LEAVES_OUT.keys.reject do |name|
       type, test = name.split("#")
-      Dir[File.join(root, "test/**/*_test.rb")].any? do |path|
-        text = File.read(path)
-        text.include?("class #{type} ") && text.include?("def #{test}\n")
-      end
+      tests.any? { |text| defines?(text, type) && text.include?("def #{test}\n") }
     end
 
     assert_empty missing
+  end
+
+  # Whether +text+ defines the class named +type+ in full, which RuboCop
+  # indents by two spaces for each module around it.
+  private def defines?(text, type)
+    *modules, last = type.split("::")
+    modules.all? { |around| text.include?("module #{around}\n") } && text.match?(/^#{'  ' * modules.size}class #{last} </)
   end
 end

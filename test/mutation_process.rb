@@ -33,9 +33,9 @@ module MutationProcess
   # The tests that pym leaves out, "Class#test" each, with why. Whole files
   # are left out in .config/pym/config.kdl.
   LEAVES_OUT = {
-    "CallbacksTest#test_a_redefined_callback_receives_what_its_new_definition_declares" => COUNTS_OBJECTS,
-    "CallbacksTest#test_calling_a_callback_again_allocates_only_its_arguments_and_its_method" => COUNTS_OBJECTS,
-    "JoystickEventsTest#test_joysticks_never_returns_a_wrapper_the_collector_found_dead" => CHECKS_CPP,
+    "Lota::CallbacksTest#test_a_redefined_callback_receives_what_its_new_definition_declares" => COUNTS_OBJECTS,
+    "Lota::CallbacksTest#test_calling_a_callback_again_allocates_only_its_arguments_and_its_method" => COUNTS_OBJECTS,
+    "Lota::JoystickEventsTest#test_joysticks_never_returns_a_wrapper_the_collector_found_dead" => CHECKS_CPP,
     "PhysicsBindingsTest#test_bodies_never_returns_a_wrapper_the_collector_found_dead" => CHECKS_CPP,
   }.freeze
 
