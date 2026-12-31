@@ -305,7 +305,7 @@ module Lota
     #
     # Needs the fiddle gem, which Lota does not depend on: add
     # <tt>gem "fiddle"</tt> to the game's Gemfile. Raises LoadError, saying
-    # so, when Fiddle will not load (Lota::Pointer).
+    # so, when Fiddle will not load.
     #
     # It works on the main thread alone, since Fiddle does: in the code of a
     # Lota::Thread::Thread it raises Ractor::UnsafeError. There, read the bytes
@@ -331,7 +331,7 @@ module Lota
     #
     # Needs the fiddle gem, which Lota does not depend on: add
     # <tt>gem "fiddle"</tt> to the game's Gemfile. Raises LoadError, saying
-    # so, when Fiddle will not load (Lota::Pointer).
+    # so, when Fiddle will not load.
     #
     # It works on the main thread alone, since Fiddle does: in the code of a
     # Lota::Thread::Thread it raises Ractor::UnsafeError. There, read the bytes

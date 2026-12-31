@@ -40,6 +40,8 @@ section "Example Games" path="test/games/{arkanoid,flash_blip,gravity_wars,klele
 }
 
 // The README of each release links to lib/, so the site needs a page there.
-section "Source Code" path="lib/**" mode="files" with-files="rb"
+// A pattern for all of lib/ would bring back the files of internal code that
+// .rdoc_options leaves out.
+section "Source Code" path="lib/lota.rb" mode="files" with-files="rb"
 
 section "For Contributors" path="doc/contributors/**"

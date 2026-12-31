@@ -59,7 +59,7 @@ Gem::Specification.new do |spec|
   # not .rdoc_options. That file is read here as text, since Bundler evaluates
   # this one before it chooses the psych gem that YAML would load.
   internal = File.readlines(File.expand_path(".rdoc_options", __dir__), chomp: true).grep(/\A- /)
-  spec.rdoc_options = [*internal.map { |line| line.delete_prefix("- ") }, "^ext/"].flat_map { |pattern| ["--exclude", pattern] }
+  spec.rdoc_options = internal.flat_map { |line| ["--exclude", line.delete_prefix("- ")] }
   spec.bindir = "exe"
   spec.executables = ["lota"]
   spec.require_paths = ["lib"]

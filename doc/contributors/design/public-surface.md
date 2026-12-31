@@ -52,7 +52,7 @@ Three checks keep the sides right:
 
 ## The reference
 
-RDoc gives a page to a class that `private_constant` hides. So `.rdoc_options` leaves out each file that defines only internals, and an internal class or module has a file with nothing public in it. RDoc does leave out a private constant that holds a value, so such a one can stay beside the code that reads it. `rake rdoc` and [RDoculous](https://github.com/setdef/RDoculous) read `.rdoc_options`, and `lota.gemspec` passes the same list to the RDoc that `gem install` runs, which doesn't. `:nodoc:` isn't used, since RDoc ignores it in several places without a word. Alibi fails a commit that brings one back.
+RDoc gives a page to a class that `private_constant` hides. So `.rdoc_options` leaves out each file that defines only internals, and an internal class or module has a file with nothing public in it. RDoc does leave out a private constant that holds a value, so such a one can stay beside the code that reads it. It also leaves out the folders of code that isn't Lota's library, such as `tasks/`. `rake rdoc` and [RDoculous](https://github.com/setdef/RDoculous) read `.rdoc_options`, and `lota.gemspec` passes the same list to the RDoc that `gem install` runs, which doesn't. `:nodoc:` isn't used, since RDoc ignores it in several places without a word. Alibi fails a commit that brings one back.
 
 ## What this doesn't do
 

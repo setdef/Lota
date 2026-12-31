@@ -146,7 +146,7 @@ module Lota
     # Waits for the next message and returns it, matching love.event.wait
     # (src/modules/event/wrap_Event.cpp, w_wait), which LÖVE has
     # deprecated in favor of the +wait_timeout+ of #pump. The first use
-    # prints LÖVE's notice (Lota::Deprecation), word for word but for the
+    # prints LÖVE's notice, word for word but for the
     # function names doc/contributors/design/translation.md, rewrites.
     #
     # It returns the message's name and arguments as one Array (rule 4 of
@@ -230,7 +230,7 @@ module Lota
     # callback has had its say, with the window closed and the exit procs
     # run. Then the game runs again in the same process, as LÖVE's does,
     # with what its own files defined taken away and the engine opened
-    # afresh (Lota::Restart), and the new run reads the first of
+    # afresh, and the new run reads the first of
     # +arguments+ as Lota.restart, in LÖVE <tt>love.restart</tt>
     # (src/love.cpp, runlove). It carries that one alone: LÖVE too passes
     # only the value after <tt>"restart"</tt> on. A game that restarts

@@ -16,11 +16,9 @@ module Lota
   #
   # Every class that wraps an engine object inherits from it, as every
   # type in LÖVE inherits from Object, so every such object is a
-  # Lota::Object. Lota::Native answers these methods for the engine class
-  # it bound (ext/lota/native/binding.hpp, define_engine_class). LÖVE has no
-  # function that makes a plain Object, so Lota::Object has no +new+ of
-  # its own; each class that LÖVE makes objects of has the +new+ its
-  # factory becomes (rule 2).
+  # Lota::Object. LÖVE has no function that makes a plain Object, so
+  # Lota::Object has no +new+ of its own; each class that LÖVE makes objects
+  # of has the +new+ its factory becomes (rule 2).
   #
   # A class that also has LÖVE's getType, such as Lota::Physics::Body,
   # answers it as +get_type+, and has no +type+, since +type+ there would
@@ -41,8 +39,7 @@ module Lota
       undef_method(:type) if name == :get_type && method_defined?(:type)
     end
 
-    # The engine's object, which Lota::Native wraps, for Lota's own engine
-    # objects.
+    # The engine's object, for Lota's own methods.
     attr_reader :native
     protected :native
 

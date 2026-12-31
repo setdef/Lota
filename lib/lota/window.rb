@@ -85,7 +85,7 @@ module Lota
     # a number, and true-or-false settings take any value's truthiness, as
     # LÖVE reads its table; a number for +depth+, LÖVE 11's form, is
     # whether it is not zero. The first use of each deprecated form prints
-    # LÖVE's notice (Lota::Deprecation). Returns +false+ when the system
+    # LÖVE's notice. Returns +false+ when the system
     # refuses the mode, so the game can fall back (rule 7 of
     # doc/contributors/design/translation.md). Raises ArgumentError for an
     # unknown +fullscreentype+, TypeError for a +display+, +x+, or +y+ that
@@ -432,8 +432,8 @@ module Lota
 
     # Closes the window, matching love.window.close
     # (src/modules/window/wrap_Window.cpp, w_close), which LÖVE has
-    # deprecated without a replacement. The first use prints LÖVE's notice
-    # (Lota::Deprecation). Raises ThreadError off the main thread.
+    # deprecated without a replacement. The first use prints LÖVE's notice.
+    # Raises ThreadError off the main thread.
     #
     # === Example
     #
@@ -809,7 +809,7 @@ module Lota
     #
     # Needs the fiddle gem, which Lota does not depend on: add
     # <tt>gem "fiddle"</tt> to the game's Gemfile. Raises LoadError, saying
-    # so, when Fiddle will not load (Lota::Pointer). Raises ThreadError
+    # so, when Fiddle will not load. Raises ThreadError
     # off the main thread.
     #
     # === Example
