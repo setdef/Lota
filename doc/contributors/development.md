@@ -128,7 +128,7 @@ The floors are in `.config/coverage/`, a file for each system, since each has co
 - `rake "coverage:floors[OLD..NEW]"` fails when a commit lets a file miss more than before.
 - When you move a file that has a floor, move its entry to the new path by hand. The check follows a move that git sees as a rename.
 
-CI checks the floors after you push, in the gate on Linux and macOS and in the Windows checks, and the checks before a push don't. CI runs more tests than `rake coverage` does, such as those that take the pointer, so a line that only those tests run passes in CI and counts as missed by `rake coverage`.
+CI checks the floors after you push, in the gate on Linux and macOS and in the Windows checks, and the checks before a push don't. CI runs more tests than `rake coverage` does, such as those that take the pointer and `test/tasks/rake_tasks_test.rb`, which runs Lota's Rake tasks, so a line that only those tests run passes in CI and counts as missed by `rake coverage`. On a Mac, `rake coverage` fails for files under `tasks/` for that reason: of what it names, answer for the files you changed.
 
 The count takes in every Ruby file git knows, except those in `test/`, `vendor/`, and `doc/`: `lib/`, `exe/`, `ext/`, `tasks/`, `ipad/`, `.github/`, `bin/`, and the `Rakefile`. A file that no process loads misses all it has. `rake lint:alibi` fails for a SimpleCov comment that takes code out of the count ([below](#switching-a-check-off)). Three kinds of code need care, because Ruby doesn't count them:
 
