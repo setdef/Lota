@@ -5,12 +5,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-require "digest"
 require "fileutils"
 require "rbconfig"
 require "rubygems/package"
 require "tmpdir"
 require_relative "fuse/fledge"
+require_relative "fuse/game_gems"
+require_relative "fuse/git"
+require_relative "fuse/groups"
 require_relative "fuse/lockfile"
 require_relative "fuse/node"
 require_relative "fuse/signing"
@@ -61,19 +63,7 @@ module Lota
   #
   # A game with a Gemfile ships the gems it locks. Its Gemfile.lock must
   # lock this platform and, if it locks Lota, this version of it
-  # (Lockfile). The project's Gemfile evaluates the game's, and adds Lota
-  # if the game's does not ask for it; the project starts from
-  # the game's lockfile, locked for this platform alone, and from the
-  # gems in the game's <tt>vendor/cache</tt> but those built for other
-  # platforms, so Bundler keeps the versions the game was made with and
-  # Fledge ships them, compiling those with extensions for its runtime.
-  #
-  # The Lota that the app ships is always the one that fuses it. The gem
-  # of Lota's app holds a whole Ruby, and has the name, version, and
-  # platform of the gem inside it that Fuse ships
-  # (doc/contributors/design/packaging.md, "One name, two gems"). So a gem of Lota's in the game's <tt>vendor/cache</tt> stays
-  # behind, and the project's lockfile has the checksum of the gem that the
-  # project holds, whatever the game's lockfile or a gem server says.
+  # (Lockfile). GameGems says what the project takes of them.
   #
   # The app leaves out the paths of LEFT_OUT, and those that match a
   # pattern of Options#exclude (<tt>--exclude</tt>), each of which is a
@@ -218,9 +208,6 @@ module Lota
     # and Bundler's, which hold no game.
     LEFT_OUT = %w[.git .bundle vendor/bundle vendor/cache].freeze
 
-    # The file name of any gem of Lota's.
-    LOTA_GEM = /\Alota-\d.*\.gem\z/
-
     # The files of a game that an exclusion may not leave out.
     REQUIRED = %w[conf.rb main.rb].freeze
 
@@ -265,21 +252,21 @@ module Lota
       check_exclude
       Signing.of(@options).check
       platform = lota_platform
-      locked = read_lockfile(platform)
+      gems = read_gems(platform)
       gem = @gem_file || Fuse.installed_gem(@platform)
       bundle = @bundle || bundler
       fledge = Fledge.new(tools, ref: Fuse.fledge_ref)
-      write_project(read_settings, gem, locked)
+      write_project(read_settings, gem, gems)
       report_left_out
       fledge.write
-      lock_commands(locked, platform).each do |command|
+      (gems&.lock_commands || [%w[lock --add-checksums]]).each do |command|
         run(bundle, *command, folder: project, step: "Locking the project's gems", why: LOCKING)
       end
-      pin_lota(File.basename(gem, ".gem").delete_prefix("lota-"), Digest::SHA256.file(gem).hexdigest)
+      pin_lota(gem)
       warn "lota fuse: #{fledge.announcement}"
       run(bundle, "install", folder: tools, step: "Installing Fledge", why: fledge.advice, settings: fledge.settings)
       write_notices(File.join(project, "vendor", "cache", File.basename(gem)))
-      buildable { |folder| build(bundle, folder, fledge.settings, why: locked ? COMPILER : nil) }
+      buildable { |folder| build(bundle, folder, fledge.settings, why: gems ? COMPILER : nil) }
     end
 
     # What Fuse says when Bundler cannot lock the project: Bundler says
@@ -487,10 +474,10 @@ module Lota
         "It builds on #{PLATFORMS.join(', ')}."
     end
 
-    # The game's Gemfile.lock, read, or +nil+ for a game without a Gemfile.
-    # Raises Error when there is a Gemfile but no lockfile, or the lockfile
-    # does not lock +platform+, or locks a Lota other than this one.
-    private def read_lockfile(platform)
+    # The gems of the game, or +nil+ for a game without a Gemfile. Raises
+    # Error when there is a Gemfile but no lockfile, or the lockfile does not
+    # lock +platform+, or locks a Lota other than this one.
+    private def read_gems(platform)
       gemfile = File.join(@directory, "Gemfile")
       return unless File.file?(gemfile)
 
@@ -499,7 +486,7 @@ module Lota
         raise Error, "#{gemfile} has no Gemfile.lock beside it, so lota fuse can't tell which versions of its gems the game " \
           "runs with. Run bundle install in #{@directory}, then fuse again."
       end
-      Lockfile.read(path).tap { |locked| check_lockfile(locked, path, platform) }
+      GameGems.new(@directory, platform).tap { |gems| check_lockfile(gems.locked, path, platform) }
     end
 
     private def check_lockfile(locked, path, platform)
@@ -522,7 +509,7 @@ module Lota
     # (Fuse.fledge_nodes), so a copy in no repository, without those files,
     # makes the same app and leaves nothing to ask.
     private def buildable
-      return yield(project) if git?
+      return yield(project) if Git.new(@platform).there?
 
       Dir.mktmpdir("lota-fuse-") do |work|
         copy = File.join(work, PROJECT_FOLDER)
@@ -530,17 +517,6 @@ module Lota
         Fuse.drop_gitignores(copy)
         yield copy
       end
-    end
-
-    # Whether Git runs here. A Mac without Apple's command line tools has a
-    # <tt>/usr/bin/git</tt> that only offers to install them, and
-    # xcode-select tells whether they are there without the offer.
-    private def git?
-      git = executable("git")
-      return false unless git
-      return true unless git == "/usr/bin/git" && @platform.include?("darwin")
-
-      system("/usr/bin/xcode-select", "--print-path", out: File::NULL, err: File::NULL) ? true : false
     end
 
     # Deletes each <tt>.gitignore</tt> in +folder+ and the folders in it.
@@ -601,113 +577,32 @@ module Lota
       raise Error, "found no Bundler for #{RbConfig.ruby}; install it with gem install bundler."
     end
 
-    # The path of the program +name+ on PATH, with Windows' extensions for
-    # a program, or +nil+.
-    private def executable(name, windows: Gem.win_platform?)
-      extensions = windows ? ENV.fetch("PATHEXT", ".EXE;.BAT;.CMD").split(";") : [""]
-      ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).each do |folder|
-        extensions.each do |extension|
-          candidate = File.join(folder, "#{name}#{extension}")
-          return candidate if File.file?(candidate) && File.executable?(candidate)
-        end
-      end
-      nil
-    end
-
-    private def write_project(settings, gem, locked)
+    private def write_project(settings, gem, gems)
       identity = identity(settings)
       folder = Fuse.folder_name(identity)
       FileUtils.rm_rf(project)
       cache = File.join(project, "vendor", "cache")
       FileUtils.mkdir_p(cache)
-      copy_cache(cache, locked) if locked
+      gems&.write(project)
       FileUtils.cp(gem, cache)
       copy_game(@directory, File.join(project, GAME_FOLDER, folder))
-      write_lockfile if locked
-      File.write(File.join(project, "Gemfile"), gemfile(folder, locked))
+      File.write(File.join(project, "Gemfile"), gemfile(folder, gems))
       write_bundle_config
       File.write(File.join(project, "fledge.kdl"), fledge_kdl(name(settings), identity, folder))
       File.write(File.join(project, "main.rb"), entry_script(folder))
     end
 
-    # Writes the game's lockfile into the project, without a checksum of
-    # Lota's, which may be that of the gem developers install.
-    private def write_lockfile
-      File.write(lockfile, Lockfile.without_checksums(File.read(File.join(@directory, "Gemfile.lock")), "lota"))
+    # Pins the project's lockfile to +gem+, the path of the Lota gem that it
+    # ships (GameGems.pin).
+    private def pin_lota(gem)
+      GameGems.pin(project, gem)
     end
 
-    # Gives the project's lockfile +checksum+ for the Lota gem it ships,
-    # whose version and platform are +build+, so that Fledge takes the file
-    # in the project's <tt>vendor/cache</tt>, which has that checksum, and
-    # never one of the same name that a gem server has.
-    private def pin_lota(build, checksum)
-      File.write(lockfile, Lockfile.with_checksum(File.read(lockfile), "lota", build, checksum))
-    end
-
-    # The path of the project's lockfile.
-    private def lockfile
-      File.join(project, "Gemfile.lock")
-    end
-
-    # Writes the project's Bundler settings, in its
-    # <tt>.bundle/config</tt>, the level Bundler reads before any other
-    # (Bundler::Settings#[] and #configs, at Bundler 4.1.4), from which
-    # Fledge takes the groups the app ships beyond the Gemfile's default
-    # one (Fledge::Bundle::Groups, at FLEDGE_REF). They are the game's
-    # +with+ and +without+, as Bundler reads them for the game's folder
-    # (#game_bundler_settings), but a group in +with+ leaves +without+,
-    # since Bundler sets up a group both name
-    # (Bundler::Definition#requested_groups) and refuses a file that
-    # names one in both (Bundler::Settings::Validator).
+    # Writes the project's Bundler settings, from which Fledge takes the
+    # groups the app ships beyond the Gemfile's default one.
     private def write_bundle_config
-      settings = game_bundler_settings
-      with = settings[:with].map(&:to_s)
-      without = settings[:without].map(&:to_s) - with
       FileUtils.mkdir_p(File.join(project, ".bundle"))
-      File.write(File.join(project, ".bundle", "config"),
-        %(---\nBUNDLE_WITHOUT: "#{without.join(':')}"\nBUNDLE_WITH: "#{with.join(':')}"\n))
-    end
-
-    # Bundler's settings for the game's folder, as Bundler reads them
-    # there: the game's own <tt>.bundle/config</tt>, or the folder
-    # BUNDLE_APP_CONFIG names (Bundler.app_config_path), then the
-    # environment, then the developer's own settings.
-    private def game_bundler_settings
-      require "bundler"
-      Bundler::Settings.new(Pathname.new(File.expand_path(ENV.fetch("BUNDLE_APP_CONFIG", ".bundle"), @directory)))
-    end
-
-    # Copies the game's <tt>vendor/cache</tt> to +cache+, the project's,
-    # but for the builds +locked+ locks for platforms other than this one,
-    # which Bundler would keep in the project's lockfile without a
-    # checksum, and which Fledge refuses (its doc/gems.md, "A gem that
-    # only vendor/cache holds"), and but for any gem of Lota's, since the
-    # project ships the Lota that fuses it.
-    private def copy_cache(cache, locked)
-      from = File.join(@directory, "vendor", "cache")
-      return unless File.directory?(from)
-
-      others = locked.other_builds(lota_platform)
-      Dir.each_child(from) do |child|
-        next if others.include?(child) || LOTA_GEM.match?(child)
-
-        FileUtils.cp_r(File.join(from, child), cache, preserve: true)
-      end
-    end
-
-    # The Bundler commands that lock the project, each as what follows
-    # <tt>bundle</tt>. A game's lockfile, which the project starts from,
-    # first loses its other platforms, whose builds the project does not
-    # hold (#copy_cache), in a command of its own, since Bundler resolves
-    # for every platform a lockfile names before it removes any when it is
-    # also asked for checksums (Bundler::CLI::Lock#run); then it gains
-    # +platform+, in the form Lota's gem names it, which Fledge's runtime
-    # takes.
-    private def lock_commands(locked, platform)
-      return [%w[lock --add-checksums]] unless locked
-
-      others = locked.other_platforms(platform)
-      [*(others.empty? ? [] : [["lock", "--remove-platform", *others]]), ["lock", "--add-platform", platform, "--add-checksums"]]
+      File.write(File.join(project, ".bundle", "config"), Groups.of(@directory).config)
     end
 
     # The game's identity: its <tt>t.identity</tt>, or the name
@@ -787,11 +682,9 @@ module Lota
     # The project's Gemfile: the game's, evaluated where the game's copy
     # is, so that its paths are read from there, or else a source of
     # gems; then Lota, unless the game's asks for it.
-    private def gemfile(folder, locked)
-      game = locked ? "eval_gemfile #{"#{GAME_FOLDER}/#{folder}/Gemfile".inspect}" : 'source "https://rubygems.org"'
-      lines = ["# frozen_string_literal: true", "", "# Written by lota fuse, which writes it again on every build.", game]
-      lines.push("", %(gem "lota", "#{VERSION}")) unless locked&.depends_on?("lota")
-      "#{lines.join("\n")}\n"
+    private def gemfile(folder, gems)
+      asked = gems&.gemfile("#{GAME_FOLDER}/#{folder}") || %(source "https://rubygems.org"\n\ngem "lota", "#{VERSION}"\n)
+      "# frozen_string_literal: true\n\n# Written by lota fuse, which writes it again on every build.\n#{asked}"
     end
 
     private def fledge_kdl(name, identity, folder)
@@ -894,12 +787,18 @@ module Lota
       paths
     end
 
+    # The environment of a Bundler command for the Gemfile in +folder+
+    # (Fuse.environment).
+    private def environment(folder)
+      Fuse.environment(folder)
+    end
+
     # The environment of a Bundler command for the Gemfile in +folder+:
     # none of Bundler's settings from the environment, which Fledge would
     # read for the game's bundle as well as for its own, and none of the
     # bundle this program may run in, whose setup <tt>bundle exec</tt>
     # names in RUBYOPT by its full path.
-    private def environment(folder)
+    def self.environment(folder)
       env = ENV.keys.grep(/\ABUNDLER?_/).to_h { |key| [key, nil] } #: Hash[String, String?]
       rubyopt = ENV["RUBYOPT"].to_s.gsub(%r{-r\s*\S*bundler/setup\S*}, "").squeeze(" ").strip
       env.merge("BUNDLE_GEMFILE" => File.join(folder, "Gemfile"), "RUBYOPT" => rubyopt.empty? ? nil : rubyopt)

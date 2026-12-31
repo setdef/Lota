@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  class Fuse
+    class Groups < ::Data
+      # The groups that ship beside the default one.
+      attr_reader with: Array[Symbol]
+
+      # The groups that stay out.
+      attr_reader without: Array[Symbol]
+
+      def self.new: (with: Array[Symbol], without: Array[Symbol]) -> instance
+
+      def self.of: (String folder) -> Groups
+
+      def config: () -> String
+    end
+  end
+end

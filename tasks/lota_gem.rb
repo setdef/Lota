@@ -74,15 +74,16 @@ class LotaGem < NoGameApp
   end
 
   # Writes the project of a game, with SCRIPT in place of the game's.
-  private def write_project(settings, gem, locked)
+  private def write_project(settings, gem, gems)
     super
     File.write(File.join(project, "main.rb"), SCRIPT)
   end
 
   # Pins Lota, and takes out of the lockfile the Bundler that this computer
   # locked the project with, so that the app runs the one its Ruby has.
-  private def pin_lota(build, checksum)
+  private def pin_lota(gem)
     super
+    lockfile = File.join(project, "Gemfile.lock")
     text = File.read(lockfile)
     File.write(lockfile, text.sub(/^  bundler \([^)]+\).*\n/, "").sub(/\nBUNDLED WITH\n.*\n/, ""))
   end

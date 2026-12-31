@@ -980,11 +980,11 @@ module Lota
     # to install them.
     def test_a_macs_git_counts_only_when_apples_tools_are_there
       [[true, true], [false, false], [nil, false]].each do |tools, expected|
-        game = fuse
-        game.define_singleton_method(:executable) { |_name| "/usr/bin/git" }
-        game.define_singleton_method(:system) { |*_command, **_options| tools }
+        git = Fuse::Git.new(PLATFORM)
+        git.define_singleton_method(:program) { "/usr/bin/git" }
+        git.define_singleton_method(:system) { |*_command, **_options| tools }
 
-        assert_equal expected, game.__send__(:git?)
+        assert_equal expected, git.there?
       end
     end
 
@@ -1301,12 +1301,13 @@ module Lota
       ENV["RUBYOPT"] = previous
     end
 
-    # Windows finds a program by the extensions PATHEXT names.
-    def test_on_windows_a_program_is_found_by_its_extension
-      assert_equal File.join(@bin, "git.CMD"), fuse.__send__(:executable, "git", windows: true)
-      # Elsewhere a program is found by its name alone. This one is a file
-      # that Windows too takes for a program.
-      assert_equal File.join(@bin, "git.CMD"), fuse.__send__(:executable, "git.CMD", windows: false)
+    # Windows finds a program by the extensions PATHEXT names. Elsewhere it is
+    # found by its name alone.
+    def test_on_windows_git_is_found_by_its_extension
+      git = Fuse::Git.new(PLATFORM)
+
+      assert_equal File.join(@bin, "git.CMD"), git.__send__(:program, windows: true)
+      assert_equal File.join(@bin, "git"), git.__send__(:program, windows: false)
     end
 
     def test_a_game_is_named_by_a_symbol_and_titled_with_its_window_off

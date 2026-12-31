@@ -56,8 +56,6 @@ module Lota
 
     LEFT_OUT: Array[String]
 
-    LOTA_GEM: Regexp
-
     REQUIRED: Array[String]
 
     VERSION_FILE: Regexp
@@ -129,13 +127,11 @@ module Lota
 
     private def lota_platform: () -> String
 
-    private def read_lockfile: (String platform) -> Lockfile?
+    private def read_gems: (String platform) -> GameGems?
 
     private def check_lockfile: (Lockfile locked, String path, String platform) -> void
 
     private def buildable: () { (String folder) -> Array[String] } -> Array[String]
-
-    private def git?: () -> bool
 
     def self.drop_gitignores: (String folder) -> void
 
@@ -147,23 +143,11 @@ module Lota
 
     private def bundler: () -> Array[String]
 
-    private def executable: (String name) -> String?
+    private def write_project: (Settings settings, String gem, GameGems? gems) -> void
 
-    private def write_project: (Settings settings, String gem, Lockfile? locked) -> void
-
-    private def write_lockfile: () -> void
-
-    private def pin_lota: (String build, String checksum) -> void
-
-    private def lockfile: () -> String
+    private def pin_lota: (String gem) -> void
 
     private def write_bundle_config: () -> void
-
-    private def game_bundler_settings: () -> Bundler::Settings
-
-    private def copy_cache: (String cache, Lockfile locked) -> void
-
-    private def lock_commands: (Lockfile? locked, String platform) -> Array[Array[String]]
 
     private def identity: (Settings settings) -> String
 
@@ -175,7 +159,7 @@ module Lota
 
     private def copy_game: (String from, String to) -> void
 
-    private def gemfile: (String folder, Lockfile? locked) -> String
+    private def gemfile: (String folder, GameGems? gems) -> String
 
     private def fledge_kdl: (String name, String identity, String folder) -> String
 
@@ -192,6 +176,8 @@ module Lota
     private def build: (Array[String] bundle, String folder, Hash[String, String] settings, ?why: String?) -> Array[String]
 
     private def environment: (String folder) -> Hash[String, String?]
+
+    def self.environment: (String folder) -> Hash[String, String?]
   end
 end
 

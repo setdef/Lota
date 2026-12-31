@@ -166,7 +166,7 @@ module Lota
     # asks for Lota itself, rather than evaluating the game's Gemfile in its
     # folder as lota fuse's project does, because every app the fuser makes
     # gets this Gemfile, and has another game in the place of that folder.
-    private def gemfile(_folder, _locked)
+    private def gemfile(_folder, _gems)
       <<~RUBY
         # frozen_string_literal: true
 
