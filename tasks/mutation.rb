@@ -6,6 +6,7 @@
 #++
 
 require "bundler"
+require "open3"
 require "tmpdir"
 require_relative "test_files"
 require_relative "test_pool"
@@ -22,6 +23,46 @@ class Mutation
   }.freeze
 
   MISSING = "there is no pym on the PATH; bin/setup installs it, on x86_64 Linux and on Apple silicon"
+
+  # The limit of a run of all of lib, andon in CONFIG, which only ever goes
+  # down (rake mutation:limit). pym compares a run's miss rate with it and
+  # with nothing else, so this reads each value that it has had from git.
+  module Limit
+    CONFIG = ".config/pym/config.kdl"
+
+    # The line of CONFIG that has the limit.
+    ANDON = 'andon (\d+(?:\.\d+)?)$'
+
+    # Fails the task when +config+, the text of CONFIG, allows more than it
+    # did in a commit. +capture+ is Open3.capture2.
+    def self.check(config: File.read(CONFIG), capture: Open3.method(:capture2))
+      shallow = git(capture, "rev-parse", "--is-shallow-repository")
+      abort "❌ mutation:limit: this clone lacks commits that may have had a lower limit; run git fetch --unshallow" if shallow.strip == "true"
+
+      patches = git(capture, "log", "--format=", "--patch", "--no-ext-diff", "--no-textconv", "--", CONFIG)
+      raised = raised(config, patches)
+      abort "❌ mutation:limit: #{raised}" if raised
+      puts "mutation:limit: no commit had a lower limit"
+    end
+
+    # How +config+ allows more than a line that +patches+ add, or nil.
+    private_class_method def self.raised(config, patches)
+      lowest = patches.scan(/^\+#{ANDON}/).map { |(rate)| Float(rate) }.min
+      return unless lowest
+
+      limit = config[/^#{ANDON}/, 1]
+      return "#{CONFIG} has no limit, and a commit had #{lowest}" unless limit
+
+      "the limit in #{CONFIG} is #{limit}, and a commit had #{lowest}; it only goes down" if Float(limit) > lowest
+    end
+
+    private_class_method def self.git(capture, *args)
+      output, status = capture.call("git", *args)
+      abort "❌ mutation:limit: git #{args.first} failed" unless status.success?
+
+      output
+    end
+  end
 
   # Runs pym as rake mutation does, and fails the task as pym fails.
   def self.start(files, displays: ENV.fetch("LOTA_GATE_DISPLAYS", "").split, **)

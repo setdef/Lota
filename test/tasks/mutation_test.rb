@@ -72,6 +72,63 @@ class MutationTest < Minitest::Test
     assert_equal %w[lib/lota/arg.rb lib/lota/lua.rb], given
   end
 
+  def test_a_limit_higher_than_a_commit_had_it_fails
+    assert_match(/is 15\.6, and a commit had 15\.5; it only goes down/, limit_failure("andon 15.6\n", "+andon 15.5\n"))
+  end
+
+  def test_a_limit_no_higher_than_any_commit_had_it_passes
+    history = "+andon 15.4\n-andon 15.5\n+andon 15.5\n"
+
+    assert_nil limit_failure("andon 15.4\n", history)
+    assert_nil limit_failure("andon 9\n", history)
+  end
+
+  # A raise that a later commit took back doesn't let the limit back up.
+  def test_a_limit_that_was_raised_and_lowered_again_passes
+    assert_nil limit_failure("andon 15.5\n", "+andon 15.5\n-andon 20\n+andon 20\n-andon 15.5\n+andon 15.5\n")
+  end
+
+  # pym never pulls the andon cord with no limit, or with #null.
+  def test_taking_the_limit_away_fails
+    ["", "andon #null\n"].each { |config| assert_match(/has no limit, and a commit had 15\.5/, limit_failure(config, "+andon 15.5\n")) }
+  end
+
+  def test_with_no_limit_in_any_commit_there_is_nothing_to_raise
+    assert_nil limit_failure("reporters json\n", "+reporters json\n")
+  end
+
+  # The commits that a shallow clone lacks may have had a lower limit.
+  def test_a_clone_without_the_history_fails
+    assert_match(/lacks commits/, limit_failure("andon 15.5\n", "+andon 15.5\n", shallow: "true\n"))
+  end
+
+  def test_a_git_that_fails_fails_the_check
+    assert_match(/git rev-parse failed/, limit_failure("andon 15.5\n", "", succeeds: false))
+  end
+
+  def test_the_task_of_the_limit_checks_it
+    checked = false
+    task = mutation_task("mutation:limit")
+
+    replacing(Mutation::Limit, :check, -> { checked = true }) { task.execute }
+
+    assert checked
+  end
+
+  # What the check of the limit says when it fails, or nil, with +config+
+  # in the configuration file and +history+ as the patches of its commits.
+  private def limit_failure(config, history, shallow: "false\n", succeeds: true)
+    status = Struct.new(:success?).new(succeeds)
+    capture = -> (_git, command, *) { [(command == "rev-parse") ? shallow : history, status] }
+    error = nil
+    capture_io do
+      Mutation::Limit.check(config:, capture:)
+    rescue SystemExit => e
+      error = e.message
+    end
+    error
+  end
+
   private def mutation_task(name)
     Rake.with_application { Rake.load_rakefile(File.expand_path("../../tasks/mutation.rake", __dir__)) }[name]
   end
