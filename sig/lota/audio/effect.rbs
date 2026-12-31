@@ -18,8 +18,8 @@ module Lota
     # type LÖVE has (src/modules/audio/Effect.cpp:179-292), and those the
     # effect was not given are `nil`, as Lua reads a missing key. Its
     # `type` and `waveform`, the String settings the engine gives, are
-    # Symbols (rule 9), `enable` is `true` or `false`, and the rest are
-    # Floats.
+    # Symbols (rule 9), `enable` and `highlimit` are `true` or `false`, and
+    # the rest are Floats.
     #
     # ### Example
     #
@@ -93,7 +93,7 @@ module Lota
       # For `:reverb`, `true` when `airabsorption` also limits how long high
       # frequencies ring, and `false` when not. `nil` when the reverb was set
       # without it, and then off.
-      attr_reader highlimit: Float?
+      attr_reader highlimit: bool?
 
       # For `:chorus` and `:flanger`, the shape of the wave that moves the
       # delay, `:sine` or `:triangle`. For `:ringmodulator`, the shape of the
@@ -199,7 +199,7 @@ module Lota
 
       # Makes an Effect with a value for each field, `nil` for those its type
       # doesn't have. Lota::Audio.effect makes each one a game reads.
-      def self.new: (type: Symbol?, volume: Float?, gain: Float?, highgain: Float?, density: Float?, diffusion: Float?, decaytime: Float?, decayhighratio: Float?, earlygain: Float?, earlydelay: Float?, lategain: Float?, latedelay: Float?, roomrolloff: Float?, airabsorption: Float?, highlimit: Float?, waveform: Symbol?, phase: Float?, rate: Float?, depth: Float?, feedback: Float?, delay: Float?, edge: Float?, lowcut: Float?, center: Float?, bandwidth: Float?, tapdelay: Float?, damping: Float?, spread: Float?, frequency: Float?, highcut: Float?, enable: bool?, lowgain: Float?, lowmidgain: Float?, lowmidfrequency: Float?, lowmidbandwidth: Float?, highmidgain: Float?, highmidfrequency: Float?, highmidbandwidth: Float?) -> instance
+      def self.new: (type: Symbol?, volume: Float?, gain: Float?, highgain: Float?, density: Float?, diffusion: Float?, decaytime: Float?, decayhighratio: Float?, earlygain: Float?, earlydelay: Float?, lategain: Float?, latedelay: Float?, roomrolloff: Float?, airabsorption: Float?, highlimit: bool?, waveform: Symbol?, phase: Float?, rate: Float?, depth: Float?, feedback: Float?, delay: Float?, edge: Float?, lowcut: Float?, center: Float?, bandwidth: Float?, tapdelay: Float?, damping: Float?, spread: Float?, frequency: Float?, highcut: Float?, enable: bool?, lowgain: Float?, lowmidgain: Float?, lowmidfrequency: Float?, lowmidbandwidth: Float?, highmidgain: Float?, highmidfrequency: Float?, highmidbandwidth: Float?) -> instance
                   | (*(Symbol | Float | bool)? values) -> instance
     end
   end
