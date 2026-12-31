@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- On Windows, when the folder that you make an app in is too deep for the app's files, the fuser says so before it builds, and what to do. It stopped with `makensis could not write`.
 - The fuser refuses a `.lota` with no `main.rb` at its top, as when you compress the game's folder rather than what is in it, and says what to compress. It made an app that showed only an error.
 
 ## [0.10.0] - 2026-12-31

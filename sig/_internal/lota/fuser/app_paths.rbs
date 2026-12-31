@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  class Fuser
+    # The paths of an app's files on Windows.
+    module AppPaths
+      # Raises Fuser::Error when the app in +folder+ would have a file at too
+      # long a path for its setup program.
+      def self.check: (String folder, Hash[String, String] trees, archive: String) -> void
+
+      private def self.longest: (String folder, Hash[String, String] trees) -> Integer
+    end
+  end
+end

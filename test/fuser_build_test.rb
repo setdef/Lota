@@ -59,11 +59,11 @@ module Lota
 
     # The status, standard output, and standard error of the fuser's program
     # given the game of +files+ and +arguments+.
-    def main(files, *arguments, fledge: @fuser.fledge, gem_file: @fuser.gem_file)
+    def main(files, *arguments, fledge: @fuser.fledge, gem_file: @fuser.gem_file, windows: false)
       drop(files)
       status = nil
       out, err = capture_subprocess_io do
-        status = Unpacked.main(@fuser.entry, [@archive, *arguments], out: $stdout, err: $stderr, fledge:, gem_file:)
+        status = Unpacked.main(@fuser.entry, [@archive, *arguments], out: $stdout, err: $stderr, fledge:, gem_file:, windows:)
       end
       [status, out, err]
     end
@@ -159,6 +159,63 @@ module Lota
       assert_equal [1, nil], [status, @fuser.record]
       assert_equal "lota fuser: Sample Game.lota has no main.rb at its top. In your game's folder, select main.rb and the " \
         "rest of the game, compress them, and end the new file's name in .lota.\n", err
+    end
+
+    # Gives the fuser a file of Ruby's that is +length+ characters in the app
+    # that it makes of a game with no settings in the folder +out+.
+    def give_the_runtime_a_file(out, length)
+      folder = "#{out}/Sample Game-#{PLATFORM}/ruby/lib/"
+      FileUtils.mkdir_p(File.join(File.dirname(@fuser.entry), "ruby", "lib"))
+      File.write(File.join(File.dirname(@fuser.entry), "ruby", "lib", "x" * (length - folder.size)), "")
+    end
+
+    # makensis, which writes the setup program, opens no path of 260
+    # characters.
+    def test_on_windows_a_folder_too_deep_for_the_apps_files_is_refused_before_fledge_runs
+      out = File.join(@folder, "out")
+      give_the_runtime_a_file(out, 268)
+      status, _, err = main({ "main.rb" => "\n" }, out, windows: true)
+
+      assert_equal [1, nil], [status, @fuser.record]
+      refute_path_exists out
+      assert_equal "lota fuser: the path is too long for Windows. In #{out.tr('/', '\\')}, the app's longest file would be " \
+        "at a path of 268 characters, and the setup program can't have one longer than 259. Move Sample Game.lota to a " \
+        "folder with a path at least 9 characters shorter, such as C:\\Games, and make the app again. With --build, you can " \
+        "name that folder after the .lota.\n", err
+    end
+
+    def test_on_windows_a_folder_one_character_too_deep_is_refused
+      out = File.join(@folder, "out")
+      give_the_runtime_a_file(out, 260)
+      _, _, err = main({ "main.rb" => "\n" }, out, windows: true)
+
+      assert_includes err, "a path at least 1 character shorter, such as"
+    end
+
+    def test_on_windows_a_folder_that_just_fits_the_apps_files_gets_the_app
+      out = File.join(@folder, "out")
+      give_the_runtime_a_file(out, 259)
+      status, _, err = main({ "main.rb" => "\n" }, out, windows: true)
+
+      assert_equal 0, status, err
+    end
+
+    def test_elsewhere_an_app_may_have_paths_of_any_length
+      out = File.join(@folder, "out")
+      give_the_runtime_a_file(out, 268)
+      status, _, err = main({ "main.rb" => "\n" }, out)
+
+      assert_equal 0, status, err
+    end
+
+    # Fledge gets the gems as it builds, so their paths are unknown until
+    # then.
+    def test_on_windows_a_failed_build_of_a_game_with_gems_says_what_to_do_about_a_path_too_long
+      @fuser.fails_with(1)
+      _, _, err = main(WITH_A_GEM, windows: true)
+
+      assert_includes err, "When Fledge says that makensis failed opening a file, that file's path is too long for Windows: " \
+        "make the app in a folder with a shorter path, such as C:\\Games."
     end
 
     # Fledge runs Git for a project with a .gitignore, and the person may

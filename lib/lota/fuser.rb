@@ -11,6 +11,7 @@ require "tmpdir"
 require_relative "archive"
 require_relative "fuse"
 require_relative "fuse/signing"
+require_relative "fuser/app_paths"
 require_relative "fuser/command_line"
 require_relative "fuser/gems"
 require_relative "notices"
@@ -92,6 +93,11 @@ module Lota
     # a Debian package on Linux.
     INSTALLERS = %w[dmg nsis deb].freeze
 
+    # What a failed build of a game with gems adds on Windows: Fledge gets the
+    # gems as it builds, so AppPaths can't see their files before.
+    PATH_ADVICE = "\nWhen Fledge says that makensis failed opening a file, that file's path is too long for Windows: " \
+      "make the app in a folder with a shorter path, such as C:\\Games."
+
     # What keeps Git from asking for a password that nobody is there to
     # give, and from waiting for a server that sends less than 1000 bytes a
     # second for a minute. Bundler and Fledge limit their own requests.
@@ -138,14 +144,14 @@ module Lota
     # script runs it when its program is given BUILD first: +arguments+ are
     # what CommandLine.parse reads. Prints each path Fledge wrote, one per
     # line, and returns 0, or prints what stood in the way and returns 1.
-    # +fledge+ and +gem_file+ are as for #initialize.
+    # +fledge+, +gem_file+, and +windows+ are as for #initialize.
     #
     # === Example
     #
     #   Lota::Fuser.main("Fuser.app/Contents/Resources/app", ["Sample Game.lota"]) # => 0
-    def self.main(entry, arguments, out: $stdout, err: $stderr, fledge: nil, gem_file: nil)
+    def self.main(entry, arguments, out: $stdout, err: $stderr, fledge: nil, gem_file: nil, windows: Gem.win_platform?)
       archive, folder, options = CommandLine.parse(arguments)
-      fuser = new(archive, entry:, out: folder || File.dirname(archive), options:, fledge:, gem_file:)
+      fuser = new(archive, entry:, out: folder || File.dirname(archive), options:, fledge:, gem_file:, windows:)
       fuser.report(out, err)
       0
     rescue Error, Fuse::Error => error
@@ -174,13 +180,16 @@ module Lota
     #   default the Fledge in the fuser (Fuser.fledge_program).
     # [gem_file] String path of the Lota gem's file: by default the one the
     #   fuser keeps of the gem it runs on.
-    def initialize(archive, entry:, out:, options: Fuser.options, fledge: nil, gem_file: nil)
+    # [windows] Whether the app is for Windows, whose limit on a path's
+    #   length applies (AppPaths).
+    def initialize(archive, entry:, out:, options: Fuser.options, fledge: nil, gem_file: nil, windows: Gem.win_platform?)
       @options = options
       @archive = File.expand_path(archive)
       @entry = entry
       @out = File.expand_path(out)
       @fledge = fledge || [Fuser.fledge_program(entry)]
       @gem_file = gem_file
+      @windows = windows
     end
 
     # Makes the app, and returns the paths Fledge reports, the archive
@@ -203,8 +212,9 @@ module Lota
         gems ? gems.write(project, at: Fuser.place(settings, @archive)) : copy_bundle(project)
         cache_lota(project)
         write_project(project, game, settings)
+        check_paths(project, settings)
         lock(gems, project, cache) if gems
-        build(project, cache, advice: gems&.build_advice)
+        build(project, cache, advice: gems && "#{gems.build_advice}#{PATH_ADVICE if @windows}")
       end
     end
 
@@ -321,7 +331,7 @@ module Lota
     # Gemfile leaves out the folders of Fuse::LEFT_OUT.
     private def write_project(project, game, settings)
       identity = Fuse.identity(settings, @archive)
-      name = Fuse.app_name(settings, File.basename(@archive, File.extname(@archive)))
+      name = app_name(settings)
       place = Fuser.place(settings, @archive)
       FileUtils.rm_rf(Fuse::LEFT_OUT.map { |path| File.join(game, path) }) if File.file?(File.join(game, "Gemfile"))
       FileUtils.mkdir_p(File.join(project, Fuse::GAME_FOLDER))
@@ -330,6 +340,23 @@ module Lota
       File.write(File.join(project, "main.rb"), Fuse.entry_script(File.basename(place)))
       FileUtils.cp(notices, File.join(project, Notices::FILE))
       Fuse.drop_gitignores(project)
+    end
+
+    # The app's name, from the game whose conf.rb leaves +settings+.
+    private def app_name(settings)
+      Fuse.app_name(settings, File.basename(@archive, File.extname(@archive)))
+    end
+
+    # On Windows, raises Error when the app of the project in the folder
+    # +project+, whose conf.rb leaves +settings+, would have too long a path,
+    # before Fledge builds. The new app has the runtime that the fuser has, in
+    # the folder +ruby+ beside its program's.
+    private def check_paths(project, settings)
+      return unless @windows
+
+      folder = File.join(@out, "#{app_name(settings)}-#{Fuse.platform_name(Fuse.this_platform)}")
+      AppPaths.check(folder, { "app" => project, "ruby" => File.join(File.dirname(@entry), "ruby") },
+        archive: File.basename(@archive))
     end
 
     # The path of the fuser's notices, which the new app carries too.

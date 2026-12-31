@@ -14,6 +14,8 @@ module Lota
 
     INSTALLERS: Array[String]
 
+    PATH_ADVICE: String
+
     GIT_LIMITS: Hash[String, String]
 
     # What a developer asks of the app, beyond what the game says of it.
@@ -46,7 +48,7 @@ module Lota
     # Options with DEFAULT_OPTIONS for each that +given+ leaves out.
     def self.options: (?identifier: String?, ?app_version: String?, ?icon: String?, ?sign: String?, ?sign_command: String?, ?notarize: String?) -> Options
 
-    def self.main: (String entry, Array[String] arguments, ?out: IO | StringIO, ?err: IO | StringIO, ?fledge: Array[String]?, ?gem_file: String?) -> Integer
+    def self.main: (String entry, Array[String] arguments, ?out: IO | StringIO, ?err: IO | StringIO, ?fledge: Array[String]?, ?gem_file: String?, ?windows: bool) -> Integer
 
     def self.fledge_program: (String entry, ?windows: bool) -> String
 
@@ -62,11 +64,17 @@ module Lota
 
     @options: Options
 
-    def initialize: (String archive, entry: String, out: String, ?options: Options, ?fledge: Array[String]?, ?gem_file: String?) -> void
+    @windows: bool
+
+    def initialize: (String archive, entry: String, out: String, ?options: Options, ?fledge: Array[String]?, ?gem_file: String?, ?windows: bool) -> void
 
     def call: () -> Array[String]
 
     private def check_main: (String game) -> void
+
+    private def app_name: (Settings settings) -> String
+
+    private def check_paths: (String project, Settings settings) -> void
 
     private def read_gems: (String game) -> Gems?
 
