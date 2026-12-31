@@ -112,6 +112,18 @@ Fledge's guide for a tool that builds apps has it download the release's archive
 
 A fused game carries a Ruby interpreter, the standard library, and LÖVE's engine, so it is larger than a fused LÖVE game: about 93 MB unpacked on macOS, as a spike measured it before 2026-11-02, with no run cited.
 
+## Checking an app
+
+An app checks that its code and gems load when its program is given `--lota-check` first (`Lota::LoadCheck`). `Lota::Boot#call` reads it, so every app has the check with nothing in its entry script, one from a Fledge project of a developer's too.
+
+- **It is an argument, not a variable in the environment.** A variable that stays set in a shell would keep every app started there from opening its window, and setting one for a single command takes a different line in each shell. LÖVE's own switches are arguments too.
+- **It has Lota's name in it, and counts only as the first argument,** since LÖVE gives a game whatever arguments it doesn't read itself, and a game may have a `--check` of its own.
+- **`lota` doesn't read it,** since `lota` takes only what `love` takes, even with `--fused`.
+- **It isn't a second program in the app.** Each app would carry one, and a developer's Fledge project would need it written.
+- **The fuser doesn't run it.** A game that makes an image as main.rb loads works in its app, and fails the check, so the fuser would warn of an app with nothing wrong in it.
+
+The modules open as they do for a player, on SDL's `dummy` video driver and OpenAL Soft's `null` one. Leaving the window module closed instead would make `Lota::Window` fail in games that ask it something as they load.
+
 ## A game in one file
 
 A LÖVE game can also be handed out as a `.love`, its folder zipped, which LÖVE's own app plays when it is opened with it or dropped on its "no game" screen (`vendor/love/src/modules/love/boot.lua`, lines 52–60). A Lota game is handed out the same way, as a `.lota`, as the maintainer decided on 2026-11-13. [sharing.md](../../guide/sharing.md) says how to make one and what Lota refuses in one.

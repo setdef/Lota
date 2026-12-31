@@ -66,6 +66,7 @@ module Lota
     # +arguments+ name, as Lota::Boot.new takes them.
     def initialize(path, arguments = [], fused: false)
       @fused = fused
+      @checked = fused && arguments.first == LoadCheck::ARGUMENT
       @settings = Settings.new
       @start = [arguments, path]
       take_command_line(arguments, path)
@@ -142,8 +143,11 @@ module Lota
     # Runs the game until it quits, and returns the program's exit status,
     # as boot.lua's root function (lines 470-521) runs love.boot,
     # love.init, and love.run's frame, with LÖVE's error handling
-    # (Lota::Boot#call).
+    # (Lota::Boot#call). An app that is asked to check itself does that
+    # instead (Lota::LoadCheck).
     def call
+      return LoadCheck.call { init } if @checked
+
       arguments, given = @start
       Restart.__send__(:in_process, -> { code_directory }) do
         take_command_line(arguments, given)
@@ -632,7 +636,7 @@ module Lota
 
       puts msg
 
-      Native::Window.show_message_box("Compatibility Warning", msg, "warning") if Native::Window.open?
+      Native::Window.show_message_box("Compatibility Warning", msg, "warning") if Native::Window.open? && !@checked
     end
 
     # +value+ as Lua's tostring writes it, for the values a setting holds:
@@ -654,7 +658,7 @@ module Lota
     # (doc/contributors/design/translation.md).
     private def open_window
       window = @settings.window
-      return unless window && @settings.modules.window
+      return if @checked || !window || !@settings.modules.window
 
       if window.icon
         raise "If an icon is set in Lota.conf, Lota::Image must be loaded." unless Lota.image

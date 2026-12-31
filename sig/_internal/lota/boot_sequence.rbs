@@ -11,6 +11,10 @@ module Lota
 
     @fused: bool
 
+    # Whether call checks that the game's code and gems load, in place of
+    # running the game.
+    @checked: bool
+
     interface _Frame
       def call: () -> ::Object?
 

@@ -377,6 +377,15 @@ jobs:
           made=$(ls -d "$dist"/*-"$folder")
           made_name=$(basename "$made"); made_name="${made_name%-"$folder"}"
           [ "$RUNNER_OS" != macOS ] || codesign --verify --deep --strict --verbose=2 "$made/$made_name.app"
+          case "$RUNNER_OS" in
+            macOS) program="$made/$made_name.app/Contents/MacOS/$made_name" ;;
+            Windows) program="$made/$made_name.exe" ;;
+            *) program="$made/$made_name" ;;
+          esac
+          status=0
+          "$program" --lota-check > "$RUNNER_TEMP/check.out" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/check.out"
+          [ "$status" = 0 ] && grep -F "The game's code loads" "$RUNNER_TEMP/check.out"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.game == 'fuser'

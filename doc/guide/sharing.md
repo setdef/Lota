@@ -5,7 +5,7 @@
 
 # Sharing a Game
 
-A player should not need Ruby, Lota, or a terminal to play your game. `lota fuse` builds the game into an app they download and run, as LÖVE fuses a game into an executable of its own. It hands the game to [Fledge](https://github.com/setdef/Fledge), which packages a Ruby program with a Ruby of its own. This page covers what it writes, what it needs, every option, and how it treats your files and your gems, then how to hand your game, as one file, to someone who has Lota, how the fuser makes that file into an app with no terminal, how a CI pipeline does the same with a release's downloads, and where a fused game's output goes.
+A player should not need Ruby, Lota, or a terminal to play your game. `lota fuse` builds the game into an app they download and run, as LÖVE fuses a game into an executable of its own. It hands the game to [Fledge](https://github.com/setdef/Fledge), which packages a Ruby program with a Ruby of its own. This page covers what it writes, what it needs, every option, and how it treats your files and your gems, then how to check an app without a window, how to hand your game, as one file, to someone who has Lota, how the fuser makes that file into an app with no terminal, how a CI pipeline does the same with a release's downloads, and where a fused game's output goes.
 
 ## The command
 
@@ -96,6 +96,33 @@ $ bundle _4.1.4_ update --bundler
 A shipped gem with a C extension and no build for your platform compiles once, on your computer, for the app's Ruby. A gem in a group the app leaves out never compiles. When a gem doesn't compile, `lota fuse` stops after the compiler's output names it. An extension compiles for the computer it compiles on, which is one more reason to build each platform's app on that platform.
 
 Your other gems go into the app whole, with the license files their packages hold, whatever their licenses. What those licenses ask of you when you give the app to people is yours to honor, as with any Ruby program you ship: `bundle licenses` lists the license each gem declares, and a gem whose package leaves out its license text, which a license such as MIT asks you to keep with every copy, needs it added to the notices you ship.
+
+## Checking an app without a window
+
+An app can lack something your game had on your computer, such as a gem in a group that stayed out. Before you hand the app out, run its program with `--lota-check` as the first argument. It works for every app made with `lota fuse` or the fuser, over SSH and on a CI runner too, since it needs neither a display nor a sound card:
+
+```console
+$ "dist/Sample Game-x86_64-linux/Sample Game" --lota-check
+The game's code loads, and so do the app's gems: lota, rainbow.
+```
+
+The program loads `conf.rb` and `main.rb`, and then each gem that your `Gemfile` lists and the app ships, as `Bundler.require` loads them, so it passes over one with `require: false`. It exits with 0 when all of them load. When something is missing, or your code raises an error, it says what on standard error and exits with 1:
+
+```console
+$ "dist/Sample Game-x86_64-linux/Sample Game" --lota-check
+The game's code or one of its gems doesn't load:
+[...] cannot load such file -- rainbow (LoadError)
+```
+
+The check doesn't call `Lota.load` or draw a frame, so a file or a gem that your game requires later isn't checked. Nor is there a window for `main.rb` to use as it loads: a line at its top such as `PLAYER = Lota::Graphics::Image.new("player.png")` works when you play, and fails the check. Move such lines into `Lota.load`.
+
+On macOS the program is `Sample Game.app/Contents/MacOS/Sample Game`, and on Windows `Sample Game.exe`, which prints nothing in a console. Send what it says to a file there, from Git Bash:
+
+```console
+$ "dist/Sample Game-x64-mingw-ucrt/Sample Game.exe" --lota-check > check.txt 2>&1
+```
+
+Only an app reads `--lota-check`, and only as its first argument. Anywhere else, your game gets it, as it gets every argument that LÖVE doesn't read.
 
 ## Notices
 
@@ -192,7 +219,7 @@ The fuser doesn't write an AppImage or an `.rpm`.
 
 ### A CI job
 
-This GitHub Actions workflow makes a game's apps for every desktop platform. Save it as `.github/workflows/apps.yml` in your game's repository, with the game in its `game` folder, and change the name, identifier, and version. It signs with the certificates in your repository's secrets, and makes unsigned apps while you have none.
+This GitHub Actions workflow makes a game's apps for every desktop platform. Save it as `.github/workflows/apps.yml` in your game's repository, with the game in its `game` folder, and change the name, identifier, and version. The name is your game's `t.window.title`, or its `t.title`, since the fuser names the app for that. It signs with the certificates in your repository's secrets, and makes unsigned apps while you have none.
 
 <!-- SPDX-SnippetBegin -->
 <!--
@@ -317,6 +344,20 @@ jobs:
           [ -z "${IDENTITY:-}" ] || options+=(--sign "$IDENTITY")
           [ -z "${NOTARY_PROFILE:-}" ] || options+=(--notarize "$NOTARY_PROFILE")
           "$fuser" --build "$NAME.lota" dist "${options[@]}"
+
+      # The app loads its code, and opens no window.
+      - name: Check the app
+        run: |
+          app="dist/$NAME-${{ matrix.platform }}"
+          case "$RUNNER_OS" in
+            macOS) program="$app/$NAME.app/Contents/MacOS/$NAME" ;;
+            Windows) program="$app/$NAME.exe" ;;
+            *) program="$app/$NAME" ;;
+          esac
+          status=0
+          "$program" --lota-check > check.txt 2>&1 || status=$?
+          cat check.txt
+          exit "$status"
 
       - uses: actions/upload-artifact@v7
         with:

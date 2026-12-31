@@ -52,6 +52,11 @@ Things a game author should know:
   placeholder: set your own before you ship.
 - Unsigned apps trigger Windows SmartScreen and macOS Gatekeeper prompts; that
   is expected until you sign.
+- Give an app's program `--lota-check` as its first argument to check, with no
+  window or display, that `conf.rb`, `main.rb`, and the app's gems load. It
+  exits with 1 and says what is missing. It never calls `Lota.load`, and it
+  fails on an image or font made at the top of `main.rb`: make those in
+  `Lota.load`.
 - A fused game restarts as LÖVE's does: `Lota::Event.restart` runs the game
   again in the same process, and `Lota.restart` holds the value.
 

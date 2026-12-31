@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  # Checks that an app holds what its game needs to start, without a window.
+  module LoadCheck
+    ARGUMENT: String
+
+    UNSEEN: Hash[String, String]
+
+    WINDOWLESS: String
+
+    def self.call: () { () -> void } -> Integer
+
+    private def self.load_gems: () -> Array[String]
+
+    private def self.shipped_groups: (::Bundler::Definition definition) -> Array[Symbol]
+  end
+end

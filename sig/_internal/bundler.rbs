@@ -21,15 +21,40 @@ module Bundler
 
   def self.setup: () -> void
 
+  def self.definition: () -> Definition
+
+  def self.require: (*Symbol groups) -> Array[Dependency]
+
   # What Bundler::UI::Shell and Bundler::UI::Silent have, and their
   # superclass, Bundler::UI, lacks.
   interface _UI
     def silence: () { () -> void } -> void
   end
 
+  class Definition
+    def dependencies: () -> Array[Dependency]
+
+    def requested_dependencies: () -> Array[Dependency]
+
+    def groups: () -> Array[Symbol]
+  end
+
+  class Dependency < Gem::Dependency
+    def groups: () -> Array[Symbol]
+
+    def should_include?: () -> bool
+  end
+
   class Settings
     def initialize: (?Pathname? root) -> void
 
     def []: (:with | :without name) -> Array[Symbol]
+  end
+end
+
+module Gem
+  # RBS has no signature of it, and Bundler::Dependency inherits its name.
+  class Dependency
+    def name: () -> String
   end
 end

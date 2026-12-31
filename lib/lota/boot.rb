@@ -54,6 +54,9 @@ module Lota
     #   Only the first Boot in a process sets it, as LÖVE sets it once
     #   (Lota::Filesystem.fused=).
     #
+    # Given <tt>--lota-check</tt> first among +arguments+, a game that is
+    # +fused+ checks itself in place of running (call).
+    #
     # === Examples
     #
     #   Lota::Boot.new("games/pong", ["--two-players"])
@@ -105,6 +108,11 @@ module Lota
     # reaches the error handler from the frame the pump is in. When call
     # returns the event module lets go of the frame, as LÖVE's goes with
     # its Lua state.
+    #
+    # An app whose program is given <tt>--lota-check</tt> first runs no game
+    # and doesn't open a window. It loads the game's conf.rb and main.rb, and
+    # then each gem that the app ships, and returns 0, or 1 when something is
+    # missing or raises, having said what.
     #
     # === Example
     #
