@@ -9,7 +9,7 @@ require_relative "checkout_apart"
 require_relative "red_before_green"
 
 # The test files whose tests red_before_green checks: test:ruby's, and the
-# parity harness's unit tests (PARITY_UNITS in tasks/test.rake). Tests in
+# parity harness's unit tests (PARITY_UNITS in tasks/test_suites.rb). Tests in
 # test/sanitizers need the sanitized build, and the parity games the
 # reference love, so they go unchecked.
 def red_before_green_suites = TEST_SUITES.fetch(:ruby) + PARITY_UNITS

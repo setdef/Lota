@@ -49,7 +49,7 @@
 #   opengl32.dll, its driver libgallium_wgl.dll, and every DLL of BIN
 #   either needs, but none the folder has already.
 # [tests LOGS [--quick] [--shared | --desktop]] Runs each file of the
-#   tests rake test runs (TEST_SUITES in tasks/test.rake), but those
+#   tests rake test runs (TEST_SUITES in tasks/test_suites.rb), but those
 #   tasks/windows_excluded.rb leaves out, in a Ruby of its own, as Minitest's task
 #   does, each within TEST_BUDGET seconds, keeps what each printed in
 #   LOGS, and passes only if every file passed. With --quick each file
@@ -416,7 +416,7 @@ module WindowsChecks
     run.after.each { |name| Rake::Task[name].invoke }
   end
 
-  # tasks/test.rake, which has the suites, and tasks/coverage.rake, loaded
+  # tasks/test.rake, which loads the suites, and tasks/coverage.rake, loaded
   # without the bundle.
   def load_test_tasks
     require "rake"

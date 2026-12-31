@@ -164,7 +164,7 @@ class RedBeforeGreen
   # engine need not match HEAD's. +outside+ says why a test in no file of
   # +suites+ goes unchecked. +prelude+, Ruby source, runs before each test
   # file, as rake test:unit runs the unit guard (UNIT_PRELUDE in
-  # tasks/test.rake): without it a unit test's helper loads the engine,
+  # tasks/test_suites.rb): without it a unit test's helper loads the engine,
   # and a file that cannot load it would count as red against any parent.
   # +jobs+ files run at once, which only tests that share nothing may, as
   # the unit tests, and never those that open windows.

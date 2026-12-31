@@ -80,7 +80,7 @@ class Headless
 ].freeze
 
   # The tests of test's namespace that open none: the unit tests
-  # (UNIT_TESTS in tasks/test.rake).
+  # (UNIT_TESTS in tasks/test_suites.rb).
   UNIT = /\Atest:(?:shard:)?unit(?::|\z)/
 
   # The tasks whose processes each open windows on a display of their own,

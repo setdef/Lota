@@ -12,7 +12,7 @@ require "socket"
 # slow or need a build. A unit test takes milliseconds: it loads no native
 # extension, starts no process, opens no socket, and never sleeps. A test
 # that needs any of them is an integration test, which rake test runs
-# (UNIT_TESTS in tasks/test.rake says which files are which).
+# (UNIT_TESTS in tasks/test_suites.rb says which files are which).
 module UnitGuard
   # What a unit test did that it may not.
   class Reached < StandardError; end
@@ -22,7 +22,7 @@ module UnitGuard
   NATIVE = %r{(?:\A|/)(?:lota/native|lota_native_test)(?:\.\w+)?\z}
 
   def self.refuse(what)
-    raise Reached, "a unit test may not #{what}; make it an integration test (UNIT_TESTS in tasks/test.rake)"
+    raise Reached, "a unit test may not #{what}; make it an integration test (UNIT_TESTS in tasks/test_suites.rb)"
   end
 
   # Kernel's methods that load an extension, start a process, or sleep.

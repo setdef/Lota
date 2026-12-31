@@ -21,7 +21,7 @@ require_relative "gate"
 # move the pointer (Lövetest's mouse tests, and the game package:install
 # runs in front) hold the desktop input lock (the desktop_input_lock gem), so
 # they wait for each other.
-# test:ruby and test:parity run as their shards (tasks/test.rake), since
+# test:ruby and test:parity run as their shards (tasks/test_suites.rb), since
 # together they were the longest check. Gravity-Wars and the parity
 # harness's other games have a lane each, and FLASH-BLIP's menus follow the
 # native tests, whose lane ends first of those that open windows. The

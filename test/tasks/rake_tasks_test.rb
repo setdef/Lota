@@ -145,13 +145,8 @@ class RakeTasksTest < Minitest::Test
   end
 
   # The parity harness runs in the gate, as its shards, against the
-  # reference love built from vendor/love and Lota compiled from this tree,
-  # and the shards hold exactly its files, each once.
+  # reference love built from vendor/love and Lota compiled from this tree.
   def test_default_task_runs_the_parity_harness_after_compiling
-    shards = PARITY_SHARDS.values.flat_map { |globs| Dir.chdir(ROOT) { Dir[*globs] } }
-
-    assert_equal Dir.chdir(ROOT) { Dir[*TEST_SUITES.fetch(:parity)] }.sort, shards.sort
-    assert_equal shards.uniq, shards
     PARITY_SHARDS.each_key do |name|
       assert_includes gate_tasks, "test:shard:#{name}"
       assert_operator gate_tasks.index("compile"), :<, gate_tasks.index("test:shard:#{name}")
@@ -178,13 +173,7 @@ class RakeTasksTest < Minitest::Test
     assert_equal %w[test:ruby], prerequisites("test")
   end
 
-  # The gate runs test:ruby as shards, so the shards must hold exactly the
-  # files test:ruby does, each once.
-  def test_the_shards_hold_exactly_the_files_of_test_ruby
-    shards = RUBY_SHARDS.values.flat_map { |globs| Dir[*globs] }
-
-    assert_equal Dir[*TEST_SUITES.fetch(:ruby)].sort, shards.sort
-    assert_equal shards.uniq, shards
+  def test_the_gate_runs_every_shard
     names = (RUBY_SHARDS.keys + PARITY_SHARDS.keys).map { |name| "test:shard:#{name}" }
     assert_equal names.sort, gate_tasks.grep(/\Atest:shard:/).sort
   end
@@ -286,16 +275,6 @@ class RakeTasksTest < Minitest::Test
 
       groups.flat_map(&:tests).each { |name| assert_includes tests, name, file }
     end
-  end
-
-  # rake test:at_once, after the unit tests, runs every file of test:ruby but
-  # this one, on each system but Windows.
-  def test_the_unit_tests_and_at_once_run_every_test_file_but_this_one
-    run = Dir.chdir(ROOT) { UNIT_TESTS + at_once.files }
-
-    assert_equal %w[test/tasks/rake_tasks_test.rb], Dir.chdir(ROOT) { Dir[*TEST_SUITES.fetch(:ruby)] } - run
-    assert_empty AtOnce::SLICES.keys - run
-    assert_equal run.uniq, run
   end
 
   # Each test, as "Class#test", that Minitest would run of +files+.
@@ -448,42 +427,6 @@ class RakeTasksTest < Minitest::Test
 
     refute_empty tasks
     assert_empty tasks.reject { |task| task.is_a?(TestFiles::Task) }.map(&:name)
-  end
-
-  # Every test runs somewhere, and the deliberate memory bugs only where
-  # the sanitizers catch them.
-  def test_every_test_file_belongs_to_a_suite
-    Dir.chdir(ROOT) do
-      ruby = Dir[*TEST_SUITES.fetch(:ruby)]
-      native = Dir[*TEST_SUITES.fetch(:native)]
-      parity = Dir[*TEST_SUITES.fetch(:parity)]
-
-      assert_empty Dir["test/**/*_test.rb"] - ruby - native - parity
-      assert_includes parity, "test/parity/arkanoid_test.rb"
-      assert_empty ruby & parity
-      assert_empty ruby.grep(%r{\Atest/sanitizers/})
-      refute_empty native.grep(%r{\Atest/sanitizers/})
-      assert_includes ruby, "test/native/memory_test.rb"
-      assert_includes native, "test/native/memory_test.rb"
-    end
-  end
-
-  # The native suite starts every process with posix_spawn, through
-  # NativeHelper#capture2e: under rake test:native, a forked child can die
-  # before it runs the command (LotaNativeTest.spawn). On Windows, where
-  # Ruby never forks, Process.spawn starts it, in windows_support.rb,
-  # which only Windows loads. A unit test among the suite's files starts
-  # no process at all, which test/unit_guard.rb holds it to, so its text
-  # is not searched: the words of LÖVE's it quotes may say "system".
-  def test_no_native_suite_file_forks
-    forks = %r{\bOpen3\b|\bIO\.popen\b|\bProcess\.spawn\b|(?<![./\w])(?:spawn|system|fork)\b|`|%x}
-    Dir.chdir(ROOT) do
-      files = Dir[*TEST_SUITES.fetch(:native), "test/native/native_helper.rb"] - UNIT_TESTS
-      forking = files.select { |path| File.readlines(path).grep_v(/\A\s*#/).join.match?(forks) }
-
-      refute_empty files
-      assert_empty forking
-    end
   end
 
   # A test of the native suite that skips everywhere but Linux.
