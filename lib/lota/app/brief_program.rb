@@ -46,7 +46,6 @@ module Lota
       private def start(question, output)
         IO.pipe do |input, ours|
           ours.write(question)
-          ours.close
           Process.detach(spawn(@env, *@command, in: input, out: output, err: File::NULL, chdir: @folder, unsetenv_others: true))
         end
       end
