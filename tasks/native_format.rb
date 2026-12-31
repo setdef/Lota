@@ -749,8 +749,6 @@ module NativeFormat
       Image.new(path).sections.grep(/\A#{Regexp.escape(DEBUG)}/o).map do |section|
         "#{File.basename(path)} keeps its debugging information (#{section})"
       end
-    rescue Image::Invalid => e
-      raise Failure, e.message
     end
 
     # Each directory of this machine's that +path+ names, written with
@@ -837,11 +835,7 @@ module NativeFormat
           entry = @data.byteslice(offset, size)
           break if entry.nil? || entry.bytesize < size || entry.each_byte.all?(&:zero?)
 
-          name = entry.byteslice(name_offset, 4).unpack1("V")
-          # A delay-load entry whose attributes lack bit 0 holds addresses
-          # rather than RVAs, as Visual C++ 6.0 wrote them.
-          name -= image_base if index == DELAY_IMPORT.first && entry.unpack1("V").nobits?(1)
-          names << string(offset(name))
+          names << string(offset(entry.byteslice(name_offset, 4).unpack1("V")))
           offset += size
         end
         names
@@ -857,12 +851,6 @@ module NativeFormat
 
         at = optional + (plus ? 112 : 96) + (index * 8)
         [u32(at), u32(at + 4)]
-      end
-
-      # Where the image prefers to load, which an address is relative to.
-      private def image_base
-        optional = @coff + 20
-        (u16(optional) == 0x20B) ? @data.byteslice(optional + 24, 8).unpack1("Q<") : u32(optional + 28)
       end
 
       # Where the RVA +rva+ is in the file, by the section that holds it.
