@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The iOS kit has a symbolic link to a folder of your repository as that folder. It stopped with `Errno::EISDIR`.
 - The iOS kit stops at a link that leads outside your game's repository, and says which one. It put the file that the link led to in the kit.
 - The iOS kit refuses a `display_name` with a control character, and says what a name may hold. It stopped with an error from inside Ruby.
+- `Lota::Data.pack` raises `unsigned overflow` for a number such as `2.0**64` in an unsigned integer of fewer than 8 bytes, as LÖVE does. It packed the number's low bytes.
 
 ## [0.10.0] - 2026-12-31
 

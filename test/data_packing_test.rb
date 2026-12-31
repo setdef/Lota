@@ -86,6 +86,17 @@ module Lota
       end
     end
 
+    # LuaJIT's lua_tointeger gives an end of a lua_Integer for a double past
+    # it, neither of which fits fewer bytes (asked of the LuaJIT of
+    # love-apple-dependencies, on arm64).
+    def test_a_number_past_a_lua_integer_does_not_fit_fewer_bytes
+      [2.0 ** 64, -(2.0 ** 64), 2 ** 64].each do |number|
+        assert_equal "unsigned overflow", refusal { pack("B", number) }, number.to_s
+        assert_equal "integer overflow", refusal { pack("b", number) }, number.to_s
+      end
+      assert_equal "\xFF\xFF\xFF\xFF\xFF\xFF\xFF\x7F".b, pack("<j", 2.0 ** 64)
+    end
+
     # A lua_Integer's 8 bytes hold any integer, and one of more bytes is
     # extended with its sign.
     def test_an_integer_of_eight_bytes_or_more_is_extended

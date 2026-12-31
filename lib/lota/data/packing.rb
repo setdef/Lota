@@ -258,10 +258,8 @@ module Lota
       # bytes.
       private_class_method def self.pack_int(packed, value, size, little)
         n = integer(value)
-        if size < SZINT
-          lim = 1 << ((size * 8) - 1)
-          raise ArgumentError, "integer overflow" unless (-lim...lim).cover?(n)
-        end
+        lim = 1 << ((size * 8) - 1)
+        raise ArgumentError, "integer overflow" unless (-lim...lim).cover?(n)
 
         packint(packed, n, little, size)
       end
@@ -269,10 +267,10 @@ module Lota
       # Kuint (lines 423-429): an unsigned integer, which must fit in
       # +size+ bytes, as the lua_Unsigned a negative one becomes does not.
       private_class_method def self.pack_uint(packed, value, size, little)
-        n = integer(value) & UNSIGNED
-        raise ArgumentError, "unsigned overflow" if size < SZINT && n >= (1 << (size * 8))
+        n = integer(value)
+        raise ArgumentError, "unsigned overflow" unless size >= SZINT || (0...(1 << (size * 8))).cover?(n)
 
-        packint(packed, n, little, size)
+        packint(packed, n & UNSIGNED, little, size)
       end
 
       # packint (lines 364-378): a negative +n+ is extended with its sign,
@@ -303,9 +301,11 @@ module Lota
       end
 
       # luaL_checkinteger: a number, truncated toward zero as LuaJIT's
-      # lua_tointeger truncates a double.
+      # lua_tointeger truncates a double. A double past a lua_Integer is
+      # its nearest end, as LuaJIT converts it on ARM, so that it fits no
+      # smaller integer, as on x86 too.
       private_class_method def self.integer(value)
-        Lua.check_integer(value)
+        Lua.check_integer(value).clamp(SIGNED)
       end
 
       # luaL_checknumber.
