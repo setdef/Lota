@@ -237,6 +237,6 @@ class WorkflowRunsTest < Minitest::Test
     followed = workflow("build-cop.yml").dig(true, "workflow_run", "workflows")
 
     %w[new-tests.yml mutation.yml].each { |file| refute_includes followed, workflow(file).fetch("name") }
-    ["red_before_green", "rake mutation"].each { |check| refute_includes YAML.dump(workflow("quick-gate.yml")), check }
+    [/red_before_green/, /rake mutation(?!:)/].each { |check| refute_match check, YAML.dump(workflow("quick-gate.yml")) }
   end
 end

@@ -64,14 +64,16 @@ class MutationTest < Minitest::Test
   # rake "mutation[lib/lota/arg.rb,lib/lota/lua.rb]"
   def test_the_task_builds_lota_and_passes_the_files_it_is_given
     given = nil
-    task = Rake.with_application do
-      Rake.load_rakefile(File.expand_path("../../tasks/mutation.rake", __dir__))
-    end["mutation"]
+    task = mutation_task("mutation")
 
     assert_equal ["compile"], task.prerequisites
     replacing(Mutation, :start, -> (files) { given = files }) { task.execute(arguments(task.arg_names)) }
 
     assert_equal %w[lib/lota/arg.rb lib/lota/lua.rb], given
+  end
+
+  private def mutation_task(name)
+    Rake.with_application { Rake.load_rakefile(File.expand_path("../../tasks/mutation.rake", __dir__)) }[name]
   end
 
   private def arguments(names) = Rake::TaskArguments.new(names, %w[lib/lota/arg.rb lib/lota/lua.rb])
