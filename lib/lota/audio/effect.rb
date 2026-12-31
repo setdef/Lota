@@ -56,27 +56,8 @@ module Lota
 ].freeze
     private_constant :EFFECT_SETTINGS
 
-    # The settings of an effect, as Lota::Audio.effect returns them,
-    # matching the table love.audio.getEffect returns
-    # (src/modules/audio/wrap_Audio.cpp, w_getEffect), a frozen record
-    # with LÖVE's field names (rule 28 of
-    # doc/contributors/design/translation.md).
-    #
-    # LÖVE's table holds the settings the effect was given, which depend
-    # on its type, so the record has a field for every setting of every
-    # type LÖVE has (src/modules/audio/Effect.cpp:179-292), and those the
-    # effect was not given are +nil+, as Lua reads a missing key. Its
-    # +type+ and +waveform+, the String settings the engine gives, are
-    # Symbols (rule 9), +enable+ is +true+ or +false+, and the rest are
-    # Floats.
-    #
-    # === Example
-    #
-    #   Lota::Audio.set_effect("echo", type: :echo, delay: 0.1)
-    #   Lota::Audio.effect("echo").delay # => 0.10000000149011612
-    #   Lota::Audio.effect("echo")[:feedback] # => nil
     class Effect < ::Data.define(*EFFECT_SETTINGS)
-      include Record
+      include Lota::Record
 
       # The Effect of +pairs+, the names and values the engine gives, with
       # every other field +nil+.
