@@ -1,6 +1,6 @@
 ---
 name: lota-gamedev
-description: Write, test, and ship a 2D game in Ruby with Lota (a Ruby binding of LÖVE's engine; gem "lota", API under Lota::Graphics, Lota::Window, Lota::Audio, and so on). Use when creating or changing a game folder with conf.rb and main.rb, translating LÖVE or love2d Lua code or tutorials to Ruby, handling touch, gamepad, DPI, safe area, or audio on desktop and phones, running `lota path/to/game`, packaging with `lota fuse`, or debugging a NoMethodError, a black window, or a crash in a Lota game.
+description: Write, test, and ship a 2D game in Ruby with Lota (a Ruby binding of LÖVE's engine; gem "lota", API under Lota::Graphics, Lota::Window, Lota::Audio, and so on). Use when creating or changing a game folder with conf.rb and main.rb, translating LÖVE or love2d Lua code or tutorials to Ruby, handling touch, gamepad, DPI, safe area, or audio on desktop and phones, running `lota path/to/game`, making an app or an installer of a game with the Lota Fuser, on a desktop or in CI, or debugging a NoMethodError, a black window, or a crash in a Lota game.
 license: CC-BY-SA-4.0
 compatibility: Needs the gem lota, an app with a Ruby in it, from github.com/setdef/Lota/releases (not on RubyGems). Any Ruby whose RubyGems is 3.2.3 or newer can install it. A window needs a display; macOS, Linux, and Windows have gems.
 metadata:
@@ -16,15 +16,15 @@ truth below; do not guess a name.
 
 ## Where the truth is
 
-- **The API:** the gem's RBS in `sig/` (`gem contents lota | grep sig/`) lists
-  every public method with its types (skip `sig/_internal/`, which a game
-  can't call), and the RDoc above each method in
-  `lib/` (`gem contents lota | grep lib/lota/`) says what LÖVE function it
-  translates and how it differs.
+- **The API:** the RBS files in the gem's `sig/`
+  (`gem contents lota | grep "sig/lota"`) have every public method, with its
+  types and a comment that says what it does, which LÖVE function it
+  translates, and how it differs. Skip `sig/_internal/`, which a game can't
+  call. The same comments are on [Lota's site](https://lota.setdef.com/docs/).
 - **LÖVE's behavior:** the LÖVE wiki, under LÖVE's own name for the function.
-  Where the wiki describes LÖVE 11 and Lota's RDoc disagrees, Lota's RDoc wins.
+  Where the wiki describes LÖVE 11 and Lota's comment disagrees, Lota's comment wins.
 - **The translation rules:** [Translating LÖVE code](https://github.com/setdef/Lota/blob/trunk/doc/guide/translating.md).
-- **What exists today:** the README's Compatibility section and the
+- **What changed in a release:** the
   [CHANGELOG](https://github.com/setdef/Lota/blob/trunk/CHANGELOG.md) (in the
   gem too). Every function in LÖVE's API is in Lota, so a `NoMethodError` on
   one usually means that its Ruby name is another: look it up by the rules.
@@ -84,7 +84,8 @@ RBS rather than reasoning from the rule.
 4. For phones, touch, gamepads, DPI, safe areas, audio, and sensors, read
    [references/gotchas.md](references/gotchas.md) before designing the input
    and layout; they are the things that differ from a desktop mouse game.
-5. Package with `lota fuse`: [references/shipping.md](references/shipping.md).
+5. To make an app that players install, read
+   [references/shipping.md](references/shipping.md).
 
 ## Do not
 

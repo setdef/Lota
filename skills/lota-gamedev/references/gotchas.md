@@ -3,7 +3,7 @@
 Two groups. The first is what a Lua developer on LÖVE meets too: LÖVE's
 wiki and community answers apply. The second is where Lota differs from LÖVE:
 that can change in a release, so check the CHANGELOG. Names are Lota's; the
-LÖVE function is in the RDoc.
+LÖVE function is in the comment above each method in the gem's `sig/`.
 
 ## Same as in LÖVE
 
@@ -51,7 +51,8 @@ LÖVE function is in the RDoc.
 - Android's Back key arrives as `Lota.keypressed(:escape, :acback)`, and by
   default Android leaves the app on Back unless the app's host opts in to
   handling it. iOS has no Back key.
-- A program that returns on iOS leaves the app on its last frame.
+- On iOS, a game that quits starts again from the beginning, as in LÖVE. On
+  Android, it closes its app.
 
 **Renderer**
 - LÖVE 12 tries Vulkan before OpenGL on Windows x64, Linux, and Android, and does not fall
@@ -63,7 +64,8 @@ LÖVE function is in the RDoc.
 **Audio, files, shaders**
 - With no audio device, LÖVE prints `Could not open device.` and plays nothing.
 - Saves go where `Lota::Filesystem.save_directory` says, under your
-  `t.identity`; a fused app saves where LÖVE's fused game saves.
+  `t.identity`; an app saves in a folder of its
+  own, and not where `lota` saves while you develop.
 - A shader compile error raises with LÖVE's message, line by line: build
   optional shaders inside a `rescue` and fall back, so a driver difference
   cannot stop the game.
