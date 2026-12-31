@@ -18,9 +18,10 @@
 #   cpp:tidy:platform does on macOS and Linux, the sources only Windows
 #   compiles, with the commands COMPILE_COMMANDS gives them, and passes
 #   only if it read at least one and found nothing.
-# [closure FILE...] Every DLL each FILE loads, and those load, and passes
-#   only if each is Windows', Ruby's, or one of lib/lota/libraries, and
-#   no FILE imports from Ruby's DLL a function of Windows' kernel32.dll.
+# [closure] Every DLL that the extension, the preloader, and the DLLs in
+#   lib/lota/libraries import, and passes only if each is Windows',
+#   Ruby's, or one of those, and none of them imports from Ruby's DLL a
+#   function of Windows' kernel32.dll.
 # [load MODE] Loads Lota and reports where Windows found each DLL. The
 #   caller's PATH, which Windows searches, holds a directory named decoy,
 #   with a decoy of each DLL in lib/lota/libraries (SDL3.dll and
@@ -29,9 +30,9 @@
 #   lib/lota/libraries and nothing loads from the decoys or MSYS2. MODE
 #   bare requires "lota/native" without the preloader, and exits 3 when a
 #   decoy answered, as a control.
-# [opengl [EXPECT]] Runs the +lota+ program on test/games/opengl, and
-#   passes only if SDL made an OpenGL context for its window, which the
-#   engine used or refused for its version, and its output holds EXPECT.
+# [opengl] Runs the +lota+ program on test/games/opengl, and passes only
+#   if SDL made an OpenGL context for its window, which the engine used or
+#   refused for its version.
 # [restart] Runs the +lota+ program on test/games/restart, which restarts
 #   twice and then quits with status 3, and passes only if each run read
 #   the value the run before it chose, and every run was the first
@@ -69,12 +70,11 @@ require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
+require_relative "../tasks/windows_checks/dll_closure"
 require_relative "../tasks/windows_test_run"
 
 # The checks, one method each.
 module WindowsChecks
-  ROOT = File.expand_path("..", __dir__)
-  LIBRARIES = File.join(ROOT, "lib/lota/libraries")
   # Words that name or quote a license, for which #notices reports a file.
   LICENSE_WORDS = [
     "GNU Library General Public",
@@ -124,10 +124,10 @@ module WindowsChecks
     abort "the extension turns an error off: #{command}" if command.match?(/-Wno-error/)
 
     probe = File.join(ROOT, "tmp", "werror_probe.cpp")
-    clean = compile(command, entry.fetch("file"), probe, "int lota_probe(int i) { int a[2] = {i, i + 1}; return a[1]; }")
+    clean = compile(command, probe, "int lota_probe(int i) { int a[2] = {i, i + 1}; return a[1]; }")
     abort "the probe without the read did not compile:\n#{clean.last}" unless clean.first
 
-    passed, output = compile(command, entry.fetch("file"), probe,
+    passed, output = compile(command, probe,
       "int lota_probe(int i) { int a[2] = {i, i + 1}; return a[3]; }")
     abort "an array read out of bounds compiled:\n#{output}" if passed
     abort "the probe failed for another reason:\n#{output}" unless output.match?(/-Werror[=,]-?W?array-bounds/)
@@ -160,8 +160,8 @@ module WindowsChecks
     path
   end
 
-  # Compiles +body+ after binding.hpp, as +file+ is compiled by +command+.
-  def compile(command, _file, probe, body)
+  # Compiles +body+ after binding.hpp, as +command+ compiles math.cpp.
+  def compile(command, probe, body)
     File.binwrite(probe, "#include \"native/binding.hpp\"\n#{body}\n")
     # The source, however the command spells its path, but not the object
     # or dependency files named after it.
@@ -173,69 +173,7 @@ module WindowsChecks
     [status.success?, "#{probe_command}\n#{output}"]
   end
 
-  def closure(*files)
-    $stdout.sync = true
-    objdump = %w[objdump llvm-objdump].find { |tool| system(tool, "--version", out: File::NULL, err: File::NULL) }
-    abort "neither objdump nor llvm-objdump runs; PATH is #{ENV.fetch('PATH', '')}" unless objdump
-    puts "objdump: #{objdump}"
-    problems = []
-    seen = {}
-    queue = files.map { |file| File.expand_path(file) }
-    done = []
-    until queue.empty?
-      file = queue.shift
-      next if done.include?(file.downcase)
-
-      done << file.downcase
-      puts "#{file.delete_prefix("#{ROOT}/")}: #{File.size(file)} bytes"
-      imports, objdump_status = Open3.capture2(objdump, "-p", file)
-      abort "#{objdump} -p #{file} exited #{objdump_status.exitstatus}" unless objdump_status.success?
-
-      problems.concat(windows_functions_from_ruby(file, imports))
-      imports.scan(/DLL Name: (\S+)/).flatten.each do |dll|
-        next if seen[dll.downcase]
-
-        seen[dll.downcase] = true
-        where = provider(dll)
-        queue << File.join(LIBRARIES, dll) if where == "lib/lota/libraries"
-        problems << dll unless where
-        puts "  #{dll} (#{where || "neither Windows', Ruby's, nor Lota's"}), needed by #{File.basename(file)}"
-      end
-    end
-    abort "DLLs from elsewhere, or Windows' functions from Ruby's: #{problems.join(', ')}" unless problems.empty?
-    puts "The DLLs that are not Windows' or Ruby's: #{Dir.children(LIBRARIES).sort.join(', ')}"
-  end
-
-  # Each function of kernel32.dll's that +file+ imports from Ruby's DLL,
-  # by the import table objdump printed (+imports+). Ruby's DLL exports
-  # Sleep, its rb_w32_Sleep, which needs a thread of Ruby's, so a binary
-  # that binds Windows' Sleep to it crashes when a thread Ruby does not
-  # know sleeps, as winpthreads' threads do as they start.
-  def windows_functions_from_ruby(file, imports)
-    ruby = RbConfig::CONFIG.fetch("LIBRUBY_SO")
-    section = imports.split(/^\s*DLL Name: /).find { |part| part.lines.first.to_s.strip.casecmp?(ruby) }
-    names = section.to_s.lines.drop(1).take_while { |line| !line.strip.empty? }
-      .filter_map { |line| line[/\A\s+\h+\s+(?:<none>\s+)?\h+\s+([A-Za-z_]\w*)\s*\z/, 1] }
-    names.select { |name| kernel32?(name) }.map { |name| "#{File.basename(file)} imports #{name} from #{ruby}" }
-  end
-
-  # Whether Windows' kernel32.dll exports a function named +name+.
-  def kernel32?(name)
-    require "fiddle"
-    @kernel32 ||= Fiddle::Handle.new("kernel32.dll")
-    @kernel32.sym(name)
-    true
-  rescue Fiddle::DLError
-    false
-  end
-
-  # Whose +dll+ is: Lota's, Ruby's, Windows', or nil for anyone else's.
-  def provider(dll)
-    if File.exist?(File.join(LIBRARIES, dll)) then "lib/lota/libraries"
-    elsif File.exist?(File.join(RbConfig::CONFIG["bindir"], dll)) then "Ruby's"
-    elsif dll.start_with?("api-ms-win-") || File.exist?(File.join("C:/Windows/System32", dll)) then "Windows'"
-    end
-  end
+  def closure = DLLClosure.new.run
 
   def load(mode)
     puts "#{RUBY_DESCRIPTION}, PATH #{ENV.fetch('PATH', '')}"
@@ -299,16 +237,14 @@ module WindowsChecks
   # reports an OpenGL renderer, or the engine refuses the context for its
   # version ("Detected OpenGL version", vendor/love/src/modules/window/sdl/
   # Window.cpp:430-433), as it refuses the OpenGL 1.1 Windows gives a
-  # runner without a GPU. +expect+, if given, must also be in what it
-  # printed.
-  def opengl(expect = nil)
+  # runner without a GPU.
+  def opengl
     output, status = Open3.capture2e({ "RUBYOPT" => "-I#{File.join(ROOT, 'lib')}" }, RbConfig.ruby, "-w",
       File.join(ROOT, "exe/lota"), File.join(ROOT, "test/games/opengl"))
     puts output
     opened = status.success? && output.include?("renderer: OpenGL")
     refused = status.exitstatus == 1 && output.include?("Detected OpenGL version")
     abort "lota exited #{status.exitstatus} with no OpenGL context" unless opened || refused
-    abort "lota did not print #{expect.inspect}" if expect && !output.include?(expect)
 
     puts opened ? "The window opened with OpenGL" : "SDL made an OpenGL context, which the engine refused"
   end
@@ -485,5 +421,9 @@ module WindowsChecks
   end
 end
 
-command, *arguments = ARGV
-WindowsChecks.public_send(command, *arguments)
+begin
+  command, *arguments = ARGV
+  WindowsChecks.public_send(command, *arguments)
+rescue WindowsChecks::Failure => e
+  abort e.message
+end

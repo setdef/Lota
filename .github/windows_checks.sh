@@ -96,7 +96,7 @@ step "clang-tidy over the C++ only Windows compiles"
 ruby .github/windows_checks.rb tidy tmp/engine/build/compile_commands.json
 
 step "the extension's DLLs"
-ruby .github/windows_checks.rb closure lib/lota/native.so lib/lota/preload.so lib/lota/libraries/*.dll
+ruby .github/windows_checks.rb closure
 
 # As windows.yml's check, with a decoy of each of Lota's DLLs first on
 # the PATH, and MSYS2's DLLs after it.

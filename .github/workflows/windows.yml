@@ -292,7 +292,7 @@ jobs:
 
       - name: Check the extension's DLLs
         timeout-minutes: 5
-        run: ruby .github/windows_checks.rb closure lib/lota/native.so lib/lota/preload.so lib/lota/libraries/*.dll
+        run: ruby .github/windows_checks.rb closure
 
       # Each load runs with a PATH of only Ruby and Windows, as a player's
       # machine might have, and with a decoy of each of Lota's DLLs,

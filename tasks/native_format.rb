@@ -510,8 +510,8 @@ module NativeFormat
     # The DLLs of Windows itself that the gem's binaries may import, in
     # lower case, as Windows matches names: what the extension, the
     # preloader, and OpenAL Soft import, read from the binaries the
-    # Windows build makes (objdump -p, as the closure step of the Windows
-    # job prints it), each in System32 on every Windows Lota supports. The
+    # Windows build makes (as the closure step of the Windows
+    # job prints them), each in System32 on every Windows Lota supports. The
     # UCRT's API sets (api-ms-win-crt-*), which Windows 10 and newer
     # carry, are allowed by their prefix, and Ruby's own DLL by its name
     # (RbConfig's LIBRUBY_SO).
@@ -706,6 +706,14 @@ module NativeFormat
       raise Failure, e.message
     end
 
+    # The functions +binary+ imports by name from +dll+, whose name's case
+    # doesn't matter, as Windows matches it.
+    def functions(binary, dll)
+      Image.new(binary).functions(dll)
+    rescue Image::Invalid => e
+      raise Failure, e.message
+    end
+
     # The processor +binary+ is for, as its COFF header names it.
     def machine(binary)
       Image.new(binary).machine
@@ -814,6 +822,16 @@ module NativeFormat
         [IMPORT, DELAY_IMPORT].flat_map { |table| names(*table) }.uniq
       end
 
+      # The functions the 64-bit image imports by name from +dll+, from its
+      # import table. One imported by its number alone, whose entry has the
+      # high bit set, has no name.
+      def functions(dll)
+        table = entries(*IMPORT.first(2)).find { |entry| string(offset(entry.unpack("V4").last)).casecmp?(dll) }
+        return [] unless table
+
+        thunks(offset(table.unpack1("V"))).reject { |thunk| thunk[63] == 1 }.map { |thunk| string(offset(thunk) + 2) }
+      end
+
       # The names of the image's sections. A name longer than eight bytes,
       # as GNU ld writes .debug_info, is a / and its offset in the COFF
       # string table, which follows the symbol table.
@@ -826,19 +844,32 @@ module NativeFormat
       end
 
       private def names(index, size, name_offset)
+        entries(index, size).map { |entry| string(offset(entry.byteslice(name_offset, 4).unpack1("V"))) }
+      end
+
+      # The entries, of +size+ bytes each, of the table that data directory
+      # +index+ gives the place of, up to the one of zeros that ends it.
+      private def entries(index, size)
         rva, length = directory(index)
         return [] if rva.zero? || length.zero?
 
         offset = offset(rva)
-        names = []
+        entries = []
         loop do
           entry = @data.byteslice(offset, size)
           break if entry.nil? || entry.bytesize < size || entry.each_byte.all?(&:zero?)
 
-          names << string(offset(entry.byteslice(name_offset, 4).unpack1("V")))
+          entries << entry
           offset += size
         end
-        names
+        entries
+      end
+
+      # The 64-bit entries of the import lookup table at +offset+, up to the
+      # zero that ends it.
+      private def thunks(offset)
+        Enumerator.produce(offset) { |at| at + 8 }.lazy.map { |at| @data.byteslice(at, 8).unpack1("Q<") }
+          .take_while(&:positive?).to_a
       end
 
       # The RVA and size of data directory +index+, or zeros where the

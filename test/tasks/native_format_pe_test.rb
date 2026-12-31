@@ -6,6 +6,7 @@
 #++
 
 require_relative "tree_helper"
+require_relative "pe_image"
 require_relative "../replaced_method"
 require_relative "../../tasks/native_format"
 
@@ -15,44 +16,8 @@ require_relative "../../tasks/native_format"
 # they run on every platform; the Windows job checks the real ones.
 class NativeFormatPETest < Minitest::Test
   include TreeHelper
+  include PEImage
   include ReplacedMethod
-
-  X64 = 0x8664
-  ARM64 = 0xAA64
-
-  # A PE32+ image for +machine+ that imports +imports+ through its import
-  # table and +delayed+ through its delay-load import table, with the
-  # sections +sections+ besides its .idata, whose long names go in a
-  # string table, and +strings+ in its data. It is a PE32 image unless
-  # +plus+, and has +count+ data directories.
-  def image(machine: X64, imports: [], delayed: [], sections: [], strings: "", plus: true, count: 16)
-    rva = 0x1000
-    names = (imports + delayed).map { |name| "#{name}\0" }
-    table = (imports.size + 1) * 20
-    delay_table = (delayed.size + 1) * 32
-    offsets = names.each_with_index.map { |_, index| rva + table + delay_table + names.first(index).sum(&:bytesize) }
-    body = imports.each_index.map { |index| [0, 0, 0, offsets[index], 0].pack("V5") }.join + ("\0" * 20)
-    body += delayed.each_index.map { |index| [1, offsets[imports.size + index], 0, 0, 0, 0, 0, 0].pack("V8") }.join
-    body += ("\0" * 32) + names.join + strings
-    directories = Array.new(16) { [0, 0] }
-    directories[1] = [rva, table] if imports.any?
-    directories[13] = [rva + table, delay_table] if delayed.any?
-    magic, before = plus ? [0x20B, 106] : [0x10B, 90]
-    fields = [magic].pack("v") + ("\0" * before)
-    optional = fields + [count].pack("V") + directories.flatten.pack("V*")
-    string_table = sections.map { |name| "#{name}\0" }.join
-    headers = ["MZ", "\0" * 58, [0x40].pack("V"), "PE\0\0"].join
-    symbols = 0x200 + body.bytesize
-    coff = [machine, sections.size + 1, 0, symbols, 0, optional.bytesize, 0x2022].pack("vvVVVvv")
-    section_table = section(".idata", rva, body.bytesize, 0x200) +
-      sections.each_with_index.map { |_, index| section("/#{4 + sections.first(index).sum { |name| name.size + 1 }}", 0, 0, 0) }.join
-    header = headers + coff + optional + section_table
-    (header + ("\0" * (0x200 - header.bytesize)) + body + [string_table.bytesize + 4].pack("V") + string_table).b
-  end
-
-  def section(name, rva, size, raw)
-    [name].pack("a8") + [size, rva, size, raw, 0, 0].pack("V6") + [0, 0].pack("vv") + [0].pack("V")
-  end
 
   def format(arch: "x64-mingw-ucrt", machine: [])
     NativeFormat::PE.new(arch:, ruby: "x64-ucrt-ruby400.dll", compiler: "gcc", machine:)
@@ -113,6 +78,21 @@ class NativeFormatPETest < Minitest::Test
 
       assert_equal %w[libraries/OpenAL32.dll libraries/helper.dll], format.dependencies(bundle)
       assert_empty format.escapes(bundle, root)
+    end
+  end
+
+  # The bundle imports two functions of Ruby's by name, and one by number.
+  def test_it_reads_the_functions_an_image_imports_by_name_from_one_dll
+    in_tree do |root|
+      path = File.join(root, "a.dll")
+      File.binwrite(path, image(imports: %w[KERNEL32.dll x64-ucrt-ruby400.dll],
+        functions: { "KERNEL32.dll" => %w[Sleep], "x64-ucrt-ruby400.dll" => ["rb_funcallv", 7, "rb_w32_Sleep"] }))
+
+      assert_equal %w[rb_funcallv rb_w32_Sleep], format.functions(path, "X64-ucrt-ruby400.DLL")
+      assert_equal %w[Sleep], format.functions(path, "kernel32.dll")
+      assert_empty format.functions(path, "user32.dll")
+      error = assert_raises(NativeFormat::Failure) { format.functions(write(root, "b.dll", "text"), "user32.dll") }
+      assert_match(/is not a PE image/, error.message)
     end
   end
 
