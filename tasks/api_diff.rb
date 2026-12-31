@@ -13,8 +13,8 @@ require "rbs"
 # bumps MINOR; this is the check that one was not forgotten.
 #
 # The API is every public method, attribute, alias, constant, type alias,
-# class, module, interface, and include declared under Lota, in sig/,
-# which mirrors lib/ and the extension's generated signatures. A name
+# class, module, interface, and include declared under Lota, in sig/ but
+# for sig/_internal/, which declares what no game can reach. A name
 # gone from the after tree is removed. A name whose declaration the
 # after tree no longer accepts is changed: for a method, an overload no
 # overload after it accepts (every argument it took is still taken, as
@@ -92,6 +92,8 @@ class ApiDiff
     end
 
     # RBS's core signatures and +dir+'s, with every type name absolute.
+    # Folders whose names start with _ stay out, as RBS leaves them out for
+    # a gem.
     # Core's are parsed and resolved once for the process, and each new
     # environment resolves only +dir+'s: doing core's again was nearly all
     # the time a comparison took.
@@ -99,7 +101,7 @@ class ApiDiff
       env = RBS::Environment.new
       core_sources.each { |source| env.add_source(source) }
       loader = RBS::EnvironmentLoader.new(core_root: nil)
-      loader.add(path: Pathname(dir))
+      RBS::FileFinder.each_file(Pathname(dir), skip_hidden: true) { |path| loader.add(path:) }
       own = loader.load(env:).map(&:first)
       env.resolve_type_names(only: own.to_set)
     end

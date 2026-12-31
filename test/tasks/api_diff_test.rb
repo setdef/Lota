@@ -38,6 +38,21 @@ class ApiDiffTest < Minitest::Test
     assert_includes sensor.added, "Lota::Sensor.name"
   end
 
+  # What a game can't reach is no part of the API, so nobody has to account
+  # for a change to it. A method that moves there is gone for a game.
+  def test_the_signatures_of_internal_code_are_left_out
+    in_tree do |root|
+      write(root, "before/lota.rbs", "module Lota\n  def self.step: () -> Float\nend\n")
+      write(root, "before/_internal/lota.rbs", "module Lota\n  def self.tick: () -> Float\nend\n")
+      write(root, "after/lota.rbs", "module Lota\nend\n")
+      write(root, "after/_internal/lota/clock.rbs", "module Lota\n  def self.step: () -> Float\nend\n")
+      diff = ApiDiff.new(File.join(root, "before"), File.join(root, "after"))
+
+      assert_equal ["removed Lota.step: () -> ::Float"], diff.breaks.map(&:to_s)
+      assert_empty diff.added
+    end
+  end
+
   # After 0.3.1, play, stop, and pause took several Sources or an Array,
   # which widens what each accepts, but pause with no Source was declared
   # to return nil as well as the Array it always returns.
