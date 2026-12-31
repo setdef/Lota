@@ -226,10 +226,9 @@ module Lota
     # 322-327). No exit gives the status then, so a line in the app's log
     # does, for whoever reads it, Lota's phone checks among them.
     private def finish(retval)
-      first, value = retval.is_a?(Array) ? retval : [retval]
-      restart = first == "restart"
-      status = restart ? 0 : Lua.number(first).to_i
-      unless restart
+      first, value = retval
+      status = Lua.number(first).to_i
+      unless first == "restart"
         return status unless Native::System.os == "iOS"
 
         puts "Lota: the game quit with status #{status}, so it starts again, as a LÖVE game does on iOS."
@@ -343,8 +342,6 @@ module Lota
     # returns 1; an error after it goes to the error handler, whose frame
     # runs next.
     private def earlyinit
-      @func = nil
-
       # If boot fails, return 1 and finish immediately
       begin
         boot
@@ -373,13 +370,13 @@ module Lota
 
     # Runs the block as boot.lua runs a function with xpcall and
     # deferErrhand (lines 492, 498, and 515), and returns +true+ and the
-    # block's value, or +false+ once the error handler has taken what it
+    # block's value, or nothing once the error handler has taken what it
     # raised.
     private def protect
       [true, yield]
     rescue *Callbacks::ERRORS => e
       handle_error(e)
-      [false, nil]
+      [] #: []
     end
 
     # deferErrhand (boot.lua:475-481): hands +error+ to the game's error
@@ -458,7 +455,7 @@ module Lota
       graphics = @settings.graphics
       graphics = nil unless graphics.is_a?(Settings::Graphics)
 
-      gammacorrect = graphics ? graphics.gammacorrect : false
+      gammacorrect = graphics&.gammacorrect
       unless @settings.gammacorrect.nil?
         Deprecation.mark("t.gammacorrect in Lota.conf", :field, :replaced, "t.graphics.gammacorrect")
         gammacorrect = @settings.gammacorrect
@@ -486,7 +483,7 @@ module Lota
       mix = audio&.mixwithsystem
       chosen = Native::Audio.apply_bundle_category
       Native::Audio.set_mix_with_system(mix) unless chosen || mix.nil?
-      Native::Audio.set_request_recording_permission(audio&.mic ? true : false)
+      Native::Audio.set_request_recording_permission(!!audio&.mic)
     end
 
     # The renderers the engine may use (boot.lua:282-326): LÖVE's
@@ -556,12 +553,12 @@ module Lota
         directory = @directory
         Native::Filesystem.set_source(directory) if directory
       rescue RuntimeError
-        nil
+        # As with boot.lua's pcall, the game starts without it.
       end
       begin
         Filesystem.identity = [identity, true]
       rescue RuntimeError
-        nil
+        # As above.
       end
     end
 
@@ -698,7 +695,7 @@ module Lota
     # missing from it.
     private def no_game_code?
       main_file = self.main_file or return false
-      conf_file = self.conf_file or return false
+      conf_file = self.conf_file #: String
       !(File.exist?(main_file) || (!@main_name && File.exist?(conf_file)))
     end
 

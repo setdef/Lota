@@ -75,7 +75,7 @@ module Lota
 
     private def earlyinit: () -> Integer?
 
-    private def protect: [T] () { () -> T } -> ([true, T] | [false, nil])
+    private def protect: [T] () { () -> T } -> ([true, T] | [])
 
     private def handle_error: (Exception error) -> void
 
