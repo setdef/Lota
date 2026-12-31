@@ -421,7 +421,7 @@ module Bench
   # Runs the scenarios on an iPhone or iPad instead, through Xcode's
   # devicectl, each engine's in an app of its own: tasks/bench/lota, and
   # tasks/bench/love fused into LÖVE's own iOS app, each built for the
-  # device, signed, and installed as doc/guide/performance.md says. Each
+  # device, signed, and installed as doc/contributors/benchmarks.md says. Each
   # run launches the engine's app with the scenario's environment, waits
   # until the game has written its report in its save directory, copies
   # it to the run's report, and ends the app, which stays on the screen

@@ -28,7 +28,7 @@ end
 namespace :bench do
   # The same measurements on an iPhone or iPad connected to this Mac, in
   # apps built, signed, and installed beforehand, as
-  # doc/guide/performance.md says: BENCH_IOS_DEVICE names the device, as
+  # doc/contributors/benchmarks.md says: BENCH_IOS_DEVICE names the device, as
   # devicectl knows it, BENCH_IOS_APP the bundle identifier of Lota's
   # bench game, and BENCH_IOS_LOVE_APP that of LÖVE's own iOS app with
   # LÖVE's bench game fused in, if it is installed. BENCH_IOS_SAVE and
