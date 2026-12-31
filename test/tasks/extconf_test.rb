@@ -460,7 +460,7 @@ class ExtconfTest < Minitest::Test
         assert status.success?, output
         makefile = File.read(File.join(root, "Makefile"))
         assert_match(/^OBJS = #{source}\.o$/, makefile)
-        assert_match(%r{^LOCAL_LIBS = .*lib/lota/liblota_native\.a .*liblota_engine\.a$}, makefile)
+        assert_match(%r{^LOCAL_LIBS = .*/liblota_native\.a .*/liblota_engine\.a$}, makefile)
         assert_match(/^LIBS = .* -lc\+\+/, makefile)
       end
     end
