@@ -380,7 +380,7 @@ module Bench
       environment = scenario.environment(@settings, report)
       output, status = execute(scenario, environment, report)
       raise Failure, "#{scenario} #{stopped(environment)}; it printed:\n#{output}" unless status
-      unless status&.success? && File.exist?(report)
+      unless status.success? && File.exist?(report)
         raise Failure, "#{scenario} failed (#{status.inspect}):\n#{output}"
       end
 
@@ -544,7 +544,7 @@ module Bench
     # options, since a launch takes what follows the app as the app's
     # arguments.
     private def devicectl(*words, options)
-      Bench.spawn({}, [*@devicectl, *words, "--device", @device, *options], timeout: @answer)
+      Bench.spawn({}, [*@devicectl, *words, "--device", @device, *options], timeout: @answer, join: @join)
     end
   end
 
@@ -603,9 +603,19 @@ module Bench
     #   when it fails.
     # [linux] Whether the machine runs Linux rather than macOS, whose
     #   tools describe it.
-    def initialize(capture: method(:capture), linux: RbConfig::CONFIG["host_os"].include?("linux"))
+    # [read] Returns what a file holds, for Linux's files about itself.
+    def initialize(capture: Machine.method(:capture), linux: RbConfig::CONFIG["host_os"].include?("linux"),
+      read: File.method(:read)
+    )
       @capture = capture
       @linux = linux
+      @read = read
+    end
+
+    # What +command+ prints, stripped, or +nil+ when it fails.
+    def self.capture(*command)
+      output, status = Open3.capture2(*command, err: File::NULL)
+      status.success? ? output.strip : nil
     end
 
     # Lines naming the machine, its system, its power, and the commits.
@@ -629,8 +639,8 @@ module Bench
     # one place that says what powers the machine.
     private def linux
       processor = @capture.call("lscpu").to_s[/^Model name:\s*(.+)$/, 1] || @capture.call("uname", "-m")
-      kibibytes = File.read("/proc/meminfo")[/^MemTotal:\s*(\d+)/, 1].to_i
-      release = File.read("/etc/os-release")[/^PRETTY_NAME="?([^"\n]+)/, 1]
+      kibibytes = @read.call("/proc/meminfo")[/^MemTotal:\s*(\d+)/, 1].to_i
+      release = @read.call("/etc/os-release")[/^PRETTY_NAME="?([^"\n]+)/, 1]
       [
         "Machine: #{processor}, #{@capture.call('nproc')} processors, #{kibibytes / (1024 ** 2)} GB",
         "System: #{release} (Linux #{@capture.call('uname', '-r')})",
@@ -649,11 +659,6 @@ module Bench
       head = @capture.call("git", "-C", dir, "rev-parse", "--short", "HEAD")
       changes = @capture.call("git", "-C", dir, "status", "--porcelain", "--untracked-files=no").to_s
       changes.empty? ? head.to_s : "#{head} with uncommitted changes"
-    end
-
-    private def capture(*command)
-      output, status = Open3.capture2(*command, err: File::NULL)
-      status.success? ? output.strip : nil
     end
   end
 
@@ -873,7 +878,7 @@ module Bench
       names = lota.compact.flat_map { |result| result.calls.keys }.uniq
       rows = names.map do |name|
         cells = lota.flat_map do |result|
-          call = result&.calls&.[](name)
+          call = result&.calls&.fetch(name, nil)
           call ? [ns(call.fetch("seconds")), format("%.2f", call.fetch("allocations"))] : ["-", "-"]
         end
         [name, *cells, ""]
