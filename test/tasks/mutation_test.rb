@@ -15,6 +15,8 @@ require "rake"
 class MutationTest < Minitest::Test
   include ReplacedMethod
 
+  ROOT = File.expand_path("../..", __dir__)
+
   def test_a_run_of_everything_is_held_to_the_limit_of_the_configuration
     assert_equal %w[pym verify --concurrency 6], Mutation.new([], displays: [], workers: 6).command
   end
@@ -113,6 +115,46 @@ class MutationTest < Minitest::Test
     replacing(Mutation::Limit, :check, -> { checked = true }) { task.execute }
 
     assert checked
+  end
+
+  # What pym verifies only ever grows.
+  def test_the_configuration_leaves_out_only_what_has_its_reason_on_record
+    selection = Mutation::Scope.selection(File.read(File.join(ROOT, Mutation::Limit::CONFIG)))
+
+    assert_empty (selection - Mutation::Scope::NODES) | (Mutation::Scope::NODES - selection), "Mutation::Scope has no reason for these"
+    assert_equal Mutation::Scope::NODES.size, selection.size
+  end
+
+  def test_each_file_and_pattern_left_out_still_names_something
+    left_out = Mutation::Scope::FILES.keys + Mutation::Scope::TESTS.keys - ["test/games/**/*_test.rb"]
+
+    assert_empty left_out.select { |pattern| Dir.glob(pattern, base: ROOT).empty? }
+  end
+
+  def test_anything_else_that_narrows_what_pym_verifies_is_part_of_the_selection
+    lines = ["permit StringLiteral", "ignore-static #true", "green-rabbit-test-only #true", "allow-empty #true"]
+    lines += ["incremental #true", 'scope "lib/lota/arg.rb"', "/-", "andon #null"]
+    lines.each do |line|
+      assert_equal [line], Mutation::Scope.selection("// #{line}\n\n  #{line}\nandon 12.8\ntimeout-ms 20000\n")
+    end
+  end
+
+  def test_each_permit_in_lib_gives_its_reason
+    unexplained = Dir.glob("lib/**/*.rb", base: ROOT).flat_map do |file|
+      File.foreach(File.join(ROOT, file)).with_index(1).filter_map { |line, number| "#{file}:#{number}" if line.match?(Mutation::Scope::UNEXPLAINED_PERMIT) }
+    end
+
+    assert_empty unexplained
+  end
+
+  def test_a_permit_with_no_reason_is_told_from_one_with_its_reason
+    permit = %w[# pym permit].join(" ")
+    ["#{permit} all", "#{permit} next-line StringLiteral:  ", "x = 1 #{permit} all (why)"].each do |line|
+      assert_match Mutation::Scope::UNEXPLAINED_PERMIT, line
+    end
+    ["#{permit} all: generated", "#{permit} next-line StringLiteral, Regex: no game sees it", "# pym end permit all"].each do |line|
+      refute_match Mutation::Scope::UNEXPLAINED_PERMIT, line
+    end
   end
 
   # What the check of the limit says when it fails, or nil, with +config+

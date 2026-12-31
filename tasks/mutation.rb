@@ -24,6 +24,63 @@ class Mutation
 
   MISSING = "there is no pym on the PATH; bin/setup installs it, on x86_64 Linux and on Apple silicon"
 
+  # What pym verifies, which only ever grows: every file of lib and every
+  # test but those listed here, each with why it has to stay out. So a new
+  # file or test takes part, and leaving one out takes a reason
+  # (test/tasks/mutation_test.rb). test/mutation_process.rb leaves out
+  # single tests.
+  module Scope
+    CANNOT_LOAD = 'pym can\'t load a file with the comment "shareable_constant_value: literal" ' \
+      "(https://github.com/setdef/PokaYokeMutation/issues/195); it is generated"
+
+    # Each of these starts games and programs of their own, which load the
+    # code as it is, so no such test can fail for a change of pym's, and
+    # together they take longer than all the other tests.
+    PROGRAMS = "its tests run games and programs of their own, which load the code unchanged"
+
+    # pym changes neither, and a change to a constant runs through every test.
+    CPP = "its tests check how the extension's C++ holds and releases the engine's objects"
+
+    # The files of lib that stay out.
+    FILES = {
+      "lib/lota/error_message/names.rb" => CANNOT_LOAD,
+      "lib/lota/rubocop/rule_four_methods.rb" => CANNOT_LOAD,
+    }.freeze
+
+    # The test files that stay out.
+    TESTS = {
+      "test/tasks/**/*_test.rb" => "they test Lota's Rake tasks, not lib",
+      "test/parity/**/*_test.rb" => "they test the harness that compares whole games with LÖVE, which run in programs of their own",
+      "test/sanitizers/**/*_test.rb" => "they corrupt memory on purpose, which only the sanitized build may run",
+      "test/games/**/*_test.rb" => "a game that the tests run has its own tests and gems",
+      "test/native/allocation_test.rb" => "it counts the objects a call makes, and the code that pym switches its changes with makes more",
+      "test/**/left_state_test.rb" => "LeftState is off under pym (test/test_helper.rb)",
+      "test/{crash_report,installed_gem}_test.rb" => PROGRAMS,
+      "test/native/{binding,bundle,capture,close_modules,deprecation_drawing,forms,fuser_run,hung_process}_test.rb" => PROGRAMS,
+      "test/native/{in_process_restart,lota_run,no_game_run,ractor,readme_games,refused_dialogs,thread_module}_test.rb" => PROGRAMS,
+      "test/native/{compaction,gc_wall_time,memory,release_queue}_test.rb" => CPP,
+      "test/native/lovetest_image_test.rb" => "it checks how the tests read a picture, which pym doesn't change",
+    }.freeze
+
+    # The two nodes of Limit::CONFIG that select what pym verifies.
+    NODES = [["scope", "lib/**/*.rb", FILES], ["test-files", "test/**/*_test.rb", TESTS]].map do |node, all, left_out|
+      [node, %("#{all}"), *left_out.keys.map { |pattern| %("!#{pattern}") }].join(" ")
+    end.freeze
+
+    # The other lines that Limit::CONFIG may have, none of which narrows
+    # what pym verifies. Anything else, such as permit or ignore-static,
+    # or a node this doesn't know, counts as selecting.
+    OTHER_LINES = Regexp.union(/\Atest-runner minitest\z/, /\Aminitest \{\z/, /\A\}\z/, /\Aandon [\d.]+\z/, /\Areporters [\w -]+\z/,
+      /\A(?:green-rabbit-test-timeout-minutes|timeout-factor|timeout-ms) [\d.]+\z/)
+
+    # A permit comment that gives no reason, which pym reads after a colon.
+    UNEXPLAINED_PERMIT = /#[ \t]?pym permit (?![^:\n]*:[ \t]*\S)/
+
+    # The lines of +config+ that can select what pym verifies, which are
+    # NODES when nothing else is left out.
+    def self.selection(config) = config.lines.map(&:strip).grep_v(%r{\A(?://|\z)}).grep_v(OTHER_LINES)
+  end
+
   # The limit of a run of all of lib, andon in CONFIG, which only ever goes
   # down (rake mutation:limit). pym compares a run's miss rate with it and
   # with nothing else, so this reads each value that it has had from git.

@@ -248,4 +248,11 @@ class WorkflowRunsTest < Minitest::Test
     assert_includes steps.map { |step| step["run"] }, "bundle exec rake mutation:limit"
     assert_equal 0, steps.first.dig("with", "fetch-depth")
   end
+
+  # A run of named files has no limit, and verifies less.
+  def test_the_daily_run_of_rake_mutation_changes_all_of_lib
+    steps = workflow("mutation.yml").dig("jobs", "linux", "steps")
+
+    assert_equal ["bundle exec rake mutation"], steps.filter_map { |step| step["run"] }.grep(/rake mutation/)
+  end
 end
