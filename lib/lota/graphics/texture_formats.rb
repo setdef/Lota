@@ -7,21 +7,6 @@
 
 module Lota
   module Graphics
-    # Which pixel formats a texture can have, which
-    # Lota::Graphics.texture_formats returns, translated from the table
-    # love.graphics.getTextureFormats returns
-    # (src/modules/graphics/wrap_Graphics.cpp, w_getTextureFormats): a
-    # frozen value with a field for each of LÖVE's pixel format names
-    # (rule 28 of doc/contributors/design/translation.md), +true+ or +false+.
-    #
-    # Some names start with a capital, as LÖVE spells them; read those
-    # with +[]+, as Lua reads them with brackets.
-    #
-    # === Example
-    #
-    #   formats = Lota::Graphics.texture_formats(canvas: true)
-    #   formats.rgba16f  # => true
-    #   formats["DXT1"]  # => false
     class TextureFormats < ::Data.define(:normal, :hdr, :r8, :r8i, :r8ui, :r16, :r16f, :r16i, :r16ui, :r32f, :r32i,
       :r32ui, :rg8, :rg8i, :rg8ui, :la8, :rg16, :rg16f, :rg16i, :rg16ui,
       :rg32f, :rg32i, :rg32ui, :rgba8, :srgba8, :bgra8, :bgra8srgb, :rgba8i,
@@ -41,7 +26,7 @@ module Lota
       :ASTC8x5srgb, :ASTC8x6srgb, :ASTC8x8srgb, :ASTC10x5srgb,
       :ASTC10x6srgb, :ASTC10x8srgb, :ASTC10x10srgb, :ASTC12x10srgb,
       :ASTC12x12srgb)
-      include Record
+      include Lota::Record
     end
   end
 end

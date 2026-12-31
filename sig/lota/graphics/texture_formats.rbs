@@ -3,227 +3,472 @@
 
 module Lota
   module Graphics
+    # Which pixel formats a texture can have, which
+    # Lota::Graphics.texture_formats returns, translated from the table
+    # love.graphics.getTextureFormats returns
+    # (src/modules/graphics/wrap_Graphics.cpp, w_getTextureFormats): a
+    # frozen value with a field for each of LÖVE's pixel format names
+    # (rule 28 of doc/contributors/design/translation.md), `true` or `false`.
+    #
+    # Some names start with a capital, as LÖVE spells them; read those
+    # with `[]`, as Lua reads them with brackets.
+    #
+    # ### Example
+    #
+    #     formats = Lota::Graphics.texture_formats(canvas: true)
+    #     formats.rgba16f  # => true
+    #     formats["DXT1"]  # => false
     class TextureFormats < ::Data
       include Record
 
+      # `true` when a texture can have the format `normal`: the format of
+      # ordinary colors: `rgba8`, or `srgba8` while drawing is gamma-correct.
       attr_reader normal: bool
 
+      # `true` when a texture can have the format `hdr`: the format of colors
+      # brighter than 1: `rgba16f`.
       attr_reader hdr: bool
 
+      # `true` when a texture can have the format `r8`: one channel, red, of 8
+      # bits, from 0 to 1.
       attr_reader r8: bool
 
+      # `true` when a texture can have the format `r8i`: one channel, red, of
+      # 8 bits, as signed integers.
       attr_reader r8i: bool
 
+      # `true` when a texture can have the format `r8ui`: one channel, red, of
+      # 8 bits, as unsigned integers.
       attr_reader r8ui: bool
 
+      # `true` when a texture can have the format `r16`: one channel, red, of
+      # 16 bits, from 0 to 1.
       attr_reader r16: bool
 
+      # `true` when a texture can have the format `r16f`: one channel, red, of
+      # 16 bits, as floating-point numbers.
       attr_reader r16f: bool
 
+      # `true` when a texture can have the format `r16i`: one channel, red, of
+      # 16 bits, as signed integers.
       attr_reader r16i: bool
 
+      # `true` when a texture can have the format `r16ui`: one channel, red,
+      # of 16 bits, as unsigned integers.
       attr_reader r16ui: bool
 
+      # `true` when a texture can have the format `r32f`: one channel, red, of
+      # 32 bits, as floating-point numbers.
       attr_reader r32f: bool
 
+      # `true` when a texture can have the format `r32i`: one channel, red, of
+      # 32 bits, as signed integers.
       attr_reader r32i: bool
 
+      # `true` when a texture can have the format `r32ui`: one channel, red,
+      # of 32 bits, as unsigned integers.
       attr_reader r32ui: bool
 
+      # `true` when a texture can have the format `rg8`: red and green of 8
+      # bits each, from 0 to 1.
       attr_reader rg8: bool
 
+      # `true` when a texture can have the format `rg8i`: red and green of 8
+      # bits each, as signed integers.
       attr_reader rg8i: bool
 
+      # `true` when a texture can have the format `rg8ui`: red and green of 8
+      # bits each, as unsigned integers.
       attr_reader rg8ui: bool
 
+      # `true` when a texture can have the format `la8`: a luminance channel
+      # and an alpha channel of 8 bits each, from 0 to 1.
       attr_reader la8: bool
 
+      # `true` when a texture can have the format `rg16`: red and green of 16
+      # bits each, from 0 to 1.
       attr_reader rg16: bool
 
+      # `true` when a texture can have the format `rg16f`: red and green of 16
+      # bits each, as floating-point numbers.
       attr_reader rg16f: bool
 
+      # `true` when a texture can have the format `rg16i`: red and green of 16
+      # bits each, as signed integers.
       attr_reader rg16i: bool
 
+      # `true` when a texture can have the format `rg16ui`: red and green of
+      # 16 bits each, as unsigned integers.
       attr_reader rg16ui: bool
 
+      # `true` when a texture can have the format `rg32f`: red and green of 32
+      # bits each, as floating-point numbers.
       attr_reader rg32f: bool
 
+      # `true` when a texture can have the format `rg32i`: red and green of 32
+      # bits each, as signed integers.
       attr_reader rg32i: bool
 
+      # `true` when a texture can have the format `rg32ui`: red and green of
+      # 32 bits each, as unsigned integers.
       attr_reader rg32ui: bool
 
+      # `true` when a texture can have the format `rgba8`: red, green, blue,
+      # and alpha of 8 bits each, from 0 to 1.
       attr_reader rgba8: bool
 
+      # `true` when a texture can have the format `srgba8`: red, green, blue,
+      # and alpha of 8 bits each, from 0 to 1, with the color in sRGB.
       attr_reader srgba8: bool
 
+      # `true` when a texture can have the format `bgra8`: blue, green, red,
+      # and alpha, in that order, of 8 bits each, from 0 to 1.
       attr_reader bgra8: bool
 
+      # `true` when a texture can have the format `bgra8srgb`: blue, green,
+      # red, and alpha, in that order, of 8 bits each, from 0 to 1, with the
+      # color in sRGB.
       attr_reader bgra8srgb: bool
 
+      # `true` when a texture can have the format `rgba8i`: red, green, blue,
+      # and alpha of 8 bits each, as signed integers.
       attr_reader rgba8i: bool
 
+      # `true` when a texture can have the format `rgba8ui`: red, green, blue,
+      # and alpha of 8 bits each, as unsigned integers.
       attr_reader rgba8ui: bool
 
+      # `true` when a texture can have the format `rgba16`: red, green, blue,
+      # and alpha of 16 bits each, from 0 to 1.
       attr_reader rgba16: bool
 
+      # `true` when a texture can have the format `rgba16f`: red, green, blue,
+      # and alpha of 16 bits each, as floating-point numbers.
       attr_reader rgba16f: bool
 
+      # `true` when a texture can have the format `rgba16i`: red, green, blue,
+      # and alpha of 16 bits each, as signed integers.
       attr_reader rgba16i: bool
 
+      # `true` when a texture can have the format `rgba16ui`: red, green,
+      # blue, and alpha of 16 bits each, as unsigned integers.
       attr_reader rgba16ui: bool
 
+      # `true` when a texture can have the format `rgba32f`: red, green, blue,
+      # and alpha of 32 bits each, as floating-point numbers.
       attr_reader rgba32f: bool
 
+      # `true` when a texture can have the format `rgba32i`: red, green, blue,
+      # and alpha of 32 bits each, as signed integers.
       attr_reader rgba32i: bool
 
+      # `true` when a texture can have the format `rgba32ui`: red, green,
+      # blue, and alpha of 32 bits each, as unsigned integers.
       attr_reader rgba32ui: bool
 
+      # `true` when a texture can have the format `rgba4`: red, green, blue,
+      # and alpha of 4 bits each, from 0 to 1, in 16 bits a pixel.
       attr_reader rgba4: bool
 
+      # `true` when a texture can have the format `rgb5a1`: red, green, and
+      # blue of 5 bits each and 1 bit of alpha, in 16 bits a pixel.
       attr_reader rgb5a1: bool
 
+      # `true` when a texture can have the format `rgb565`: 5 bits of red, 6
+      # of green, and 5 of blue, without alpha, in 16 bits a pixel.
       attr_reader rgb565: bool
 
+      # `true` when a texture can have the format `rgb10a2`: red, green, and
+      # blue of 10 bits each and 2 bits of alpha, from 0 to 1, in 32 bits a
+      # pixel.
       attr_reader rgb10a2: bool
 
+      # `true` when a texture can have the format `rgb10a2ui`: red, green, and
+      # blue of 10 bits each and 2 bits of alpha, as unsigned integers, in 32
+      # bits a pixel.
       attr_reader rgb10a2ui: bool
 
+      # `true` when a texture can have the format `rg11b10f`: unsigned
+      # floating-point red and green of 11 bits and blue of 10, without alpha,
+      # in 32 bits a pixel.
       attr_reader rg11b10f: bool
 
+      # `true` when a texture can have the format `stencil8`: an 8-bit stencil
+      # buffer.
       attr_reader stencil8: bool
 
+      # `true` when a texture can have the format `depth16`: a 16-bit depth
+      # buffer.
       attr_reader depth16: bool
 
+      # `true` when a texture can have the format `depth24`: a 24-bit depth
+      # buffer.
       attr_reader depth24: bool
 
+      # `true` when a texture can have the format `depth32f`: a floating-point
+      # depth buffer of 32 bits.
       attr_reader depth32f: bool
 
+      # `true` when a texture can have the format `depth24stencil8`: a 24-bit
+      # depth buffer with an 8-bit stencil buffer.
       attr_reader depth24stencil8: bool
 
+      # `true` when a texture can have the format `depth32fstencil8`: a
+      # floating-point depth buffer of 32 bits with an 8-bit stencil buffer.
       attr_reader depth32fstencil8: bool
 
+      # `true` when a texture can have the format `DXT1`: DXT1 compression:
+      # red, green, and blue, 4 bits a pixel.
       attr_reader DXT1: bool
 
+      # `true` when a texture can have the format `DXT1srgb`: DXT1
+      # compression: red, green, and blue, 4 bits a pixel, with the color in
+      # sRGB.
       attr_reader DXT1srgb: bool
 
+      # `true` when a texture can have the format `DXT3`: DXT3 compression:
+      # color with alpha, 8 bits a pixel.
       attr_reader DXT3: bool
 
+      # `true` when a texture can have the format `DXT3srgb`: DXT3
+      # compression: color with alpha, 8 bits a pixel, with the color in sRGB.
       attr_reader DXT3srgb: bool
 
+      # `true` when a texture can have the format `DXT5`: DXT5 compression:
+      # color with smooth alpha, 8 bits a pixel.
       attr_reader DXT5: bool
 
+      # `true` when a texture can have the format `DXT5srgb`: DXT5
+      # compression: color with smooth alpha, 8 bits a pixel, with the color
+      # in sRGB.
       attr_reader DXT5srgb: bool
 
+      # `true` when a texture can have the format `BC4`: BC4 compression: one
+      # channel, 4 bits a pixel.
       attr_reader BC4: bool
 
+      # `true` when a texture can have the format `BC4s`: BC4 compression: one
+      # channel, 4 bits a pixel, with values from -1 to 1.
       attr_reader BC4s: bool
 
+      # `true` when a texture can have the format `BC5`: BC5 compression: two
+      # channels, 8 bits a pixel.
       attr_reader BC5: bool
 
+      # `true` when a texture can have the format `BC5s`: BC5 compression: two
+      # channels, 8 bits a pixel, with values from -1 to 1.
       attr_reader BC5s: bool
 
+      # `true` when a texture can have the format `BC6h`: BC6H compression:
+      # floating-point red, green, and blue, 8 bits a pixel, unsigned.
       attr_reader BC6h: bool
 
+      # `true` when a texture can have the format `BC6hs`: BC6H compression:
+      # floating-point red, green, and blue, 8 bits a pixel, signed.
       attr_reader BC6hs: bool
 
+      # `true` when a texture can have the format `BC7`: BC7 compression:
+      # color with alpha, 8 bits a pixel.
       attr_reader BC7: bool
 
+      # `true` when a texture can have the format `BC7srgb`: BC7 compression:
+      # color with alpha, 8 bits a pixel, with the color in sRGB.
       attr_reader BC7srgb: bool
 
+      # `true` when a texture can have the format `PVR1rgb2`: PVRTC1
+      # compression: red, green, and blue, 2 bits a pixel.
       attr_reader PVR1rgb2: bool
 
+      # `true` when a texture can have the format `PVR1rgb2srgb`: PVRTC1
+      # compression: red, green, and blue, 2 bits a pixel, with the color in
+      # sRGB.
       attr_reader PVR1rgb2srgb: bool
 
+      # `true` when a texture can have the format `PVR1rgb4`: PVRTC1
+      # compression: red, green, and blue, 4 bits a pixel.
       attr_reader PVR1rgb4: bool
 
+      # `true` when a texture can have the format `PVR1rgb4srgb`: PVRTC1
+      # compression: red, green, and blue, 4 bits a pixel, with the color in
+      # sRGB.
       attr_reader PVR1rgb4srgb: bool
 
+      # `true` when a texture can have the format `PVR1rgba2`: PVRTC1
+      # compression: color with alpha, 2 bits a pixel.
       attr_reader PVR1rgba2: bool
 
+      # `true` when a texture can have the format `PVR1rgba2srgb`: PVRTC1
+      # compression: color with alpha, 2 bits a pixel, with the color in sRGB.
       attr_reader PVR1rgba2srgb: bool
 
+      # `true` when a texture can have the format `PVR1rgba4`: PVRTC1
+      # compression: color with alpha, 4 bits a pixel.
       attr_reader PVR1rgba4: bool
 
+      # `true` when a texture can have the format `PVR1rgba4srgb`: PVRTC1
+      # compression: color with alpha, 4 bits a pixel, with the color in sRGB.
       attr_reader PVR1rgba4srgb: bool
 
+      # `true` when a texture can have the format `ETC1`: ETC1 compression:
+      # red, green, and blue, 4 bits a pixel.
       attr_reader ETC1: bool
 
+      # `true` when a texture can have the format `ETC2rgb`: ETC2 compression:
+      # red, green, and blue, 4 bits a pixel.
       attr_reader ETC2rgb: bool
 
+      # `true` when a texture can have the format `ETC2srgb`: ETC2
+      # compression: red, green, and blue, 4 bits a pixel, with the color in
+      # sRGB.
       attr_reader ETC2srgb: bool
 
+      # `true` when a texture can have the format `ETC2rgba`: ETC2
+      # compression: color with alpha, 8 bits a pixel.
       attr_reader ETC2rgba: bool
 
+      # `true` when a texture can have the format `ETC2srgba`: ETC2
+      # compression: color with alpha, 8 bits a pixel, with the color in sRGB.
       attr_reader ETC2srgba: bool
 
+      # `true` when a texture can have the format `ETC2rgba1`: ETC2
+      # compression: color with 1 bit of alpha, 4 bits a pixel.
       attr_reader ETC2rgba1: bool
 
+      # `true` when a texture can have the format `ETC2srgba1`: ETC2
+      # compression: color with 1 bit of alpha, 4 bits a pixel, with the color
+      # in sRGB.
       attr_reader ETC2srgba1: bool
 
+      # `true` when a texture can have the format `EACr`: EAC compression: one
+      # channel, 4 bits a pixel.
       attr_reader EACr: bool
 
+      # `true` when a texture can have the format `EACrs`: EAC compression:
+      # one channel, 4 bits a pixel, with values from -1 to 1.
       attr_reader EACrs: bool
 
+      # `true` when a texture can have the format `EACrg`: EAC compression:
+      # two channels, 8 bits a pixel.
       attr_reader EACrg: bool
 
+      # `true` when a texture can have the format `EACrgs`: EAC compression:
+      # two channels, 8 bits a pixel, with values from -1 to 1.
       attr_reader EACrgs: bool
 
+      # `true` when a texture can have the format `ASTC4x4`: ASTC compression
+      # in blocks of 4 by 4 pixels.
       attr_reader ASTC4x4: bool
 
+      # `true` when a texture can have the format `ASTC5x4`: ASTC compression
+      # in blocks of 5 by 4 pixels.
       attr_reader ASTC5x4: bool
 
+      # `true` when a texture can have the format `ASTC5x5`: ASTC compression
+      # in blocks of 5 by 5 pixels.
       attr_reader ASTC5x5: bool
 
+      # `true` when a texture can have the format `ASTC6x5`: ASTC compression
+      # in blocks of 6 by 5 pixels.
       attr_reader ASTC6x5: bool
 
+      # `true` when a texture can have the format `ASTC6x6`: ASTC compression
+      # in blocks of 6 by 6 pixels.
       attr_reader ASTC6x6: bool
 
+      # `true` when a texture can have the format `ASTC8x5`: ASTC compression
+      # in blocks of 8 by 5 pixels.
       attr_reader ASTC8x5: bool
 
+      # `true` when a texture can have the format `ASTC8x6`: ASTC compression
+      # in blocks of 8 by 6 pixels.
       attr_reader ASTC8x6: bool
 
+      # `true` when a texture can have the format `ASTC8x8`: ASTC compression
+      # in blocks of 8 by 8 pixels.
       attr_reader ASTC8x8: bool
 
+      # `true` when a texture can have the format `ASTC10x5`: ASTC compression
+      # in blocks of 10 by 5 pixels.
       attr_reader ASTC10x5: bool
 
+      # `true` when a texture can have the format `ASTC10x6`: ASTC compression
+      # in blocks of 10 by 6 pixels.
       attr_reader ASTC10x6: bool
 
+      # `true` when a texture can have the format `ASTC10x8`: ASTC compression
+      # in blocks of 10 by 8 pixels.
       attr_reader ASTC10x8: bool
 
+      # `true` when a texture can have the format `ASTC10x10`: ASTC
+      # compression in blocks of 10 by 10 pixels.
       attr_reader ASTC10x10: bool
 
+      # `true` when a texture can have the format `ASTC12x10`: ASTC
+      # compression in blocks of 12 by 10 pixels.
       attr_reader ASTC12x10: bool
 
+      # `true` when a texture can have the format `ASTC12x12`: ASTC
+      # compression in blocks of 12 by 12 pixels.
       attr_reader ASTC12x12: bool
 
+      # `true` when a texture can have the format `ASTC4x4srgb`: ASTC
+      # compression in blocks of 4 by 4 pixels, with the color in sRGB.
       attr_reader ASTC4x4srgb: bool
 
+      # `true` when a texture can have the format `ASTC5x4srgb`: ASTC
+      # compression in blocks of 5 by 4 pixels, with the color in sRGB.
       attr_reader ASTC5x4srgb: bool
 
+      # `true` when a texture can have the format `ASTC5x5srgb`: ASTC
+      # compression in blocks of 5 by 5 pixels, with the color in sRGB.
       attr_reader ASTC5x5srgb: bool
 
+      # `true` when a texture can have the format `ASTC6x5srgb`: ASTC
+      # compression in blocks of 6 by 5 pixels, with the color in sRGB.
       attr_reader ASTC6x5srgb: bool
 
+      # `true` when a texture can have the format `ASTC6x6srgb`: ASTC
+      # compression in blocks of 6 by 6 pixels, with the color in sRGB.
       attr_reader ASTC6x6srgb: bool
 
+      # `true` when a texture can have the format `ASTC8x5srgb`: ASTC
+      # compression in blocks of 8 by 5 pixels, with the color in sRGB.
       attr_reader ASTC8x5srgb: bool
 
+      # `true` when a texture can have the format `ASTC8x6srgb`: ASTC
+      # compression in blocks of 8 by 6 pixels, with the color in sRGB.
       attr_reader ASTC8x6srgb: bool
 
+      # `true` when a texture can have the format `ASTC8x8srgb`: ASTC
+      # compression in blocks of 8 by 8 pixels, with the color in sRGB.
       attr_reader ASTC8x8srgb: bool
 
+      # `true` when a texture can have the format `ASTC10x5srgb`: ASTC
+      # compression in blocks of 10 by 5 pixels, with the color in sRGB.
       attr_reader ASTC10x5srgb: bool
 
+      # `true` when a texture can have the format `ASTC10x6srgb`: ASTC
+      # compression in blocks of 10 by 6 pixels, with the color in sRGB.
       attr_reader ASTC10x6srgb: bool
 
+      # `true` when a texture can have the format `ASTC10x8srgb`: ASTC
+      # compression in blocks of 10 by 8 pixels, with the color in sRGB.
       attr_reader ASTC10x8srgb: bool
 
+      # `true` when a texture can have the format `ASTC10x10srgb`: ASTC
+      # compression in blocks of 10 by 10 pixels, with the color in sRGB.
       attr_reader ASTC10x10srgb: bool
 
+      # `true` when a texture can have the format `ASTC12x10srgb`: ASTC
+      # compression in blocks of 12 by 10 pixels, with the color in sRGB.
       attr_reader ASTC12x10srgb: bool
 
+      # `true` when a texture can have the format `ASTC12x12srgb`: ASTC
+      # compression in blocks of 12 by 12 pixels, with the color in sRGB.
       attr_reader ASTC12x12srgb: bool
 
+      # Makes a TextureFormats from a field for each format.
+      # Lota::Graphics.texture_formats makes the one a game reads.
       def self.new: (normal: bool, hdr: bool, r8: bool, r8i: bool, r8ui: bool, r16: bool, r16f: bool, r16i: bool, r16ui: bool, r32f: bool, r32i: bool, r32ui: bool, rg8: bool, rg8i: bool, rg8ui: bool, la8: bool, rg16: bool, rg16f: bool, rg16i: bool, rg16ui: bool, rg32f: bool, rg32i: bool, rg32ui: bool, rgba8: bool, srgba8: bool, bgra8: bool, bgra8srgb: bool, rgba8i: bool, rgba8ui: bool, rgba16: bool, rgba16f: bool, rgba16i: bool, rgba16ui: bool, rgba32f: bool, rgba32i: bool, rgba32ui: bool, rgba4: bool, rgb5a1: bool, rgb565: bool, rgb10a2: bool, rgb10a2ui: bool, rg11b10f: bool, stencil8: bool, depth16: bool, depth24: bool, depth32f: bool, depth24stencil8: bool, depth32fstencil8: bool, DXT1: bool, DXT1srgb: bool, DXT3: bool, DXT3srgb: bool, DXT5: bool, DXT5srgb: bool, BC4: bool, BC4s: bool, BC5: bool, BC5s: bool, BC6h: bool, BC6hs: bool, BC7: bool, BC7srgb: bool, PVR1rgb2: bool, PVR1rgb2srgb: bool, PVR1rgb4: bool, PVR1rgb4srgb: bool, PVR1rgba2: bool, PVR1rgba2srgb: bool, PVR1rgba4: bool, PVR1rgba4srgb: bool, ETC1: bool, ETC2rgb: bool, ETC2srgb: bool, ETC2rgba: bool, ETC2srgba: bool, ETC2rgba1: bool, ETC2srgba1: bool, EACr: bool, EACrs: bool, EACrg: bool, EACrgs: bool, ASTC4x4: bool, ASTC5x4: bool, ASTC5x5: bool, ASTC6x5: bool, ASTC6x6: bool, ASTC8x5: bool, ASTC8x6: bool, ASTC8x8: bool, ASTC10x5: bool, ASTC10x6: bool, ASTC10x8: bool, ASTC10x10: bool, ASTC12x10: bool, ASTC12x12: bool, ASTC4x4srgb: bool, ASTC5x4srgb: bool, ASTC5x5srgb: bool, ASTC6x5srgb: bool, ASTC6x6srgb: bool, ASTC8x5srgb: bool, ASTC8x6srgb: bool, ASTC8x8srgb: bool, ASTC10x5srgb: bool, ASTC10x6srgb: bool, ASTC10x8srgb: bool, ASTC10x10srgb: bool, ASTC12x10srgb: bool, ASTC12x12srgb: bool) -> instance
                   | (**bool fields) -> instance
     end

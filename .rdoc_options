@@ -25,7 +25,6 @@ exclude:
 - sig/fiddle\.rbs$
 - sig/lota/callables\.rbs$
 - sig/lota/graphics\.rbs$
-- sig/lota/graphics/texture_formats\.rbs$
 - sig/lota/physics/world\.rbs$
 - sig/lota/window\.rbs$
 - lib/lota/app(/|\.rb$)
