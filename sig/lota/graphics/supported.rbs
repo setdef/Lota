@@ -3,41 +3,85 @@
 
 module Lota
   module Graphics
+    # Which optional features the renderer has, which
+    # Lota::Graphics.supported returns, translated from the table
+    # love.graphics.getSupported returns
+    # (src/modules/graphics/wrap_Graphics.cpp, w_getSupported): a frozen
+    # value with a field for each of LÖVE's feature names (rule 28 of
+    # doc/contributors/design/translation.md), `true` or `false`.
+    #
+    # ### Example
+    #
+    #     Lota::Graphics.supported.glsl3 # => true
     class Supported < ::Data
       include Record
 
+      # `true` with every renderer Lota has: LÖVE keeps the name for older
+      # games, which asked before using canvases of different formats at once.
       attr_reader multicanvasformats: bool
 
+      # `true` when a texture's wrap mode can be `:clampzero`, so that what
+      # lies outside it reads as transparent black.
       attr_reader clampzero: bool
 
+      # `true` when a texture's wrap mode can be `:clampone`, so that what
+      # lies outside it reads as white.
       attr_reader clampone: bool
 
+      # `true` with every renderer Lota has: LÖVE keeps the name for older
+      # games, which asked before using the `:lighten` and `:darken` blend
+      # modes.
       attr_reader lighten: bool
 
+      # `true` with every renderer Lota has: LÖVE keeps the name for older
+      # games, which asked before using textures whose sides aren't powers of
+      # two.
       attr_reader fullnpot: bool
 
+      # `true` with every renderer Lota has: LÖVE keeps the name for older
+      # games, which asked before using high precision in a pixel shader.
       attr_reader pixelshaderhighp: bool
 
+      # `true` with every renderer Lota has: LÖVE keeps the name for older
+      # games, which asked before using derivatives, such as `fwidth`, in a
+      # shader.
       attr_reader shaderderivatives: bool
 
+      # `true` with every renderer Lota has: LÖVE keeps the name for older
+      # games, which asked before using GLSL 3 shaders.
       attr_reader glsl3: bool
 
+      # `true` when a shader can be written in GLSL 4.
       attr_reader glsl4: bool
 
+      # `true` with every renderer Lota has: LÖVE keeps the name for older
+      # games, which asked before using Lota::Graphics.draw_instanced.
       attr_reader instancing: bool
 
+      # `true` when a graphics buffer can be a texel buffer, which a shader
+      # reads by number.
       attr_reader texelbuffer: bool
 
+      # `true` when a texture's pixels can be copied into a buffer
+      # (Lota::Graphics.copy_texture_to_buffer).
       attr_reader copytexturetobuffer: bool
 
+      # `true` when a draw can take its arguments from a buffer
+      # (Lota::Graphics.draw_indirect).
       attr_reader indirectdraw: bool
 
+      # `true` when a vertex shader can write to a buffer or a texture.
       attr_reader vertexwrite: bool
 
+      # `true` when a pixel shader can write to a buffer or a texture.
       attr_reader pixelwrite: bool
 
+      # `true` when a vertex shader can choose the layer of the canvas that it
+      # draws into.
       attr_reader shaderlayer: bool
 
+      # Makes a Supported from a field for each feature.
+      # Lota::Graphics.supported makes the one a game reads.
       def self.new: (multicanvasformats: bool, clampzero: bool, clampone: bool, lighten: bool, fullnpot: bool, pixelshaderhighp: bool, shaderderivatives: bool, glsl3: bool, glsl4: bool, instancing: bool, texelbuffer: bool, copytexturetobuffer: bool, indirectdraw: bool, vertexwrite: bool, pixelwrite: bool, shaderlayer: bool) -> instance
                   | (**bool fields) -> instance
     end
