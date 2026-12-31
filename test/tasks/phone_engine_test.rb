@@ -132,6 +132,63 @@ class PhoneEngineTest < Minitest::Test
     end
   end
 
+  MIRROR = "https://me:hunter2@mirror.example.com/lota/?key=hunter2#hunter2"
+
+  # What a developer reads of a fetch from +url+ that fails: the Failure
+  # with its causes, and what was printed before it.
+  def read_of_a_failed_fetch(answer, url: MIRROR)
+    in_tree do |root|
+      out = StringIO.new
+      error = nil
+      _, err = capture_io do
+        error = assert_raises(Lota::PhoneEngine::Failure) do
+          engine(ext(root), pin: pin("x"), transport: -> (uri) { answer.call(uri) }, url:, out:)
+            .fetch(cache: File.join(root, "cache"))
+        end
+      end
+      error.full_message(highlight: false) + out.string + err
+    end
+  end
+
+  def answering(status, location: nil, body: "")
+    -> (_) { Answer.new(status:, location:, body:) }
+  end
+
+  def assert_names_the_asset_without_the_password(read)
+    assert_includes read, "https://mirror.example.com/lota/lota-engine-android-x86_64.tar.gz"
+    refute_match(/hunter2/, read)
+  end
+
+  def test_a_missing_asset_is_reported_without_the_mirrors_password
+    assert_names_the_asset_without_the_password(read_of_a_failed_fetch(answering(404)))
+  end
+
+  def test_a_server_that_stays_down_is_reported_without_the_mirrors_password
+    assert_names_the_asset_without_the_password(read_of_a_failed_fetch(answering(503)))
+  end
+
+  def test_a_wrong_checksum_is_reported_without_the_mirrors_password
+    assert_names_the_asset_without_the_password(read_of_a_failed_fetch(answering(200, body: "y")))
+  end
+
+  def test_redirects_without_end_are_reported_without_the_mirrors_password
+    assert_names_the_asset_without_the_password(read_of_a_failed_fetch(answering(302, location: "?again=hunter2")))
+  end
+
+  def test_an_address_that_cannot_be_read_is_refused_without_quoting_it
+    read = read_of_a_failed_fetch(answering(200), url: "https://me:hunter 2@mirror.example.com/lota/")
+
+    assert_match(/--with-lota-engine-url is not an address/, read)
+    refute_match(/hunter 2/, read)
+  end
+
+  def test_a_redirect_to_an_address_that_cannot_be_read_is_refused_without_quoting_it
+    read = read_of_a_failed_fetch(answering(302, location: "https://stored.example.com/a b?sig=hunter2"))
+
+    assert_match(/redirects to what is not an address/, read)
+    assert_names_the_asset_without_the_password(read)
+  end
+
   def test_fetch_refuses_bytes_other_than_the_pinned_ones_and_keeps_nothing
     in_tree do |root|
       ext = ext(root)

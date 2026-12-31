@@ -253,17 +253,40 @@ module Lota
 
     private def download(archive)
       FileUtils.mkdir_p(File.dirname(archive))
-      url = @url || release_url
-      uri = URI.join(url.end_with?("/") ? url : "#{url}/", asset)
+      uri = asset_address
       body = with_retries(uri) { get(uri, File.dirname(archive), REDIRECTS) }
       actual = Digest::SHA256.hexdigest(body)
       unless actual == sha256
-        raise Failure, "#{uri} has SHA-256 #{actual}, not the #{sha256} this Lota pins (#{PIN}); it is not the " \
+        raise Failure, "#{shown(uri)} has SHA-256 #{actual}, not the #{sha256} this Lota pins (#{PIN}); it is not the " \
           "#{noun} this Lota pins"
       end
 
       File.binwrite("#{archive}.part", body)
       File.rename("#{archive}.part", archive)
+    end
+
+    # Where the bundle is downloaded from: in the mirror, or else in the
+    # pinned release.
+    private def asset_address
+      url = @url || release_url
+      URI.join(url.end_with?("/") ? url : "#{url}/", asset)
+    rescue URI::Error
+      # URI's message quotes the address, password and all.
+      raise Failure, "--with-lota-engine-url is not an address. Give a web address or a file:// folder", cause: nil
+    end
+
+    # Where a redirect from +uri+ to +location+ leads.
+    private def redirected(uri, location)
+      URI.join(uri, location.to_s)
+    rescue URI::Error
+      raise Failure, "#{shown(uri)} redirects to what is not an address", cause: nil
+    end
+
+    # +uri+ as a message may have it. An address's user, password, query,
+    # and fragment can be secrets, such as the signature in the address a
+    # release's asset redirects to.
+    private def shown(uri)
+      uri.to_s.sub(%r{(?<=//)[^/]*@}, "").sub(/[?#].*/, "")
     end
 
     # The pinned release's assets.
@@ -301,11 +324,11 @@ module Lota
         yield
       rescue Transient, *NETWORK_ERRORS => e
         tried << "#{e.class}: #{e.message}"
-        raise Failure, "#{uri} did not download in #{tried.size} tries: #{tried.join('; ')}" if
+        raise Failure, "#{shown(uri)} did not download in #{tried.size} tries: #{tried.join('; ')}" if
           tried.size > BACKOFF.size
 
         wait = BACKOFF.fetch(tried.size - 1)
-        @out.puts("Retrying #{uri} in #{wait} seconds (#{tried.size} of #{BACKOFF.size}): #{tried.last}")
+        @out.puts("Retrying #{shown(uri)} in #{wait} seconds (#{tried.size} of #{BACKOFF.size}): #{tried.last}")
         @pause.call(wait)
         retry
       end
@@ -317,11 +340,8 @@ module Lota
     private_constant :Transient
 
     # Says what is about to be downloaded, from where, and where it's kept.
-    # An address's user, password, and query are secrets, such as the
-    # signature in the address a release's asset redirects to.
     private def announce(uri, folder)
-      address = uri.to_s.sub(%r{(?<=//)[^/]*@}, "").sub(/[?#].*/, "")
-      @err.puts("Lota is downloading its prebuilt #{noun} for #{@target}, #{asset}, from #{address}, " \
+      @err.puts("Lota is downloading its prebuilt #{noun} for #{@target}, #{asset}, from #{shown(uri)}, " \
         "to keep it in #{folder}")
     end
 
@@ -331,11 +351,11 @@ module Lota
       case answer.status
       when 200 then answer.body
       when 301, 302, 303, 307, 308
-        raise Failure, "#{uri} redirects more than #{REDIRECTS} times" if redirects.zero?
+        raise Failure, "#{shown(uri)} redirects more than #{REDIRECTS} times" if redirects.zero?
 
-        get(URI.join(uri, answer.location.to_s), folder, redirects - 1)
-      when 500..599 then raise Transient, "#{uri} answered #{answer.status}"
-      else raise Failure, "#{uri} answered #{answer.status}"
+        get(redirected(uri, answer.location), folder, redirects - 1)
+      when 500..599 then raise Transient, "#{shown(uri)} answered #{answer.status}"
+      else raise Failure, "#{shown(uri)} answered #{answer.status}"
       end
     end
 

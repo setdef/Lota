@@ -301,7 +301,7 @@ In your phone project, tell Bundler where Rice is, and leave out the rest:
 bundle config set --local build.lota "--with-rice-dir=$rice"
 ```
 
-The build downloads the engine from the release, checks its SHA-256, and keeps it in `~/.cache/lota/phone-engine`. Before each request, it prints the file, the address, and the folder on standard error. It uses the engine only if it was built from the same files as your clone's. Otherwise it stops, and says to build from source.
+The build downloads the engine from the release, checks its SHA-256, and keeps it in `~/.cache/lota/phone-engine`. Before each request, it prints the file, the address, and the folder on standard error. Lota leaves an address's user, password, query, and fragment out of what it prints. It uses the engine only if it was built from the same files as your clone's. Otherwise it stops, and says to build from source.
 
 | Option in `build.lota` | What it does |
 | --- | --- |

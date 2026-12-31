@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A `conf.rb` that sets `t.renderers` or `t.excluderenderers` prints LÖVE's deprecation notice, replaced by `t.graphics.renderers` or `t.graphics.excluderenderers`, as `love.conf`'s does. Lota used the setting and printed nothing.
 - For a game named by a Ruby file that doesn't exist, as `lota menu.rb` can name one, the error says to add that file. It said to add `main.rb`.
+- A phone build that can't download Lota's prebuilt engine or extension leaves the address's user, password, query, and fragment out of its errors and retry notices, which printed them. It refuses an address that it can't read without quoting it.
 - On Windows, when the folder that you make an app in is too deep for the app's files, the fuser says so before it builds, and what to do. It stopped with `makensis could not write`.
 - The fuser refuses a `.lota` with no `main.rb` at its top, as when you compress the game's folder rather than what is in it, and says what to compress. It made an app that showed only an error.
 - The iOS kit has a symbolic link to a folder of your repository as that folder. It stopped with `Errno::EISDIR`.
