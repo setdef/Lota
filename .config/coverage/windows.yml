@@ -10,9 +10,6 @@
 ".github/phones/same_members.rb":
   lines: 39
   branches: 23
-".github/windows_checks.rb":
-  lines: 262
-  branches: 98
 Rakefile:
   lines: 8
   branches: 0
@@ -263,8 +260,8 @@ tasks/suite_coverage.rb:
   lines: 27
   branches: 2
 tasks/test.rake:
-  lines: 68
-  branches: 10
+  lines: 52
+  branches: 6
 tasks/test_files.rb:
   lines: 1
   branches: 3
