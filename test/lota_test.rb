@@ -9,7 +9,7 @@ require_relative "test_helper"
 require_relative "engine_helper"
 require_relative "replaced_method"
 require "lota/app"
-require "lota/cli"
+require "lota/fuser/screen"
 
 # lota is always there, and each module has a lowercase accessor, so a
 # tutorial's love. becomes lota. and nothing else changes
@@ -62,9 +62,6 @@ class LotaTest < Minitest::Test
     own = %w[
       Lota::Native
       Lota::DefaultCallbacks
-      Lota::CLI
-      Lota::App
-      Lota::CacheFolder
       Lota::Object
       Lota::Record
       Lota::Deprecation
@@ -83,13 +80,12 @@ class LotaTest < Minitest::Test
   end
 
   # Those a game may rely on, and the internals it can still reach (#77).
-  # The files that only Lota's programs load are not among them.
+  # Every program of Lota's is loaded here, and none adds to them.
   def test_a_game_reaches_only_these_of_lotas_constants
     lib = File.expand_path("../lib/lota", __dir__)
-    programs = %w[app cache_folder cli fuse fuser notices].map { |name| "#{lib}/#{name}" }
     reached = Lota.constants.select do |name|
       file = Lota.const_source_location(name).first
-      file.nil? || (file.start_with?(lib) && !file.start_with?(*programs))
+      file.nil? || file.start_with?(lib)
     end
 
     assert_equal %i[

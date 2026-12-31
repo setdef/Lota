@@ -317,4 +317,5 @@ module Lota
       output.lines(chomp: true)
     end
   end
+  private_constant :Fuser
 end

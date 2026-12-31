@@ -240,4 +240,5 @@ module Lota
       windows? ? relative.tr("/", "\\") : relative
     end
   end
+  private_constant :Notices
 end

@@ -85,4 +85,5 @@ module Lota
     end
     # SPDX-SnippetEnd
   end
+  private_constant :CLI
 end

@@ -15,7 +15,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On a computer that Lota has no build for, `gem install` lists the platforms that it has builds for.
 - `Lota::Boot#folder`, the folder of a game that isn't in one file.
-- `Lota::Fuse.fledge_version`, the number of the release of Fledge that `lota fuse` builds with.
 - On Windows, an app turns YJIT on, as it does on macOS and Linux.
 
 ### Changed
@@ -39,7 +38,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `lota fuse` needs neither Git nor a C compiler for a game with no gem to compile. Bundler downloads Fledge from RubyGems.org the first time, checks it, and keeps it in `~/.cache/lota/fledge`.
 - The fuser holds Fledge and the runtime of the apps it makes, so an app it makes no longer holds Fledge, and is smaller than the fuser. It never needs Git, and leaves a game's `.gitignore` files out of the app. `--deb` no longer needs `dpkg-deb`.
 - `fledge ios project` doesn't need XcodeGen for Lota's iOS host.
-- **Breaking:** `Lota::Fuser.new` takes `entry:`, the folder of the fuser's entry script, in place of `app:` and `notices:`.
 - Lota is built on LÖVE's commit `b7fab9f65`, from 2026-12-29, where it was built on `ffdd3f481`, from 2026-12-22.
 - `Lota::VERSION` in a clone of the repository, and in a gem built from one, is the last release's version, where it was `0.0.1.dev`.
 
@@ -51,9 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `Fiddle::Pointer.new` for `Lota::Pointer`.
   - `Lota::Boot` for `Lota::Arg`, `Lota::Archive`, and `Lota::NoGame`, which it uses to start a game.
   - Lota's methods themselves for `Lota::ArgumentCount`, `Lota::EngineClasses`, `Lota::EnumName`, `Lota::ListArgument`, `Lota::Lua`, `Lota::Variant`, `Lota::Data::Packing`, `Lota::Graphics::RenderTargets`, `Lota::Graphics::TextureSettings`, and `Lota::Settings::UnknownSettings`, which read what a game passes to them.
+  - The commands `lota` and `lota fuse` for `Lota::CLI` and `Lota::Fuse`, and the fuser's program with `--build` for `Lota::Fuser`, from a script of yours too. Both ways to make an app write what `Lota::Notices` gave, in the app's `NOTICES.txt`.
   - `Lota::Audio::Effect.members` for `Lota::Audio::EFFECT_SETTINGS`.
   - Nothing for `Lota::Filesystem::BINARY_MAGIC`, `Lota::Filesystem::WRONG_MODE`, `Lota::Graphics::SCREENSHOT_TARGETS`, `Lota::Thread::CHANNEL_EXPECTED`, `Lota::Thread::START_EXPECTED`, and `Lota::Thread::NO_POINTER`, which hold parts of Lota's error messages and a mark that compiled Ruby starts with.
-- **Breaking:** `Lota::Fuse::FLEDGE_GIT`, `Lota::Fuse::LEFT_OUT_GROUPS`, and `Lota::Fuser.app_folder`.
 - **Breaking:** Lota's app no longer holds the tools with which `fledge build --from` made an app of a copy of it, since Fledge no longer has `--from`. The fuser makes an app of a `.lota`.
 
 ### Fixed

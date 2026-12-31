@@ -22,4 +22,5 @@ module Lota
       File.join(base, "lota", name)
     end
   end
+  private_constant :CacheFolder
 end

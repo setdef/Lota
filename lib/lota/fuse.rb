@@ -905,4 +905,5 @@ module Lota
       env.merge("BUNDLE_GEMFILE" => File.join(folder, "Gemfile"), "RUBYOPT" => rubyopt.empty? ? nil : rubyopt)
     end
   end
+  private_constant :Fuse
 end

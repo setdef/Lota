@@ -63,4 +63,5 @@ module Lota
       Bundle.new(gemfile, ruby.environment(env, shell_ruby.gems), advice: shell_ruby.advice)
     end
   end
+  private_constant :App
 end
