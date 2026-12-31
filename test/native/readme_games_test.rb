@@ -6,16 +6,15 @@
 #++
 
 require_relative "native_helper"
+require_relative "../readme_games"
 require "fileutils"
 require "rbconfig"
 require "tmpdir"
 require "zlib"
 
 # The games the README shows, run as a reader runs them: with the lota program, in a
-# window, from the files the README gives. A fenced Ruby block whose first
-# line names a file (# main.rb) is that file of the game its section shows;
-# a section with a main.rb is a game. If a snippet stops working, or the
-# README stops showing a game, this fails.
+# window, from the files the README gives (test/readme_games.rb). If a snippet
+# stops working, or the README stops showing a game, this fails.
 #
 # The harness adds to the end of main.rb. On its second frame it calls the
 # game's keypressed and mousepressed callbacks as the engine would, then
@@ -25,13 +24,8 @@ class ReadmeGamesTest < Minitest::Test
   include NativeHelper
   extend NativeHelper
 
-  README = File.join(ROOT, "README.md")
-
   # Quits a game's error screen once it is up (quit_on_error.rb).
   QUIT_ON_ERROR = File.expand_path("quit_on_error.rb", __dir__)
-
-  # A game the README shows: the heading of its section and its files.
-  Game = Data.define(:heading, :files)
 
   # Appended to main.rb. Prints what the game saved as its quit callback
   # returns, while the filesystem is still open.
@@ -65,16 +59,8 @@ class ReadmeGamesTest < Minitest::Test
   # What each game printed and how it ended, by heading. Each game runs
   # once, for every test.
   def self.runs
-    @runs ||= games.to_h do |game|
+    @runs ||= ReadmeGames.all.to_h do |game|
       [game.heading, Dir.mktmpdir("readme-game-") { |parent| play(game, parent) }]
-    end
-  end
-
-  # Each game the README shows, in order.
-  def self.games
-    @games ||= File.read(README).split(/^(?=\#{2,3} )/).filter_map do |section|
-      files = section.scan(/^\x60{3}ruby\n# (\w+\.rb)\n(.*?)^\x60{3}$/m).to_h
-      Game.new(heading: section[/\A#+ (.*)$/, 1], files:) if files.key?("main.rb")
     end
   end
 
@@ -127,7 +113,7 @@ class ReadmeGamesTest < Minitest::Test
   end
 
   def test_the_readme_shows_a_first_game_and_a_larger_one
-    games = self.class.games
+    games = ReadmeGames.all
 
     assert_operator games.size, :>=, 2, "the README should show at least two games"
     assert_includes games.first.files.keys, "conf.rb"
@@ -153,7 +139,7 @@ class ReadmeGamesTest < Minitest::Test
   end
 
   def test_a_snippet_that_raises_is_caught
-    game = Game.new(heading: "planted", files: { "main.rb" => "def Lota.draw = raise('planted')\n" })
+    game = ReadmeGames::Game.new(heading: "planted", files: { "main.rb" => "def Lota.draw = raise('planted')\n" })
     output, status = Dir.mktmpdir("readme-game-") { |parent| self.class.play(game, parent) }
 
     refute_predicate status, :success?
