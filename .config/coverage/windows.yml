@@ -257,8 +257,8 @@ tasks/release.rb:
   lines: 107
   branches: 50
 tasks/reuse_lint.rb:
-  lines: 49
-  branches: 20
+  lines: 2
+  branches: 9
 tasks/same_binary.rb:
   lines: 3
   branches: 5
@@ -284,11 +284,11 @@ tasks/test.rake:
   lines: 68
   branches: 10
 tasks/test_files.rb:
-  lines: 5
-  branches: 8
+  lines: 1
+  branches: 3
 tasks/test_pool.rb:
-  lines: 69
-  branches: 34
+  lines: 2
+  branches: 1
 tasks/test_start.rb:
   lines: 0
   branches: 3
