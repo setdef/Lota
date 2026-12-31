@@ -223,5 +223,5 @@ If your game has gems and its `Gemfile.lock` has Lota in it, the fuser takes onl
 ## When a job fails
 
 - **"this release's fuser doesn't write every installer":** the fuser is from Lota 0.9 or earlier. Use a later release.
-- **The job says that a gem is missing, or doesn't compile:** [A game with gems](sharing.md#a-game-with-gems) says what each message asks for. On GitHub's Windows runners, a gem that compiles needs MSYS2's compiler set up in a step before the fuser.
+- **The job says that a gem is missing, or doesn't compile:** [A game with gems](sharing.md#a-game-with-gems) says what each message asks for. On GitHub's Windows runners, a gem that compiles needs MSYS2's compiler set up in a step before the fuser, with the environment variable `MSYS2_PATH` set to MSYS2's folder.
 - **The upload has no app in it, on Windows:** a step runs the fuser in PowerShell, which doesn't wait for a program that has a window. Keep `shell: bash`.

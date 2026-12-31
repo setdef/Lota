@@ -75,6 +75,8 @@ If your game keeps its gems in `vendor/cache` and installs with `bundle install 
 
 The Lota Fuser makes a Windows app of your game, with a setup program that players expect. [Sharing a game](sharing.md) shows how. If your game has a gem that compiles, the fuser needs the compiler from [Gems that compile](#gems-that-compile) too.
 
+The fuser finds MSYS2 wherever its installer put it, and you don't have to set `PATH` for it. If you unpacked or moved MSYS2 yourself, or have more than one, set the environment variable `MSYS2_PATH` to its folder, such as `D:\msys64`, and start the fuser again.
+
 An app on Windows doesn't open a console, so what your game prints goes nowhere. To see it, start the app from Git Bash, and send its output to a file:
 
 ```sh
