@@ -25,6 +25,8 @@ notes, working files, and secrets. From the game's folder:
 zip -r "../Sample Game.lota" . -x "test/*" ".*" "*/.*"
 ```
 
+- Zip the files, not their folder. The fuser makes an app even when `main.rb`
+  isn't at the top, and that app only shows an error. `--lota-check` finds it.
 - Set `t.identity` and `t.window.title` in `conf.rb` first. The app is named
   for the title, and saves under the identity. Changing the identity after a
   release loses the players' saves.
@@ -70,9 +72,7 @@ nothing. To leave files out there, mark them `export-ignore` in the game's
 ## A game with gems
 
 Put `Gemfile` and `Gemfile.lock` in the `.lota`. The app gets the gems outside
-every group. To ship another group, run
-`bundle config set --local with GROUP` in the game's folder, and pack `.bundle`
-too.
+every group, so move a gem that the game needs out of its group.
 
 - `Gemfile.lock` has to have every platform that gets an app: `bundle lock
   --add-platform arm64-darwin x86_64-linux-gnu aarch64-linux-gnu x64-mingw-ucrt
@@ -83,6 +83,8 @@ too.
 - Require gems in `main.rb`, never in `conf.rb`. The fuser reads `conf.rb`
   before it has them, and refuses the game.
 - The `Gemfile` needn't list Lota.
+- The command in "Pack the game" leaves out hidden files. If the `Gemfile` reads one,
+  such as `.ruby-version`, add it: `zip "../Sample Game.lota" .ruby-version`.
 
 ## Check the app
 

@@ -279,6 +279,18 @@ Android's Back button closes your game, after `Lota.keypressed` and `Lota.quit`.
 <meta-data android:name="SDL_ENV.SDL_ANDROID_TRAP_BACK_BUTTON" android:value="1" />
 ```
 
+### Play a `.lota` on Android
+
+Lota's app for Android plays a `.lota` that you tap in a file manager, or share to it. It's a quick way to try a game on a phone without a project of its own, if the game has no gems. Releases don't have it, so build it in the clone, and install it on a phone with USB debugging on:
+
+```sh
+bundle exec rake android:deps
+bundle exec rake android:player
+adb install -r dist/android-player/project/dist/Lota-android/build/outputs/apk/debug/*.apk
+```
+
+Android offers Lota's app for other files of a type that it doesn't know, too. The app says when it can't load one.
+
 ## Use a prebuilt engine
 
 Each release of Lota has its engine built for phones, so that Fledge compiles only the small part that depends on Ruby. A build that uses it needs neither SDL3 nor the libraries that `rake android:deps` builds.

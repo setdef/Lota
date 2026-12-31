@@ -13,7 +13,7 @@ Most gems run on whichever Ruby you have. Lota doesn't. The gem `lota` is an app
 
 The reason is your players. They have no Ruby, so an app has to bring one, and a game that was made on one Ruby and shipped on another can break in ways that only its players see. With Lota, the Ruby that you test on is the Ruby that they play on, down to the build.
 
-LÖVE does the same with Lua. `love` has a Lua inside it, and a LÖVE game runs on that one, whatever Lua the computer has. Few people notice, because LÖVE games seldom use libraries from outside. Ruby games often do, and that's where the second Ruby comes in.
+LÖVE does the same with Lua. `love` has a Lua inside it, and a LÖVE game runs on that one, whatever Lua the computer has. You'd never need a second Lua, though, because a library written in Lua is a file that you copy into your game. A Ruby library is a gem, and it takes a Ruby to install one. That's where a second Ruby comes in.
 
 ## Why gems need a Ruby like Lota's
 

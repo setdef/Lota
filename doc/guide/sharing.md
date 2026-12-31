@@ -52,7 +52,7 @@ A `.lota` is your game's folder as a `.zip`, with `main.rb` at its top and its n
 3. Change the file's name to end in `.lota`: `Sample Game.lota`.
 
 > [!WARNING]
-> Compress the files, and not the folder that they're in. Otherwise `main.rb` is one folder too deep, and the fuser finds no game.
+> Compress the files, and not the folder that they're in. Otherwise `main.rb` is one folder too deep. The fuser makes an app anyway, and the app shows an error in place of your game.
 
 In a terminal, on a Mac or Linux, this does the same from inside the game's folder, and leaves out `test` and hidden files:
 
@@ -124,10 +124,29 @@ Choose an identifier that nobody else uses, under a domain of yours in place of 
 
 If your game has a `Gemfile`, put `Gemfile` and `Gemfile.lock` in the `.lota` too. The fuser gets the gems, and the app has them inside it.
 
-The app gets the gems that are outside every `group` in your `Gemfile`. A `group :test` or `group :development` stays out, and so does any other group. To have the app get one of those, name it in the game's folder, and put the folder `.bundle` in the `.lota` as well:
+The app gets the gems that are outside every `group` in your `Gemfile`. A `group :test` or `group :development` stays out, and so does any other group. So keep each gem that a player's game needs outside every group:
+
+<!-- SPDX-SnippetBegin -->
+<!--
+  SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+  SPDX-License-Identifier: MIT-0
+-->
+```ruby
+# Gemfile
+source "https://rubygems.org"
+
+gem "rainbow"      # in the app
+
+group :test do
+  gem "minitest"   # not in the app
+end
+```
+<!-- SPDX-SnippetEnd -->
+
+If your `Gemfile` reads the Ruby version from a file such as `.ruby-version`, the fuser needs that file too. File managers hide it, and the `zip` command in [Pack it in one file](#pack-it-in-one-file) leaves it out, so add it to the `.lota` in a terminal, in the game's folder:
 
 ```sh
-bundle config set --local with sound
+zip "../Sample Game.lota" .ruby-version
 ```
 
 A game whose gems are all in groups that stay out needs nothing from this section.
@@ -151,6 +170,7 @@ When something is missing, the fuser says what, before it writes anything:
 | The game `has a Gemfile and no Gemfile.lock` | Run `bundle install` in the game's folder, and pack `Gemfile.lock` too. |
 | Its `Gemfile.lock` `doesn't lock the game's gems` for this platform | Run the `bundle lock` command in this section, and pack the game again. |
 | Its `Gemfile.lock` locks another version of Lota | Use the fuser of that version, or run `bundle update lota` in the game's folder. |
+| `Bundler can't read` its `Gemfile` | Pack each file that the `Gemfile` reads too, such as `.ruby-version`. |
 | Its `Gemfile` asks for another Ruby | Write `ruby "~> 4.1.0"` in the `Gemfile`, and run `bundle install`. |
 | Its `Gemfile` has `gem "lota"` in a group that the app doesn't get | Delete that line, and run `bundle install`. Every app has Lota. |
 | It takes a gem from Git, `and this computer has no Git` | Install Git. |

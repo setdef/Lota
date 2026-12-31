@@ -72,6 +72,8 @@ It writes the app into `FOLDER`, or beside `GAME.lota` if you leave that out.
 | `--sign-command COMMAND` | On Windows, a signature from a command of yours. The fuser runs it for each program and library, the uninstaller, and the setup program, with the file's path in place of `%1`. |
 | `--notarize PROFILE` | On macOS, Apple's notarization of the app that `--sign` signed with a Developer ID Application identity, with the credentials that `xcrun notarytool store-credentials PROFILE` keeps. It waits for Apple. |
 
+The app gets the gems outside every group of the game's `Gemfile`, and those of the groups that Bundler's setting `with` names, from the variable `BUNDLE_WITH` or from `.bundle/config` in the `.lota`. For two groups, write `BUNDLE_WITH=sound:network`.
+
 The fuser refuses `--sign` together with `--sign-command`, `--notarize` without `--sign`, and signing on Linux. It takes `--option VALUE` and `--option=VALUE`, and doesn't take shortened options.
 
 It prints the path of each file that it wrote on standard output, one on a line, and everything else on standard error. It exits with 0 when it made the app, and with 1 when it didn't:
@@ -96,3 +98,15 @@ An app hands its program's arguments to its game, but for the options in [`lota`
 | `--lota-check` | Loads the game's `conf.rb` and `main.rb`, and then the app's gems, and exits: with 0 when everything loads, and with 1, saying what is missing, when something doesn't. It counts only as the first argument. |
 
 The check runs without a window, a display, or a sound card, and doesn't call `Lota.load`. [Checking an app without a window](sharing.md#checking-an-app-without-a-window) shows how to use it.
+
+What the game prints goes where its program's output goes: to the terminal that started it, a pipe, or a file. On Windows, an app doesn't open a console, so it prints nothing unless its output goes to a pipe or a file. Into either one, Ruby holds what the game prints until there's enough to write, or until the game ends, so a game that is stopped can lose its last lines. To write each line at once, put this at the top of `conf.rb`:
+
+<!-- SPDX-SnippetBegin -->
+<!--
+  SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+  SPDX-License-Identifier: MIT-0
+-->
+```ruby
+$stdout.sync = true
+```
+<!-- SPDX-SnippetEnd -->
