@@ -71,6 +71,7 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 require_relative "../tasks/windows_checks/dll_closure"
+require_relative "../tasks/windows_checks/mesa_dlls"
 require_relative "../tasks/windows_test_run"
 
 # The checks, one method each.
@@ -311,27 +312,7 @@ module WindowsChecks
     %w[engine package].each { |name| Kernel.load(File.join(ROOT, "tasks/#{name}.rake")) }
   end
 
-  def mesa(bin, target = RbConfig::CONFIG["bindir"])
-    objdump = %w[objdump llvm-objdump].find { |tool| system(tool, "--version", out: File::NULL, err: File::NULL) }
-    queue = %w[opengl32.dll libgallium_wgl.dll]
-    done = []
-    until queue.empty?
-      dll = queue.shift
-      next if done.include?(dll.downcase)
-
-      done << dll.downcase
-      source = File.join(bin, dll)
-      abort "#{source} is missing" unless File.exist?(source)
-      if File.exist?(File.join(target, dll))
-        puts "#{dll}: already in #{target}"
-        next
-      end
-      FileUtils.cp(source, target)
-      puts "#{dll}: copied from #{bin}"
-      imports, = Open3.capture2(objdump, "-p", source)
-      queue.concat(imports.scan(/DLL Name: (\S+)/).flatten.select { |name| File.exist?(File.join(bin, name)) })
-    end
-  end
+  def mesa(...) = MesaDLLs.new(...).run
 
   # How long a file of tests may run, in seconds.
   TEST_BUDGET = 900
