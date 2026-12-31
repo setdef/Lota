@@ -1302,12 +1302,15 @@ module Lota
     end
 
     # Windows finds a program by the extensions PATHEXT names. Elsewhere it is
-    # found by its name alone.
+    # found by its name alone, where the computer takes that file for a
+    # program. Windows never takes a file with no extension for one.
     def test_on_windows_git_is_found_by_its_extension
       git = Fuse::Git.new(PLATFORM)
 
       assert_equal File.join(@bin, "git.CMD"), git.__send__(:program, windows: true)
-      assert_equal File.join(@bin, "git"), git.__send__(:program, windows: false)
+      named = [File.join(@bin, "git")].find { |file| File.executable?(file) }
+
+      assert_equal [named], [git.__send__(:program, windows: false)]
     end
 
     def test_a_game_is_named_by_a_symbol_and_titled_with_its_window_off
