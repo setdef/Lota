@@ -14,8 +14,8 @@ require_relative "bindings_helper"
 class PortRefusalsTest < Minitest::Test
   include BindingsHelper
 
-  def port(love_name, arguments: nil)
-    binding = Bindings::BindingList::Generated.new(love_name:, arguments:, assume: {}, reason: nil)
+  def port(love_name, arguments: nil, assume: {})
+    binding = Bindings::BindingList::Generated.new(love_name:, arguments:, assume:, reason: nil)
     entry = entry(love_name)
     Bindings::Port.new(entry, binding, native_name: "native", types: BindingsHelper.types,
       module_class: entry.function.wrap.instance_class, helpers: survey.catalog.helpers,
@@ -23,8 +23,8 @@ class PortRefusalsTest < Minitest::Test
   end
 
   # What Unsupported says of +love_name+, after its name.
-  def refusal(love_name, arguments: nil)
-    error = assert_raises(Bindings::Port::Unsupported) { port(love_name, arguments:).rbs }
+  def refusal(love_name, **)
+    error = assert_raises(Bindings::Port::Unsupported) { port(love_name, **).rbs }
 
     error.message.delete_prefix("#{love_name} ")
   end
@@ -33,6 +33,7 @@ class PortRefusalsTest < Minitest::Test
   # body.
   def test_a_function_with_no_body_in_a_wrap_file
     assert_equal "is not readable", refusal("love.data.getPackedSize")
+    assert_equal "is not readable", refusal("love.data.getPackedSize", assume: { "lua_isstring(L,1)" => true })
   end
 
   def test_a_release_of_what_is_not_pushed

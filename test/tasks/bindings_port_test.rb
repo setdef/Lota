@@ -111,6 +111,18 @@ class BindingsPortShapesTest < Minitest::Test
     assert_includes code, "if (argument1.has_value() && (!argument1.value()->a() || !argument1.value()->b())) {"
   end
 
+  # A field that a check compares with 0 is compared with nullptr only where
+  # it is a pointer, as clang-tidy's modernize-use-nullptr asks.
+  def test_a_check_of_a_number_field_compares_it_with_0
+    check = Bindings::Catalog::Check.new(variable: "t", condition: "t->count == 0", message: '"gone"')
+    header = "class Thing\n{\npublic:\n\tint count;\n};\n"
+
+    code = port("\tThing *t = luax_checkthing(L, 1);\n\tt->go();\n\treturn 0;\n",
+      helpers: { "luax_checkthing" => "Thing" }, checks: { "luax_checkthing" => check }, header:).definition
+
+    assert_includes code, "->count == 0) {"
+  end
+
   # An auto that takes what a method returns stays auto, since only a
   # vector is what a loop over it has to know.
   def test_a_value_the_module_returns_that_is_no_list_stays_auto
@@ -181,7 +193,7 @@ class BindingsPortShapesTest < Minitest::Test
 
     code = port(body, helpers: { "luax_checkthing" => "Thing" }, header: SOURCE).definition
 
-    assert_includes code, "auto *const next = t->next();"
+    assert_includes code, "\nauto *const next = t->next();"
   end
 
   def test_a_number_cast_to_lua_integer_past_the_last_argument_is_a_long
@@ -197,7 +209,9 @@ class BindingsPortShapesTest < Minitest::Test
   end
 
   def test_a_copy_of_a_string_that_is_no_parameter_is_kept
-    code = port("\tconst char *s = name();\n\tinstance()->set(std::string(s.c_str()));\n\treturn 0;\n").definition
+    body = "\tconst char *s = name();\n\tinstance()->set(std::string(s.c_str()), luaL_checknumber(L, 1));\n\treturn 0;\n"
+
+    code = port(body).definition
 
     assert_includes code, "std::string(s.c_str())"
   end
