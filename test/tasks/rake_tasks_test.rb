@@ -505,6 +505,54 @@ class RakeTasksTest < Minitest::Test
     assert_includes failure.message, "❌ rake_tasks_test:abort failed:\next/bad.cpp:1: error"
   end
 
+  # Runs +name+'s own actions, without its prerequisites, and answers each
+  # command they would have run with sh or ruby, having run none, with the
+  # block each gave.
+  def commands_of(name, &)
+    commands = []
+    record = -> (*command, **options, &check) { commands << [command, options, check] }
+    replacing(MAIN, :sh, record) do
+      replacing(MAIN, :ruby, record) { Rake::Task[name].execute }
+    end
+    commands
+  end
+
+  # Another lane of the gate builds tmp/engine/build as test:native builds
+  # its own tree, so the sanitized extension has a folder and a build of its
+  # own.
+  def test_the_sanitized_extension_is_configured_by_extconf_in_a_tree_of_its_own
+    command, options = commands_of("#{SANITIZED_EXT}/Makefile").fetch(0)
+
+    build = File.join(ROOT, "tmp/sanitize/build")
+    configure = ["--with-cmake-build-dir=#{build}", "--enable-native-test", "--enable-sanitizers"]
+
+    assert_equal [File.join(ROOT, "ext/lota/extconf.rb"), *configure], command
+    assert_equal({ chdir: SANITIZED_EXT }, options)
+  end
+
+  def test_the_sanitized_extension_is_built_by_make_where_it_was_configured
+    assert_equal [[["make"], { chdir: SANITIZED_EXT }]], commands_of("compile:sanitized").map { |command| command.first(2) }
+  end
+
+  # A sanitized run that fails fails the task, so a memory fault stops the
+  # gate.
+  def test_the_sanitized_runs_fail_their_task_when_their_tests_fail
+    failed = Struct.new(:success?, :exitstatus, :termsig).new(false, 1, nil)
+    {
+      "test:native" => "test/sanitizers/sanitizer_test.rb",
+      "test:quick:sanitized" => QUICK_SANITIZED.first,
+    }.each do |name, file|
+      replacing(SANITIZED, :command, -> (files, load_path:) { [{}, "ruby", *load_path, *files] }) do
+        command, _, check = commands_of(name).fetch(0)
+
+        assert_includes command, file, name
+        assert_equal ["lib", "test"], command[2, 2], name
+        error = assert_raises(RuntimeError) { check.call(false, failed) }
+        assert_includes error.message, "Command failed with status (1)", name
+      end
+    end
+  end
+
   # The gate's cpp:format checks the checkout's own layout, so this rewrites
   # a tree of its own: a test that rewrote the checkout's C++ would change a
   # contributor's unfinished work.

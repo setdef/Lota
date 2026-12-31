@@ -104,7 +104,7 @@ class TestFilesTest < Minitest::Test
   end
 
   # A run starts without what picked its files, so a test in it that
-  # invokes a test task, as rake_tasks_test.rb invokes test:native, runs
+  # invokes a test task, as sanitized_suite_test.rb invokes test:native, runs
   # that task's files, not the outer run's again, one run inside another.
   def test_a_run_starts_without_the_variables_that_picked_its_tests
     in_tree do |root|
