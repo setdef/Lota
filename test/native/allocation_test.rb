@@ -142,12 +142,15 @@ class AllocationTest < Minitest::Test
     Lota::Graphics.canvas = nil
     particles = Lota::Graphics::ParticleSystem.new(canvas)
     particles.colors = [[1, 0, 0, 1], [0, 1, 0, 0.5]]
+    buffer = Lota::Graphics::Buffer.new([{ name: "VertexPosition", format: :floatvec2, location: 0 }], 2, vertex: true)
     mesh = Lota::Graphics::Mesh.new(3, :fan)
 
     assert_embedded(
       "Native::Graphics.blend_state" => Lota::Native::Graphics.blend_state,
       "Native::Graphics.canvas's target" => targets.first,
       "ParticleSystem#colors" => particles.colors.first,
+      "Buffer#format" => buffer.__send__(:native).format.first,
+      "Mesh#vertex_format" => mesh.__send__(:native).vertex_format.first,
       "Mesh#vertex" => mesh.vertex(1),
       "Mesh#vertex_attribute" => mesh.vertex_attribute(1, 3),
       "ImageData#pixel" => Lota::Image::ImageData.new(2, 2).pixel(1, 1),

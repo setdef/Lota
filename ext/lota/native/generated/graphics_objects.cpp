@@ -100,15 +100,16 @@ Rice::Array w_Buffer_getFormat(const Buffer &t) {
   const auto &members = t.getDataMembers();
   Rice::Array results = ruby::array_with_room(members.size());
   for (const auto &member : members) {
-    Rice::Hash fields;
-    ruby::set_field(fields, "name", member.decl.name);
+    constexpr std::size_t field_count = 6;
+    Rice::Array fields = ruby::array_with_room(field_count);
+    fields.push(member.decl.name, false);
     const char *formatstr = "unknown";
     getConstant(member.decl.format, formatstr);
-    ruby::set_field(fields, "format", std::string(formatstr));
-    ruby::set_field(fields, "arraylength", member.decl.arrayLength);
-    ruby::set_field(fields, "location", member.decl.bindingLocation);
-    ruby::set_field(fields, "offset", member.offset);
-    ruby::set_field(fields, "size", member.size);
+    fields.push(std::string(formatstr), false);
+    fields.push(member.decl.arrayLength, false);
+    fields.push(member.decl.bindingLocation, false);
+    fields.push(member.offset, false);
+    fields.push(member.size, false);
     results.push(fields, false);
   }
   return results;
@@ -284,14 +285,15 @@ Rice::Array w_Mesh_getVertexFormat(const Mesh &t) {
     if (!getConstant(member.decl.format, tname)) {
       raise_enum_error("vertex attribute data type", getConstants(member.decl.format), tname);
     }
-    Rice::Hash fields;
-    ruby::set_field(fields, "name", member.decl.name);
-    ruby::set_field(fields, "location", member.decl.bindingLocation);
+    constexpr std::size_t field_count = 5;
+    Rice::Array fields = ruby::array_with_room(field_count);
+    fields.push(member.decl.name, false);
+    fields.push(member.decl.bindingLocation, false);
     const char *formatstr = "unknown";
     getConstant(member.decl.format, formatstr);
-    ruby::set_field(fields, "format", std::string(formatstr));
-    ruby::set_field(fields, "arraylength", member.decl.arrayLength);
-    ruby::set_field(fields, "offset", member.offset);
+    fields.push(std::string(formatstr), false);
+    fields.push(member.decl.arrayLength, false);
+    fields.push(member.offset, false);
     results.push(fields, false);
   }
   return results;

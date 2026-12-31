@@ -412,8 +412,11 @@ placement: "Array[number_or_text] | Transform",
       @body.any? { |node| node.each_node.any? { |inner| inner.kind == :record } }
     end
 
-    # The RBS of a Hash with a field for each push that names one.
+    # The RBS of a table with a field for each push that names one: an Array of
+    # the values in a list, and a Hash on its own.
     private def record_rbs
+      return "[#{results.map(&:last).join(', ')}]" if @list
+
       fields = pushes(@body).map { |push| "#{push.arguments[2].delete('"')}: #{result_type(push).last}" }
       "{ #{fields.join(', ')} }"
     end
@@ -911,12 +914,21 @@ line: node.line,
       # Room for every value, so Ruby keeps them in the Array's own slot
       # (native/ruby.hpp).
       when :list then ["Rice::Array results = ruby::array_with_room(#{rewrite(node.text)});"]
-      when :record then ["Rice::Hash fields;"]
+      when :record then emit_record
       when :stored then ["results.push(fields, false);"]
       when :each then ["for (#{rewrite(node.text)}) {", *emit(node.body), "}"]
       when :try then ["try {", *emit(node.body), "}", "catch (#{node.text}) {", *emit(node.alternative), "}"]
       else raise Unsupported, "#{@function.love_name} has a #{node.kind} in its bound form (line #{node.line})"
       end
+    end
+
+    # What holds a table's fields. An Array has room for them all, so Ruby keeps
+    # them in its own slot (native/ruby.hpp), and their count is a named
+    # constant, as clang-tidy asks of every number above four.
+    private def emit_record
+      return ["Rice::Hash fields;"] unless @list
+
+      ["constexpr std::size_t field_count = #{results.size};", "Rice::Array fields = ruby::array_with_room(field_count);"]
     end
 
     private def emit_expression(text)
@@ -1013,13 +1025,18 @@ line: node.line,
       type, = result_type(call)
       value = type ? convert(rewrite(whole_result(call.arguments[1], type)), call, type) : nil_value
       value = "#{value}.get()" if referenced(call.arguments[1])
-      return ["ruby::set_field(fields, #{call.arguments[2]}, #{many_value(value, call, type)});"] if call.arguments[2]
+      return emit_field(call.arguments[2], many_value(value, call, type)) if call.arguments[2]
 
       case @result_mode
       when :one then ["return #{value};"]
       when :many, :list then ["results.push(#{many_value(value, call, type)}, false);"]
       else raise Unsupported, "#{@function.love_name} pushes a result it does not return"
       end
+    end
+
+    # +value+ put in the table's field +name+.
+    private def emit_field(name, value)
+      [@list ? "fields.push(#{value}, false);" : "ruby::set_field(fields, #{name}, #{value});"]
     end
 
     # What a form returns where LÖVE pushes nil: an empty std::optional

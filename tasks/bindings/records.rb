@@ -9,7 +9,7 @@ require_relative "statements"
 
 module Bindings
   # The statements of a wrap function that returns a table with named fields,
-  # or a list of them, with each table made a Ruby Hash.
+  # or a list of them.
   #
   # LÖVE makes the table with lua_createtable, and sets each field with a push
   # of its value and a lua_setfield that names it (w_getStats,
@@ -17,6 +17,9 @@ module Bindings
   # gives each push its field's name as a third argument. In a list, a
   # lua_rawseti or a lua_settable then takes the whole table
   # (w_getFullscreenModes, wrap_Window.cpp:287-306).
+  #
+  # The port makes a table on its own a Hash, and each table of a list an Array
+  # of its values in LÖVE's order, which takes less time to fill and to read.
   module Records
     # What makes a table with room for named fields alone, rather than for a
     # list's elements.

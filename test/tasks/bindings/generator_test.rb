@@ -216,15 +216,15 @@ class GeneratorTest < Minitest::Test
   # w_Buffer_getFormat stores each member's table with lua_rawseti, and
   # reads the member's own fields from a struct inside it
   # (wrap_Buffer.cpp:384-421).
-  def test_a_list_of_tables_with_named_fields_is_an_array_of_hashes
+  def test_a_list_of_tables_with_named_fields_is_an_array_of_arrays
     port = port("Buffer:getFormat")
 
-    assert_includes port.definition, "for (const auto &member : members) {\nRice::Hash fields;\n" \
-      "ruby::set_field(fields, \"name\", member.decl.name);"
-    assert_includes port.definition, "ruby::set_field(fields, \"format\", std::string(formatstr));"
+    assert_includes port.definition, "for (const auto &member : members) {\n" \
+      "constexpr std::size_t field_count = 6;\nRice::Array fields = ruby::array_with_room(field_count);\n" \
+      "fields.push(member.decl.name, false);"
+    assert_includes port.definition, "fields.push(std::string(formatstr), false);"
     assert_includes port.definition, "results.push(fields, false);\n}\nreturn results;"
-    assert_includes port.rbs, "() -> Array[{ name: String, format: String, arraylength: Integer, location: Integer, " \
-      "offset: Integer, size: Integer }]"
+    assert_includes port.rbs, "() -> Array[[String, String, Integer, Integer, Integer, Integer]]"
   end
 
   # w_getFullscreenModes pushes each table's index before it, for
@@ -232,8 +232,7 @@ class GeneratorTest < Minitest::Test
   def test_the_index_of_a_table_in_a_list_is_left_out
     code = port("love.window.getFullscreenModes").definition
 
-    assert_includes code, "for (const auto &element : modes) {\nRice::Hash fields;\n" \
-      "ruby::set_field(fields, \"width\", element.width);"
+    assert_includes code, "Rice::Array fields = ruby::array_with_room(field_count);\nfields.push(element.width, false);"
   end
 
   # w_getJoysticks asks the engine for each Joystick by its index

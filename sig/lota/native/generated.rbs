@@ -502,7 +502,7 @@ module Lota
     end
 
     class Buffer
-      def format: () -> Array[{ name: String, format: String, arraylength: Integer, location: Integer, offset: Integer, size: Integer }]
+      def format: () -> Array[[String, String, Integer, Integer, Integer, Integer]]
 
       def clear: (?number_or_text? offsetp, ?number_or_text? sizep) -> nil
 
@@ -560,7 +560,7 @@ module Lota
     end
 
     class Mesh
-      def vertex_format: () -> Array[{ name: String, location: Integer, format: String, arraylength: Integer, offset: Integer }]
+      def vertex_format: () -> Array[[String, Integer, String, Integer, Integer]]
 
       def set_attribute_enabled: (text_or_number name, bool enable) -> nil
 
@@ -1844,7 +1844,7 @@ module Lota
 
       def self.fullscreen: () -> [bool, String]
 
-      def self.fullscreen_modes: (?number_or_text? argument1) -> Array[{ width: Integer, height: Integer, refreshrate: Float }]
+      def self.fullscreen_modes: (?number_or_text? argument1) -> Array[[Integer, Integer, Float]]
 
       def self.set_vsync: (number_or_text argument1) -> nil
 

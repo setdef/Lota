@@ -310,9 +310,8 @@ module Lota
       #
       #   buffer.format.map(&:name) # => ["VertexPosition", "VertexTexCoord", "VertexColor"]
       def format
-        @native.format.map do |member|
-          Format.new(name: member[:name], format: member[:format].to_sym, arraylength: member[:arraylength],
-            location: member[:location], offset: member[:offset], size: member[:size])
+        @native.format.map do |name, format, arraylength, location, offset, size|
+          Format.new(name:, format: format.to_sym, arraylength:, location:, offset:, size:)
         end
       end
 

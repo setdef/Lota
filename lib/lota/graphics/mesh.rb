@@ -368,9 +368,8 @@ module Lota
       #
       #   mesh.vertex_format.map(&:name) # => ["VertexPosition", "VertexTexCoord", "VertexColor"]
       def vertex_format
-        @native.vertex_format.map do |attribute|
-          VertexFormat.new(name: attribute[:name], location: attribute[:location], format: attribute[:format].to_sym,
-            arraylength: attribute[:arraylength], offset: attribute[:offset])
+        @native.vertex_format.map do |name, location, format, arraylength, offset|
+          VertexFormat.new(name:, location:, format: format.to_sym, arraylength:, offset:)
         end
       end
 

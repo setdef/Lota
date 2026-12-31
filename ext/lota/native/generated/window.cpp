@@ -17,6 +17,7 @@
 #include "image/ImageData.h"
 #include "window/Window.h"
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
@@ -94,10 +95,11 @@ Rice::Array w_getFullscreenModes(std::optional<NumberOrText<int>> argument1) {
   const std::vector<Window::DisplayMode> modes = instance()->getFullscreenModes(displayindex);
   Rice::Array results = ruby::array_with_room(modes.size());
   for (const auto &element : modes) {
-    Rice::Hash fields;
-    ruby::set_field(fields, "width", element.width);
-    ruby::set_field(fields, "height", element.height);
-    ruby::set_field(fields, "refreshrate", element.refreshRate);
+    constexpr std::size_t field_count = 3;
+    Rice::Array fields = ruby::array_with_room(field_count);
+    fields.push(element.width, false);
+    fields.push(element.height, false);
+    fields.push(element.refreshRate, false);
     results.push(fields, false);
   }
   return results;
