@@ -4,6 +4,8 @@
 module Lota
   class Data
     class DataView < Data
+      def initialize_copy: (DataView source) -> void
+
       def self.new: (Data data, number_or_text offset, ?number_or_text? size) -> DataView
     end
   end

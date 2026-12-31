@@ -6,6 +6,8 @@ module Lota
     class ByteData < Data
       type values = Array[Float | Integer | Array[Float | Integer]]
 
+      def initialize_copy: (ByteData source) -> void
+
       def self.new: (Integer | String | Data source, ?number_or_text? offset, ?number_or_text? size) -> ByteData
 
       def string=: (text_or_number | [String, number_or_text] string_and_offset) -> void

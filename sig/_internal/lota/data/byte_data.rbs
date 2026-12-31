@@ -8,8 +8,6 @@ module Lota
 
       private def self.from_native: (Native::ByteData native) -> ByteData
 
-      def initialize_copy: (ByteData source) -> void
-
       private def self.offset_and_values: (values arguments) -> [Float | Integer, Array[Float | Integer]]
     end
   end

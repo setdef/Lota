@@ -4,6 +4,8 @@
 module Lota
   module Image
     class CompressedImageData < Data
+      def initialize_copy: (CompressedImageData source) -> void
+
       def width: (?number_or_text? mipmap) -> Integer
 
       def height: (?number_or_text? mipmap) -> Integer

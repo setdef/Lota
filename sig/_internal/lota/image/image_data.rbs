@@ -8,8 +8,6 @@ module Lota
 
       private def self.from_native: (Native::ImageData native) -> ImageData
 
-      def initialize_copy: (ImageData source) -> void
-
       private def data_bytes: (Data data) -> String
     end
   end

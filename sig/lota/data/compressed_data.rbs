@@ -4,6 +4,8 @@
 module Lota
   class Data
     class CompressedData < Data
+      def initialize_copy: (CompressedData source) -> void
+
       def format: () -> Symbol
     end
   end

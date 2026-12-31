@@ -7,8 +7,6 @@ module Lota
       attr_reader native: Native::GlyphData
 
       private def self.from_native: (Native::GlyphData native) -> GlyphData
-
-      def initialize_copy: (GlyphData source) -> void
     end
   end
 end

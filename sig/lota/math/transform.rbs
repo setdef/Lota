@@ -6,6 +6,8 @@ module Lota
     class Transform < Object
       type matrix = Array[Symbol | String | Float | Integer | Array[Float | Integer]]
 
+      def initialize_copy: (Transform source) -> void
+
       def self.new: (?(number_or_text)? x, ?(number_or_text)? y, ?(number_or_text)? angle, ?(number_or_text)? sx, ?(number_or_text)? sy, ?(number_or_text)? ox, ?(number_or_text)? oy, ?(number_or_text)? kx, ?(number_or_text)? ky) -> Transform
 
       def inverse: () -> Transform

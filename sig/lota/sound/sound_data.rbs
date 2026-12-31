@@ -4,6 +4,8 @@
 module Lota
   module Sound
     class SoundData < Data
+      def initialize_copy: (SoundData source) -> void
+
       def self.new: (number_or_text samples, ?number_or_text? sample_rate, ?number_or_text? bit_depth, ?number_or_text? channels) -> SoundData
                   | (text_or_number | Filesystem::FileData file, ?number_or_text? buffer_size, ?(Symbol | text_or_number)? type) -> SoundData
                   | (Decoder decoder) -> SoundData

@@ -4,6 +4,8 @@
 module Lota
   module Image
     class ImageData < Data
+      def initialize_copy: (ImageData source) -> void
+
       def self.new: (number_or_text width, number_or_text height, ?(Symbol | String)? format, ?(text_or_number | Data)? rawdata) -> ImageData
                   | (file source) -> ImageData
 

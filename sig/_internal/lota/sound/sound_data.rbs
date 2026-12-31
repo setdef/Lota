@@ -9,8 +9,6 @@ module Lota
       private def self.from_native: (Native::SoundData native) -> SoundData
 
       private def self.silence: (number_or_text samples, number_or_text? sample_rate, number_or_text? bit_depth, number_or_text? channels) -> SoundData
-
-      def initialize_copy: (SoundData source) -> void
     end
   end
 end

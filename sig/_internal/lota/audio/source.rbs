@@ -8,8 +8,6 @@ module Lota
 
       private def self.from_native: (Native::Source native) -> Source
 
-      def initialize_copy: (Source source) -> void
-
       private def queue_pointer: (Fiddle::Pointer pointer, Array[number_or_text] region) -> bool
 
       private def self.numbers: (numbers value, Integer | Range[Integer] expected) -> Array[Float | Integer]

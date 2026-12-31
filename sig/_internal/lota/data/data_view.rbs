@@ -7,8 +7,6 @@ module Lota
       attr_reader native: Native::DataView
 
       private def self.from_native: (Native::DataView native) -> DataView
-
-      def initialize_copy: (DataView source) -> void
     end
   end
 end

@@ -12,6 +12,8 @@ module Lota
 
       type colors = Array[Float | Integer] | Array[Array[Float | Integer]]
 
+      def initialize_copy: (ParticleSystem system) -> void
+
       def self.new: (Texture texture, ?(number_or_text)? size) -> ParticleSystem
 
       def texture=: (Texture texture) -> void

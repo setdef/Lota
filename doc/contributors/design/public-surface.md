@@ -28,6 +28,8 @@ class Texture
 end
 ```
 
+`initialize_copy` is the one private method declared outside: a game calls it by `clone` and `dup`, and the reference documents what the copy is.
+
 That line is how about 50 public classes, which each wrap one of `Lota::Native`'s, are checked in full without naming it in public. `Lota::Object` defines the protected reader, and each class's internal signature narrows what the reader returns and types `@native`. Two rules follow:
 
 - **A class with subclasses that wrap other engine classes has no type for `@native`.** Steep takes one type for an instance variable in a class and all its subclasses. So the signatures of `Lota::Object`, `Lota::Data`, `Lota::Physics::Shape`, and `Lota::Physics::Joint` say `native ()`, which declares the reader without the variable, and their code calls `native`. In their code, Steep doesn't check `@native`, and its default level says nothing.

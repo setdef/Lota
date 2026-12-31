@@ -45,8 +45,9 @@ class SignatureSides
     end
 
     # The Declared of +member+, or nil for one that has no side of its own:
-    # an include, a type, or initialize, which Ruby keeps private though its
-    # signature is that of new.
+    # an include, a type, initialize, which Ruby keeps private though its
+    # signature is that of new, or initialize_copy, which Ruby keeps private
+    # though a game calls it by clone and dup, and the reference documents it.
     def declared(member)
       case member
       when *VARIABLES then Declared.new(label: "#{@name}: #{member.name}", reach: false)
@@ -57,7 +58,7 @@ class SignatureSides
     end
 
     private def called(kind, name)
-      return if name == :initialize
+      return if %i[initialize initialize_copy].include?(name)
 
       instance = kind == :instance
       owner = instance ? @module : @module.singleton_class

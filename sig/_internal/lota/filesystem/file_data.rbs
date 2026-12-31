@@ -7,8 +7,6 @@ module Lota
       attr_reader native: Native::FileData
 
       private def self.from_native: (Native::FileData native) -> FileData
-
-      def initialize_copy: (FileData source) -> void
     end
   end
 end

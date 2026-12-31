@@ -28,6 +28,8 @@ module SignatureSidesExample
     alias hit beat
 
     private def tighten = nil
+
+    private def initialize_copy(_drum) = nil
   end
 
   Snare = Drum
@@ -45,6 +47,8 @@ class SignatureSidesTest < Minitest::Test
 
       class Drum
         def initialize: () -> void
+
+        def initialize_copy: (Drum drum) -> void
 
         def self.tuned: () -> Drum
 

@@ -8,8 +8,6 @@ module Lota
 
       private def self.from_native: (Native::ParticleSystem native) -> ParticleSystem
 
-      def initialize_copy: (ParticleSystem system) -> void
-
       private def range: (range value) -> [Float | Integer, (Float | Integer)?]
 
       private def pair: (range value) -> [Float | Integer, Float | Integer]

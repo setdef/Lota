@@ -8,8 +8,6 @@ module Lota
 
       private def self.from_native: (Native::Transform native) -> Transform
 
-      def initialize_copy: (Transform source) -> void
-
       private def self.native_of: (Transform transform) -> Native::Transform
 
       private def self.layout_and_elements: (matrix matrix) -> [String?, Array[Float | Integer]]
