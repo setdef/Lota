@@ -331,7 +331,7 @@ module Lota
 
       if no_game_code?
         raise "No code to run at #{@path}\nYour game might be packaged incorrectly.\n" \
-          "Make sure main.rb is at the top level of the zip or folder."
+          "Make sure #{@main_name || 'main.rb'} is at the top level of the zip or folder."
       elsif (invalid_game_path = @invalid_game_path)
         raise "Cannot load game at path '#{invalid_game_path}'.\nMake sure a folder exists at the specified path."
       end
