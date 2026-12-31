@@ -275,7 +275,7 @@ class ExtconfTest < Minitest::Test
       refute status.success?
       assert_includes output, "This Lota pins no prebuilt engine for ios-arm64-simulator"
       assert_includes output, "--with-lota-source=DIR"
-      refute_includes output, "Lota has no build for"
+      refute_includes output, "This gem is for apps on phones"
       refute_path_exists File.join(root, "Makefile")
     end
   end
@@ -290,7 +290,7 @@ class ExtconfTest < Minitest::Test
       refute status.success?
       assert_includes output, "This Lota pins no prebuilt engine for android-x86_64"
       refute_includes output, "ios"
-      refute_includes output, "Lota has no build for"
+      refute_includes output, "This gem is for apps on phones"
       refute_path_exists File.join(root, "Makefile")
     end
   end
