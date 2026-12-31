@@ -21,9 +21,10 @@ module Lota
       # compiled for a Ruby loads in another only when the two lines are the
       # same: a Ruby 4.1 of someone else's can have the ABI of Outfit's, and
       # lengths of 32 bits where Outfit's has 64 on Windows, and then an
-      # extension of the one crashes the other.
-      def self.facts
-        build = RbConfig::CONFIG.values_at("arch", "LIBRUBY_RELATIVE")
+      # extension of the one crashes the other. +config+ is what the Ruby
+      # was built with.
+      def self.facts(config = RbConfig::CONFIG)
+        build = config.values_at("arch", "LIBRUBY_RELATIVE")
         [RUBY_ENGINE, Gem.extension_api_version, *build, RbConfig::SIZEOF["rb_len_t"]].join(" ")
       end
 

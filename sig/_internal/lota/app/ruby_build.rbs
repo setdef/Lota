@@ -6,7 +6,7 @@ module Lota
     module RubyBuild
       HEADING: String
 
-      def self.facts: () -> String
+      def self.facts: (?Hash[String, String] config) -> String
 
       def self.report: () -> Array[String]
     end
