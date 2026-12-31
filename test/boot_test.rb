@@ -93,14 +93,14 @@ module Lota
     def test_a_file_uri_names_the_path_it_encodes
       assert_equal File.expand_path("/games/my pong"), Lota::Boot.new(nil, ["file:///games/my%20pong"]).directory
       assert_equal "content://a/b%20c", Lota::Boot.new(nil, ["content://a/b%20c"]).directory
-      assert_equal "caf\u00e9", Lota::Boot.uridecode("caf%C3%A9")
+      assert_equal "caf\u00e9", File.basename(Lota::Boot.new(nil, ["file:///games/caf%C3%A9"]).directory)
     end
 
     # LÖVE given no game looks in no folder for one (boot.lua:156-170), not
     # even the one it runs in.
     def test_with_no_game_there_is_no_folder_and_conf_rb_beside_it_is_not_loaded
       write("conf.rb", "raise 'conf.rb was loaded'\n")
-      no_game = Lota::Boot.no_game
+      no_game = Lota::Boot.new(nil)
 
       assert_nil no_game.directory
       Dir.chdir(@directory) { assert_nil no_game.configure }
@@ -111,7 +111,7 @@ module Lota
     # ahead of whatever was there, so it is the game's.
     def test_a_game_dropped_on_the_no_game_screen_is_the_game_it_restarts_into
       dropped = { "_noGameRestartInfo" => { "gamepath" => "games/pong" } }
-      no_game = Lota::Boot.no_game(["level2"])
+      no_game = Lota::Boot.new(nil, ["level2"])
       no_game.__send__(:start_dropped_game, dropped)
 
       assert_equal File.expand_path("games/pong"), no_game.directory
@@ -135,7 +135,7 @@ module Lota
         { "_noGameRestartInfo" => "games/pong" },
         { "_noGameRestartInfo" => { "gamepath" => 1.0 } },
       ].each do |value|
-        no_game = Lota::Boot.no_game
+        no_game = Lota::Boot.new(nil)
         no_game.__send__(:start_dropped_game, value)
 
         assert_nil no_game.directory, value.inspect

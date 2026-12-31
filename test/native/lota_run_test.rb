@@ -592,7 +592,7 @@ class LotaRunTest < Minitest::Test
   # Before Lota::Boot opens them, no module is open, as before LÖVE's boot
   # there is no love.timer.
   def test_every_module_is_nil_through_its_accessor_until_it_is_opened
-    script = "p Lota::Boot::MODULES.keys.filter_map { |name| Lota.public_send(name) }"
+    script = "p Lota::Settings.new.modules.instance_variables.filter_map { |name| Lota.public_send(name.to_s.delete_prefix('@')) }"
     output, status = ruby_of_its_own("-rlota", "-e", script)
 
     assert_predicate status, :success?, output
