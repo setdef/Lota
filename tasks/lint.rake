@@ -87,7 +87,7 @@ namespace :reuse do
         end
 
         puts "  Annotating #{file} with #{license}"
-        sh "reuse annotate --license #{license} --copyright '#{copyright}' --skip-existing '#{file}'", verbose: false
+        sh "reuse", "annotate", "--license", license, "--copyright", copyright, "--skip-existing", file, verbose: false
       end
     end
   end
