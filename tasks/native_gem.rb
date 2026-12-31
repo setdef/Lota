@@ -136,19 +136,25 @@ class NativeGem
     File.join(File.dirname(@bundle), @format.directory)
   end
 
-  # What the source gem has that no desktop app reads: the extension's
-  # sources and phone hosts, and the signatures of Lota's internal code,
-  # which RBS skips.
-  UNREAD = %w[ext sig/_internal].freeze
+  # What the source gem has that no desktop app is built from: the phone
+  # hosts and whatever else only a phone build reads (a desktop's
+  # extconf.rb reads phone/target.rb too), and the signatures of Lota's
+  # internal code, which RBS skips.
+  UNREAD = %r{\A(?:
+    ext/lota/phone/(?!target\.rb\z) |
+    ext/lota/engine/(?:sources|dependencies)_(?:android|ios)\.cmake\z |
+    ext/lota/engine/(?:coreaudio|vulkan_present)\.patch\z |
+    ext/lota/native/audio_session_ios\. |
+    sig/_internal/
+  )}x
 
-  # The source gem's folders whose files this gem doesn't copy: the
-  # license texts, which it chooses by what its files use, so it may leave
-  # out a text the repository ships; and UNREAD, since this gem compiles
-  # nothing, a phone build takes the source gem, and the paths of some of
-  # those files are too deep for an app on Windows
-  # (doc/contributors/design/packaging.md, "Platform gems").
-  def assembled
-    [LICENSES, *UNREAD]
+  # Whether the gem copies the source gem's +file+. It leaves out UNREAD,
+  # some of whose paths are too deep for an app on Windows
+  # (doc/contributors/design/packaging.md, "Platform gems"), and the license
+  # texts, which it chooses by what its files use, so it may leave out a
+  # text the repository ships.
+  def copies?(file)
+    !file.start_with?("#{LICENSES}/") && !file.match?(UNREAD)
   end
 
   # Builds the gem in a staging directory under +work+ and returns the
@@ -160,7 +166,7 @@ class NativeGem
     stage = File.join(work, "stage")
     FileUtils.rm_rf(stage)
     spec = source_spec
-    files = spec.files.reject { |file| assembled.any? { |folder| file.start_with?("#{folder}/") } }
+    files = spec.files.select { |file| copies?(file) }
     files.each { |file| copy(File.join(@root, file), File.join(stage, file)) }
     companions.each_key { |companion| copy(File.join(@root, companion), File.join(stage, companion)) }
     files += stage_bundle(stage) + companions.keys

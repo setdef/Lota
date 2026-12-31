@@ -88,7 +88,7 @@ class PackageCheckRunsTest < Minitest::Test
 
     def initialize(record) = @record = record
     def build(_dir) = package
-    def assembled = []
+    def copies?(_file) = true
     def licensing = self
     def framework_for(name) = record.call(name)
   end

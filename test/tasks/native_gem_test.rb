@@ -116,7 +116,7 @@ module Lota
     def test_it_ships_the_source_gems_files_with_the_bundle_frameworks_and_licensing
       source = Gem::Specification.load(File.join(ROOT, "lota.gemspec")).files
 
-      assert_empty source.grep_v(%r{\A(?:LICENSES|ext|sig/_internal)/}) - spec.files
+      assert_empty source.grep_v(%r{\ALICENSES/}).grep_v(NativeGem::UNREAD) - spec.files
       assert_includes spec.files, BUNDLE
       assert_includes spec.files, "REUSE.toml"
       if LINUX
@@ -129,12 +129,30 @@ module Lota
       assert_empty spec.files.grep(%r{\ANOTICES/})
     end
 
-    # An app on Windows has the gem's files at the deepest of its paths, and
-    # nothing there reads the extension's sources or the signatures of Lota's
-    # internal code. Frameworks are macOS's.
-    def test_it_adds_no_path_longer_than_a_license_texts_to_an_app
-      assert_empty spec.files.grep(%r{\A(?:ext|sig/_internal)/})
-      longest = "LICENSES/LicenseRef-libmodplug-Public-Domain.txt".size
+    # The extension's source stays with the extension, whatever a phone build
+    # alone reads or RBS skips. An app on Windows has the gem's files at the
+    # deepest of its paths. Frameworks are macOS's.
+    def test_it_leaves_out_what_no_desktop_app_is_built_from
+      assert_empty spec.files.grep(%r{\A(?:sig/_internal|ext/lota/phone/host)/})
+      kept = %w[
+        CMakeLists.txt
+        engine/mesh.patch
+        engine/sources_linux.cmake
+        native/generated/graphics_particle_system.cpp
+        phone/target.rb
+        preload/preload_windows.cpp
+      ]
+      left_out = %w[
+        engine/sources_ios.cmake
+        engine/dependencies_android.cmake
+        engine/coreaudio.patch
+        native/audio_session_ios.mm
+        phone/ios.rb
+        phone/engines.txt
+      ]
+      assert_empty kept.map { |file| "ext/lota/#{file}" } - spec.files
+      assert_empty spec.files & left_out.map { |file| "ext/lota/#{file}" }
+      longest = "ext/lota/native/generated/graphics_particle_system.cpp".size
       assert_empty(spec.files.grep_v(%r{\Alib/lota/frameworks/}).select { |file| file.size > longest })
     end
 
@@ -147,7 +165,10 @@ module Lota
     end
 
     # LICENSES holds what the gem's files use: the licenses of the
-    # frameworks and bundled libraries, from ext/lota/licenses. Each
+    # frameworks and bundled libraries, from ext/lota/licenses, and the
+    # repository's CC0-1.0, which lib/lota/fuse/fledge.lock is under. SDL's
+    # dlmalloc and PDCLib code are under it too, but neither platform's SDL
+    # compiles them, since both define HAVE_MALLOC and HAVE_STRTOK_R. Each
     # platform's libraries bring their own: libm's SunPro and bzip2's on
     # Linux, and on macOS the Unicode license HarfBuzz 6.0.0's data was under.
     def test_the_gem_ships_the_license_texts_its_files_use_and_no_other
@@ -164,6 +185,7 @@ module Lota
       assert_includes licenses, "MIT-0"
       assert_includes licenses, "LicenseRef-libmodplug-Public-Domain"
       %w[TU-Berlin-1.0 MIT-open-group ISC LicenseRef-libmodplug-MikMod].each { |id| assert_includes licenses, id }
+      assert_includes licenses, "CC0-1.0"
       if LINUX
         %w[SunPro HPND-sell-variant bzip2-1.0.6 Unicode-3.0].each { |id| assert_includes licenses, id }
       else

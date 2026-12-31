@@ -27,7 +27,7 @@ Gem::Specification.new do |spec|
   spec.metadata["changelog_uri"] = "#{spec.metadata['source_code_uri']}/blob/trunk/CHANGELOG.md"
 
   # Ship what an installed game loads, and the sources of the extension,
-  # which the precompiled gem carries compiled instead (tasks/native_gem.rb).
+  # which the precompiled gem also carries compiled (tasks/native_gem.rb).
   # Listing paths keeps development files (plans, tasks, tests, tool
   # configuration, vendor/love, and the test-only extension in
   # ext/lota/native_test) out without a deny list that every new file has

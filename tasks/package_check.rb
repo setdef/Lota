@@ -196,7 +196,7 @@ class PackageCheck
       env = isolated_env(home)
       @gems.each do |gem|
         verify_files(gem, unpack(packages.fetch(gem), work), gem.packaged + gem.native_packaged,
-          assembled: gem.native.assembled)
+          copied: gem.native.method(:copies?))
         install(gem, packages.fetch(gem), env, work)
       end
       installed = @gems.to_h { |gem| [gem, Dir.glob(File.join(home, "gems", "#{gem.name}-*")).first] }
@@ -320,7 +320,7 @@ class PackageCheck
   private def build_native(gem, work)
     package = gem.native.build(File.join(work, "native", gem.name))
     unpacked = unpack(package, work)
-    verify_files(gem, unpacked, gem.packaged + gem.native_packaged, assembled: gem.native.assembled)
+    verify_files(gem, unpacked, gem.packaged + gem.native_packaged, copied: gem.native.method(:copies?))
     verify_licensing(gem, unpacked)
     verify_sources(gem, unpacked)
     package
@@ -359,12 +359,12 @@ class PackageCheck
   end
 
   # Fails when the package at +dir+ ships a path outside +allowed+, or
-  # lacks a file of the working tree's, except under +assembled+, which
-  # the package builds for itself.
-  private def verify_files(gem, dir, allowed, assembled: [])
+  # lacks a file of the working tree's that +copied+ says the package
+  # copies.
+  private def verify_files(gem, dir, allowed, copied: -> (_) { true })
     packaged = contents(dir)
     unexpected = self.class.unexpected_files(allowed, packaged)
-    tree = working_tree(gem).reject { |path| assembled.any? { |prefix| path.start_with?("#{prefix}/") } }
+    tree = working_tree(gem).select { |path| copied.call(path) }
     missing = self.class.missing_files(tree, packaged)
     problems = []
     problems << "ships development files:\n#{list(unexpected)}" if unexpected.any?
