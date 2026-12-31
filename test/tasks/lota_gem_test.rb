@@ -10,6 +10,7 @@ require "bundler" # before a build loads it, since loading it changes ENV, which
 require "rubygems/package"
 require "tmpdir"
 require "rake"
+require_relative "../callback_helper"
 require_relative "../replaced_method"
 require_relative "../../tasks/gem_kind"
 require_relative "../../tasks/lota_gem"
@@ -19,6 +20,10 @@ require_relative "../../tasks/lota_gem"
 # installing it, and running a game from it is .github/app_gem.sh's, on a
 # computer that can build one.
 class LotaGemTest < Minitest::Test
+  # Building the app reads the conf.rb it writes for it, as lota fuse reads
+  # a game's, in this process, which defines Lota.conf. Booting reads no
+  # conf.rb while it is defined, so CallbackHelper takes it away again.
+  include CallbackHelper
   include ReplacedMethod
 
   FULL_NAME = "lota-#{Lota::VERSION}-arm64-darwin"

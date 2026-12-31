@@ -76,8 +76,12 @@ module Lota
 
       opened = READERS.select { |name, _| Native.const_get(name).open? }
       opened.reduce({}) { |state, (name, readers)| state.merge(settings(Lota.const_get(name), readers)) }
-        .merge(window, graphics, gamepad_mappings)
+        .merge(window, graphics, gamepad_mappings, conf)
     end
+
+    # Booting reads no conf.rb while Lota.conf is defined, so one that a test
+    # leaves defined is what every later test boots with.
+    private_class_method def self.conf = { "Lota.conf defined" => Lota.respond_to?(:conf) }
 
     private_class_method def self.settings(owner, readers)
       readers.to_h { |reader| ["#{owner}.#{reader}", owner.public_send(reader)] }
