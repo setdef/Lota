@@ -8,7 +8,7 @@ module Lota
 
       def self.start: (Thread thread, Array[::Object?] arguments) -> void
 
-      private def self.load_decorations: (?main: bool) -> void
+      private def self.load_decorations: (?main: bool, ?names: Module) -> void
 
       private def self.quietly: [T] (?main: bool) { () -> T } -> T
 

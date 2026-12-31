@@ -40,11 +40,11 @@ module Lota
       # that Ractor's own objects; once the Ractor ends, the next
       # collection marks them, freed, and Ruby stops with "[BUG] try to
       # mark T_NONE object". Loaded once, they fire no autoload in any
-      # Ractor, whenever $LOAD_PATH changes.
-      private_class_method def self.load_decorations(main: Ractor.main?)
+      # Ractor, whenever $LOAD_PATH changes. +names+ has Ruby's constants.
+      private_class_method def self.load_decorations(main: Ractor.main?, names: ::Object)
         return unless main
 
-        DECORATIONS.each { |name| ::Object.const_get(name) if ::Object.autoload?(name) }
+        DECORATIONS.each { |name| names.const_get(name) if names.autoload?(name) }
       end
 
       # Runs the block with Ruby's warnings of experimental features off,
