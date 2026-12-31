@@ -344,8 +344,10 @@ module Bench
   # since anything else running on the machine only ever adds time.
   class Runner
     # [timeout] Seconds a run may take before it is stopped and fails.
-    def initialize(settings:, love:, directory:, out: $stdout, timeout: TIMEOUT)
+    # [join] Waits for a run, as Bench.spawn's +join+ does.
+    def initialize(settings:, love:, directory:, out: $stdout, timeout: TIMEOUT, join: JOIN)
       @timeout = timeout
+      @join = join
       @settings = settings
       @love = love
       @directory = directory
@@ -403,7 +405,7 @@ module Bench
     # report at +report+, and returns its output and status, as
     # Bench.spawn does.
     private def execute(scenario, environment, _report)
-      Bench.spawn(environment, scenario.command(love: @love), timeout: @timeout)
+      Bench.spawn(environment, scenario.command(love: @love), timeout: @timeout, join: @join)
     end
 
     # How a run with +environment+ that ran too long was stopped, and for
@@ -549,20 +551,26 @@ module Bench
   # How long a run that ran too long has, once asked where it is, to say.
   WHERE = 5
 
+  # Waits +seconds+ for the thread that waits for a run's process, and
+  # answers the thread, or +nil+ if the run is still going.
+  JOIN = -> (run, seconds) { run.join(seconds) }
+
   # Runs +command+ with +environment+ added to this process's, and returns
   # its output and status, or a +nil+ status if it ran past +timeout+
   # seconds and was killed, with every process it started. Before it is
   # killed, a run is sent SIGUSR1 and given WHERE seconds, so one that
   # says where it is when asked, as the parity probe's timing mode does,
-  # says so in its output.
-  def self.spawn(environment, command, timeout: TIMEOUT)
+  # says so in its output. +join+ does both waits, as JOIN does, and says
+  # when a run's time is up, so a test can have it up once the run has got
+  # where the test wants it, however long the computer takes.
+  def self.spawn(environment, command, timeout: TIMEOUT, join: JOIN)
     Open3.popen2e(environment, *command, pgroup: true) do |stdin, output, wait|
       stdin.close
       reader = Thread.new { output.read }
-      finished = wait.join(timeout)
+      finished = join.call(wait, timeout)
       unless finished
         ask_where(wait.pid)
-        wait.join(WHERE)
+        join.call(wait, WHERE)
         stop(wait.pid)
       end
       [reader.value, finished && wait.value]

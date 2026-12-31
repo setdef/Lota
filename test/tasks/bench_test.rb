@@ -463,25 +463,54 @@ class BenchTest < Minitest::Test
     assert_equal lota + %w[rectangle set_color color_reader calls].map { |name| "love #{name} (luajit)" }, both
   end
 
-  # The run has ten seconds, not a fraction of one, to print before it is
-  # killed, so a busy machine that is slow to start sh does not kill it
-  # before it has printed anything; its sleep outlasts any machine.
+  # Waits for a run as Bench.spawn does, but has the run's time up once it
+  # has made the file +ready+, so that no busy computer stops a run before
+  # it has got that far, and then gives it as long as it takes to say
+  # where it is and end.
+  def time_up_once(ready)
+    asked = false
+    lambda do |run, _seconds|
+      return run.join if asked
+
+      asked = true
+      until File.exist?(ready)
+        return run if run.join(0.01)
+      end
+      nil
+    end
+  end
+
+  # The run's sleep outlasts any computer.
   def test_spawn_kills_a_run_that_takes_too_long
-    output, status = Bench.spawn({}, ["sh", "-c", "echo started; sleep 600"], timeout: 10)
+    in_tree do |dir|
+      ready = File.join(dir, "ready")
+      script = "echo started; : > #{ready}; sleep 600"
+      output, status = Bench.spawn({}, ["sh", "-c", script], join: time_up_once(ready))
+
+      assert_nil status
+      assert_equal "started\n", output
+    end
+  end
+
+  # However long the run takes to start, its time is up, since it never ends.
+  def test_spawn_kills_a_run_once_its_seconds_have_passed
+    _, status = Bench.spawn({}, ["sh", "-c", "sleep 600"], timeout: 0.1)
 
     assert_nil status
-    assert_equal "started\n", output
   end
 
   # Before it kills a run that took too long, spawn asks it with SIGUSR1
   # to say where it is, as the parity probe's timing mode does by printing
   # its frame and every thread's backtrace, and gives it a few seconds to.
   def test_spawn_asks_a_run_that_takes_too_long_where_it_is_before_killing_it
-    script = 'trap "echo where; exit 0" USR1; echo started; while :; do sleep 1; done'
-    output, status = Bench.spawn({}, ["sh", "-c", script], timeout: 10)
+    in_tree do |dir|
+      ready = File.join(dir, "ready")
+      script = %(trap "echo where; exit 0" USR1; echo started; : > #{ready}; while :; do sleep 1; done)
+      output, status = Bench.spawn({}, ["sh", "-c", script], join: time_up_once(ready))
 
-    assert_nil status
-    assert_equal "started\nwhere\n", output
+      assert_nil status
+      assert_equal "started\nwhere\n", output
+    end
   end
 
   # A stand-in love that plays a game's frames into its progress file and
@@ -498,6 +527,7 @@ class BenchTest < Minitest::Test
       $stdout.sync = true
       puts "frame 7 of the script"
       File.write(ENV.fetch("LOTA_PARITY_PROGRESS"), "7\\n")
+      File.write(#{File.join(dir, 'ready').dump}, "")
       sleep 600
     RUBY
     File.chmod(0o755, path)
@@ -507,7 +537,7 @@ class BenchTest < Minitest::Test
   def test_the_runner_says_how_long_a_stopped_run_ran_what_it_printed_and_where_it_got_to
     in_tree do |dir|
       runner = Bench::Runner.new(settings: Bench::Settings.from("BENCH_RUNS" => "1"), love: hanging_love(dir),
-        directory: File.join(dir, "runs"), out: StringIO.new, timeout: 10)
+        directory: File.join(dir, "runs"), out: StringIO.new, timeout: 10, join: time_up_once(File.join(dir, "ready")))
       scenario = Bench::Scenario.new(engine: "love", jit: "luajit", name: "flash_blip")
       error = assert_raises(Bench::Failure) { runner.call([scenario]) }
 

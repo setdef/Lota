@@ -180,7 +180,6 @@ QUICK_LEAVES_OUT = %w[
   NativeGemTest#test_a_source_archive_that_is_missing_or_not_the_one_recorded_stops_the_build
   NativeGemTest#test_a_bundled_library_the_record_lacks_stops_the_build
   LicensingBundleTest
-  BenchTest#test_spawn_kills_a_run_that_takes_too_long
   HungProcessTest
   GeneratorTest#test_the_drift_gate_reports_edited_missing_and_stale_files
   GeneratorTest#test_the_committed_bindings_match_the_generator
@@ -240,7 +239,6 @@ AT_ONCE_SLICES = {
   "test/native/lota_run_test.rb" => 14,
   "test/native/thread_module_test.rb" => 3,
   "test/fuse_test.rb" => 6,
-  "test/tasks/bench_test.rb" => 3,
   "test/tasks/native_gem_test.rb" => 3,
 }.freeze
 

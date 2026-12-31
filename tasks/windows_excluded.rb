@@ -57,6 +57,7 @@ module WindowsExcluded
         BenchTest#test_a_phone_run_whose_report_never_comes_fails_once_its_time_is_up_and_ends_the_app
         BenchTest#test_a_phone_run_never_copies_back_an_earlier_runs_report
         BenchTest#test_spawn_kills_a_run_that_takes_too_long
+        BenchTest#test_spawn_kills_a_run_once_its_seconds_have_passed
         BenchTest#test_spawn_asks_a_run_that_takes_too_long_where_it_is_before_killing_it
         BenchTest#test_the_runner_fails_with_the_output_of_a_failed_run
         BenchTest#test_the_runner_measures_the_scenarios_after_one_that_fails
