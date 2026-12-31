@@ -7,6 +7,7 @@
 
 require_relative "native_helper"
 require_relative "../engine_helper"
+require_relative "../replaced_method"
 
 module Lota
   module Thread
@@ -31,6 +32,7 @@ end
 # threads, each test in a Ruby of its own.
 class ThreadValuesTest < Minitest::Test
   include ThreadsRactorHere
+  include ReplacedMethod
 
   POINTER = "a Fiddle::Pointer works on the main thread alone, so pass the Lota::Data that it points into"
   EXPECTED = "boolean, number, string, love type, or table expected"
@@ -52,12 +54,13 @@ class ThreadValuesTest < Minitest::Test
   def test_a_channel_carries_a_copy_that_its_receiver_may_change
     sent = { "names" => [+"Ada", { deep: +"Grace" }] }
     @channel.push(sent)
+    sent["names"].first << "!"
     seen = @channel.peek
     received = @channel.pop
     [seen, received].each { |value| value["names"][1][:deep] << " H." and value["names"] << 3 }
 
     assert_equal({ "names" => ["Ada", { deep: "Grace H." }, 3] }, received)
-    assert_equal({ "names" => ["Ada", { deep: "Grace" }] }, sent)
+    assert_equal({ "names" => ["Ada!", { deep: "Grace" }] }, sent)
     refute_same seen, received
   end
 
@@ -118,6 +121,8 @@ class ThreadValuesTest < Minitest::Test
       -> { @channel.push(-> {}) } => "#1 to 'push' (#{EXPECTED})",
       -> { @channel.supply($stdout, 0) } => "#1 to 'supply' (#{EXPECTED})",
       -> { thread.start(1, looped) } => "#2 to 'start' (#{POINTER})",
+      -> { @channel.push({ at: 1, pointer: looped }) } => "#1 to 'push' (#{POINTER})",
+      -> { thread.start($stdout) } => "#1 to 'start' (boolean, number, string, love type, or flat table expected)",
     }
 
     refused.each { |call, why| assert_equal "bad argument #{why}", assert_raises(ArgumentError, &call).message }
@@ -135,6 +140,13 @@ class ThreadValuesTest < Minitest::Test
 
     assert_equal ["Cycle detected in table"] * 6, calls.map { |call| assert_raises(RuntimeError, &call).message }
     assert_equal [0, false], [@channel.count, thread.running?]
+  end
+
+  def test_a_table_may_hold_another_one_twice
+    point = [1, 2]
+    @channel.push([point, { point => point }])
+
+    assert_equal [[1, 2], { [1, 2] => [1, 2] }], @channel.pop
   end
 
   # wrap_ThreadModule.cpp, w_newThread: text with a line's end, or of 1024
@@ -185,6 +197,86 @@ class ThreadValuesTest < Minitest::Test
     assert_match(/\Astring:2:in .*: boom \(RuntimeError\)/, raised.error)
     assert_includes broken.error, "SyntaxError"
     refute raised.running? || broken.running?
+  end
+
+  # The thread that ran +code+ with +arguments+, and what Ruby was told as its
+  # Ractor was made: the Ractor's name, and whether Ruby would warn. This
+  # Ractor stands in for the one the thread would have.
+  def start_here(code, *)
+    told = nil
+    here = lambda do |*values, name:, &body|
+      told = [name, Warning[:experimental]]
+      body.call(*values)
+    end
+    thread = Lota::Thread::Thread.new(code)
+    replacing(Ractor, :new, here) { assert thread.start(*) }
+    [thread, told]
+  end
+
+  # Ruby warns that Ractors are experimental, which a game's player reads.
+  def test_a_thread_starts_under_its_name_and_without_a_warning
+    was = Warning[:experimental]
+    Warning[:experimental] = true
+    thread, told = start_here("Lota::Thread.channel('out').push(ARGV)\n", 1, "two")
+
+    assert_equal ["@string", false], told
+    assert Warning[:experimental], "Ruby would no longer warn of the game's own Ractors"
+    assert_equal [1, "two"], Lota::Thread.channel("out").pop
+    refute_predicate thread, :running?
+  ensure
+    Warning[:experimental] = was
+  end
+
+  def test_a_started_thread_keeps_the_error_that_ended_it
+    thread, = start_here("raise 'boom'\n")
+
+    assert_match(/: boom \(RuntimeError\)/, thread.error)
+  end
+
+  # Otherwise Thread#wait would never return.
+  def test_a_thread_whose_ractor_cannot_be_made_is_not_left_running
+    thread = Lota::Thread::Thread.new("nil\n")
+    replacing(Ractor, :new, -> (*, **) { raise ThreadError, "can't create Thread" }) do
+      assert_raises(ThreadError) { thread.start }
+    end
+
+    refute_predicate thread, :running?
+  end
+
+  # Ruby's constants, of which the gems +waiting+ are yet to load.
+  Constants = Struct.new(:waiting) do
+    def autoload?(name) = waiting.include?(name) ? "#{name}.rb" : nil
+    def const_get(name) = waiting.delete(name) || raise(NameError, "uninitialized constant #{name}")
+  end
+
+  # Ruby crashes when a thread's Ractor loads one of them (Body.load_decorations).
+  def test_the_gems_that_decorate_an_error_load_before_a_threads_code_runs
+    body = Lota::Thread.const_get(:Body)
+    some, others = Constants.new(%i[ErrorHighlight SyntaxSuggest Timer]), Constants.new(%i[DidYouMean])
+    [some, others].each { |names| body.__send__(:load_decorations, names:) }
+
+    assert_equal [[:Timer], []], [some.waiting, others.waiting]
+
+    steps = []
+    replacing(body, :load_decorations, -> { steps << :gems }) do
+      replacing(Ractor, :new, -> (*, **) { steps << :ractor }) { Lota::Thread::Thread.new("nil\n").start }
+    end
+
+    assert_equal %i[gems ractor], steps
+  end
+
+  # Its Ractor may do neither.
+  def test_a_thread_that_starts_another_changes_no_setting_and_loads_no_gem
+    body = Lota::Thread.const_get(:Body)
+    names = Constants.new(%i[DidYouMean])
+    body.__send__(:load_decorations, main: false, names:)
+    was = Warning[:experimental]
+    Warning[:experimental] = true
+
+    assert(body.__send__(:quietly, main: false) { Warning[:experimental] })
+    assert_equal [:DidYouMean], names.waiting
+  ensure
+    Warning[:experimental] = was
   end
 
   # A running thread doesn't start again.
