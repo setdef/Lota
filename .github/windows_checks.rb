@@ -63,7 +63,6 @@
 # Gemfile holds gems the Ruby would have to compile.
 
 require "fileutils"
-require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
@@ -72,6 +71,7 @@ require_relative "../tasks/windows_checks/dll_closure"
 require_relative "../tasks/windows_checks/dll_search"
 require_relative "../tasks/windows_checks/mesa_dlls"
 require_relative "../tasks/windows_checks/opengl_window"
+require_relative "../tasks/windows_checks/packages"
 require_relative "../tasks/windows_checks/restarted_game"
 require_relative "../tasks/windows_checks/warnings_as_errors"
 require_relative "../tasks/windows_checks/windows_tidy"
@@ -95,48 +95,9 @@ module WindowsChecks
 
   def restart = RestartedGame.new.run
 
-  # Builds the precompiled gem into pkg/, as rake package:native does, from
-  # what the job built, and the archives sources:fetch keeps.
-  def package
-    put_mise_tools_on_path
-    package_tasks
-    Licensing.load(File.join(ROOT, "ext/lota/licenses.rb")).frameworks.each_value.filter_map(&:source).uniq
-      .each { |source| SourceArchive.new(source, root: ROOT).fetch }
-    puts "Built #{build_native_package}"
-  rescue PackageCheck::Failure, SourceArchive::Failure => e
-    abort "#{e.class}: #{e.message}"
-  end
+  def package = PackageBuild.new.run
 
-  # Puts the tools mise.toml pins, such as the REUSE tool bin/setup.ps1
-  # installs, on PATH, where a shell that did not run under mise x has none.
-  def put_mise_tools_on_path
-    output, status = Open3.capture2("mise", "env", "--json")
-    return unless status.success?
-
-    path = JSON.parse(output).find { |name, _| name.casecmp?("PATH") }&.last
-    ENV["PATH"] = path if path
-  rescue Errno::ENOENT
-    nil
-  end
-
-  # Installs the precompiled gems given into an empty GEM_HOME and runs
-  # lota from them, as rake package:deliver does.
-  def deliver(*gems)
-    package_tasks
-    deliver_packages(gems)
-  end
-
-  # tasks/package.rake's helpers, which rake package:native and
-  # package:deliver call, loaded without the bundle, which the Ruby
-  # would have to compile gems for: rake and Ruby's own gems are all
-  # they need.
-  def package_tasks
-    require "rake"
-    TOPLEVEL_BINDING.receiver.extend(Rake::DSL)
-    Dir.chdir(ROOT)
-    # Kernel's load, which the load check's name hides here.
-    %w[engine package].each { |name| Kernel.load(File.join(ROOT, "tasks/#{name}.rake")) }
-  end
+  def deliver(...) = Delivery.new(...).run
 
   def mesa(...) = MesaDLLs.new(...).run
 
@@ -145,7 +106,7 @@ module WindowsChecks
 
   def tests(logs, *flags)
     run = WindowsTestRun.new(flags)
-    load_test_tasks
+    RakeTasks.load("coverage", "test")
     FileUtils.mkdir_p(logs)
     run.before.each { |name| Rake::Task[name].invoke }
     files = run.files(Dir[*TEST_SUITES.fetch(:ruby)], units: UNIT_TESTS, excluded: WindowsExcluded::FILES.keys)
@@ -157,15 +118,6 @@ module WindowsChecks
 
     puts "All #{files.size} test files passed"
     run.after.each { |name| Rake::Task[name].invoke }
-  end
-
-  # tasks/test.rake, which loads the suites, and tasks/coverage.rake, loaded
-  # without the bundle.
-  def load_test_tasks
-    require "rake"
-    TOPLEVEL_BINDING.receiver.extend(Rake::DSL)
-    Dir.chdir(ROOT)
-    %w[coverage test].each { |name| Kernel.load(File.join(ROOT, "tasks/#{name}.rake")) }
   end
 
   # Runs +file+ as Minitest's task does, with its tests' names and times,
@@ -220,6 +172,7 @@ module WindowsChecks
   end
 end
 
+$stdout.sync = true
 begin
   command, *arguments = ARGV
   WindowsChecks.public_send(command, *arguments)
