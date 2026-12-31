@@ -104,6 +104,90 @@ class IosKitLayoutTest < Minitest::Test
     refute_path_exists File.join(@project, "game/sample-game/dangling")
   end
 
+  def test_a_link_to_a_folder_of_the_game_is_copied_as_the_folder
+    write(@repository, "shared/a.txt", "a")
+    File.symlink("shared", File.join(@repository, "assets"))
+
+    layout
+
+    assets = File.join(@project, "game/sample-game/assets")
+    refute File.symlink?(assets)
+    assert_equal "a", File.read(File.join(assets, "a.txt"))
+  end
+
+  # The game folder's links may lead anywhere in its repository.
+  def test_a_link_to_a_folder_beside_the_game_in_the_repository_is_copied
+    write(@repository, "games/pong/main.rb")
+    write(@repository, "shared/a.txt", "a")
+    File.symlink("../../shared", File.join(@repository, "games/pong/assets"))
+
+    layout(game_path: "games/pong")
+
+    assert_equal "a", project("game/pong/assets/a.txt")
+  end
+
+  def test_what_the_app_leaves_out_stays_out_through_a_link_too
+    write(@repository, "games/pong/main.rb")
+    write(@repository, "games/pong/vendor/bundle/x")
+    write(@repository, "games/pong/vendor/kept.rb")
+    write(@repository, ".git/config", "secret")
+    File.symlink("vendor", File.join(@repository, "games/pong/libraries"))
+    File.symlink("../../.git", File.join(@repository, "games/pong/history"))
+    File.symlink("../../.git/config", File.join(@repository, "games/pong/config.txt"))
+
+    layout(game_path: "games/pong")
+
+    assert_path_exists File.join(@project, "game/pong/libraries/kept.rb")
+    %w[libraries/bundle history config.txt].each { |path| refute_path_exists File.join(@project, "game/pong", path) }
+  end
+
+  def test_a_link_that_leads_out_of_the_repository_stops_the_kit
+    write(@root, "secret.txt", "secret")
+    write(@root, "secrets/key", "key")
+    { "notes.txt" => "../secret.txt", "keys" => "../secrets" }.each do |link, target|
+      File.symlink(target, File.join(@repository, link))
+
+      assert_includes refusal, "::error::#{link} is a link that leads out of the game's repository, " \
+        "so the kit can't take what it leads to; put the file or folder itself in its place, or remove the link\n", link
+      refute_path_exists File.join(@project, "game/sample-game", link)
+      File.delete(File.join(@repository, link))
+    end
+  end
+
+  def test_a_link_out_of_the_repository_in_a_linked_folder_stops_the_kit
+    write(@root, "secret.txt", "secret")
+    write(@repository, "games/pong/main.rb")
+    write(@repository, "shared/a.txt")
+    File.symlink("../../secret.txt", File.join(@repository, "shared/notes.txt"))
+    File.symlink("../../shared", File.join(@repository, "games/pong/assets"))
+
+    assert_includes refusal(game_path: "games/pong"), "games/pong/assets/notes.txt is a link that leads out"
+  end
+
+  # A named program's project has no fledge.kdl of the game's, but takes the
+  # version from it.
+  def test_a_version_is_not_read_from_outside_the_repository
+    write(@root, "fledge.kdl", %(version "9.9.9"\n))
+    File.symlink("../fledge.kdl", File.join(@repository, "fledge.kdl"))
+
+    assert_includes refusal(program: "main.rb"), "fledge.kdl is a link that leads out"
+  end
+
+  def test_folders_that_link_to_each_other_stop_the_kit
+    %w[a b].each { |folder| write(@repository, "#{folder}/x") }
+    File.symlink("../b", File.join(@repository, "a/to_b"))
+    File.symlink("../a", File.join(@repository, "b/to_a"))
+
+    assert_match %r{::error::(a/to_b/to_a|b/to_a/to_b) is a link to a folder that it is in, so a copy of the game would never end; remove the link\n}, refusal
+  end
+
+  def test_a_link_to_a_folder_above_the_game_stops_the_kit
+    write(@repository, "games/pong/main.rb")
+    File.symlink("..", File.join(@repository, "games/pong/up"))
+
+    assert_includes refusal(game_path: "games/pong"), "games/pong/up is a link to a folder that it is in"
+  end
+
   def test_links_that_lead_to_each_other_and_to_nothing_are_left_out
     File.symlink("two", File.join(@repository, "one"))
     File.symlink("one", File.join(@repository, "two"))
@@ -189,13 +273,28 @@ class IosKitLayoutTest < Minitest::Test
     assert_equal name, spec.dig("targets", "App", "settings", "base", "APP_DISPLAY_NAME")
   end
 
-  def test_a_display_name_with_a_line_break_stops_the_kit
-    assert_includes refusal(display_name: "a\nb"), "display_name has a line break"
+  def test_a_display_name_with_what_no_name_holds_stops_the_kit_with_what_one_may
+    ["\n", "\r", "\t", "\u007F", "\u0085", "\u009F", "\u2028", "\u2029", "\uFFFE", "\uFFFF"].each do |character|
+      name = "Sample#{character}Game"
+
+      assert_includes refusal(display_name: name), "::error::display_name #{name.inspect} has a character that a name " \
+        "can't hold: a name is any text but line breaks, control characters, U+FFFE, and U+FFFF", character.inspect
+    end
   end
 
-  # YAML 1.1 reads U+0085 as a line break, which folds into a space.
-  def test_a_display_name_that_yaml_would_change_stops_the_kit
-    assert_includes refusal(display_name: "a\u0085b"), "display_name does not survive YAML"
+  # Fledge fills its marks anywhere in project.yml, and the kit fills its own
+  # in README.txt.
+  def test_a_display_name_that_reads_as_a_mark_stays_as_it_is
+    name = "@@NAME@@ @APP_NAME@ @NO_SUCH_MARK@"
+
+    layout(display_name: name, app_name: "Pong")
+    ENV.update("KIT_XCODE" => "Xcode 99")
+    capture_io { KitPrepare.finish(@project) }
+
+    written = project(".lota-ios/host/project.yml")
+    assert_equal 1, written.scan(/@@[A-Z_]+@@/).size
+    assert_equal name, YAML.safe_load(written.sub("@@NAME@@", "App")).dig("targets", "App", "settings", "base", "APP_DISPLAY_NAME")
+    assert_includes project("README.txt"), "# #{name} for iPhone and iPad"
   end
 
   def test_an_app_name_that_no_target_takes_stops_the_kit
@@ -368,6 +467,20 @@ class IosKitLayoutTest < Minitest::Test
     end
   end
 
+  # An icon outside the game's folder, which the copy of the game never
+  # meets.
+  def test_an_icon_that_a_link_takes_out_of_the_repository_stays_out_and_the_run_says_why
+    write(@repository, "games/pong/main.rb")
+    KitIcon.write(File.join(@root, "outside.png"), 1024, 1024, "")
+    File.symlink("../outside.png", File.join(@repository, "link.png"))
+
+    replacing(KitIcon, :plain, -> (path) { File.binwrite(path, "plain") }) { layout(icon: "link.png", game_path: "games/pong") }
+
+    assert_includes @output, "::warning::link.png is a link that leads out of the game's repository " \
+      "(put the PNG itself in its place), so the app's icon is a plain generated one"
+    assert_equal "plain", project(".lota-ios/icon-1024.png")
+  end
+
   def test_a_plain_icon_is_a_disc_on_one_color
     path = File.join(@root, "plain.png")
 
@@ -448,6 +561,16 @@ class IosKitLayoutTest < Minitest::Test
     ["nowhere.txt", "../outside.txt"].each do |questions|
       assert_includes refusal(questions:), "kit_questions #{questions} is not a file", questions
     end
+  end
+
+  def test_questions_that_a_link_takes_out_of_the_repository_stop_the_kit
+    write(@root, "outside.txt")
+    File.symlink("../outside.txt", File.join(@repository, "questions.txt"))
+
+    # A named program, since the game's own copy refuses the link first.
+    write(@repository, "games/pong/main.rb")
+
+    assert_includes refusal(questions: "questions.txt", game_path: "games/pong"), "questions.txt is a link that leads out"
   end
 
   # What the kit's reader opens first.

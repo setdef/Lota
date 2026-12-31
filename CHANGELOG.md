@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - On Windows, when the folder that you make an app in is too deep for the app's files, the fuser says so before it builds, and what to do. It stopped with `makensis could not write`.
 - The fuser refuses a `.lota` with no `main.rb` at its top, as when you compress the game's folder rather than what is in it, and says what to compress. It made an app that showed only an error.
+- The iOS kit has a symbolic link to a folder of your repository as that folder. It stopped with `Errno::EISDIR`.
+- The iOS kit stops at a link that leads outside your game's repository, and says which one. It put the file that the link led to in the kit.
+- The iOS kit refuses a `display_name` with a control character, and says what a name may hold. It stopped with an error from inside Ruby.
 
 ## [0.10.0] - 2026-12-31
 

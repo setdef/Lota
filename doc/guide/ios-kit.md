@@ -77,8 +77,8 @@ Only `lota_ref` and `game_repository` are required.
 - **`lota_ref`** is the tag your `uses` line names.
 - **`game_repository`** is the game's repository as `OWNER/NAME`, usually `${{ github.repository }}`.
 - **`game_ref`** is a tag, branch, or commit; empty takes the default branch.
-- **`game_path`** is the game's folder in the repository, the one with `main.rb`; `.` by default.
-- **`display_name`** is the name under the icon. It may hold spaces and any Unicode. Empty takes the repository's name.
+- **`game_path`** is the game's folder in the repository, the one with `main.rb`; `.` by default. The kit has each symbolic link in that folder as the file or folder it leads to, which may be anywhere in your repository. The workflow stops at a link that leads outside the repository, and at a link to a folder that the link is in, such as two folders that link to each other.
+- **`display_name`** is the name under the icon. It may hold any text but line breaks, control characters such as tabs, U+FFFE, and U+FFFF. Empty takes the repository's name.
 - **`app_name`** is the Xcode target's and the program's name: ASCII letters and digits, starting with a letter. Empty derives it from `display_name`, so "Sample Game" becomes `SampleGame`.
 - **`identifier`** is the bundle identifier. Empty gives `com.example.APP_NAME`, a placeholder you change when you sign.
 - **`program`** is the Ruby program the app runs, relative to `game_path`. Empty starts your game as any app does. Name one of yours to start it another way.

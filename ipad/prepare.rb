@@ -28,6 +28,7 @@ require "fileutils"
 require "json"
 require "yaml"
 require_relative "icon"
+require_relative "repository"
 require_relative "../lib/lota/fuse"
 
 module Lota
@@ -56,6 +57,9 @@ module Lota
         UIInterfaceOrientationLandscapeRight
   ],
     }.freeze
+    # What the name under the icon can't hold: control characters and line
+    # breaks, and two code points that YAML can't hold.
+    NOT_IN_A_NAME = /[\p{Cc}\u2028\u2029\uFFFE\uFFFF]/
     DEFAULT_ORIENTATIONS = { "iphone" => "portrait landscape", "ipad" => "all" }.freeze
     # What README.txt says of the status bar, by hide_status_bar.
     STATUS_BAR_PROSE = {
@@ -112,22 +116,23 @@ module Lota
       end
     end
 
-    module_function def inside?(root, path)
-      File.realpath(path).start_with?(File.join(File.realpath(root), ""))
-    end
-
-    # The PNG of 1024 pixels a side that +icon+ names in the repository at
-    # +clone+ (a folder, a glob pattern, or a file), or nil, and why.
-    module_function def find_icon(clone, icon)
+    # The PNG of 1024 pixels a side that +icon+ names in +repository+ (a folder, a glob pattern, or a file), or nil, and why.
+    module_function def find_icon(repository, icon)
       return [nil, "no icon was named"] if icon.empty?
 
-      path = File.join(clone, icon)
+      path = File.join(repository.root, icon)
       candidates = if File.directory?(path) then Dir.glob(File.join(path, "*.png"))
       elsif icon.match?(/[*?\[{]/) then Dir.glob(path)
       else [path]
       end
-      candidates = candidates.select { |file| File.file?(file) && inside?(clone, file) }.sort
-      return [nil, "#{icon} names no PNG file in the game repository"] if candidates.empty?
+      candidates = candidates.select { |file| File.file?(file) }.sort
+      out, candidates = candidates.partition { |file| !repository.holds?(file) }
+      if candidates.empty?
+        link = out.find { |file| repository.leads_out?(file) }
+        return [nil, "#{repository.leading_out(link)} (put the PNG itself in its place)"] if link
+
+        return [nil, "#{icon} names no PNG file in the game repository"]
+      end
 
       sizes = candidates.to_h { |file| [file, KitIcon.size(file)] }
       found = sizes.find { |_, size| size && size[0] == 1024 && size[1] == 1024 }
@@ -136,19 +141,14 @@ module Lota
       [nil, "#{icon} has no PNG of 1024 by 1024 pixels (found #{sizes.map { |file, size| "#{File.basename(file)} #{size ? size.first(2).join('x') : 'not a PNG'}" }.join(', ')})"]
     end
 
-    module_function def copy_tree(from, to, skip)
-      FileUtils.mkdir_p(to)
-      Dir.each_child(from) do |child|
-        source = File.join(from, child)
-        next if skip.any? { |path| source == path }
-
-        target = File.join(to, child)
-        if File.symlink?(source) || !File.directory?(source)
-          FileUtils.cp(source, target, preserve: true) unless File.symlink?(source) && !File.exist?(source)
-        else
-          copy_tree(source, target, skip)
-        end
-      end
+    # Copies the game's folder +game+ to +to+, without the paths that
+    # +skip+ names in it, and without what no app holds.
+    module_function def copy_game(repository, game, to, skip = [])
+      left_out = Fuse::LEFT_OUT.map { |path| File.join(game, path) }
+      repository.copy(game, to, skip: left_out + skip.map { |path| File.join(game, path) },
+        left_out: left_out + [File.join(repository.root, ".git")])
+    rescue KitRepository::BadLink => e
+      fail!(e.message)
     end
 
     module_function def entry_script(folder)
@@ -201,19 +201,33 @@ module Lota
         -> (m) { "#{m[1]}#{plist_strings(ipad)}#{m[2]}" }, file)
     end
 
+    # Fills each @MARK@ of +text+ from +values+, in one pass, so that a value
+    # that reads as a mark stays as it is. A doubled mark is Fledge's.
     module_function def fill(text, values, file)
-      values.each { |mark, value| text = text.gsub("@#{mark}@") { value } }
-      left = text.scan(/@[A-Z][A-Z_]+@/).uniq - text.scan(/@@[A-Z_]+@@/).map { |mark| mark[1..-2] }
-      fail!("#{file} has marks no one filled: #{left.join(', ')}") unless left.empty?
+      left = []
+      text = text.gsub(/@@[A-Z_]+@@|@([A-Z][A-Z_]+)@/) do |mark|
+        name = Regexp.last_match(1)
+        next mark unless name
+
+        values.fetch(name) { left << mark }
+      end
+      fail!("#{file} has marks no one filled: #{left.uniq.join(', ')}") unless left.empty?
       text
     end
 
+    # +text+ as a YAML string in which Fledge finds no mark, since it fills
+    # its marks, such as @@NAME@@, anywhere in the file.
+    module_function def yaml_string(text)
+      JSON.generate(text).gsub("@", "\\u0040")
+    end
+
     module_function def layout
-      clone = File.realpath(env("KIT_GAME_CLONE"))
+      repository = KitRepository.new(File.realpath(env("KIT_GAME_CLONE")))
+      clone = repository.root
       game_path = env("KIT_GAME_PATH", ".")
       fail!("game_path #{game_path.inspect} leads out of the repository") if game_path.split("/").include?("..") || game_path.start_with?("/")
       game = File.join(clone, game_path)
-      folder_here = File.directory?(game) && (File.realpath(game) == clone || inside?(clone, game))
+      folder_here = File.directory?(game) && repository.holds?(game)
       unless folder_here
         fail!("game_path #{game_path} is not a folder in #{env('KIT_GAME_REPOSITORY')}")
       end
@@ -223,7 +237,10 @@ module Lota
       FileUtils.mkdir_p(project)
 
       display = env("KIT_DISPLAY_NAME", File.basename(env("KIT_GAME_REPOSITORY", File.basename(clone))))
-      fail!("display_name has a line break") if display.match?(/[\r\n]/)
+      if display.match?(NOT_IN_A_NAME)
+        fail!("display_name #{display.inspect} has a character that a name can't hold: " \
+          "a name is any text but line breaks, control characters, U+FFFE, and U+FFFF")
+      end
       app_name = env("KIT_APP_NAME", app_name_for(display))
       fail!("app_name #{app_name.inspect} is not a name Xcode's target takes: letters and digits, a letter first") unless app_name.match?(/\A[A-Za-z][A-Za-z0-9]*\z/)
       identifier = env("KIT_IDENTIFIER", "com.example.#{app_name}")
@@ -237,14 +254,14 @@ module Lota
       if program.empty?
         fail!("#{game_path} has no main.rb, so there is no game to boot") unless File.file?(File.join(game, "main.rb"))
         folder = folder_name(File.basename(game))
-        copy_tree(game, File.join(project, "game", folder), Fuse::LEFT_OUT.map { |path| File.join(game, path) })
+        copy_game(repository, game, File.join(project, "game", folder))
         File.write(File.join(project, "main.rb"), entry_script(folder))
         program_path = "main.rb"
         program_note = "main.rb, written by the kit, boots game/#{folder} fused"
       else
         fail!("program #{program.inspect} leads out of the game folder") if program.split("/").include?("..") || program.start_with?("/")
         fail!("program #{program} is not a file in #{game_path}") unless File.file?(File.join(game, program))
-        copy_tree(game, project, (Fuse::LEFT_OUT + REPLACED).map { |path| File.join(game, path) })
+        copy_game(repository, game, project, REPLACED)
         notice("the game's own #{File.join(game_path, 'Gemfile')} gives way to the kit's, which asks for Lota and Fledge alone") if File.file?(File.join(game, "Gemfile"))
         program_path = program
         program_note = "#{program}, the game's own program"
@@ -252,6 +269,7 @@ module Lota
 
       version = "1.0.0"
       config = File.join(game, "fledge.kdl")
+      fail!(repository.refusal_to_follow(config)) if repository.leads_out?(config)
       version = File.read(config, encoding: "UTF-8")[/^version[ \t]+"([^"]+)"/, 1] || version if File.file?(config)
 
       kit = File.join(project, KIT_FOLDER)
@@ -270,12 +288,10 @@ module Lota
           @@NAME@@:
             settings:
               base:
-                APP_DISPLAY_NAME: #{JSON.generate(display)}
+                APP_DISPLAY_NAME: #{yaml_string(display)}
       SPEC
-      fail!("display_name does not survive YAML") unless YAML.safe_load("v: #{JSON.generate(display)}")["v"] == display
-
       icon_input = env("KIT_ICON")
-      icon, why = find_icon(clone, icon_input)
+      icon, why = find_icon(repository, icon_input)
       icon_file = File.join(kit, "icon-1024.png")
       if icon
         FileUtils.cp(icon, icon_file)
@@ -341,7 +357,8 @@ module Lota
       }
       if settings["questions"] != ""
         questions = File.join(clone, settings["questions"])
-        fail!("kit_questions #{settings['questions']} is not a file in the game repository") unless File.file?(questions) && inside?(clone, questions)
+        fail!(repository.refusal_to_follow(questions)) if repository.leads_out?(questions)
+        fail!("kit_questions #{settings['questions']} is not a file in the game repository") unless File.file?(questions) && repository.holds?(questions)
         settings["questions_text"], settings["question_types"] = questionnaire(File.read(questions, encoding: "UTF-8"))
       end
       File.write(env("KIT_JSON"), JSON.pretty_generate(settings))
