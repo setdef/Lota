@@ -274,6 +274,19 @@ class BenchTest < Minitest::Test
     end
   end
 
+  def test_the_runner_fails_a_run_that_succeeds_and_writes_no_report
+    in_tree do |dir|
+      love = write(dir, "love", "#!/bin/sh\necho 'no report'\n")
+      File.chmod(0o755, love)
+      runner = Bench::Runner.new(settings: Bench::Settings.from("BENCH_RUNS" => "1"), love:,
+        directory: File.join(dir, "runs"), out: StringIO.new)
+      scenario = Bench::Scenario.new(engine: "love", jit: "luajit", name: "rectangle")
+      error = assert_raises(Bench::Failure) { runner.call([scenario]) }
+
+      assert_includes error.message, "no report"
+    end
+  end
+
   def test_the_runner_measures_the_scenarios_after_one_that_fails
     in_tree do |dir|
       love = stand_in_love(dir, ["fail", 0.1])
@@ -562,6 +575,131 @@ class BenchTest < Minitest::Test
       assert_includes error.message, "love flash_blip (luajit) ran past 10 s and was stopped after frame 7"
       assert_includes error.message, "frame 7 of the script"
     end
+  end
+
+  # A stand-in for devicectl, in +dir+, that answers the command whose words
+  # are +words+ with the Ruby +script+, which may write to +json+, the file
+  # its --json-output names, and any other command with success.
+  def devicectl_that(dir, words, script)
+    write(dir, "devicectl.rb", <<~RUBY)
+      require "json"
+      args = ARGV
+      json = args.include?("--json-output") ? args[args.index("--json-output") + 1] : nil
+      File.open(#{File.join(dir, 'log').dump}, "a") { |log| log.puts(args.join(" ")) }
+      if args[0..2] == #{words.split.inspect}
+        #{script}
+      end
+    RUBY
+    [RbConfig.ruby, File.join(dir, "devicectl.rb")]
+  end
+
+  # Waits for a run as Bench.spawn does, but has the time up of a run that
+  # has made the file +ready+.
+  def time_up_when(ready)
+    lambda do |run, _seconds|
+      until run.join(0.01)
+        next unless File.exist?(ready)
+
+        File.delete(ready)
+        return nil
+      end
+      run
+    end
+  end
+
+  # A script that makes +ready+ and then outlasts any computer.
+  def hang(ready)
+    "File.write(#{ready.dump}, ''); sleep 600"
+  end
+
+  # What a run of one scenario on a phone fails with, when devicectl's
+  # command +words+ runs +script+, and what devicectl was asked.
+  def phone_failure(words, script, **)
+    in_tree do |dir|
+      ready = File.join(dir, "ready")
+      devicectl = devicectl_that(dir, words, script.gsub("HANG", hang(ready)))
+      runner = Bench::Device.new(device: "phone", apps:, devicectl:, poll: 0.1, join: time_up_when(ready),
+        settings: Bench::Settings.from("BENCH_RUNS" => "1"), directory: File.join(dir, "runs"), out: StringIO.new,
+        answer: 60, timeout: 5, **)
+      scenario = Bench::Scenario.new(engine: "lota", jit: "interpreter", name: "rectangle")
+      error = assert_raises(Bench::Failure) { runner.call([scenario]) }
+      return [error.message, File.readlines(File.join(dir, "log"), chomp: true).map { |line| line[/\Adevice \S+ \S+/] }]
+    end
+  end
+
+  def test_a_phone_that_devicectl_cannot_describe_fails_with_what_it_said
+    ["abort 'no such device'", "$stdout.sync = true; puts 'no such device'; HANG"].each do |script|
+      in_tree do |dir|
+        ready = File.join(dir, "ready")
+        devicectl = devicectl_that(dir, "device info details", script.gsub("HANG", hang(ready)))
+        runner = Bench::Device.new(device: "phone", apps:, devicectl:, join: time_up_when(ready),
+          settings: Bench::Settings.from({}), directory: File.join(dir, "runs"), out: StringIO.new)
+        error = assert_raises(Bench::Failure) { runner.lines("commits") }
+
+        assert_includes error.message, "devicectl could not describe phone:\nno such device"
+      end
+    end
+  end
+
+  def test_an_app_that_does_not_launch_fails_the_run_and_is_neither_read_nor_ended
+    message, asked = phone_failure("device process launch", "abort 'not installed'")
+
+    assert_includes message, "failed"
+    assert_includes message, "not installed"
+    assert_equal ["device process launch"], asked
+  end
+
+  def test_a_launch_that_never_answers_is_a_run_that_ran_too_long
+    message, asked = phone_failure("device process launch", "HANG")
+
+    assert_includes message, "ran past"
+    assert_equal ["device process launch"], asked
+  end
+
+  def test_a_launch_that_names_no_process_leaves_none_to_end
+    ['File.write(json, JSON.generate("result" => {})); abort', 'File.write(json, "{"); abort'].each do |script|
+      message, asked = phone_failure("device process launch", script)
+
+      assert_includes message, "failed"
+      assert_equal ["device process launch"], asked
+    end
+  end
+
+  def test_a_copy_that_never_answers_ends_the_run_once_its_time_is_up
+    message, asked = phone_failure("device copy from", "HANG", timeout: 0)
+
+    assert_includes message, "ran past 0 s"
+    assert_equal ["device process launch", "device copy from"], asked
+  end
+
+  def test_a_scenario_of_an_engine_with_no_app_raises_for_that_engine
+    in_tree do |dir|
+      runner = device_runner(dir, devicectl_that(dir, "", ""))
+      runner.instance_variable_get(:@apps).delete("love")
+      scenario = Bench::Scenario.new(engine: "love", jit: "luajit", name: "rectangle")
+
+      assert_raises(KeyError) { runner.call([scenario]) }
+    end
+  end
+
+  # A run has a process group of its own, so Control-C never reaches it.
+  def test_an_interrupted_wait_kills_the_run_it_waited_for
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+    assert_raises(Interrupt) { Bench.spawn({}, ["sleep", "20"], join: -> (*) { raise Interrupt }) }
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :<, 10
+  end
+
+  def test_a_run_that_has_gone_is_not_asked_where_it_is
+    gone = Process.spawn(RbConfig.ruby, "--disable-gems", "-e", "")
+    Process.wait(gone)
+
+    assert_nil Bench.ask_where(gone)
+  end
+
+  def test_a_command_the_machine_asks_answers_what_it_printed_or_nil_when_it_fails
+    assert_equal "a test", Bench::Machine.capture(RbConfig.ruby, "--disable-gems", "-e", "puts ' a test '")
+    assert_nil Bench::Machine.capture(RbConfig.ruby, "--disable-gems", "-e", "print 1; exit 1")
   end
 
   def result(engine, jit, name, data)

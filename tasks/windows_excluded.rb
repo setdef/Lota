@@ -63,6 +63,15 @@ module WindowsExcluded
         BenchTest#test_spawn_kills_a_run_once_its_seconds_have_passed
         BenchTest#test_spawn_asks_a_run_that_takes_too_long_where_it_is_before_killing_it
         BenchTest#test_the_runner_fails_with_the_output_of_a_failed_run
+        BenchTest#test_a_phone_that_devicectl_cannot_describe_fails_with_what_it_said
+        BenchTest#test_an_app_that_does_not_launch_fails_the_run_and_is_neither_read_nor_ended
+        BenchTest#test_a_launch_that_never_answers_is_a_run_that_ran_too_long
+        BenchTest#test_a_launch_that_names_no_process_leaves_none_to_end
+        BenchTest#test_a_copy_that_never_answers_ends_the_run_once_its_time_is_up
+        BenchTest#test_a_scenario_of_an_engine_with_no_app_raises_for_that_engine
+        BenchTest#test_an_interrupted_wait_kills_the_run_it_waited_for
+        BenchTest#test_a_run_that_has_gone_is_not_asked_where_it_is
+        BenchTest#test_the_runner_fails_a_run_that_succeeds_and_writes_no_report
         BenchTest#test_the_runner_measures_the_scenarios_after_one_that_fails
         BenchTest#test_the_runner_keeps_the_run_with_the_shortest_draw_loop
         BenchTest#test_the_runner_fails_a_run_that_reports_another_jit_than_it_was_asked_for
