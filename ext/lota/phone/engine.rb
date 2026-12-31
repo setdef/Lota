@@ -186,9 +186,10 @@ module Lota
     # [url] Where the release's assets are, by default the pinned
     #       release's; a folder's +file:+ URL serves a mirror.
     # [out] Where progress goes.
+    # [err] Where each request is announced before it's made.
     # [transport] Called with a URI, answers an Answer.
     # [pause] Called with the seconds to wait before a new try.
-    def initialize(target, ext:, pin: File.read(PIN), url: nil, out: $stdout,
+    def initialize(target, ext:, pin: File.read(PIN), url: nil, out: $stdout, err: $stderr,
       transport: self.class.method(:get), pause: -> (seconds) { sleep(seconds) }
     )
       raise Failure, "Lota builds no phone engine for #{target}; it builds #{TARGETS.join(', ')}" unless
@@ -199,6 +200,7 @@ module Lota
       @pin = self.class.pin(pin)
       @url = url
       @out = out
+      @err = err
       @transport = transport
       @pause = pause
     end
@@ -253,7 +255,7 @@ module Lota
       FileUtils.mkdir_p(File.dirname(archive))
       url = @url || release_url
       uri = URI.join(url.end_with?("/") ? url : "#{url}/", asset)
-      body = with_retries(uri) { get(uri, REDIRECTS) }
+      body = with_retries(uri) { get(uri, File.dirname(archive), REDIRECTS) }
       actual = Digest::SHA256.hexdigest(body)
       unless actual == sha256
         raise Failure, "#{uri} has SHA-256 #{actual}, not the #{sha256} this Lota pins (#{PIN}); it is not the " \
@@ -314,14 +316,24 @@ module Lota
     class Transient < StandardError; end
     private_constant :Transient
 
-    private def get(uri, redirects)
+    # Says what is about to be downloaded, from where, and where it's kept.
+    # An address's user, password, and query are secrets, such as the
+    # signature in the address a release's asset redirects to.
+    private def announce(uri, folder)
+      address = uri.to_s.sub(%r{(?<=//)[^/]*@}, "").sub(/[?#].*/, "")
+      @err.puts("Lota is downloading its prebuilt #{noun} for #{@target}, #{asset}, from #{address}, " \
+        "to keep it in #{folder}")
+    end
+
+    private def get(uri, folder, redirects)
+      announce(uri, folder)
       answer = @transport.call(uri)
       case answer.status
       when 200 then answer.body
       when 301, 302, 303, 307, 308
         raise Failure, "#{uri} redirects more than #{REDIRECTS} times" if redirects.zero?
 
-        get(URI.join(uri, answer.location.to_s), redirects - 1)
+        get(URI.join(uri, answer.location.to_s), folder, redirects - 1)
       when 500..599 then raise Transient, "#{uri} answered #{answer.status}"
       else raise Failure, "#{uri} answered #{answer.status}"
       end

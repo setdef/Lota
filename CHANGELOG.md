@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Lota's app, the fuser, and the apps that the fuser makes are built with Fledge 0.37.2 and run on Ruby 4.1.0 from release 1.4.0 of [outfit-rb/builds](https://github.com/outfit-rb/builds), where they ran on release 1.3.0's. `lota` still takes the gems that you installed with release 1.3.0's Ruby, so you don't have to install them again. A phone project takes the same Fledge with `gem "fledge", "0.37.2", group: :development`.
+- A phone build that downloads Lota's prebuilt engine or extension says so on standard error before each request, with the file, the address it asks, and the folder that keeps it. It said nothing until the download ended.
 - The gem `lota`, and each app, no longer hold Lota's phone hosts, the other files that only a phone build reads, or the signatures of Lota's internal code. On Windows, the longest path that Lota adds to an app is 35 characters shorter, so fewer folders are too deep for one.
 
 ### Removed

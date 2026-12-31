@@ -6,6 +6,7 @@
 #++
 
 require_relative "tree_helper"
+require_relative "../quiet_stderr"
 require_relative "../replaced_method"
 require_relative "../../ext/lota/phone/engine"
 require_relative "../../ext/lota/phone/target"
@@ -17,6 +18,7 @@ require "zlib"
 # the SHA-256 the gem pins, and unpacks it. Its transport is a fake here,
 # answering as a release's host does, so the test reaches no network.
 class PhoneEngineTest < Minitest::Test
+  include QuietStderr
   include TreeHelper
   include ReplacedMethod
 
@@ -86,6 +88,47 @@ class PhoneEngineTest < Minitest::Test
       assert_equal "engine", File.read(File.join(folder, "lib/liblota_engine.a"))
       assert_equal "#pragma once\n", File.read(File.join(folder, "include/0/love/common/Object.h"))
       assert_equal 2, asked.size
+    end
+  end
+
+  def test_a_download_is_announced_on_standard_error_before_it_asks
+    in_tree do |root|
+      ext = ext(root)
+      body = bundle(digest: Lota::PhoneEngine.digest(ext))
+      said = nil
+      transport = lambda do |_|
+        said = $stderr.string.dup
+        Answer.new(status: 200, location: nil, body:)
+      end
+      capture_io { engine(ext, pin: pin(body), transport:).fetch(cache: File.join(root, "cache")) }
+      kept = File.join(root, "cache", Digest::SHA256.hexdigest(body))
+
+      assert_equal "Lota is downloading its prebuilt engine for android-x86_64, lota-engine-android-x86_64.tar.gz, " \
+        "from #{URL}lota-engine-android-x86_64.tar.gz, to keep it in #{kept}\n", said
+    end
+  end
+
+  def test_a_redirect_and_a_second_try_are_announced_without_their_secrets
+    in_tree do |root|
+      ext = ext(root)
+      body = bundle(digest: Lota::PhoneEngine.digest(ext))
+      answers = [
+        Answer.new(status: 503, location: nil, body: ""),
+        Answer.new(status: 302, location: "https://stored.example.com/asset?token=secret#part", body: ""),
+        Answer.new(status: 200, location: nil, body:),
+      ]
+      said = []
+      transport = lambda do |_|
+        said << $stderr.string.lines.last[/, from (.*), to keep it/, 1]
+        answers.shift
+      end
+      capture_io do
+        engine(ext, pin: pin(body), transport:, url: "https://me:password@mirror.example.com/lota/")
+          .fetch(cache: File.join(root, "cache"))
+      end
+
+      asset = "https://mirror.example.com/lota/lota-engine-android-x86_64.tar.gz"
+      assert_equal [asset, asset, "https://stored.example.com/asset"], said
     end
   end
 

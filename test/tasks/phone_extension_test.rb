@@ -6,6 +6,7 @@
 #++
 
 require_relative "tree_helper"
+require_relative "../quiet_stderr"
 require_relative "../../ext/lota/phone/extension"
 require "digest"
 require "stringio"
@@ -16,6 +17,7 @@ require "stringio"
 # files or for a Ruby of another ABI. Its transport is a fake here, so the
 # test reaches no network.
 class PhoneExtensionTest < Minitest::Test
+  include QuietStderr
   include TreeHelper
 
   Answer = Lota::PhoneEngine::Answer

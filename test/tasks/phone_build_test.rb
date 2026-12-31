@@ -6,6 +6,7 @@
 #++
 
 require_relative "tree_helper"
+require_relative "../quiet_stderr"
 require_relative "../../ext/lota/phone/build"
 require "stringio"
 
@@ -14,6 +15,7 @@ require "stringio"
 # are stand-ins here, so these tests show what Lota asks of them, and the
 # releases are files in a folder.
 class PhoneBuildTest < Minitest::Test
+  include QuietStderr
   include TreeHelper
 
   Failure = Lota::PhoneBuild::Failure
