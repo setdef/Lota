@@ -364,12 +364,13 @@ class PackageCheckRunsTest < Minitest::Test
   end
 
   # The gems a game needs are copied beside Lota, with what they need in
-  # turn, each once, and what comes with Ruby left to it.
+  # turn, each once, even where they need each other, and what comes with
+  # Ruby left to it.
   def test_a_games_gems_and_what_they_depend_on_are_copied_into_the_gem_home
     in_gems do |root, built, answers|
       base = File.join(root, "installed")
       dependency = -> (name) { Gem::Dependency.new(name, ">= 0") }
-      specs = { "a" => %w[b c json], "b" => %w[c], "c" => [] }.to_h do |name, needed|
+      specs = { "a" => %w[b c json], "b" => %w[c], "c" => %w[a] }.to_h do |name, needed|
         spec = Installed.new(name, base, needed.map(&dependency))
         write(base, "gems/#{spec.full_name}/lib/#{name}.rb")
         write(base, "specifications/#{spec.full_name}.gemspec")

@@ -103,22 +103,24 @@ class NativeFormatMachOTest < Minitest::Test
     end
   end
 
-  # A gem's lib/lota with a bundle that loads SDL3.framework, which loads
-  # libogg.dylib, and names a library no rpath resolves.
+  # A gem's lib/lota with a bundle that loads SDL3.framework and
+  # libogg.dylib, which the framework loads too, and names a library no rpath
+  # resolves.
   def gem(root)
     bundle = file(root, "lota/native.bundle")
     file(root, "lota/frameworks/SDL3.framework/Versions/A/SDL3")
     file(root, "lota/frameworks/libogg.dylib")
+    framework, ogg = "@rpath/SDL3.framework/Versions/A/SDL3", "@rpath/libogg.dylib"
     binaries = {
       "native.bundle" => [
         ["@loader_path/frameworks", "/opt/lib"],
-        ["@rpath/SDL3.framework/Versions/A/SDL3", "@rpath/libasan.dylib", "/usr/lib/libSystem.B.dylib"],
+        [framework, ogg, "@rpath/libasan.dylib", "/usr/lib/libSystem.B.dylib"],
       ],
       "SDL3" => [
         ["@executable_path/../Frameworks"],
         ["@rpath/SDL3.framework/Versions/A/SDL3", "@rpath/libogg.dylib", "@rpath/libogg.dylib"],
       ],
-      "libogg.dylib" => [[], ["@rpath/SDL3.framework/Versions/A/SDL3"]],
+      "libogg.dylib" => [[], ["@rpath/libogg.dylib"]],
     }
     [bundle, binaries]
   end
@@ -259,15 +261,15 @@ class NativeFormatELFTest < Minitest::Test
     -> (_readelf, _flag, path) { dynamic(*binaries.fetch(File.basename(path))) }
   end
 
-  # A gem's bundle that needs libSDL3, which needs libogg, and glibc, and a
-  # library nothing resolves.
+  # A gem's bundle that needs libSDL3 and libogg, which libSDL3 needs too,
+  # glibc, and a library nothing resolves.
   def gem(root)
     bundle = file(root, "lota/native.so")
     file(root, "lota/libraries/libSDL3.so.0")
     file(root, "lota/libraries/libogg.so.0")
     binaries = {
-      "native.so" => [%w[libSDL3.so.0 libc.so.6 libasan.so.8], "$ORIGIN/libraries:/opt/lib"],
-      "libSDL3.so.0" => [%w[libogg.so.0 libSDL3.so.0], "$ORIGIN"],
+      "native.so" => [%w[libSDL3.so.0 libogg.so.0 libc.so.6 libasan.so.8], "$ORIGIN/libraries:/opt/lib"],
+      "libSDL3.so.0" => [%w[libogg.so.0], "$ORIGIN"],
       "libogg.so.0" => [%w[libm.so.6], nil],
     }
     [bundle, binaries]

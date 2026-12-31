@@ -24,7 +24,7 @@ class HeadlessSessionTest < Minitest::Test
   class Computer
     attr_accessor :tools, :held, :refused, :silent, :sockets, :device, :log, :answers, :bwrap_runs, :directories,
       :child_status, :signals, :spawn_error, :stuck, :gone
-    attr_reader :spawned, :killed, :reaped, :handlers, :paused
+    attr_reader :spawned, :killed, :reaped, :handlers, :paused, :ended_before_xvfb
 
     def initialize
       @tools = %w[Xvfb openbox dbus-daemon]
@@ -43,6 +43,7 @@ class HeadlessSessionTest < Minitest::Test
 
       pid = @spawned.size + 100
       @spawned << { pid:, environment:, command:, options: }
+      @ended_before_xvfb ||= @killed.map(&:last) if command.first == "Xvfb"
       case command.first
       when "Xvfb", "Xwayland" then announce(command, options)
       when "weston" then start_weston(environment, command)
@@ -325,14 +326,14 @@ class HeadlessSessionTest < Minitest::Test
   end
 
   # Each reason a computer can give for no GPU displays, after which the
-  # session draws with Xvfb and ends what it had started.
+  # session ends what it had started for them, and then draws with Xvfb.
   def assert_falls_back(why, mode: "opengl")
     run_session({ "LOTA_GATE_GPU" => mode }, count: 1)
 
     assert_includes @out.string, "headless: GPU displays unavailable (#{why}); falling back to Xvfb and llvmpipe\n"
     assert_equal "off", child[:environment].fetch("LOTA_GATE_GPU")
     assert_equal 1, @computer.commands("Xvfb").size
-    @computer.commands("weston").each { |process| assert_includes @computer.killed, ["TERM", process[:pid]] }
+    @computer.commands("weston").each { |process| assert_includes @computer.ended_before_xvfb, process[:pid] }
   end
 
   def test_a_computer_without_access_to_the_render_node_falls_back
