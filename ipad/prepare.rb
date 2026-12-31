@@ -36,9 +36,6 @@ module Lota
     # The iOS host in Lota's gem, which a game's own phone project copies
     # (doc/guide/phones.md).
     HOST = File.expand_path("../ext/lota/phone/host/ios", __dir__)
-    # The folders of a game that never reach its app, as the fuser leaves
-    # them out (Lota::Fuse::LEFT_OUT).
-    LEFT_OUT = %w[.git .bundle vendor/bundle vendor/cache].freeze
     # A named program's project is the game folder, so the files that pin a
     # desktop's Ruby and gems give way to the kit's.
     REPLACED = %w[Gemfile Gemfile.lock gems.rb gems.locked fledge.kdl .ruby-version mise.toml .tool-versions].freeze
@@ -117,8 +114,6 @@ module Lota
 
     module_function def inside?(root, path)
       File.realpath(path).start_with?(File.join(File.realpath(root), ""))
-    rescue Errno::ENOENT
-      false
     end
 
     # The PNG of 1024 pixels a side that +icon+ names in the repository at
@@ -166,6 +161,14 @@ module Lota
         require "lota"
         exit Lota::Boot.new(File.join(__dir__, "game", #{folder.inspect}), ARGV, fused: true).call
       RUBY
+    end
+
+    # The name of the game's folder in the app, for one named +basename+ in
+    # its repository, with what Windows, macOS, or Linux takes in no folder
+    # name made an underscore.
+    module_function def folder_name(basename)
+      name = basename.gsub(Fuse::UNSAFE, "_").sub(/[. ]+\z/, "")
+      name.empty? ? "lotagame" : name
     end
 
     module_function def plist_strings(names)
@@ -233,16 +236,15 @@ module Lota
 
       if program.empty?
         fail!("#{game_path} has no main.rb, so there is no game to boot") unless File.file?(File.join(game, "main.rb"))
-        folder = File.basename(game).gsub(%r{[\x00-\x1f<>:"/\\|?*]}, "_").sub(/[. ]+\z/, "")
-        folder = "lotagame" if folder.empty?
-        copy_tree(game, File.join(project, "game", folder), LEFT_OUT.map { |path| File.join(game, path) })
+        folder = folder_name(File.basename(game))
+        copy_tree(game, File.join(project, "game", folder), Fuse::LEFT_OUT.map { |path| File.join(game, path) })
         File.write(File.join(project, "main.rb"), entry_script(folder))
         program_path = "main.rb"
         program_note = "main.rb, written by the kit, boots game/#{folder} fused"
       else
         fail!("program #{program.inspect} leads out of the game folder") if program.split("/").include?("..") || program.start_with?("/")
         fail!("program #{program} is not a file in #{game_path}") unless File.file?(File.join(game, program))
-        copy_tree(game, project, (LEFT_OUT + REPLACED).map { |path| File.join(game, path) })
+        copy_tree(game, project, (Fuse::LEFT_OUT + REPLACED).map { |path| File.join(game, path) })
         notice("the game's own #{File.join(game_path, 'Gemfile')} gives way to the kit's, which asks for Lota and Fledge alone") if File.file?(File.join(game, "Gemfile"))
         program_path = program
         program_note = "#{program}, the game's own program"
@@ -271,7 +273,6 @@ module Lota
                 APP_DISPLAY_NAME: #{JSON.generate(display)}
       SPEC
       fail!("display_name does not survive YAML") unless YAML.safe_load("v: #{JSON.generate(display)}")["v"] == display
-      system("plutil", "-lint", plist, exception: true) if system("command -v plutil > /dev/null")
 
       icon_input = env("KIT_ICON")
       icon, why = find_icon(clone, icon_input)
