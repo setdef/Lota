@@ -22,14 +22,11 @@
 #   lib/lota/libraries import, and passes only if each is Windows',
 #   Ruby's, or one of those, and none of them imports from Ruby's DLL a
 #   function of Windows' kernel32.dll.
-# [load MODE] Loads Lota and reports where Windows found each DLL. The
-#   caller's PATH, which Windows searches, holds a directory named decoy,
-#   with a decoy of each DLL in lib/lota/libraries (SDL3.dll and
-#   OpenAL32.dll), and may hold MSYS2's. MODE preload requires "lota", as
-#   a game does, and passes only if each of those DLLs is the one in
-#   lib/lota/libraries and nothing loads from the decoys or MSYS2. MODE
-#   bare requires "lota/native" without the preloader, and exits 3 when a
-#   decoy answered, as a control.
+# [load] Loads Lota with a decoy of each DLL in lib/lota/libraries (SDL3.dll
+#   and OpenAL32.dll) on the PATH, which Windows searches, and passes only
+#   if each comes from lib/lota/libraries and nothing comes from the decoys
+#   or MSYS2, and if a decoy answers when the extension loads without the
+#   preloader, as a control.
 # [opengl] Runs the +lota+ program on test/games/opengl, and passes only
 #   if SDL made an OpenGL context for its window, which the engine used or
 #   refused for its version.
@@ -71,6 +68,7 @@ require "open3"
 require "rbconfig"
 require "tmpdir"
 require_relative "../tasks/windows_checks/dll_closure"
+require_relative "../tasks/windows_checks/dll_search"
 require_relative "../tasks/windows_checks/mesa_dlls"
 require_relative "../tasks/windows_test_run"
 
@@ -176,62 +174,7 @@ module WindowsChecks
 
   def closure = DLLClosure.new.run
 
-  def load(mode)
-    puts "#{RUBY_DESCRIPTION}, PATH #{ENV.fetch('PATH', '')}"
-    $LOAD_PATH.unshift(File.join(ROOT, "lib"))
-    (mode == "bare") ? load_bare : load_preloaded
-  end
-
-  def load_bare
-    require "lota/native"
-    puts "Lota's extension loaded with only the decoys to answer for its DLLs"
-    exit 1
-  rescue LoadError => e
-    puts "LoadError: #{e.message}"
-    # 127: ERROR_PROC_NOT_FOUND, Windows found a DLL of the right name
-    # without the functions the extension imports from it: a decoy.
-    exit((e.message.include?("127") || e.message.include?("procedure")) ? 3 : 1)
-  end
-
-  def load_preloaded
-    # OpenAL Soft plays into a wave file, as the tests have it.
-    ENV["ALSOFT_CONF"] = File.join(ROOT, "test/alsoft.conf")
-    ENV["LOTA_TEST_HOME"] = Dir.mktmpdir("lota-windows-")
-    require_relative "../test/engine_helper" # which requires "lota"
-    EngineHelper.open_modules(:Data, :Sound, :Audio)
-    modules = loaded_modules
-    puts "Loaded:", modules.map { |path| "  #{path}" }
-    Dir.children(LIBRARIES).sort.each do |dll|
-      found = modules.find { |path| File.basename(path).casecmp?(dll) }
-      expected = File.join(LIBRARIES, dll)
-      abort "#{dll} is #{found.inspect}, not #{expected}" unless found && same?(found, expected)
-      puts "#{dll} is Lota's own, #{found}"
-    end
-    strays = modules.select { |path| path.match?(%r{msys64|/decoy/}i) }
-    abort "loaded from MSYS2 or the decoy: #{strays.join(', ')}" unless strays.empty?
-    puts "Nothing loaded from MSYS2 or the decoy"
-  end
-
-  # The path of every module loaded in this process.
-  def loaded_modules
-    require "fiddle"
-    kernel32 = Fiddle.dlopen("kernel32")
-    process = Fiddle::Function.new(kernel32["GetCurrentProcess"], [], Fiddle::TYPE_VOIDP)
-    enum = Fiddle::Function.new(kernel32["K32EnumProcessModules"],
-      [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_INT, Fiddle::TYPE_VOIDP], Fiddle::TYPE_INT)
-    name = Fiddle::Function.new(kernel32["GetModuleFileNameW"],
-      [Fiddle::TYPE_VOIDP, Fiddle::TYPE_VOIDP, Fiddle::TYPE_INT], Fiddle::TYPE_INT)
-    handles = Fiddle::Pointer.malloc(8 * 1024, Fiddle::RUBY_FREE)
-    needed = Fiddle::Pointer.malloc(4, Fiddle::RUBY_FREE)
-    abort "K32EnumProcessModules failed" if enum.call(process.call, handles, 8 * 1024, needed).zero?
-
-    count = needed[0, 4].unpack1("L") / Fiddle::SIZEOF_VOIDP
-    handles[0, count * Fiddle::SIZEOF_VOIDP].unpack("Q*").map do |handle|
-      buffer = Fiddle::Pointer.malloc(2 * 1024, Fiddle::RUBY_FREE)
-      length = name.call(handle, buffer, 1024)
-      buffer[0, length * 2].force_encoding(Encoding::UTF_16LE).encode(Encoding::UTF_8).tr("\\", "/")
-    end
-  end
+  def load = DLLSearch.new.run
 
   # Runs the +lota+ program on test/games/opengl, which opens a window with
   # OpenGL alone, and passes only if SDL made an OpenGL context: the game
@@ -391,10 +334,6 @@ module WindowsChecks
     puts text
     summary = ENV.fetch("GITHUB_STEP_SUMMARY", nil)
     File.write(summary, "#{text}\n", mode: "a") if summary
-  end
-
-  def same?(path, other)
-    File.expand_path(path).casecmp?(File.expand_path(other))
   end
 
   def normal(path)

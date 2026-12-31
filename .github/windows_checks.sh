@@ -98,19 +98,8 @@ ruby .github/windows_checks.rb tidy tmp/engine/build/compile_commands.json
 step "the extension's DLLs"
 ruby .github/windows_checks.rb closure
 
-# As windows.yml's check, with a decoy of each of Lota's DLLs first on
-# the PATH, and MSYS2's DLLs after it.
 step "loading Lota's DLLs from Lota's own directory"
-mkdir -p tmp/decoy
-trap 'rm -rf tmp/decoy' EXIT
-for dll in lib/lota/libraries/*.dll; do cp /c/Windows/System32/version.dll "tmp/decoy/$(basename "$dll")"; done
-searched="$(cygpath -u "$PWD")/tmp/decoy:$clean:$(cygpath -u "$MINGW_PREFIX")/bin"
-PATH="$searched" /usr/bin/timeout -k 5 120 ruby .github/windows_checks.rb load preload
-status=0
-PATH="$searched" /usr/bin/timeout -k 5 120 ruby .github/windows_checks.rb load bare || status=$?
-rm -rf tmp/decoy
-trap - EXIT
-[ "$status" = 3 ] || { echo "the control exited $status, not 3"; exit 1; }
+/usr/bin/timeout -k 5 240 ruby .github/windows_checks.rb load
 
 step "a restart"
 PATH="$clean" /usr/bin/timeout -k 5 180 ruby .github/windows_checks.rb restart

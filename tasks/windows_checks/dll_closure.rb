@@ -29,7 +29,7 @@ module WindowsChecks
     # [system] The folder of Windows' DLLs.
     # [kernel32] The library whose functions no binary may take from Ruby's.
     def initialize(lota: File.dirname(LIBRARIES), ruby: RbConfig::CONFIG.fetch("LIBRUBY_SO"),
-      ruby_folder: RbConfig::CONFIG.fetch("bindir"), system: "C:/Windows/System32", kernel32: "kernel32.dll", out: $stdout
+      ruby_folder: RbConfig::CONFIG.fetch("bindir"), system: SYSTEM, kernel32: "kernel32.dll", out: $stdout
     )
       @lota = lota
       @libraries = File.join(lota, "libraries")
