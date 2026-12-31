@@ -139,9 +139,6 @@ tasks/gem_command.rb:
 tasks/headless.rake:
   lines: 5
   branches: 6
-tasks/headless.rb:
-  lines: 53
-  branches: 32
 tasks/ios.rake:
   lines: 10
   branches: 2
