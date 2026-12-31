@@ -8,12 +8,30 @@
 require_relative "native_helper"
 require_relative "../engine_helper"
 
+module Lota
+  module Thread
+    # Does on the main Ractor what a thread's own Ractor does.
+    module ::ThreadsRactorHere
+      # The thread that ran +code+ with +arguments+.
+      def run_here(code, arguments = [])
+        thread = Lota::Thread::Thread.new(code)
+        thread.__send__(:native).begin
+        carried = [thread, arguments].map { |value| Ractor.make_shareable(Message.carry(value), copy: true) }
+        assert_nil Body.enter(*carried)
+        thread
+      end
+    end
+  end
+end
+
 # What of Lota::Thread runs on the main thread too: Channels, the code a
 # Thread finds, and how a thread's code ends. No test here makes a Ractor,
 # since once a process has made one, ObjectSpace no longer finds the
 # objects that other tests count. test/native/thread_module_test.rb runs
 # threads, each test in a Ruby of its own.
 class ThreadValuesTest < Minitest::Test
+  include ThreadsRactorHere
+
   POINTER = "a Fiddle::Pointer works on the main thread alone, so pass the Lota::Data that it points into"
   EXPECTED = "boolean, number, string, love type, or table expected"
 
@@ -162,13 +180,5 @@ class ThreadValuesTest < Minitest::Test
   private def named_code(code)
     native = Lota::Thread::Thread.new(code).__send__(:native)
     [native.name, native.code]
-  end
-
-  private def run_here(code, arguments = [])
-    thread = Lota::Thread::Thread.new(code)
-    thread.__send__(:native).begin
-    carried = [thread, arguments].map { |value| Ractor.make_shareable(Lota::Thread.carry(value), copy: true) }
-    assert_nil Lota::Thread::Thread::Body.enter(*carried)
-    thread
   end
 end

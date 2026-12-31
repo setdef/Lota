@@ -588,15 +588,18 @@ class ThreadModuleTest < Minitest::Test
   # there, as its own Ractor runs them.
   def test_what_a_threads_ractor_runs_reports_how_its_code_ended
     output = run_script(<<~RUBY)
-      body = Lota::Thread::Thread::Body
-      thread = Lota::Thread::Thread.new("Lota::Thread.channel('out').push(ARGV)\\n")
-      thread.__send__(:native).begin
-      body.enter(Ractor.make_shareable(Lota::Thread.carry(thread)), Ractor.make_shareable([1]))
-      p CHANNEL.pop, thread.running?, thread.error
-      thread = Lota::Thread::Thread.new("raise 'boom'\\n")
-      thread.__send__(:native).begin
-      body.run(thread, [].freeze)
-      puts thread.running?, thread.error.lines.first
+      module Lota
+        module Thread
+          thread = Lota::Thread::Thread.new("Lota::Thread.channel('out').push(ARGV)\\n")
+          thread.__send__(:native).begin
+          Body.enter(Ractor.make_shareable(Message.carry(thread)), Ractor.make_shareable([1]))
+          p CHANNEL.pop, thread.running?, thread.error
+          thread = Lota::Thread::Thread.new("raise 'boom'\\n")
+          thread.__send__(:native).begin
+          Body.run(thread, [].freeze)
+          puts thread.running?, thread.error.lines.first
+        end
+      end
     RUBY
 
     assert_equal "[1]\nfalse\nnil\nfalse\nstring:1:in 'run': boom (RuntimeError)\n", output.sub(/in '[^']*'/, "in 'run'")
@@ -605,15 +608,19 @@ class ThreadModuleTest < Minitest::Test
   # A Ractor that cannot be made leaves no thread running for ever.
   def test_a_thread_whose_ractor_cannot_start_is_not_left_running
     output = run_script(<<~RUBY)
-      thread = Lota::Thread::Thread.new("1\\n")
-      thread.__send__(:native).begin
-      begin
-        Lota::Thread::Thread::Body.start(thread, [Thread.current])
-      rescue TypeError, Ractor::Error => e
-        p e.class <= StandardError
+      module Lota
+        module Thread
+          thread = Lota::Thread::Thread.new("1\\n")
+          thread.__send__(:native).begin
+          begin
+            Body.start(thread, [::Thread.current])
+          rescue TypeError, Ractor::Error => e
+            p e.class <= StandardError
+          end
+          thread.wait
+          p thread.running?
+        end
       end
-      thread.wait
-      p thread.running?
     RUBY
 
     assert_equal "true\nfalse\n", output
@@ -623,10 +630,13 @@ class ThreadModuleTest < Minitest::Test
   # change the warning setting nor load for the others.
   def test_a_start_off_the_main_ractor_leaves_the_warning_setting_and_autoloads_alone
     output = run_script(<<~RUBY)
-      body = Lota::Thread::Thread::Body
-      before = Warning[:experimental]
-      p body.__send__(:quietly, main: false) { Warning[:experimental] == before }
-      p body.__send__(:load_decorations, main: false)
+      module Lota
+        module Thread
+          before = Warning[:experimental]
+          p Body.__send__(:quietly, main: false) { Warning[:experimental] == before }
+          p Body.__send__(:load_decorations, main: false)
+        end
+      end
     RUBY
 
     assert_equal "true\nnil\n", output

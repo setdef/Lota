@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+module Lota
+  module Thread
+    module Body
+      DECORATIONS: Array[Symbol]
+
+      def self.start: (Thread thread, Array[::Object?] arguments) -> void
+
+      private def self.load_decorations: (?main: bool) -> void
+
+      private def self.quietly: [T] (?main: bool) { () -> T } -> T
+
+      private def self.ractor: (Thread thread, Array[::Object?] arguments) -> Ractor
+
+      REQUIRES: Array[String]
+
+      def self.enter: (Message::Carried carried, Array[::Object?] arguments) -> nil
+
+      def self.run: (Thread thread, Array[::Object?] arguments) -> nil
+    end
+  end
+end

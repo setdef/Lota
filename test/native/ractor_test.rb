@@ -145,18 +145,22 @@ class RactorTest < Minitest::Test
 
   # A Data crosses Ractors as the same engine object, as love.thread's
   # channels pass LÖVE's objects, through a carrier Ractors share
-  # (Lota::Thread.carry), and the other Ractor wraps it anew, so it reads
+  # (Message.carry in lib/lota/thread/message.rb), and the other Ractor wraps it anew, so it reads
   # and changes the same bytes through a wrapper of its own.
   def test_a_data_crosses_ractors_as_itself
     output = run_script(<<~RUBY)
-      data = Lota::Data::ByteData.new("hello")
-      p Ractor.shareable?(data)
-      p(Ractor.new(Ractor.make_shareable(Lota::Thread.carry(data))) do |carried|
-        theirs = Lota::Thread.receive(carried)
-        theirs.uint8 = 0, 106
-        theirs.string
-      end.value)
-      p data.string
+      module Lota
+        module Thread
+          data = Lota::Data::ByteData.new("hello")
+          p Ractor.shareable?(data)
+          p(Ractor.new(Ractor.make_shareable(Message.carry(data))) do |carried|
+            theirs = Message.receive(carried)
+            theirs.uint8 = 0, 106
+            theirs.string
+          end.value)
+          p data.string
+        end
+      end
     RUBY
 
     assert_equal "false\n\"jello\"\n\"jello\"\n", output
@@ -168,23 +172,27 @@ class RactorTest < Minitest::Test
   # on in its own Ractor, and which a collection waits for in another.
   def test_perform_atomic_takes_turns_without_holding_up_the_holder
     output = run_script(<<~RUBY, timeout: 30)
-      data = Lota::Data::ByteData.new(1)
-      order = Thread::Queue.new
-      holder = Thread.new do
-        data.perform_atomic do
-          order << :holding
-          sleep 0.2
-          GC.start
-          order << :first
+      module Lota
+        module Thread
+          data = Lota::Data::ByteData.new(1)
+          order = ::Thread::Queue.new
+          holder = ::Thread.new do
+            data.perform_atomic do
+              order << :holding
+              sleep 0.2
+              GC.start
+              order << :first
+            end
+          end
+          order.pop
+          waiter = ::Thread.new { data.perform_atomic { order << :second } }
+          [holder, waiter].each(&:join)
+          carried = Ractor.make_shareable(Message.carry(data))
+          other = Ractor.new(carried) { |theirs| Message.receive(theirs).perform_atomic { :other } }
+          data.perform_atomic { sleep 0.2; GC.start }
+          p [order.pop, order.pop, other.value]
         end
       end
-      order.pop
-      waiter = Thread.new { data.perform_atomic { order << :second } }
-      [holder, waiter].each(&:join)
-      carried = Ractor.make_shareable(Lota::Thread.carry(data))
-      other = Ractor.new(carried) { |theirs| Lota::Thread.receive(theirs).perform_atomic { :other } }
-      data.perform_atomic { sleep 0.2; GC.start }
-      p [order.pop, order.pop, other.value]
     RUBY
 
     assert_equal "[:first, :second, :other]\n", output

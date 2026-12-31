@@ -12,11 +12,12 @@ require_relative "test_helper"
 class PrivateConstantsTest < Minitest::Test
   INTERNAL = {
     Lota::Audio => %i[EFFECT_SETTINGS],
+    Lota::Boot => %i[MODULES],
     Lota::Data => %i[Packing],
     Lota::Filesystem => %i[BINARY_MAGIC WRONG_MODE],
     Lota::Graphics => %i[RenderTargets SCREENSHOT_TARGETS TextureSettings],
     Lota::Settings => %i[UnknownSettings],
-    Lota::Thread => %i[CHANNEL_EXPECTED NO_POINTER START_EXPECTED],
+    Lota::Thread => %i[Body Message],
   }.freeze
 
   def test_a_game_cannot_reach_them

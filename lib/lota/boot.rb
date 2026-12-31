@@ -35,7 +35,7 @@ module Lota
   #   Lota::Boot.new("path/to/game").init
   class Boot
     # The modules boot.lua opens, in its order (boot.lua:348-368), each
-    # paired with how Lota opens it. :nodoc:
+    # paired with how Lota opens it.
     MODULES = {
       data: -> { Native::Data.open },
       thread: -> { Native::Thread.open },
@@ -57,6 +57,7 @@ module Lota
       math: -> { Native::Math.open },
       physics: -> { Native::Physics.open },
     }.freeze
+    private_constant :MODULES
 
     # The game's folder, as an absolute path, or +nil+ with no game.
     attr_reader :directory
@@ -97,24 +98,7 @@ module Lota
       @fused = fused
       @settings = Settings.new
       @start = [arguments, path]
-      @no_game = false
-      take_command_line(arguments, path, false)
-    end
-
-    # A Boot given no game, with +arguments+ for the game a player drops
-    # on the screen it shows, as LÖVE given no game shows nogame.lua's
-    # (boot.lua:156-170; Lota::NoGame). :nodoc:
-    def self.no_game(arguments = [])
-      new(nil, arguments).__send__(:without_game)
-    end
-
-    # Takes no game from the arguments, which are then all the game's
-    # that a player drops.
-    private def without_game
-      @no_game = true
-      arguments, given = @start
-      take_command_line(arguments, given, true)
-      self
+      take_command_line(arguments, path)
     end
 
     # The game's folder, as an absolute path, or +nil+ for a game in one
@@ -130,14 +114,13 @@ module Lota
     end
 
     # Reads the program's +arguments+ as love.boot does (boot.lua:74-87
-    # and 98-128; Lota::Arg): the game is the folder +given+, or, unless
-    # +game_set+, the one the arguments name, and the rest, without
-    # LÖVE's options, are the game's. A game named by the arguments may
-    # be a <tt>file://</tt> URI, and a Ruby file, which runs in the place
-    # of main.rb, as a <tt>.lua</tt> file does in LÖVE, from the folder it
-    # is in.
-    private def take_command_line(arguments, given, game_set)
-      line = Arg.parse(arguments, game_set: !given.nil? || game_set)
+    # and 98-128; Lota::Arg): the game is the folder +given+, or the one
+    # the arguments name, and the rest, without LÖVE's options, are the
+    # game's. A game named by the arguments may be a <tt>file://</tt> URI,
+    # and a Ruby file, which runs in the place of main.rb, as a
+    # <tt>.lua</tt> file does in LÖVE, from the folder it is in.
+    private def take_command_line(arguments, given)
+      line = Arg.parse(arguments, game_set: !given.nil?)
       @fused ||= line.set?("fused")
       @line = line
       @raw_arguments = given ? [given, *arguments] : arguments
@@ -162,7 +145,7 @@ module Lota
       # directly for Android.
       return nouri if nouri.start_with?("content://")
 
-      nouri = Boot.uridecode(nouri.delete_prefix("file://")) if nouri.start_with?("file://")
+      nouri = uridecode(nouri.delete_prefix("file://")) if nouri.start_with?("file://")
 
       full_source = File.expand_path(nouri)
       source_leaf = File.basename(full_source)
@@ -173,8 +156,8 @@ module Lota
     end
 
     # +s+ with each <tt>%</tt> and two hex digits made the byte they
-    # name, as boot.lua's uridecode makes them (lines 32-36). :nodoc:
-    def self.uridecode(s)
+    # name, as boot.lua's uridecode makes them (lines 32-36).
+    private def uridecode(s)
       s.b.gsub(/%\h\h/n) { |str| str[1, 2].to_s.hex.chr }.force_encoding(s.encoding)
     end
     # SPDX-SnippetEnd
@@ -235,7 +218,7 @@ module Lota
     def call
       arguments, given = @start
       Restart.__send__(:in_process, -> { code_directory }) do
-        take_command_line(arguments, given, @no_game)
+        take_command_line(arguments, given)
         @code_directory = nil
         start_dropped_game(Lota.restart)
         play
@@ -262,7 +245,7 @@ module Lota
       gamepath = was_no_game["gamepath"]
       return unless gamepath.is_a?(String)
 
-      take_command_line([gamepath, *@raw_arguments], nil, false)
+      take_command_line([gamepath, *@raw_arguments], nil)
     end
 
     # Runs the game once, as boot.lua's root function does, and returns

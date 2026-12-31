@@ -43,10 +43,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 
-- **Breaking:** A game can no longer reach the constants that only Lota's own code uses, and Ruby raises NameError for them. Your callbacks and the constants you define in `Lota` work as before. Call these instead:
+- **Breaking:** A game can no longer reach the constants and methods that only Lota's own code uses, and Ruby raises NameError for them. Your callbacks and the constants you define in `Lota` work as before. Call these instead:
   - `Lota::Event.poll`, `Lota::Event.push`, and your callbacks themselves, such as `Lota.keypressed(:space)`, for `Lota::Callbacks`.
   - `Lota.restart` and `Lota::Event.restart` for `Lota::Restart`.
   - `Fiddle::Pointer.new` for `Lota::Pointer`.
+  - `Lota::Boot.new(nil)` for `Lota::Boot.no_game`, and `Lota::Boot.new`, which decodes a `file://` URI, for `Lota::Boot.uridecode`. Nothing for `Lota::Boot::MODULES`.
+  - `Lota::Thread::Channel#push` and `pop` for `Lota::Thread.carry`, `Lota::Thread.share`, `Lota::Thread.receive`, and `Lota::Thread::Carried`, and `Lota::Thread::Thread#start` for `Lota::Thread::Thread::Body`.
   - `Lota::Boot` for `Lota::Arg`, `Lota::Archive`, and `Lota::NoGame`, which it uses to start a game.
   - Lota's methods themselves for `Lota::ArgumentCount`, `Lota::EngineClasses`, `Lota::EnumName`, `Lota::ListArgument`, `Lota::Lua`, `Lota::Variant`, `Lota::Data::Packing`, `Lota::Graphics::RenderTargets`, `Lota::Graphics::TextureSettings`, and `Lota::Settings::UnknownSettings`, which read what a game passes to them.
   - The commands `lota` and `lota fuse` for `Lota::CLI` and `Lota::Fuse`, and the fuser's program with `--build` for `Lota::Fuser`, from a script of yours too. Both ways to make an app write what `Lota::Notices` gave, in the app's `NOTICES.txt`.

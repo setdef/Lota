@@ -71,7 +71,7 @@ module Lota
       #
       #   id = channel.push("hello")
       def push(value)
-        native.push(Lota::Thread.share(value, 1, "push", CHANNEL_EXPECTED))
+        native.push(Message.share(value, 1, "push", Message::CHANNEL_EXPECTED))
       end
 
       # Pushes +value+ and waits until another thread reads it, matching
@@ -84,7 +84,7 @@ module Lota
       #
       #   channel.supply(:go, 1) # => true
       def supply(value, timeout = nil)
-        native.supply(Lota::Thread.share(value, 1, "supply", CHANNEL_EXPECTED), seconds(timeout))
+        native.supply(Message.share(value, 1, "supply", Message::CHANNEL_EXPECTED), seconds(timeout))
       end
 
       # Takes the first message off the queue and returns it, or +nil+
@@ -96,7 +96,7 @@ module Lota
       #     handle(message)
       #   end
       def pop
-        Lota::Thread.receive(native.pop)
+        Message.receive(native.pop)
       end
 
       # Takes the first message off the queue, waiting for one: forever,
@@ -107,7 +107,7 @@ module Lota
       #
       #   message = channel.demand(0.5)
       def demand(timeout = nil)
-        Lota::Thread.receive(native.demand(seconds(timeout)))
+        Message.receive(native.demand(seconds(timeout)))
       end
 
       # The first message, left on the queue, or +nil+, matching
@@ -117,7 +117,7 @@ module Lota
       #
       #   channel.peek # => "hello"
       def peek
-        Lota::Thread.receive(native.peek)
+        Message.receive(native.peek)
       end
 
       # How many messages wait in the queue, matching Channel:getCount.

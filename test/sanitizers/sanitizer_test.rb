@@ -192,27 +192,31 @@ class SanitizerTest < Minitest::Test
       module Lota
         %i[Data Thread Timer Event].each { |name| Native.const_get(name).open }
       end
-      data = Lota::Data::ByteData.new(64)
-      channel = Lota::Thread::Channel.new
-      shared = Ractor.make_shareable(Lota::Thread.carry([data, channel]))
-      workers = Array.new(2) do |worker|
-        Ractor.new(shared, worker) do |carried, index|
-          theirs, queue = Lota::Thread.receive(carried)
-          1_000.times do |step|
-            theirs.uint8 = step % 64, index
-            theirs.uint8(step % 64)
-            queue.push([index, step, theirs])
-            queue.pop&.last&.size
+      module Lota
+        module Thread
+          data = Lota::Data::ByteData.new(64)
+          channel = Lota::Thread::Channel.new
+          shared = Ractor.make_shareable(Message.carry([data, channel]))
+          workers = Array.new(2) do |worker|
+            Ractor.new(shared, worker) do |carried, index|
+              theirs, queue = Message.receive(carried)
+              1_000.times do |step|
+                theirs.uint8 = step % 64, index
+                theirs.uint8(step % 64)
+                queue.push([index, step, theirs])
+                queue.pop&.last&.size
+              end
+              :done
+            end
           end
-          :done
+          collector = Ractor.new do
+            100.times { GC.start }
+            :collected
+          end
+          p workers.map(&:value), collector.value, data.size, channel.count
+          3.times { GC.start }
         end
       end
-      collector = Ractor.new do
-        100.times { GC.start }
-        :collected
-      end
-      p workers.map(&:value), collector.value, data.size, channel.count
-      3.times { GC.start }
     RUBY
 
     assert_predicate status, :success?, output
