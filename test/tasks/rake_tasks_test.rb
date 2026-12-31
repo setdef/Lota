@@ -291,18 +291,11 @@ class RakeTasksTest < Minitest::Test
   # rake test:at_once, after the unit tests, runs every file of test:ruby but
   # this one, on each system but Windows.
   def test_the_unit_tests_and_at_once_run_every_test_file_but_this_one
-    run = Dir.chdir(ROOT) { UNIT_TESTS + at_once_files }
+    run = Dir.chdir(ROOT) { UNIT_TESTS + at_once.files }
 
     assert_equal %w[test/tasks/rake_tasks_test.rb], Dir.chdir(ROOT) { Dir[*TEST_SUITES.fetch(:ruby)] } - run
-    assert_empty AT_ONCE_SLICES.keys - run
+    assert_empty AtOnce::SLICES.keys - run
     assert_equal run.uniq, run
-  end
-
-  # A push that changes a task's tests doesn't wait for this file.
-  def test_the_smoke_tier_adds_the_changed_tests_but_this_file_to_its_own
-    files = Dir.chdir(ROOT) { smoke_files(%w[test/tasks/rake_tasks_test.rb test/native/font_test.rb lib/lota.rb]) }
-
-    assert_equal %w[test/native/font_test.rb test/native/readme_games_test.rb], files
   end
 
   # Each test, as "Class#test", that Minitest would run of +files+.

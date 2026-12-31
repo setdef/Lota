@@ -5,11 +5,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #++
 
-require_relative "mac_desktop"
+require_relative "at_once"
 require_relative "push_check"
 require_relative "test_files"
-require_relative "test_pool"
-require_relative "windows_excluded"
 
 # Clear the default test task created by Minitest::TestTask if it exists
 Rake::Task["test"].clear if Rake::Task.task_defined?("test")
@@ -60,6 +58,7 @@ UNIT_TESTS = %w[
   test/tasks/android_player_app_test.rb
   test/tasks/api_check_test.rb
   test/tasks/api_diff_test.rb
+  test/tasks/at_once_test.rb
   test/tasks/binding_source_files_test.rb
   test/tasks/ccache_test.rb
   test/tasks/changelog_test.rb
@@ -227,68 +226,9 @@ QUICK_SANITIZED = %w[
   test/lovetest/graphics_test.rb
 ].freeze
 
-# The test files that the checks before a push run beside the unit tests and
-# the test files that the push adds or changes (tasks/push_check.rb): they
-# show that Lota loads, opens a window, and runs a game. The README's games
-# do, through the lota program. A file goes here only if the checks still
-# take about a minute with it.
-SMOKE_TESTS = %w[test/native/readme_games_test.rb].freeze
-
-# rake test:at_once runs every test of test:ruby but the unit tests, and
-# those named here and in MacDesktop and WindowsDesktop, and, on Windows, in
-# WindowsExcluded, which don't run there; the checks before a push never run
-# them either. test/tasks/rake_tasks_test.rb runs Lota's Rake tasks, the
-# sanitized suite among them, for minutes.
-AT_ONCE_LEAVES_OUT = %w[test/tasks/rake_tasks_test.rb].freeze
-
-# The files of those tests that would keep one process running after the
-# others end, and how many processes share each.
-AT_ONCE_SLICES = {
-  "test/native/lota_run_test.rb" => 14,
-  "test/native/thread_module_test.rb" => 3,
-  "test/fuse_test.rb" => 6,
-  "test/tasks/native_gem_test.rb" => 3,
-}.freeze
-
-# The test files that no run of several processes takes on this system.
-def at_once_never
-  never = UNIT_TESTS + AT_ONCE_LEAVES_OUT
-  Gem.win_platform? ? never + WindowsExcluded::FILES.keys : never
-end
-
-# The files rake test:at_once runs on this system.
-def at_once_files
-  files = TestFiles.of(TEST_SUITES.fetch(:ruby)) - at_once_never
-  raise ArgumentError, "test:at_once runs none of the files TEST names" if files.empty?
-
-  files
-end
-
-# The files the checks before a push run beside the unit tests, when the push
-# changes +changed+.
-def smoke_files(changed)
-  TestFiles.smoke(changed, always: SMOKE_TESTS, suites: TEST_SUITES.fetch(:ruby) + PARITY_UNITS, never: at_once_never)
-end
-
-# Runs +files+ in several processes at once, and aborts when a test fails.
-# +name+ is the task that runs them.
-def run_at_once(files, name:)
-  displays = ENV.fetch("LOTA_GATE_DISPLAYS", "").split
-  workers = displays.empty? ? TestPool.workers : displays.size
-  # Nothing the tests do then asks the person at the computer to step away.
-  environment = TestFiles.environment.merge("DESKTOP_INPUT_QUIET" => "1")
-  passed = TestPool.new(
-    parts: TestPool.parts(files, slices: AT_ONCE_SLICES, workers:), workers:, displays:, environment:, name:,
-    options: AT_ONCE_EXCLUDE ? ["--exclude", AT_ONCE_EXCLUDE] : []
-  ).run
-  abort "❌ #{name} failed" unless passed
-end
-
-# Minitest's --exclude pattern for rake test:at_once: the tests that need the
-# desktop to themselves, which it leaves to CI, and on Windows those that
-# don't run there. nil on Linux, where each process has a display.
-AT_ONCE_EXCLUDE = { /darwin/ => MacDesktop.leave_out, /mingw/ => WindowsExcluded.at_once }
-  .find { |system, _| RUBY_PLATFORM.match?(system) }&.last
+# What rake test:at_once and the smoke tier run in several processes at once
+# (tasks/at_once.rb).
+def at_once = AtOnce.new(suite: TEST_SUITES.fetch(:ruby), units: UNIT_TESTS, harness_units: PARITY_UNITS)
 
 # test:ruby includes a test that runs test:native (test/tasks/rake_tasks_test.rb),
 # so rake test runs both.
@@ -307,13 +247,15 @@ namespace :test do
 
   namespace :at_once do
     # The same, for a caller that has built what they load.
-    task(:built) { run_at_once(at_once_files, name: "test:at_once") }
+    task(:built) { at_once.run(at_once.files, name: "test:at_once") }
   end
 
   namespace :smoke do
     # The smoke tier's tests but the unit tests, for rake push_check, which
     # has built what they load.
-    task(:built, [:range]) { |_task, args| run_at_once(smoke_files(PushCheck.changes(Dir.pwd, args.fetch(:range))), name: "test:smoke") }
+    task(:built, [:range]) do |_task, args|
+      at_once.run(at_once.smoke_files(PushCheck.changes(Dir.pwd, args.fetch(:range))), name: "test:smoke")
+    end
   end
 
   TestFiles::Task.create(:ruby) do |t|
