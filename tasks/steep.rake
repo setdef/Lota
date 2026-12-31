@@ -20,7 +20,7 @@ namespace :rbs do
   task "parity:built" do
     # sig/fiddle.rbs declares what Lota uses of Fiddle, which lib/ requires
     # only where a game asks for a pointer, so it is required here.
-    ruby "-rfiddle", File.expand_path("rbs_parity.rb", __dir__), *%w[--sig sig --lib lib --native Lota::Native --sides Lota]
+    ruby "-rfiddle", File.expand_path("rbs_parity.rb", __dir__), *%w[--sig sig --lib lib --native Lota::Native --supplied Lota::_Callbacks --sides Lota]
   end
 
   # As a library, RBS reads Lota's signatures without sig/_internal/, as it

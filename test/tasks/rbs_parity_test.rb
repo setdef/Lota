@@ -22,20 +22,20 @@ class RbsParityTest < Minitest::Test
   end
 
   def teardown
-    %i[RbsParityModuleWithNew RbsParityModuleWithoutNew RbsParityClassWithInitialize RbsParityWrapped RbsParityInherited RbsParityModuleWithName RbsParityShape RbsParityCircle].each do |name|
+    %i[RbsParityModuleWithNew RbsParityModuleWithoutNew RbsParityClassWithInitialize RbsParityWrapped RbsParityInherited RbsParityModuleWithName RbsParityShape RbsParityCircle RbsParityGame].each do |name|
       Object.__send__(:remove_const, name) if Object.const_defined?(name, false)
     end
     FileUtils.rm_rf(@root)
   end
 
   # Writes +ruby+ into lib and +rbs+ into sig, loads the Ruby, and returns
-  # what RbsParity finds.
-  def violations(ruby, rbs)
+  # what RbsParity finds, given +options+.
+  def violations(ruby, rbs, **)
     file = File.join(@lib, "example.rb")
     File.write(file, ruby)
     File.write(File.join(@sig, "example.rbs"), rbs)
     load file
-    RbsParity.new(sig_dirs: [@sig], lib_dirs: [@lib]).violations
+    RbsParity.new(sig_dirs: [@sig], lib_dirs: [@lib], **).violations
   end
 
   # Lota::Native prepends to each bound class an anonymous module whose
@@ -102,6 +102,24 @@ class RbsParityTest < Minitest::Test
 "RbsParityCircle#area: declared in sig/ but only inherited from RbsParityShape; " \
   "define it here or drop the declaration",
 ], found
+  end
+
+  # A game defines its callbacks, so lib/ has none of those that Lota's
+  # signatures declare for it.
+  def test_an_interfaces_methods_are_missing_unless_the_librarys_caller_supplies_them
+    ruby = "module RbsParityGame\nend\n"
+    rbs = <<~RBS
+      interface _RbsParityCallbacks
+        def update: (?) -> void
+      end
+
+      module RbsParityGame
+        include _RbsParityCallbacks
+      end
+    RBS
+
+    assert_equal ["RbsParityGame#update: declared in sig/ but not defined in lib/"], violations(ruby, rbs)
+    assert_empty violations(ruby, rbs, supplied: ["_RbsParityCallbacks"])
   end
 
   def test_a_module_that_defines_new_matches_its_signature

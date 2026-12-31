@@ -29,10 +29,13 @@ class RbsParity
   # [lib_dirs] Directories whose Ruby methods need signatures.
   # [native_namespaces] Name prefixes of modules a native extension defines;
   #   their methods have no Ruby source location.
-  def initialize(sig_dirs:, lib_dirs:, native_namespaces: [])
+  # [supplied] Names of interfaces whose methods the library's caller defines,
+  #   such as a game's callbacks, so that lib/ has none of them.
+  def initialize(sig_dirs:, lib_dirs:, native_namespaces: [], supplied: [])
     @sig_dirs = sig_dirs.map { |dir| File.expand_path(dir) }
     @lib_dirs = lib_dirs.map { |dir| File.expand_path(dir) }
     @native_namespaces = native_namespaces
+    @supplied = supplied
   end
 
   # Every violation, as <tt>"key: message"</tt> lines, sorted.
@@ -257,9 +260,10 @@ class RbsParity
     end
   end
 
-  # Including an interface declares its methods on the class.
+  # Including an interface declares its methods on the class, unless the
+  # library's caller defines them.
   private def add_interface(methods, member)
-    return unless member.name.interface?
+    return if !member.name.interface? || @supplied.include?(member.name.to_s.delete_prefix("::"))
 
     entry = environment.interface_decls[member.name] or return
     entry.decl.members.each do |interface_member|
@@ -292,15 +296,16 @@ class RbsParity
 end
 
 # Run as a script: load every file in the lib dirs, then report.
-#   ruby tasks/rbs_parity.rb --sig sig --lib lib --native Lota::Native --sides Lota
+#   ruby tasks/rbs_parity.rb --sig sig --lib lib --native Lota::Native --supplied Lota::_Callbacks --sides Lota
 if $PROGRAM_NAME == __FILE__
   require "optparse"
   require_relative "signature_sides"
-  options = { sig: [], lib: [], native: [], sides: [] }
+  options = { sig: [], lib: [], native: [], supplied: [], sides: [] }
   OptionParser.new do |parser|
     parser.on("--sig DIR") { |dir| options[:sig] << dir }
     parser.on("--lib DIR") { |dir| options[:lib] << dir }
     parser.on("--native PREFIX") { |prefix| options[:native] << prefix }
+    parser.on("--supplied INTERFACE") { |interface| options[:supplied] << interface }
     parser.on("--sides NAMESPACE") { |namespace| options[:sides] << namespace }
   end.parse!
 
@@ -309,7 +314,7 @@ if $PROGRAM_NAME == __FILE__
     Dir.glob("**/*.rb", base: dir).sort.each { |file| require File.expand_path(file, dir) }
   end
 
-  parity = RbsParity.new(sig_dirs: options[:sig], lib_dirs: options[:lib], native_namespaces: options[:native])
+  parity = RbsParity.new(sig_dirs: options[:sig], lib_dirs: options[:lib], native_namespaces: options[:native], supplied: options[:supplied])
   found = parity.violations
   found += options[:sides].flat_map { |namespace| SignatureSides.new(parity.environment, namespace:).violations }
   abort <<~ERROR if found.any?
