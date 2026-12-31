@@ -162,7 +162,9 @@ class PackageCheck
   # [gems] The gems to check, in dependency order.
   # [out] Where progress goes.
   # [format] The NativeFormat of the platform the gems are for.
-  def initialize(root:, gems:, out: $stdout, format: NativeFormat.host)
+  # [commands] What runs the programs the check runs, as Open3 does.
+  def initialize(root:, gems:, out: $stdout, format: NativeFormat.host, commands: Open3)
+    @commands = commands
     @root = root
     @gems = gems
     @out = out
@@ -330,7 +332,7 @@ class PackageCheck
     package = build(gem, work)
     verify_files(gem, unpack(package, work), gem.packaged)
     env = isolated_env(File.join(work, "source-gems"))
-    output, status = Open3.capture2e(env, *GemCommand.command, "install", "--norc", "--local", "--no-document",
+    output, status = @commands.capture2e(env, *GemCommand.command, "install", "--norc", "--local", "--no-document",
       "--install-dir", env.fetch("GEM_HOME"), package, chdir: work)
     raise Failure, "#{gem.name}'s source gem installed; it ships no LÖVE sources to build from" if status.success?
     raise Failure, "#{gem.name}'s source gem did not stop with its message:\n#{output}" unless
@@ -377,7 +379,7 @@ class PackageCheck
   # tree, but spec.files comes from git ls-files.
   private def working_tree(gem)
     dir = File.join(@root, gem.dir)
-    listed, status = Open3.capture2("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
+    listed, status = @commands.capture2("git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
       *gem.packaged, chdir: dir)
     raise Failure, "git ls-files failed in #{dir}" unless status.success?
 
@@ -389,7 +391,7 @@ class PackageCheck
   # license, the frameworks and the bundle by the annotations NativeGem
   # wrote, and LICENSES/ holds each license's text, and no other.
   private def verify_licensing(gem, dir)
-    output, status = Open3.capture2e("reuse", "--root", dir, "lint")
+    output, status = @commands.capture2e("reuse", "--root", dir, "lint")
     raise Failure, "#{File.basename(dir)} is not REUSE compliant:\n#{output}" unless status.success?
 
     @out.puts "✅ #{gem.name}: REUSE compliant, #{Dir.glob('LICENSES/*.txt', base: dir).size} license texts"
@@ -467,7 +469,7 @@ class PackageCheck
       install_dependencies(game, env, work)
       run_env = env.merge(@format.report_environment, SILENT).merge(game.background ? BACKGROUND : {})
       output, status = with_focus(game) do
-        Open3.capture2e(run_env, Gem.ruby, "-r", guard, lota, game_folder(game, work),
+        @commands.capture2e(run_env, Gem.ruby, "-r", guard, lota, game_folder(game, work),
           *game.arguments, chdir: work)
       end
       printed[game.name] = verify_game(game, home, output, status, printed)
@@ -578,7 +580,7 @@ class PackageCheck
   end
 
   private def run!(env, *command, chdir:)
-    output, status = Open3.capture2e(env, *command, chdir:)
+    output, status = @commands.capture2e(env, *command, chdir:)
     raise Failure, "#{command.join(' ')} failed in #{chdir}:\n#{output}" unless status.success?
 
     output
