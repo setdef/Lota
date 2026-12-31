@@ -10,8 +10,9 @@ require "bundler/gem_tasks"
 require "rdoc/task"
 RDoc::Task.new do |rdoc|
   rdoc.rdoc_dir = ENV["RDOC_OUTPUT"] || "tmp/rdoc"
-  # .rdoc_options leaves out the files that define only internal code.
-  rdoc.rdoc_files.include("lib/**/*.rb", "README.rdoc")
+  # .rdoc_options leaves out the files that define only internal code, and
+  # their signatures.
+  rdoc.rdoc_files.include("lib/**/*.rb", "sig/**/*.rbs", "README.rdoc")
 end
 
 # Import all tasks from the tasks/ directory

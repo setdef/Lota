@@ -2,15 +2,31 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 #
 # RDoc gives a page to a class that private_constant hides, so the reference
-# leaves out the files that define only what a game can't reach.
-# test/reference_test.rb fails when this list lacks one or has one too many.
-# lota.gemspec reads each line that starts with "- " as text.
+# leaves out the files that define only what a game can't reach, and the
+# signatures in sig/_internal/. test/reference_test.rb fails when this list
+# lacks one or has one too many. lota.gemspec reads each line that starts
+# with "- " as text.
+#
+# sig/fiddle.rbs isn't Lota's. RDoc lists everything a signature file
+# declares, so the other signature files named below wait until each thing
+# they declare has a doc comment, and until then their comments are in lib/
+# (https://github.com/setdef/Lota/issues/11).
 #
 # A pattern can't start with ^ or \A alone: RDoculous matches it to a whole
 # path, and RDoc to one from here.
 ---
 exclude:
 - (\A|/)(bin|ext|ipad|tasks)/
+- sig/_internal/
+- sig/fiddle\.rbs$
+- sig/lota/audio/(effect|filter)\.rbs$
+- sig/lota/event\.rbs$
+- sig/lota/filesystem/info\.rbs$
+- sig/lota/graphics\.rbs$
+- sig/lota/graphics/(canvas_formats|graphics_buffer|image_formats|mesh|shader|stats|supported|system_limits|texture_formats|texture_types)\.rbs$
+- sig/lota/physics/world\.rbs$
+- sig/lota/window\.rbs$
+- sig/lota/window/(fullscreen_mode|mode)\.rbs$
 - lib/lota/app(/|\.rb$)
 - lib/lota/arg\.rb$
 - lib/lota/archive\.rb$

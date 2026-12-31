@@ -16,10 +16,6 @@ root trunk
 versions patch
 oldest-version "0.1.2"
 
-// The signatures hold no doc comments yet (#11), so RDoc's reference of lib/
-// alone is the one that `rake rdoc` and `ri` show. When the comments move to
-// sig/, drop this and the Rakefile's exclusion together.
-exclude "sig"
 // README.rdoc is the gem's description, which says less than README.md.
 exclude "README.rdoc"
 // Released docs link to AGENTS.md, so it keeps its page, out of the sidebar.
