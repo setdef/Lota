@@ -113,13 +113,10 @@ tasks/coverage.rake:
   lines: 24
   branches: 10
 tasks/cpp.rake:
-  lines: 11
-  branches: 6
-tasks/engine.rake:
-  lines: 10
-  branches: 2
-tasks/engine_sources.rb:
   lines: 5
+  branches: 2
+tasks/engine.rake:
+  lines: 9
   branches: 2
 tasks/fuser.rake:
   lines: 4
@@ -161,17 +158,14 @@ tasks/licensing.rb:
   lines: 0
   branches: 3
 tasks/lint.rake:
-  lines: 52
-  branches: 20
+  lines: 47
+  branches: 16
 tasks/linux_build.rb:
   lines: 0
   branches: 4
 tasks/lovetest_image.rb:
   lines: 4
   branches: 8
-tasks/native.rake:
-  lines: 2
-  branches: 0
 tasks/native_format.rb:
   lines: 91
   branches: 26
@@ -179,7 +173,7 @@ tasks/native_gem.rb:
   lines: 7
   branches: 4
 tasks/package.rake:
-  lines: 15
+  lines: 11
   branches: 0
 tasks/package_check.rb:
   lines: 91
@@ -251,11 +245,11 @@ tasks/steep.rake:
   lines: 2
   branches: 0
 tasks/test.rake:
-  lines: 5
-  branches: 2
-tasks/test_files.rb:
   lines: 1
   branches: 2
+tasks/test_files.rb:
+  lines: 0
+  branches: 1
 tasks/test_pool.rb:
   lines: 2
   branches: 1

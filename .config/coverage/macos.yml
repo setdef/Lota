@@ -245,11 +245,11 @@ tasks/steep.rake:
   lines: 2
   branches: 0
 tasks/test.rake:
-  lines: 4
+  lines: 2
   branches: 2
 tasks/test_files.rb:
-  lines: 1
-  branches: 2
+  lines: 0
+  branches: 1
 tasks/test_pool.rb:
   lines: 2
   branches: 1
