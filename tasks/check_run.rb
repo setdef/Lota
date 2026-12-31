@@ -7,8 +7,8 @@
 
 # The checks of one push as they run (PushCheck), each in a process of its
 # own, in the order a Plan gives. It writes what it starts and how each
-# ends, and one that fails ends the others. Each runs to its end, however
-# slow the computer is, unless it hangs.
+# ends. Each runs to its end, whether another fails or not and however slow
+# the computer is, unless it hangs, so one run shows all of a push's faults.
 class CheckRun
   # Seconds between two looks at the checks that are running.
   POLL = 0.05
@@ -29,31 +29,20 @@ class CheckRun
     @start = start
     @running = {}
     @seconds = {}
-    @failed = false
+    @failed = []
   end
 
-  # Runs +plan+. Answers the seconds that each Step took, in the order they
-  # ended, or nil when one failed or hung.
+  # Runs +plan+: the build beside the checks that need none, and then those
+  # that do, unless the build failed. Answers the seconds that each Step
+  # took, in the order they ended, or nil when one failed or hung.
   def run(plan)
-    build(plan)
-    check(plan) unless @failed
-    @seconds unless @failed
-  ensure
-    stop
-  end
-
-  # Builds, beside the checks that need no build. A check that fails stops
-  # the rest, but not the build, which one cut short could leave with
-  # half-written files.
-  private def build(plan)
     start([plan.build, *plan.beside])
     wait(plan.build_limit, awaited: plan.build)
-  end
-
-  # Runs what waited for the build.
-  private def check(plan)
-    start(plan.after)
+    start(plan.after) unless @failed.include?(plan.build)
     wait(plan.limit)
+    @seconds if @failed.empty?
+  ensure
+    stop
   end
 
   private def start(steps)
@@ -62,13 +51,12 @@ class CheckRun
   end
 
   # Waits until +awaited+, or every check that is running when it is nil,
-  # has ended, for +limit+ seconds at most. A check that fails ends every
-  # other but +awaited+.
+  # has ended, for +limit+ seconds at most.
   private def wait(limit, awaited: nil)
     ends = @clock.now + limit
     while awaited ? @running.key?(awaited) : !@running.empty?
       ended = @running.select { |_step, (child, _started)| child.status && !child.open? }
-      ended.each { |step, (child, started)| take(step, child, started, awaited) }
+      ended.each { |step, (child, started)| take(step, child, started) }
       next unless ended.empty?
       return hung(limit) if @clock.now >= ends
 
@@ -76,26 +64,19 @@ class CheckRun
     end
   end
 
-  # Ends every check still running but +except+.
-  private def stop(except: nil)
-    @running.reject { |step, _| step == except }.each do |step, (child, _started)|
-      child.end_group
-      @running.delete(step)
-    end
+  # Ends every check still running.
+  private def stop
+    @running.each_value { |child, _started| child.end_group }
+    @running.clear
   end
 
-  private def take(step, child, started, awaited)
-    # A check that another's failure ended has nothing left to say.
-    return unless @running.delete(step)
-
+  private def take(step, child, started)
+    @running.delete(step)
     @seconds[step] = @clock.now - started
     passed = child.status.success?
     @out.puts "\n#{child.output.chomp}",
       "push_check: #{step.name} #{passed ? 'passed' : 'failed'} in #{format('%.1f', @seconds[step])}s"
-    return if passed
-
-    @failed = true
-    stop(except: awaited)
+    @failed << step unless passed
   end
 
   # Ends the checks still running after +limit+ seconds. Writes what each
@@ -104,8 +85,8 @@ class CheckRun
     @running.each do |step, (child, _started)|
       @out.puts "\n#{child.output.chomp}",
         "push_check: ended #{step.name}, still running after #{limit} seconds, the most allowed."
+      @failed << step
     end
-    @failed = true
     stop
   end
 end

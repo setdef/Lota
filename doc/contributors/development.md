@@ -196,7 +196,7 @@ It runs these checks at once. `rake test:smoke:built` and `rake rbs:parity:built
 - `rake coverage:floors`, when they change `.config/coverage/`, which fails a floor that allows more misses than before ([above](#what-no-test-runs-rake-coverage));
 - `rake cpp:format`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, or the tasks that run those checks;
 
-`rake push_check` prints what the build and each check printed and how long each took as it ends. When one fails, it ends the rest. A build still running is left to finish first, since one cut short can leave half-written files behind. The tests, the licensing check, Alibi, CrossLint, and Cutter's check run whatever the commits change.
+`rake push_check` prints what the build and each check printed and how long each took as it ends. A check that fails doesn't stop the others, so one run shows you all of your faults. When the build fails, the checks that load what it makes don't run. The tests, the licensing check, Alibi, CrossLint, and Cutter's check run whatever the commits change.
 
 Every check runs to its end, on a busy computer too. The build and the checks together should take about 60 seconds on a computer that has built Lota. The last lines list how long each check took, the slowest first, and say when they took longer than that together. Being slow never stops a push. When the computer isn't busy with other work, fix the slow check, or leave it to CI, as work of its own.
 

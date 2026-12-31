@@ -234,8 +234,9 @@ class PushCheck
   # Builds what the tests load and runs every check, as plan orders them,
   # each started with +start+, which takes the check and answers a
   # Gate::Child. Writes to +out+ what each printed and how long it took as
-  # it ends, and at the end whether the push was slow. When one fails, ends those
-  # running, but lets the build finish. Answers whether all passed. +clock+
+  # it ends, and at the end whether the push was slow. A check that fails
+  # doesn't stop the others, but no check that loads what the build makes
+  # starts once the build has failed. Answers whether all passed. +clock+
   # has the time in seconds as +now+, and +pause+ waits the seconds it is
   # given.
   def run(out:, clock:, pause: Kernel.method(:sleep), &)

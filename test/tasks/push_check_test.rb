@@ -10,7 +10,7 @@ require_relative "../../tasks/push_check"
 require "stringio"
 
 # PushCheck decides which checks a push gets from the paths its commits
-# change, and runs them at once, ending them all when one fails.
+# change, and runs them at once, each to its end.
 class PushCheckTest < Minitest::Test
   RANGE = "aaa..bbb"
   KNOWN = %w[lib/lota.rb lib/lota/rubocop.rb sig/lota.rbs tasks/gate.rake README.md].freeze
@@ -142,14 +142,18 @@ class PushCheckTest < Minitest::Test
     refute_includes out, "more than the"
   end
 
-  def test_a_check_that_fails_ends_those_still_running
-    unit, red = Array.new(2) { FakeChild.new(looks: 1000) }
+  # One push shows all of its faults.
+  def test_a_check_that_fails_lets_the_others_run_to_their_end_and_say_what_they_find
+    unit = FakeChild.new(looks: 3)
+    red = FakeChild.new(looks: 3, exits: 1, output: "never red\n")
     result, out, = run_checks(LICENSING => FakeChild.new(exits: 1), "test:unit" => unit, RED => red)
 
     assert_same false, result
-    assert_predicate unit, :ended?
-    assert_predicate red, :ended?
+    refute_predicate unit, :ended?
     assert_includes out, "push_check: #{LICENSING} failed"
+    assert_includes out, "push_check: test:unit passed"
+    assert_includes out, "never red\npush_check: #{RED} failed"
+    assert_includes out, "push_check: #{SMOKE} passed"
   end
 
   # A check that takes long then costs the push no time beyond the build's.
@@ -161,27 +165,26 @@ class PushCheckTest < Minitest::Test
     assert_equal SMOKE, started[BESIDE_BUILD.size]
   end
 
-  def test_the_tests_and_the_coverage_never_start_when_the_build_fails
-    unit = FakeChild.new(looks: 1000)
-    result, out, started = run_checks("push_check:build" => FakeChild.new(exits: 1, output: "no compiler\n"), "test:unit" => unit)
+  # The tests would run against what an earlier commit built.
+  def test_the_checks_that_load_the_build_never_start_when_it_fails
+    result, out, started = run_checks("push_check:build" => FakeChild.new(exits: 1, output: "no compiler\n"),
+      "test:unit" => FakeChild.new(looks: 3))
 
     assert_same false, result
     assert_equal BESIDE_BUILD, started
-    assert_predicate unit, :ended?
     assert_includes out, "no compiler\npush_check: push_check:build failed"
+    assert_includes out, "push_check: test:unit passed"
   end
 
   # A build cut short could leave half-written files for the next one.
   def test_a_check_that_fails_beside_the_build_lets_it_finish_and_fails
     build = FakeChild.new(looks: 3)
-    unit = FakeChild.new(looks: 1000)
-    result, out, started = run_checks("push_check:build" => build, LICENSING => FakeChild.new(exits: 1), "test:unit" => unit)
+    result, out, started = run_checks("push_check:build" => build, LICENSING => FakeChild.new(exits: 1))
 
     assert_same false, result
     refute_predicate build, :ended?
-    assert_predicate unit, :ended?
     assert_includes out, "push_check: push_check:build passed"
-    assert_equal BESIDE_BUILD, started
+    assert_equal [*BESIDE_BUILD, SMOKE], started
   end
 
   # A computer that has never built Lota takes longer than the checks may.
