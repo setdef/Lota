@@ -15,6 +15,11 @@ class ExtraArgumentsTest < Minitest::Test
   # Lota's own modules that no game calls.
   PRIVATE = /\ALota::(?:Native|Callbacks|Deprecation|Fuser?|CLI)\b/
 
+  # Where Lota's Ruby is. Some tests are inside module Lota, to reach what
+  # no game can, so a process that runs their files too has test classes
+  # among Lota's constants.
+  LIB = File.expand_path("../../lib", __dir__)
+
   def setup
     EngineHelper.open_window
     @was = EngineHelper.hide_deprecation_notices
@@ -59,12 +64,19 @@ class ExtraArgumentsTest < Minitest::Test
     return [] if seen.key?(mod) || mod.name.match?(PRIVATE)
 
     seen[mod] = true
-    inner = mod.constants(false).map { |name| mod.const_get(name) }
+    inner = mod.constants(false).select { |name| lotas?(mod, name) }.map { |name| mod.const_get(name) }
       .select { |value| value.is_a?(Module) && value.name.to_s.start_with?("Lota::") }
     names = mod.singleton_methods(false).select { |name| splat?(mod.method(name)) }.map { |name| "#{mod}.#{name}" }
     names += mod.public_instance_methods(false).select { |name| splat?(mod.instance_method(name)) }.map { |name| "#{mod}##{name}" }
     names << "#{mod}.new" if mod.is_a?(Class) && mod.private_method_defined?(:initialize, false) && splat?(mod.instance_method(:initialize))
     names + inner.flat_map { |value| splatting(value, seen) }
+  end
+
+  # Whether Lota defines +mod+'s constant +name+: in its Ruby, or in its
+  # extension, which leaves no file to name.
+  private def lotas?(mod, name)
+    file, = mod.const_source_location(name)
+    file.nil? || file.start_with?("#{LIB}/")
   end
 
   private def splat?(method)
