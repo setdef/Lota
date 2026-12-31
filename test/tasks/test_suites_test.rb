@@ -38,7 +38,7 @@ class TestSuitesTest < Minitest::Test
   end
 
   # rake test:at_once, after the unit tests, runs every file of test:ruby but
-  # this one, on each system but Windows.
+  # test/tasks/rake_tasks_test.rb, on each system but Windows.
   def test_the_unit_tests_and_at_once_run_every_test_file_but_the_rake_tasks_tests
     at_once = AtOnce.new(suite: TEST_SUITES.fetch(:ruby), units: UNIT_TESTS, harness_units: PARITY_UNITS, env: {},
       platform: "x86_64-linux")
