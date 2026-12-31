@@ -40,12 +40,6 @@ ext/lota/phone/ios.rb:
 ipad/check_app.rb:
   lines: 14
   branches: 8
-ipad/icon.rb:
-  lines: 16
-  branches: 4
-ipad/prepare.rb:
-  lines: 145
-  branches: 81
 ipad/simulator.rb:
   lines: 201
   branches: 73
