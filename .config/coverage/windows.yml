@@ -136,9 +136,6 @@ tasks/jobs.rb:
 tasks/licensing.rb:
   lines: 4
   branches: 5
-tasks/lint.rake:
-  lines: 100
-  branches: 20
 tasks/linux_build.rb:
   lines: 131
   branches: 22
