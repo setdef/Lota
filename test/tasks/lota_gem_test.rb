@@ -42,20 +42,22 @@ class LotaGemTest < Minitest::Test
     LotaGem.new(library, @out, platform: "arm64-darwin")
   end
 
-  # Writes a gem of Lota's name that holds +files+, and returns its path.
-  def gem(*files, name: FULL_NAME)
+  # Writes a gem of Lota's name into the folder +into+, that holds +files+,
+  # and those of +contents+ with the bytes it gives each, and returns its path.
+  def gem(*files, into: @out, contents: {})
+    contents = files.to_h { |file| [file, "{}"] }.merge(contents)
     Dir.chdir(Dir.mktmpdir("gem", @out)) do
-      files.each do |file|
+      contents.each do |file, bytes|
         FileUtils.mkdir_p(File.dirname(file))
-        File.write(file, "{}")
+        File.binwrite(file, bytes)
       end
       spec = Gem::Specification.new("lota", Lota::VERSION) do |gem|
         gem.platform = "arm64-darwin"
         gem.summary = "A gem of Lota's tests"
         gem.authors = ["Lota's tests"]
-        gem.files = files
+        gem.files = contents.keys
       end
-      path = File.join(@out, "#{name}.gem")
+      path = File.join(into, "#{FULL_NAME}.gem")
       capture_io { Gem::Package.build(spec, true, false, path) }
       path
     end
@@ -67,6 +69,9 @@ class LotaGemTest < Minitest::Test
     assert GemKind.app?(gem("libexec/fledge.cfg", "libexec/lib/ruby/gems/4.1.0/gems/#{FULL_NAME}/notices.json"))
     refute GemKind.app?(gem("lib/lota.rb", "notices.json"))
   end
+
+  # Where Fledge puts the file of a gem that an app ships, in the app's gem.
+  CACHE = "lib/ruby/gems/4.1.0/cache/#{FULL_NAME}.gem"
 
   def test_the_app_is_a_console_app_of_one_program_whose_gem_is_lota
     nodes = app.__send__(:fledge_nodes, LotaGem::NAME, LotaGem::IDENTITY, LotaGem::IDENTITY).map(&:to_s)
@@ -83,28 +88,46 @@ class LotaGemTest < Minitest::Test
     assert RubyVM::InstructionSequence.compile(LotaGem::SCRIPT)
   end
 
-  # Fledge, here, writes an app's archive and its two gems.
+  # Fledge, here, writes an app's archive and its two gems. The gem of this
+  # platform is the file APP_GEM.
   BUNDLE = <<~'RUBY'
     lockfile = "#{ENV.fetch('BUNDLE_GEMFILE')}.lock"
     if ARGV.first == "lock"
       File.write(lockfile, "CHECKSUMS\n  bundler (9.9.9) sha256=ab\n  lota (VERSION-arm64-darwin)\n\nBUNDLED WITH\n  9.9.9\n")
     elsif ARGV.first == "exec"
       out = ARGV[ARGV.index("--out") + 1]
-      %w[lota-arm64-darwin.tar.gz lota-VERSION-arm64-darwin.gem lota-VERSION.gem].each do |name|
-        File.write(File.join(out, name), "")
+      gem = File.binread("APP_GEM")
+      { "lota-arm64-darwin.tar.gz" => "", "lota-VERSION-arm64-darwin.gem" => gem, "lota-VERSION.gem" => "" }.each do |name, bytes|
+        File.binwrite(File.join(out, name), bytes)
         File.write(File.join(out, "#{name}.sha256"), "")
         puts File.join(out, name)
       end
     end
   RUBY
 
-  def test_the_build_keeps_the_gem_of_this_platform_and_the_bundler_of_lotas_ruby
-    library = gem("notices.json", "LICENSES/AGPL-3.0-or-later.txt")
+  # The LotaGem of the gem at +library+, for which Fledge writes the gem at
+  # +app_gem+.
+  def building(library, app_gem)
     bundle = File.join(@out, "bundle.rb")
-    File.write(bundle, BUNDLE.gsub("VERSION", Lota::VERSION))
-    lota = app(library)
-    lota.instance_variable_set(:@bundle, [RbConfig.ruby, bundle])
-    lota.define_singleton_method(:write_notices) { |_gem| nil }
+    File.write(bundle, BUNDLE.gsub("VERSION", Lota::VERSION).sub("APP_GEM", app_gem))
+    app(library).tap do |lota|
+      lota.instance_variable_set(:@bundle, [RbConfig.ruby, bundle])
+      lota.define_singleton_method(:write_notices) { |_gem| nil }
+    end
+  end
+
+  # A folder of its own, since a library and the app's gem have one file name.
+  def folder(name)
+    File.join(@out, name).tap { |path| FileUtils.mkdir_p(path) }
+  end
+
+  def library_gem
+    gem("notices.json", "LICENSES/AGPL-3.0-or-later.txt", into: folder("library"))
+  end
+
+  def test_the_build_keeps_the_gem_of_this_platform_and_the_bundler_of_lotas_ruby
+    library = library_gem
+    lota = building(library, gem("libexec/fledge.cfg", into: folder("built"), contents: { "libexec/#{CACHE}" => File.binread(library) }))
     built = nil
     capture_io { built = lota.call }
 
