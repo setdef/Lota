@@ -239,8 +239,8 @@ class Headless
 
   # The display numbers from +first+ to +last+, each handed out once.
   class Numbers
-    # [taken] Whether a number's lock file says a server holds it.
-    def initialize(first: FIRST, last: LAST, taken: -> (number) { File.exist?("/tmp/.X#{number}-lock") })
+    # [taken] Whether a server holds a number.
+    def initialize(taken:, first: FIRST, last: LAST)
       @next = first
       @last = last
       @taken = taken
@@ -260,6 +260,46 @@ class Headless
     end
   end
 
+  # What a Session asks of the computer it runs on, apart from its files in
+  # its own folder, so that a test can answer in its place.
+  class Computer
+    def spawn(environment, *command, **) = Process.spawn(environment, *command, **)
+
+    # The Process::Status +pid+ ends with.
+    def status(pid) = Process.wait2(pid).last
+
+    def reap(pid) = Process.wait(pid)
+    def kill(signal, pid) = Process.kill(signal, pid)
+
+    # Has +handler+, or the block, answer +signal+, and answers what did.
+    def trap(signal, handler = nil, &block) = Signal.trap(signal, handler || block)
+
+    # What +command+ printed to standard output, and its Process::Status.
+    def capture(environment, *command)
+      output = IO.popen(environment, command, err: File::NULL, &:read)
+      [output, Process.last_status]
+    end
+
+    # Whether +command+ runs and succeeds, printing nothing.
+    def runs?(*command) = Kernel.system(*command, %i[out err] => File::NULL)
+
+    # Whether an X server's lock file says it holds display +number+.
+    def held?(number) = File.exist?("/tmp/.X#{number}-lock")
+
+    def socket?(path) = File.socket?(path)
+    def directory?(path) = File.directory?(path)
+
+    # Whether the device at +path+ takes reads and writes.
+    def device?(path) = File.readable?(path) && File.writable?(path)
+
+    def which(env, tool) = Headless.which(env, tool)
+
+    # The block's value, or Timeout::Error after +seconds+.
+    def within(seconds, &) = Timeout.timeout(seconds, &)
+
+    def pause(seconds) = sleep(seconds)
+  end
+
   # Starts the displays, runs a command in them, and ends them.
   class Session
     # How long, in seconds, a server may take to take connections.
@@ -269,13 +309,15 @@ class Headless
     # [root] The checkout.
     # [count] How many displays it starts.
     # [out] Where the session says what it does.
-    def initialize(env:, root:, count: COUNT, out: $stdout)
+    # [computer] What runs its programs, a Computer.
+    def initialize(env:, root:, count: COUNT, out: $stdout, computer: Computer.new)
+      @computer = computer
       @env = env
       @root = root
       @count = count
       @out = out
       @pids = []
-      @numbers = Numbers.new
+      @numbers = Numbers.new(taken: computer.method(:held?))
     end
 
     # Runs +command+ in displays of its own and returns its exit status.
@@ -302,7 +344,7 @@ class Headless
       start_xvfb if mode == "off"
       @displays.each { |display| background({ "DISPLAY" => display }, "openbox") }
       start_bus
-      sleep 1
+      @computer.pause(1)
       say "displays #{@displays.join(' ')} (GPU: #{mode})"
       mode
     end
@@ -330,7 +372,7 @@ class Headless
         background({ "XDG_RUNTIME_DIR" => runtime }, "weston", "--config=#{config}", "--backend=headless",
           "--renderer=gl", "--width=#{WIDTH}", "--height=#{HEIGHT}", "--refresh-rate=1000000",
           "--socket=w#{index}", "--log=#{log}")
-        wait_until { File.socket?(socket) }
+        wait_until { @computer.socket?(socket) }
         unless File.read(log).include?("Using rendering device: /dev/dri/renderD")
           return fallback("weston did not render on the GPU: #{File.readlines(log).last(2).join.strip}")
         end
@@ -347,7 +389,7 @@ class Headless
     end
 
     private def gpu_missing
-      return "no access to #{RENDER_NODE}" unless File.readable?(RENDER_NODE) && File.writable?(RENDER_NODE)
+      return "no access to #{RENDER_NODE}" unless @computer.device?(RENDER_NODE)
 
       missing = %w[weston Xwayland glxinfo].find { |tool| !which(tool) }
       "#{missing} is not installed" if missing
@@ -387,9 +429,9 @@ class Headless
     # it ended, as it does when another server holds the number, or before
     # READY seconds passed.
     private def ready?(reader, pid)
-      Timeout.timeout(READY) { !reader.gets.to_s.strip.empty? }
+      @computer.within(READY) { !reader.gets.to_s.strip.empty? }
     rescue Timeout::Error
-      Process.kill("TERM", pid)
+      @computer.kill("TERM", pid)
       false
     end
 
@@ -409,8 +451,8 @@ class Headless
 
       socket = File.join(runtime, "bus")
       background("dbus-daemon", "--session", "--nofork", "--nopidfile", "--address=unix:path=#{socket}")
-      wait_until { File.socket?(socket) }
-      raise Failure, "the session bus did not start" unless File.socket?(socket)
+      wait_until { @computer.socket?(socket) }
+      raise Failure, "the session bus did not start" unless @computer.socket?(socket)
 
       @bus["DBUS_SESSION_BUS_ADDRESS"] = "unix:path=#{socket}"
     end
@@ -419,9 +461,9 @@ class Headless
       environment = Headless.environment(env: @env, displays: @displays, mode:, dir: @dir).merge(@bus)
       empty = File.join(@dir, "empty")
       Dir.mkdir(empty)
-      sandbox = Headless.sandbox(mode:, bwrap: usable_bwrap, icds: ICDS.select { |icd| File.directory?(icd) }, empty:)
+      sandbox = Headless.sandbox(mode:, bwrap: usable_bwrap, icds: ICDS.select { |icd| @computer.directory?(icd) }, empty:)
       say "running: #{command.join(' ')}"
-      Process.spawn(environment, *sandbox, *command, chdir: @root, pgroup: true)
+      @computer.spawn(environment, *sandbox, *command, chdir: @root, pgroup: true)
     end
 
     # bwrap, when it is installed and can run here; in a container it
@@ -429,7 +471,7 @@ class Headless
     private def usable_bwrap
       path = which("bwrap")
       return say("bwrap is not installed; Vulkan's drivers stay visible") && nil unless path
-      return path if system(path, "--dev-bind", "/", "/", "true", %i[out err] => File::NULL)
+      return path if @computer.runs?(path, "--dev-bind", "/", "/", "true")
 
       say "bwrap cannot run here; Vulkan's drivers stay visible"
       nil
@@ -438,15 +480,15 @@ class Headless
     # Waits for +child+, passing on any signal the session gets.
     private def wait_for(child)
       previous = %w[INT TERM HUP].to_h do |signal|
-        [signal, Signal.trap(signal) { pass_on(signal, child) }]
+        [signal, @computer.trap(signal) { pass_on(signal, child) }]
       end
-      Process.wait2(child).last
+      @computer.status(child)
     ensure
-      previous&.each { |signal, handler| Signal.trap(signal, handler) }
+      previous&.each { |signal, handler| @computer.trap(signal, handler) }
     end
 
     private def pass_on(signal, child)
-      Process.kill(signal, child)
+      @computer.kill(signal, child)
     rescue Errno::ESRCH
       nil
     end
@@ -456,7 +498,7 @@ class Headless
     private def background(*command, **redirects)
       environment = command.first.is_a?(Hash) ? command.shift : {}
       tie = which("setpriv") ? %w[setpriv --pdeathsig TERM] : []
-      pid = Process.spawn(environment, *tie, *command, in: File::NULL, out: File::NULL, err: File::NULL, **redirects)
+      pid = @computer.spawn(environment, *tie, *command, in: File::NULL, out: File::NULL, err: File::NULL, **redirects)
       @pids << pid
       pid
     end
@@ -464,10 +506,10 @@ class Headless
     private def stop
       @pids.each { |pid| pass_on("TERM", pid) }
       @pids.each do |pid|
-        Timeout.timeout(5) { Process.wait(pid) }
+        @computer.within(5) { @computer.reap(pid) }
       rescue Timeout::Error
-        Process.kill("KILL", pid)
-        Process.wait(pid)
+        @computer.kill("KILL", pid)
+        @computer.reap(pid)
       rescue Errno::ECHILD
         nil
       end
@@ -478,7 +520,7 @@ class Headless
       50.times do
         return if yield
 
-        sleep 0.1
+        @computer.pause(0.1)
       end
     end
 
@@ -489,13 +531,13 @@ class Headless
     # What +command+ printed on the first display, and whether it ran past
     # +seconds+ and was stopped.
     private def probe(*command, seconds:)
-      output = IO.popen({ "DISPLAY" => @displays.first }, ["timeout", seconds.to_s, *command], err: File::NULL, &:read)
-      [output, Process.last_status&.exitstatus == TIMED_OUT]
+      output, status = @computer.capture({ "DISPLAY" => @displays.first }, "timeout", seconds.to_s, *command)
+      [output, status.exitstatus == TIMED_OUT]
     rescue SystemCallError
       ["", false]
     end
 
-    private def which(tool) = Headless.which(@env, tool)
+    private def which(tool) = @computer.which(@env, tool)
 
     private def say(text)
       @out.puts "headless: #{text}"
