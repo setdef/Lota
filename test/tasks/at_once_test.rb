@@ -80,8 +80,18 @@ class AtOnceTest < Minitest::Test
     in_test_tree do
       changed = ["test/parity/run_test.rb", "test/unit_test.rb", "test/tasks/rake_tasks_test.rb", "lib/lota.rb"]
 
-      assert_equal %w[test/native/readme_games_test.rb test/parity/run_test.rb], at_once.smoke_files(changed)
+      assert_equal ["test/parity/run_test.rb", *AtOnce::LISTING_TESTS, *AtOnce::SMOKE_TESTS].sort, at_once.smoke_files(changed)
     end
+  end
+
+  # A push can add, move, or delete a file and change no test, so these run
+  # whatever it changes. Windows leaves out the files it cannot run.
+  def test_the_smoke_tier_runs_every_test_that_compares_a_list_with_lotas_files
+    %w[test/reference_test.rb test/tasks/release_source_gem_test.rb].each do |path|
+      assert_includes at_once(env: {}).smoke_files(["lib/lota/added.rb"]), path
+      assert_includes at_once(platform: WINDOWS, env: {}).smoke_files([]), path
+    end
+    refute_includes at_once(platform: WINDOWS, env: {}).smoke_files([]), "test/native/bundle_test.rb"
   end
 
   def test_each_system_leaves_out_its_own_tests

@@ -49,6 +49,11 @@ class TestSuitesTest < Minitest::Test
     assert_equal run.uniq, run
   end
 
+  # A file the smoke tier names and nothing has would check nothing.
+  def test_every_test_the_smoke_tier_always_runs_is_a_file_of_the_suite
+    assert_empty (AtOnce::SMOKE_TESTS + AtOnce::LISTING_TESTS) - files(TEST_SUITES.fetch(:ruby))
+  end
+
   # The native suite starts every process with posix_spawn, through
   # NativeHelper#capture2e: under rake test:native, a forked child can die
   # before it runs the command (LotaNativeTest.spawn). On Windows, where

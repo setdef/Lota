@@ -22,6 +22,27 @@ class AtOnce
   # take about a minute with it.
   SMOKE_TESTS = %w[test/native/readme_games_test.rb].freeze
 
+  # The test files that compare a list, or what a walk of the files finds,
+  # with Lota's files: the reference, the gem, what a game can reach, and
+  # what each file may hold. Such checks run before every push too, since a
+  # file that is added, moved, or deleted can break one while the push
+  # changes no test, and so can an edit to a list. Each takes a couple of
+  # seconds in a process of its own. A check that starts no process goes in
+  # UNIT_TESTS (tasks/test_suites.rb) instead.
+  LISTING_TESTS = %w[
+    test/binding_documents_test.rb
+    test/copyright_holder_test.rb
+    test/gemspec_test.rb
+    test/installed_gem_test.rb
+    test/lota_test.rb
+    test/native/bundle_test.rb
+    test/native/record_types_test.rb
+    test/reference_test.rb
+    test/tasks/apt_packages_test.rb
+    test/tasks/gem_command_test.rb
+    test/tasks/release_source_gem_test.rb
+  ].freeze
+
   # The files no such run takes. test/tasks/rake_tasks_test.rb runs Lota's
   # Rake tasks, the sanitized suite among them, for minutes.
   LEAVES_OUT = %w[test/tasks/rake_tasks_test.rb].freeze
@@ -66,7 +87,9 @@ class AtOnce
 
   # The files the checks before a push run beside the unit tests, when the
   # push changes +changed+.
-  def smoke_files(changed) = TestFiles.smoke(changed, always: SMOKE_TESTS, suites: @suite + @harness_units, never:)
+  def smoke_files(changed)
+    TestFiles.smoke(changed, always: SMOKE_TESTS + LISTING_TESTS, suites: @suite + @harness_units, never:)
+  end
 
   # Minitest's --exclude pattern for the tests that need the desktop to
   # themselves, which such a run leaves to CI, and on Windows those that don't

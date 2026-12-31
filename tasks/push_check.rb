@@ -25,7 +25,8 @@ require_relative "locked_gems"
 # process of its own: RuboCop over the files the commits change (or over
 # every file git knows, when they change RuboCop's settings or its gems),
 # the unit tests, the test files the commits add or change with those that
-# show Lota loads, opens a window, and runs a game (rake test:smoke:built),
+# show Lota loads, opens a window, and runs a game, and those that compare
+# a list with Lota's files (rake test:smoke:built),
 # the licensing of the files they change (or of every file git knows, when
 # they change the licenses or their settings), Alibi's check of the places
 # where a check is switched off, CrossLint's check of how files relate,
