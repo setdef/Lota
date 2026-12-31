@@ -25,12 +25,6 @@ tasks/bench.rake:
 tasks/bench.rb:
   lines: 8
   branches: 20
-tasks/bench/lota/conf.rb:
-  lines: 5
-  branches: 0
-tasks/bench/lota/main.rb:
-  lines: 98
-  branches: 30
 tasks/bench/recorder.rb:
   lines: 0
   branches: 3
