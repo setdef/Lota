@@ -64,9 +64,6 @@ tasks/bindings/lua_choices.rb:
 tasks/bindings/lua_functions.rb:
   lines: 0
   branches: 1
-tasks/bindings/port.rb:
-  lines: 8
-  branches: 45
 tasks/bindings/report.rb:
   lines: 0
   branches: 1
