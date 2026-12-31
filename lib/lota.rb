@@ -85,79 +85,82 @@ module Lota
   end
 
   def self.image
-    Image if Native::Image.open?
+    # Here and in each accessor after it, the signature leaves the nil to the
+    # annotation implicitly-returns-nil, which Steep doesn't apply to a
+    # method's body (doc/contributors/design/public-surface.md).
+    (Image if Native::Image.open?) #: singleton(Image)
   end
 
   def self.font
-    Font if Native::Font.open?
+    (Font if Native::Font.open?) #: singleton(Font)
   end
 
   def self.graphics
-    Graphics if Ractor.main? && Native::Graphics.open?
+    (Graphics if Ractor.main? && Native::Graphics.open?) #: singleton(Graphics)
   end
 
   def self.data
-    Data if Native::Data.open?
+    (Data if Native::Data.open?) #: singleton(Data)
   end
 
   def self.timer
-    Timer if Native::Timer.open?
+    (Timer if Native::Timer.open?) #: singleton(Timer)
   end
 
   def self.thread
-    Thread if Native::Thread.open?
+    (Thread if Native::Thread.open?) #: singleton(Thread)
   end
 
   def self.event
-    Event if Native::Event.open?
+    (Event if Native::Event.open?) #: singleton(Event)
   end
 
   def self.keyboard
-    Keyboard if Native::Keyboard.open?
+    (Keyboard if Native::Keyboard.open?) #: singleton(Keyboard)
   end
 
   def self.joystick
-    Joystick if Native::Joystick.open?
+    (Joystick if Native::Joystick.open?) #: singleton(Joystick)
   end
 
   def self.mouse
-    Mouse if Native::Mouse.open?
+    (Mouse if Native::Mouse.open?) #: singleton(Mouse)
   end
 
   def self.touch
-    Touch if Native::Touch.open?
+    (Touch if Native::Touch.open?) #: singleton(Touch)
   end
 
   def self.sensor
-    Sensor if Native::Sensor.open?
+    (Sensor if Native::Sensor.open?) #: singleton(Sensor)
   end
 
   def self.video
-    Video if Native::Video.open?
+    (Video if Native::Video.open?) #: singleton(Video)
   end
 
   def self.sound
-    Sound if Native::Sound.open?
+    (Sound if Native::Sound.open?) #: singleton(Sound)
   end
 
   def self.audio
-    Audio if Native::Audio.open?
+    (Audio if Native::Audio.open?) #: singleton(Audio)
   end
 
   def self.physics
-    Physics if Native::Physics.open?
+    (Physics if Native::Physics.open?) #: singleton(Physics)
   end
 
   def self.math
-    Math if Native::Math.open?
+    (Math if Native::Math.open?) #: singleton(Math)
   end
 
   def self.system
-    System if Native::System.open?
+    (System if Native::System.open?) #: singleton(System)
   end
 
   def self.window
-    Window if Ractor.main? && Native::Window.open?
+    (Window if Ractor.main? && Native::Window.open?) #: singleton(Window)
   end
 end
 

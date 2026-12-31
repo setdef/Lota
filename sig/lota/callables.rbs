@@ -6,6 +6,122 @@
 # out (doc/contributors/design/public-surface.md).
 
 module Lota
+  # The callbacks that a game may define on Lota, each with as many of LÖVE's
+  # arguments as it wants (doc/contributors/design/game.md). Steep takes any
+  # parameters for (?), and only for that.
+  interface _Callbacks
+    def conf: (Settings t) -> void
+
+    def load: (?) -> void
+
+    def update: (?) -> void
+
+    def draw: (?) -> void
+
+    # Whether to keep the game running.
+    def quit: (?) -> boolish
+
+    # Steep takes a `return` in a lambda for one from the method, so for any
+    # type but `top`, the status that a frame returns would be a wrong frame.
+    # The first type is for `super()`, which returns a frame.
+    def run: () -> ^() -> ::Object?
+           | (?) -> top
+
+    def errorhandler: (::Object msg) -> (^() -> Integer?)?
+                    | (?) -> top
+
+    def errhand: (::Object msg) -> (^() -> Integer?)?
+               | (?) -> top
+
+    def threaderror: (?) -> void
+
+    # Whether the game moved playback itself.
+    def audiodisconnected: (?) -> boolish
+
+    def keypressed: (?) -> void
+
+    def keyreleased: (?) -> void
+
+    def textinput: (?) -> void
+
+    def textedited: (?) -> void
+
+    def mousemoved: (?) -> void
+
+    def mousepressed: (?) -> void
+
+    def mousereleased: (?) -> void
+
+    def wheelmoved: (?) -> void
+
+    def touchpressed: (?) -> void
+
+    def touchreleased: (?) -> void
+
+    def touchmoved: (?) -> void
+
+    def joystickpressed: (?) -> void
+
+    def joystickreleased: (?) -> void
+
+    def joystickaxis: (?) -> void
+
+    def joystickhat: (?) -> void
+
+    def gamepadpressed: (?) -> void
+
+    def gamepadreleased: (?) -> void
+
+    def gamepadaxis: (?) -> void
+
+    def joystickadded: (?) -> void
+
+    def joystickremoved: (?) -> void
+
+    def joysticksensorupdated: (?) -> void
+
+    def focus: (?) -> void
+
+    def mousefocus: (?) -> void
+
+    def visible: (?) -> void
+
+    def exposed: (?) -> void
+
+    def occluded: (?) -> void
+
+    def resize: (?) -> void
+
+    def filedropped: (?) -> void
+
+    def directorydropped: (?) -> void
+
+    def dropbegan: (?) -> void
+
+    def dropmoved: (?) -> void
+
+    def dropcompleted: (?) -> void
+
+    def lowmemory: (?) -> void
+
+    def displayrotated: (?) -> void
+
+    def localechanged: (?) -> void
+
+    def sensorupdated: (?) -> void
+
+    def themechanged: (?) -> void
+  end
+
+  # A project's signatures can declare a callback again, with the parameters
+  # its game has, only because the callbacks come from a module that Lota
+  # extends itself with. Info is the last of these, so what it says of run,
+  # errorhandler, errhand, and threaderror comes before what DefaultCallbacks
+  # says of Lota's.
+  module Info
+    include _Callbacks
+  end
+
   module Event
     interface _Callable
       def call: () -> ::Object?

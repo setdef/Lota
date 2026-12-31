@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# What the developer of test/games/sample_game would declare of their own code
+# for Steep. test/game_signatures_test.rb checks the game with it.
+
+class SampleGame
+  type color = [Float, Float, Float, Float]
+
+  SKY: color
+  MOON: color
+  PADDLE: color
+
+  # Float?, which Steep doesn't narrow in an instance variable.
+  @quit_after: untyped
+  @frames: Integer
+  @reported: Float | Integer
+  @touch_x: Float?
+  @started: Float
+  @ball: Array[Float]
+  @speed: Array[Float]
+  @top: Float
+  @bottom: Float
+  @quitting: bool?
+
+  def load: () -> void
+  def update: (Float delta) -> void
+  def draw: () -> void
+  def point: (Float x, String label) -> void
+  def resize: (Integer width, Integer height) -> void
+  private def move_ball: (Float delta, Integer width, Integer height) -> void
+end
+
+module Lota
+  self.@game: SampleGame
+
+  def self.update: (Float delta) -> void
+  def self.resize: (Integer width, Integer height) -> void
+end

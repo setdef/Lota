@@ -10,6 +10,61 @@ module Lota
   # itself with this module, so a game's `def Lota.run` takes the
   # place of the one here, without Ruby's warning about a redefined
   # method, and can call it with `super`.
+  #
+  # Your game defines the rest, those it wants, each with as many of these
+  # parameters as it wants. `resize` receives Floats when the graphics module
+  # is closed.
+  #
+  # Steep accepts these callbacks with any parameters, and doesn't know the
+  # parameters' types, except `conf`'s. To have Steep check what you do with
+  # them, declare your callbacks in your game's signatures, in the module
+  # Lota. Copy the lines you need, and leave out the parameters you don't
+  # take:
+  #
+  #     def self.conf: (Settings t) -> void
+  #     def self.load: (Array[String] arguments, Array[String] raw_arguments) -> void
+  #     def self.update: (Float dt) -> void
+  #     def self.draw: () -> void
+  #     def self.quit: () -> boolish
+  #     def self.keypressed: (Symbol key, Symbol scancode, bool isrepeat) -> void
+  #     def self.keyreleased: (Symbol key, Symbol scancode) -> void
+  #     def self.textinput: (String text) -> void
+  #     def self.textedited: (String text, Integer start, Integer length) -> void
+  #     def self.mousemoved: (Float x, Float y, Float dx, Float dy, bool istouch) -> void
+  #     def self.mousepressed: (Float x, Float y, Integer button, bool istouch, Integer presses) -> void
+  #     def self.mousereleased: (Float x, Float y, Integer button, bool istouch, Integer presses) -> void
+  #     def self.wheelmoved: (Float x, Float y, Symbol direction) -> void
+  #     def self.touchpressed: (Integer id, Float x, Float y, Float dx, Float dy, Float pressure, Symbol device, bool mouse) -> void
+  #     def self.touchreleased: (Integer id, Float x, Float y, Float dx, Float dy, Float pressure, Symbol device, bool mouse) -> void
+  #     def self.touchmoved: (Integer id, Float x, Float y, Float dx, Float dy, Float pressure, Symbol device, bool mouse) -> void
+  #     def self.joystickadded: (Joystick::Joystick joystick) -> void
+  #     def self.joystickremoved: (Joystick::Joystick joystick) -> void
+  #     def self.joystickpressed: (Joystick::Joystick joystick, Integer button) -> void
+  #     def self.joystickreleased: (Joystick::Joystick joystick, Integer button) -> void
+  #     def self.joystickaxis: (Joystick::Joystick joystick, Integer axis, Float value) -> void
+  #     def self.joystickhat: (Joystick::Joystick joystick, Integer hat, Symbol direction) -> void
+  #     def self.joysticksensorupdated: (Joystick::Joystick joystick, Symbol sensor, Float x, Float y, Float z) -> void
+  #     def self.gamepadpressed: (Joystick::Joystick joystick, Symbol button) -> void
+  #     def self.gamepadreleased: (Joystick::Joystick joystick, Symbol button) -> void
+  #     def self.gamepadaxis: (Joystick::Joystick joystick, Symbol axis, Float value) -> void
+  #     def self.sensorupdated: (Symbol sensor, Float x, Float y, Float z) -> void
+  #     def self.focus: (bool focused) -> void
+  #     def self.mousefocus: (bool focused) -> void
+  #     def self.visible: (bool visible) -> void
+  #     def self.exposed: () -> void
+  #     def self.occluded: () -> void
+  #     def self.resize: (Integer width, Integer height) -> void
+  #     def self.displayrotated: (Integer index, Symbol orientation) -> void
+  #     def self.filedropped: (Filesystem::File file, Float x, Float y) -> void
+  #     def self.directorydropped: (String path, Float x, Float y) -> void
+  #     def self.dropbegan: () -> void
+  #     def self.dropmoved: (Float x, Float y) -> void
+  #     def self.dropcompleted: (Float x, Float y) -> void
+  #     def self.audiodisconnected: (Array[Audio::Source] sources) -> boolish
+  #     def self.localechanged: () -> void
+  #     def self.themechanged: () -> void
+  #     def self.lowmemory: () -> void
+  #     def self.threaderror: (Thread::Thread thread, String error) -> void
   module DefaultCallbacks
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -45,7 +100,8 @@ module Lota
     #     focus(focused)                   resize(width, height)
     #     visible(visible)                 mousefocus(focused)
     #
-    # and the rest of LÖVE's, under LÖVE's names. `load` receives the
+    # and the rest of LÖVE's, under LÖVE's names, which
+    # Lota::DefaultCallbacks lists. `load` receives the
     # game's arguments on the command line, without its path and LÖVE's
     # options, then every argument the `lota` program received.
     #

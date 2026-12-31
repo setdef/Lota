@@ -7,6 +7,7 @@
 
 require_relative "test_helper"
 require_relative "callback_helper"
+require "rbs"
 
 module Lota
   # Lota calls a game's callbacks as LÖVE's callbacks.lua does: only those
@@ -15,6 +16,8 @@ module Lota
   # for each event.
   class CallbacksTest < Minitest::Test
     include CallbackHelper
+
+    SIG = File.expand_path("../sig/lota", __dir__)
 
     def test_an_undefined_callback_is_skipped
       assert_nil Callbacks.call(:update, 0.016)
@@ -233,6 +236,21 @@ module Lota
       assert_equal names, Callbacks::HANDLERS.keys
     end
 
+    # The signatures let a game define the callbacks that Lota calls, and no
+    # other, so that Steep reports a name misspelled. The reference lists each
+    # with its parameters, for a game's developer to declare.
+    def test_the_signatures_have_each_callback_and_the_reference_its_parameters
+      module_defaults = %i[run errorhandler errhand]
+
+      assert_equal (Callbacks::HANDLERS.keys + %i[conf load update draw] + module_defaults).sort, signed_callbacks.sort
+      assert_equal (signed_callbacks - module_defaults).sort, documented_callbacks.keys.sort
+      documented_callbacks.slice(*Callbacks::HANDLERS.keys).each do |name, types|
+        assert_operator types.size, :<=, Callbacks::HANDLERS.fetch(name).parameters.count { |kind, _| kind == :opt }, name
+        assert_equal Callbacks::ENUM_ARGUMENTS.fetch(name, []), types.each_index.select { |index| types[index] == "Symbol" }, name
+        assert_equal integers(name), types.each_index.select { |index| types[index] == "Integer" }, name
+      end
+    end
+
     # callbacks.lua:145-149: the handler passes the stopped Sources to the
     # game's callback, and one that returns a truthy value, as an Array is
     # in Ruby, keeps playback where it is.
@@ -260,6 +278,28 @@ module Lota
     def test_a_traceback_lays_out_ruby_frames_as_debug_traceback_does
       assert_equal "stack traceback:\n\ta.rb:1:in 'x'\n\tb.rb:2:in 'y'",
         Callbacks.traceback(["a.rb:1:in 'x'", "b.rb:2:in 'y'"])
+    end
+
+    # The names that sig/lota/callables.rbs lets a game define.
+    private def signed_callbacks
+      _, _, declarations = RBS::Parser.parse_signature(File.read(File.join(SIG, "callables.rbs")))
+      interface = declarations.first.members.grep(RBS::AST::Declarations::Interface).find { |found| found.name.name == :_Callbacks }
+      interface.members.map(&:name)
+    end
+
+    # The types of each callback's parameters in the reference, by its name.
+    private def documented_callbacks
+      File.read(File.join(SIG, "default_callbacks.rbs")).scan(/^  #     def self\.(\w+): (.*)$/).to_h do |name, type|
+        [name.to_sym, RBS::Parser.parse_method_type(type).type.required_positionals.map { |parameter| parameter.type.to_s }]
+      end
+    end
+
+    # Where the Integers are among the arguments of the event +name+, a touch's
+    # id and a quit's status, which its callback doesn't get, among them.
+    private def integers(name)
+      return [] if name == :quit
+
+      Callbacks::TOUCHES.include?(name) ? [0] : Callbacks::INTEGER_ARGUMENTS.fetch(name, [])
     end
 
     # Defines each of +definitions+ on Lota, as <tt>def Lota.name</tt> in a

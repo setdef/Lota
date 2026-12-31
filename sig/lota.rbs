@@ -84,14 +84,14 @@ module Lota
   # ### Example
   #
   #     lota.image # => Lota::Image
-  def self.image: () -> singleton(Image)?
+  %a{implicitly-returns-nil} def self.image: () -> singleton(Image)
 
   # Lota::Font, as love.font, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.font # => Lota::Font
-  def self.font: () -> singleton(Font)?
+  %a{implicitly-returns-nil} def self.font: () -> singleton(Font)
 
   # Lota::Graphics, as love.graphics, or `nil` when the module is not open,
   # and in a thread's code (Lota::Thread), as love.graphics is in a LÖVE
@@ -101,42 +101,42 @@ module Lota
   # ### Example
   #
   #     lota.graphics.clear(0, 0, 0)
-  def self.graphics: () -> singleton(Graphics)?
+  %a{implicitly-returns-nil} def self.graphics: () -> singleton(Graphics)
 
   # Lota::Data, as love.data, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.data # => Lota::Data
-  def self.data: () -> singleton(Data)?
+  %a{implicitly-returns-nil} def self.data: () -> singleton(Data)
 
   # Lota::Timer, as love.timer, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     dt = lota.timer.step
-  def self.timer: () -> singleton(Timer)?
+  %a{implicitly-returns-nil} def self.timer: () -> singleton(Timer)
 
   # Lota::Thread, as love.thread, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.thread.channel("results")
-  def self.thread: () -> singleton(Thread)?
+  %a{implicitly-returns-nil} def self.thread: () -> singleton(Thread)
 
   # Lota::Event, as love.event, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.event.quit
-  def self.event: () -> singleton(Event)?
+  %a{implicitly-returns-nil} def self.event: () -> singleton(Event)
 
   # Lota::Keyboard, as love.keyboard, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.keyboard.down?(:space)
-  def self.keyboard: () -> singleton(Keyboard)?
+  %a{implicitly-returns-nil} def self.keyboard: () -> singleton(Keyboard)
 
   # Lota::Joystick, as love.joystick, or `nil` when the module is not
   # open.
@@ -144,63 +144,63 @@ module Lota
   # ### Example
   #
   #     lota.joystick.joysticks
-  def self.joystick: () -> singleton(Joystick)?
+  %a{implicitly-returns-nil} def self.joystick: () -> singleton(Joystick)
 
   # Lota::Mouse, as love.mouse, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.mouse.x
-  def self.mouse: () -> singleton(Mouse)?
+  %a{implicitly-returns-nil} def self.mouse: () -> singleton(Mouse)
 
   # Lota::Touch, as love.touch, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.touch.touches
-  def self.touch: () -> singleton(Touch)?
+  %a{implicitly-returns-nil} def self.touch: () -> singleton(Touch)
 
   # Lota::Sensor, as love.sensor, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.sensor.sensor?(:accelerometer)
-  def self.sensor: () -> singleton(Sensor)?
+  %a{implicitly-returns-nil} def self.sensor: () -> singleton(Sensor)
 
   # Lota::Video, as love.video, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.video # => Lota::Video
-  def self.video: () -> singleton(Video)?
+  %a{implicitly-returns-nil} def self.video: () -> singleton(Video)
 
   # Lota::Sound, as love.sound, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.sound # => Lota::Sound
-  def self.sound: () -> singleton(Sound)?
+  %a{implicitly-returns-nil} def self.sound: () -> singleton(Sound)
 
   # Lota::Audio, as love.audio, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.audio.play(@click)
-  def self.audio: () -> singleton(Audio)?
+  %a{implicitly-returns-nil} def self.audio: () -> singleton(Audio)
 
   # Lota::Physics, as love.physics, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.physics.meter # => 30
-  def self.physics: () -> singleton(Physics)?
+  %a{implicitly-returns-nil} def self.physics: () -> singleton(Physics)
 
   # Lota::Math, as love.math, or `nil` when the module is not open.
   #
   # ### Example
   #
   #     lota.math.random(6)
-  def self.math: () -> singleton(Math)?
+  %a{implicitly-returns-nil} def self.math: () -> singleton(Math)
 
   # Lota::System, as love.system, or `nil` when the module is not open.
   # boot.lua opens love.system before conf.lua runs, whatever the settings
@@ -209,7 +209,7 @@ module Lota
   # ### Example
   #
   #     lota.system.clipboard_text = "Copied!"
-  def self.system: () -> singleton(System)?
+  %a{implicitly-returns-nil} def self.system: () -> singleton(System)
 
   # Lota::Window, as love.window, or `nil` when the module is not open,
   # and in a thread's code, as love.window is in a LÖVE thread.
@@ -217,7 +217,7 @@ module Lota
   # ### Example
   #
   #     lota.window.title = "Asteroids"
-  def self.window: () -> singleton(Window)?
+  %a{implicitly-returns-nil} def self.window: () -> singleton(Window)
 end
 
 # Ruby's Kernel, to which Lota adds one private method, `lota`.

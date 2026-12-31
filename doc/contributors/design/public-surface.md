@@ -33,6 +33,14 @@ That line is how about 50 public classes, which each wrap one of `Lota::Native`'
 - **A class with subclasses that wrap other engine classes has no type for `@native`.** Steep takes one type for an instance variable in a class and all its subclasses. So the signatures of `Lota::Object`, `Lota::Data`, `Lota::Physics::Shape`, and `Lota::Physics::Joint` say `native ()`, which declares the reader without the variable, and their code calls `native`. In their code, Steep doesn't check `@native`, and its default level says nothing.
 - **`rake rbs:parity` accepts a reader that a subclass's signature narrows,** though the subclass doesn't define it. A reader only returns what each class set. It still refuses any other inherited method.
 
+`rake rbs:parity` also accepts the methods of the interface `Lota::_Callbacks`, which a game defines and Lota doesn't ([game.md](game.md#what-the-signatures-say-of-the-callbacks)).
+
+A signature also decides what Steep reports in a game that is right, so three shapes are chosen for that:
+
+- **A method that returns several results has a tuple for its type,** `[Float, Float]`. From an `Array[Float]`, each of `x, y = body.position` could be `nil`, and Steep would report the arithmetic after it. `test/native/result_types_test.rb` compares the tuples with what the engine returns. Steep 2.2.1 reports a tuple passed with a splat, and `Lota::Graphics.background_color`, whose use is `clear(*background_color)`, stays an Array for that reason.
+- **The lowercase accessors, such as `Lota.graphics`, leave their `nil` to the annotation `implicitly-returns-nil`,** as `Array#[]` does in RBS's own signatures. A game that didn't turn a module off is right to call it without asking. A project that wants to be told writes `implicitly_returns_nil!` in its `Steepfile`.
+- **What takes a function takes a `Proc` or a `Method` by name,** beside an interface with `call`, since Steep doesn't take a lambda for an object that has the interface. It reports an object of a game's own whose `call` takes fewer arguments than Lota has.
+
 `initialize_copy` is the one private method declared outside: a game calls it by `clone` and `dup`, and the reference documents what the copy is.
 
 Types that public methods take or return stay in public, whichever code uses them most. `Lota::Event` has the types of an event's arguments, which the private `Lota::Variant` reads.

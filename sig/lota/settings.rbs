@@ -603,10 +603,12 @@ module Lota
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
     # SPDX-License-Identifier: Zlib
 
-    # Settings::Window, or `false` or `nil` to open no window.
+    # Settings::Window. Set it to `false` or `nil` to open no window.
     #
     # [SPDX-SnippetEnd]: #
-    attr_accessor window: Window | false | nil
+    attr_reader window (): Window
+
+    attr_writer window: Window | false | nil
 
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -615,7 +617,9 @@ module Lota
     # Settings::Graphics.
     #
     # [SPDX-SnippetEnd]: #
-    attr_accessor graphics: Graphics | false | nil
+    attr_reader graphics (): Graphics
+
+    attr_writer graphics: Graphics | false | nil
 
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team
@@ -633,7 +637,9 @@ module Lota
     # Settings::Audio.
     #
     # [SPDX-SnippetEnd]: #
-    attr_accessor audio: Audio | false | nil
+    attr_reader audio (): Audio
+
+    attr_writer audio: Audio | false | nil
 
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team

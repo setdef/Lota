@@ -70,6 +70,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Breaking:** In a thread's code, `Math`, `Thread`, `Object`, and `Data` are Ruby's, as in your game's other files. They were `Lota::Math` and the like. If a thread's code has a name of Lota's without `Lota::`, such as `Timer`, write `Lota::Timer`.
 - `Lota::Graphics::GraphicsBuffer#format` raises `ThreadError` off the main thread, as the class's other methods do.
 - `Lota::Physics::MouseJoint#bodies` returns the Body that the joint pulls, and `nil` for the second. It raised `FrozenError`.
+- With Lota's signatures, Steep accepts what a game does right:
+  - Your callbacks, `Lota.load` among them, with whichever parameters they take. Steep reports a name that isn't a callback's. To have it check the parameters' types too, declare your callbacks in your game's signatures. The reference of `Lota::DefaultCallbacks` has each one's types. In `Lota.conf`, Steep checks the settings' names and types.
+  - Several results at once, such as `x, y = body.position`. Steep took each for one that could be `nil`. Steep 2.2.1 still reports results passed on with a splat, such as `rectangle(:fill, 0, 0, *Lota::Graphics.dimensions)`, so give them names first.
+  - `lota.graphics` and the other lowercase names of modules, without a check for `nil`. If you turn a module off and want Steep to say where you use it, write `implicitly_returns_nil!` in your `Steepfile`.
+  - A lambda or a `Method` for a World's callbacks and contact filter, a file dialog, a screenshot, and `Lota::Event.modal_draw_callback=`.
+  - The String that `Lota::Data` returns when you name the container `:string`, and the Shapes and Joints in a World's or a Body's lists, which are never `nil`.
 - The signature of `Lota::Audio::Effect#highlimit` says `true` or `false`, which is what it returns, and not a Float.
 - The changelog in a release's gems, and at its tag, has the release's changes under its version and date. They were under `[Unreleased]` there.
 

@@ -69,6 +69,23 @@ Lua passes a callback every argument LÖVE has, and the callback ignores the one
 
 A game that calls its own callback calls an ordinary Ruby method, with Ruby's usual argument checks.
 
+## What the signatures say of the callbacks
+
+RBS can't say "a method with as many of these parameters as its author wants". Steep 2.2.1 compares a `def` with the one type its declaration has, and an overloaded method's types become one before it compares. It accepts any parameters only for `(?)`, and then gives none of them a type. So `sig/lota/callables.rbs` declares the callbacks with `(?)`, and a developer who runs Steep on a game hears nothing of a callback that takes one argument of three, and hears of a name misspelled, which Steep calls undeclared. Steep doesn't check what the game does with the arguments until the project's own signatures declare its callbacks, with the types that the reference lists (`Lota::DefaultCallbacks`).
+
+- **The callbacks come from a module that Lota extends itself with,** and not from the declaration of `Lota`. RBS lets a project declare again only what a module it extends declares; a second `def self.update` in `Lota` itself is an error. `Info` includes the interface of the callbacks because it's the last such module. What it says of `run`, `errorhandler`, `errhand`, and `threaderror` then comes before the types that `DefaultCallbacks` has for Lota's, whose bodies Steep still checks by those.
+- **`load` is declared there too,** so that Steep doesn't take a game's `Lota.load` for `Kernel#load`.
+- **`conf` has its type, `(Settings t) -> void`.** A `conf` that ignores the settings does nothing, so every one takes them. Ruby is silent about a misspelled setting, and Steep isn't. It also reports a setting that LÖVE doesn't know, which the game may set and Lota ignores.
+- **`run` and the error handlers may return anything, `top`.** Steep takes the `return` of a lambda for one of the method around it, so for a narrower type it would call a frame's status a wrong frame. `super()` and `super(error)` return a frame, by an overload. Steep reports a game that calls what a bare `super` returns, since it takes that for any of the overloads.
+
+These lost:
+
+- **All of LÖVE's arguments, required or optional.** Steep reports every callback that takes fewer, or takes as required what is optional.
+- **An overload for each number of arguments.** Steep makes them one type, whose parameters are all optional.
+- **No declaration.** Steep reports every callback as undeclared, and `Lota.load` as an incompatible `Kernel#load`.
+
+`test/game_signatures_test.rb` runs Steep on the README's games and on others, and has a case for each thing that Steep can't tell, which fails once a release of Steep can.
+
 ## `lota` is always there
 
 Lota defines a private `Kernel#lota` that returns `Lota`, as Ruby's own `puts` and `require` are private `Kernel` methods. Each module has a lowercase accessor: `Lota.graphics` returns `Lota::Graphics`. So a tutorial's `love.` becomes `lota.` and nothing else changes: `def lota.update(dt)`, `lota.graphics.rectangle(...)`.
