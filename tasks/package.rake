@@ -135,7 +135,9 @@ def packages
       refusal: "for computers that Lota has no build for",
       smoke: <<~RUBY,
         require "lota"
-        puts "lota \#{Lota::VERSION} loads, with \#{Lota::Native::RandomGenerator.cpp_class}"
+        module Lota
+          puts "lota \#{VERSION} loads, with \#{Native::RandomGenerator.cpp_class}"
+        end
       RUBY
       games: [PACKAGE_GAME, LOVETEST_GAME]
     ),
