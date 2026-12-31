@@ -3,17 +3,42 @@
 
 module Lota
   module Graphics
+    # Which types of texture the renderer has, which
+    # Lota::Graphics.texture_types returns, translated from the table
+    # love.graphics.getTextureTypes returns
+    # (src/modules/graphics/wrap_Graphics.cpp, w_getTextureTypes): a frozen
+    # value with a field for each of LÖVE's texture type names (rule 28 of
+    # doc/contributors/design/translation.md), `true` or `false`.
+    #
+    # No Ruby method can be called `2d` without `public_send`, so read it
+    # with `[]`, as Lua reads it with brackets.
+    #
+    # ### Example
+    #
+    #     types = Lota::Graphics.texture_types
+    #     types["2d"] # => true
+    #     types.cube  # => true
     class TextureTypes < ::Data
       include Record
 
+      # `true` when the renderer draws from two-dimensional textures, such as
+      # an image's. Read it with `types["2d"]`.
       attr_reader `2d`: bool
 
+      # `true` when the renderer has volume textures, which are layers that a
+      # shader samples in three dimensions.
       attr_reader volume: bool
 
+      # `true` when the renderer has array textures, which hold layers that a
+      # game draws by number.
       attr_reader array: bool
 
+      # `true` when the renderer has cube textures, which have six square
+      # faces.
       attr_reader cube: bool
 
+      # Makes a TextureTypes from a field for each type.
+      # Lota::Graphics.texture_types makes the one a game reads.
       def self.new: (`2d`: bool, volume: bool, array: bool, cube: bool) -> instance
                   | (**bool fields) -> instance
     end
