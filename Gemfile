@@ -20,7 +20,6 @@ gem "simplecov", "~> 1.3", require: false
 gem "rubocop", "~> 1.21"
 gem "rubycritic", "~> 5.0"
 gem "ostruct", "~> 0.6.3"
-gem "inch", "~> 0.4"
 gem "flog", "4.10.0"
 gem "steep"
 gem "rdoc", "~> 8.1"

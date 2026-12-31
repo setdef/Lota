@@ -6,8 +6,6 @@
 #++
 
 require "rubocop/rake_task"
-require "rubycritic/rake_task"
-require "inch/rake"
 require_relative "executable"
 require_relative "push_check"
 require_relative "reuse_lint"
@@ -19,10 +17,6 @@ RuboCop::RakeTask.new
 # Run rubycritic in a shell to prevent it from exiting the rake process
 task :rubycritic do
   sh "bundle exec rubycritic --no-browser lib sig"
-end
-
-Inch::Rake::Suggest.new("doc:suggest", "exe/**/*.rb", "lib/**/*.rb", "sig/**/*.rbs") do |suggest|
-  suggest.args << ""
 end
 
 # Aborts if rake reuse:normalize_ruby would rewrite any of +paths+, which
