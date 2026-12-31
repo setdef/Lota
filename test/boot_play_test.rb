@@ -150,6 +150,70 @@ module Lota
       Restart.instance_variable_set(:@kept, nil)
     end
 
+    # boot.lua:512-515: love.event._setDefaultModalDrawCallback gets each
+    # frame that love.run or the error handler returned, once, and none
+    # once the game ends.
+    def test_each_frame_is_what_draws_while_the_system_holds_the_window
+      set = []
+      calls = 0
+      define_callback(:errorhandler) { |_| -> { 3 } }
+      frame = -> { ((calls += 1) == 3) ? raise("fell") : nil }
+      replacing(Native::Event, :open?, -> { true }) do
+        replacing(Native::Event, :set_default_modal_draw_callback, -> (callback) { set << callback }) do
+          assert_equal 3, status_of(&frame)
+        end
+      end
+
+      first, handlers, last = set
+
+      assert_equal [3, nil], [set.size, last]
+      calls = 0
+      assert_equal Variant.results(nil), first.call
+      assert_equal 1, calls
+      assert_equal Variant.results(3), handlers.call
+    end
+
+    # What a frame's collected objects held is released between frames.
+    def test_the_release_queue_is_drained_after_each_frame
+      drained = 0
+      frames = [nil, 5]
+      replacing(Native, :drain_release_queue, -> { drained += 1 }) { status_of { frames.shift } }
+
+      assert_equal 3, drained, "after the start and after each of two frames"
+    end
+
+    # A BootSequence that records what each run would play.
+    class Runs < BootSequence
+      def runs = @runs ||= []
+
+      private def play
+        runs << [directory, @arguments, code_directory]
+        0
+      end
+    end
+
+    # LÖVE's main runs runlove again with the program's own arguments, after
+    # it took away what the game in the folder left (src/love.cpp).
+    def test_each_run_starts_from_the_arguments_and_from_the_game_dropped_on_it
+      game = Runs.new("games/chess", ["level2"])
+      chess, pong = File.expand_path("games/chess"), File.expand_path("games/pong")
+      values = [{ "_noGameRestartInfo" => { "gamepath" => "games/pong" } }, nil]
+      left = nil
+      again = -> (folder, &run) do
+        run.call
+        left = folder.call
+        game.instance_variable_set(:@code_directory, "where the last run unpacked")
+        run.call
+      end
+
+      replacing(Restart, :in_process, again) do
+        replacing(Lota, :restart, -> { values.shift }) { assert_equal 0, game.call }
+      end
+
+      assert_equal pong, left
+      assert_equal [[pong, %w[games/chess level2], pong], [chess, %w[level2], chess]], game.runs
+    end
+
     # love.cpp's main never ends an app on iOS.
     def test_on_ios_a_game_that_quits_starts_again
       define_callback(:run) { -> { [3, "scores"] } }

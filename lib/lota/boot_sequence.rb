@@ -188,6 +188,7 @@ module Lota
       @inerror = false
       @set_modal_draw_func = false
       @func = method(:earlyinit)
+      # pym permit next-line NullLiteral: every frame differs from any first value that is not a frame
       prev_func = nil #: _Frame?
 
       while (func = @func)
@@ -591,6 +592,7 @@ module Lota
     #
     #   BootSequence.folder_identity("games/.sample.game") # => "sample"
     def self.folder_identity(directory)
+      # pym permit next-line MethodExpression: each pattern is anchored at an end, so gsub matches no more than sub does
       identity = File.basename(directory).sub(/\A\.+/, "").sub(/\.[^.]+\z/, "").tr(".", "_")
       identity.empty? ? "lotagame" : identity
     end

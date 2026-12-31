@@ -102,6 +102,7 @@ module Lota
     def test_a_file_uri_names_the_path_it_encodes
       assert_equal File.expand_path("/games/my pong"), BootSequence.new(nil, ["file:///games/my%20pong"]).directory
       assert_equal "content://a/b%20c", BootSequence.new(nil, ["content://a/b%20c"]).directory
+      assert_equal "50%20off", File.basename(BootSequence.new(nil, ["games/50%20off"]).directory)
       assert_equal "caf\u00e9", File.basename(BootSequence.new(nil, ["file:///games/caf%C3%A9"]).directory)
     end
 
@@ -180,6 +181,14 @@ module Lota
       assert_nil boot.configure
 
       assert_equal "already defined", boot.settings.title
+    end
+
+    def test_a_defined_lota_conf_leaves_conf_rb_for_the_game_to_require
+      write("conf.rb", "")
+      define_callback(:conf) { |_| nil }
+      boot.configure
+
+      assert require(File.join(@directory, "conf.rb")), "configure had loaded conf.rb"
     end
 
     def test_conf_may_take_no_settings
