@@ -3,27 +3,76 @@
 
 module Lota
   module Graphics
+    # The renderer's counts, which Lota::Graphics.stats returns, translated
+    # from the table love.graphics.getStats returns
+    # (src/modules/graphics/wrap_Graphics.cpp, w_getStats): a frozen value
+    # with LÖVE's field names (rule 28 of
+    # doc/contributors/design/translation.md), each an Integer.
+    #
+    # drawcalls
+    # :   Draw calls since the last present.
+    #
+    # drawcallsbatched
+    # :   Draw calls LÖVE saved by drawing several things
+    #     at once.
+    #
+    # canvasswitches
+    # :   Times the canvas changed.
+    #
+    # shaderswitches
+    # :   Times the shader changed.
+    #
+    # textures
+    # :   Textures that exist now, canvases among them.
+    #
+    # fonts
+    # :   Fonts that exist now.
+    #
+    # buffers
+    # :   Buffers that exist now.
+    #
+    # texturememory
+    # :   Bytes of video memory the textures take.
+    #
+    # buffermemory
+    # :   Bytes of video memory the buffers take.
+    #
+    # ### Example
+    #
+    #     Lota::Graphics.stats.drawcalls # => 12
     class Stats < ::Data
       include Record
 
+      # The draw calls since the last present.
       attr_reader drawcalls: Integer
 
+      # The draw calls since the last present that LÖVE saved by drawing
+      # several things at once.
       attr_reader drawcallsbatched: Integer
 
+      # The times the canvas has changed since the last present.
       attr_reader canvasswitches: Integer
 
+      # The times the shader has changed since the last present.
       attr_reader shaderswitches: Integer
 
+      # The textures that exist now, canvases among them.
       attr_reader textures: Integer
 
+      # The fonts that exist now.
       attr_reader fonts: Integer
 
+      # The graphics buffers that exist now.
       attr_reader buffers: Integer
 
+      # The video memory that the textures take now, in bytes.
       attr_reader texturememory: Integer
 
+      # The video memory that the buffers take now, in bytes.
       attr_reader buffermemory: Integer
 
+      # Makes a Stats from the nine counts. Lota::Graphics.stats makes each
+      # one a game reads.
       def self.new: (drawcalls: Integer, drawcallsbatched: Integer, canvasswitches: Integer, shaderswitches: Integer, textures: Integer, fonts: Integer, buffers: Integer, texturememory: Integer, buffermemory: Integer) -> instance
                   | (**Integer fields) -> instance
     end

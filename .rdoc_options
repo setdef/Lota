@@ -24,7 +24,7 @@ exclude:
 - sig/fiddle\.rbs$
 - sig/lota/audio/(effect|filter)\.rbs$
 - sig/lota/graphics\.rbs$
-- sig/lota/graphics/(canvas_formats|graphics_buffer|image_formats|mesh|shader|stats|supported|system_limits|texture_formats)\.rbs$
+- sig/lota/graphics/(canvas_formats|graphics_buffer|image_formats|mesh|shader|supported|system_limits|texture_formats)\.rbs$
 - sig/lota/physics/world\.rbs$
 - sig/lota/window\.rbs$
 - lib/lota/app(/|\.rb$)
