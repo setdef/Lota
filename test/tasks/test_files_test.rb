@@ -137,7 +137,10 @@ class TestFilesTest < Minitest::Test
   end
 
   def test_a_task_runs_its_tests_in_that_environment
-    assert_equal [TestFiles.environment, RbConfig.ruby], command_of_a_task.first(2)
+    environment, ruby = command_of_a_task.first(2)
+
+    assert_equal TestFiles.environment, environment.except(TestEnd::MARK)
+    assert_equal RbConfig.ruby, ruby
   end
 
   def test_a_run_that_records_what_it_covers_starts_the_recorder

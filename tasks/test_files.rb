@@ -7,6 +7,8 @@
 
 require "minitest/test_task"
 require "shellwords"
+require "tmpdir"
+require_relative "test_end"
 require_relative "../test/coverage_recorder"
 
 # Which test files a test task runs. TEST, as Rake's own TestTask reads
@@ -66,7 +68,8 @@ module TestFiles
   end
 
   # Fails as Rake's +sh+ fails when a test run, +command+, did not pass,
-  # but says which signal ended a run that a signal ended. Rake's own
+  # but says which signal ended a run that a signal ended, and that a run
+  # exited with status 0 before its tests ended (TestEnd). Rake's own
   # message gives only the exit status, which such a run has none of, so
   # it read "Command failed with status ()" whether the kernel's
   # out-of-memory killer ended the run (SIGKILL) or the run crashed where
@@ -78,6 +81,8 @@ module TestFiles
     signal = status.termsig if status.respond_to?(:termsig)
     raise "Command was ended by SIG#{Signal.signame(signal)} (signal #{signal}): [#{shown}]" if signal
 
+    raise "Command exited with status 0 before its tests ended: [#{shown}]" if status.success?
+
     raise "Command failed with status (#{status.exitstatus}): [#{shown}]"
   end
 
@@ -85,21 +90,25 @@ module TestFiles
   # any. It reads TEST when it runs, not when the Rakefile loads. It runs
   # them in the environment above, which Minitest's own task, that calls
   # Rake's +ruby+, cannot give a program, and fails as TestFiles.check
-  # says.
+  # says, also when they never got to their end (TestEnd).
   class Task < Minitest::TestTask
     # True for tests whose coverage never counts, even in a run that records
     # it.
     attr_accessor :unrecorded
 
     def define
+      self.test_prelude = [TestEnd::PROGRAM, test_prelude].compact.join("; ")
       super
       defined = task(name)
       defined.clear_actions
       defined.enhance do
         environment = TestFiles.environment
         environment = environment.merge(CoverageRecorder::FOLDER => nil) if unrecorded
-        command = [environment, RbConfig.ruby, *Shellwords.split(make_test_cmd)]
-        sh(*command, verbose:) { |passed, status| TestFiles.check(passed, status, command) }
+        Dir.mktmpdir("lota-test-end-") do |folder|
+          test_end = TestEnd.new(File.join(folder, "end"))
+          command = [environment.merge(test_end.environment), RbConfig.ruby, *Shellwords.split(make_test_cmd)]
+          sh(*command, verbose:) { |passed, status| TestFiles.check(passed && test_end.reached?, status, command) }
+        end
       end
     end
 

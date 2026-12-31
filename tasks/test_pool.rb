@@ -10,6 +10,7 @@ require "rbconfig"
 require "tmpdir"
 require_relative "gate"
 require_relative "jobs"
+require_relative "test_end"
 
 # Runs test files at once, in several processes (rake test:at_once). Each
 # process runs a batch of files, since starting one, which loads the engine
@@ -107,8 +108,10 @@ class TestPool
   end
 
   # Runs every Part, prints what each that failed printed, and answers
-  # whether all passed. Each process names a test as it starts it, so the
-  # last one named was running when a process crashed or was killed.
+  # whether all passed. A process passes when it exits with status 0 and got
+  # to the end of its tests (TestEnd). Each process names a test as it starts
+  # it, so the last one named was running when a process crashed or was
+  # killed.
   def run
     @running = {}
     @failed = []
@@ -135,7 +138,7 @@ class TestPool
     environment = @environment.merge(display(worker, folder))
     Thread.new do
       while (part = waiting.pop)
-        attempt(part, worker, environment)
+        attempt(part, worker, environment, TestEnd.new(File.join(folder, "end-#{@parts.index(part)}")))
       end
     end
   end
@@ -148,22 +151,25 @@ class TestPool
     { "DISPLAY" => @displays.fetch(worker), "DESKTOP_INPUT_LOCK" => File.join(folder, "desktop-input-#{worker}.lock") }
   end
 
-  private def attempt(part, worker, environment)
+  private def attempt(part, worker, environment, test_end)
     started = @clock.now
-    child = Gate::Child.new([RbConfig.ruby, "-w", "-Ilib", "-Itest", "-e", part.program, "--", "--verbose", *@options],
-      environment:)
+    program = "#{TestEnd::PROGRAM}; #{part.program}"
+    child = Gate::Child.new([RbConfig.ruby, "-w", "-Ilib", "-Itest", "-e", program, "--", "--verbose", *@options],
+      environment: environment.merge(test_end.environment))
     @lock.synchronize { @running[worker] = [part, child] }
     child.finish_by(Float::INFINITY)
     @lock.synchronize do
       @running.delete(worker)
       @seconds[part] = @clock.now - started
-      failed(part, started, child) unless child.status.success?
+      ending = child.status.to_s
+      ending += ", before its tests ended" if child.status.success? && !test_end.reached?
+      failed(part, started, child, ending) unless child.status.success? && test_end.reached?
     end
   end
 
-  private def failed(part, started, child)
+  private def failed(part, started, child, ending)
     @failed << part
-    say "#{part} failed in #{seconds_since(started)}s (#{child.status}):\n#{child.output.chomp}"
+    say "#{part} failed in #{seconds_since(started)}s (#{ending}):\n#{child.output.chomp}"
   end
 
   private def end_all(children) = children.map { |child| Thread.new { child.end_group(grace: 1) } }.each(&:join)

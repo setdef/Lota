@@ -76,7 +76,18 @@ class TestPoolRunTest < Minitest::Test
 
     pool({ "killed" => killed }) do |result, out|
       assert_same false, result
-      assert_match(%r{test/killed_test\.rb failed in .*SIGKILL.*KilledTest#test_it = *$}m, out)
+      assert_match(%r{test/killed_test\.rb failed in .*(SIGKILL|before its tests ended).*KilledTest#test_it = *$}m, out)
+    end
+  end
+
+  # Ruby's kill on Windows ends a process with status 0, as exit! does
+  # anywhere.
+  def test_a_process_that_exits_with_status_0_before_its_tests_end_fails
+    exits = "class ExitsTest < Minitest::Test\n  def test_it = exit!(0)\nend\n"
+
+    pool({ "exits" => exits }) do |result, out|
+      assert_same false, result
+      assert_match(%r{test/exits_test\.rb failed in .*exit 0, before its tests ended.*ExitsTest#test_it = *$}m, out)
     end
   end
 

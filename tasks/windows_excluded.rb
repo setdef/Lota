@@ -163,12 +163,6 @@ module WindowsExcluded
       reason: "they expect a file's path from the checkout's root, and on Windows ReuseLint names its whole path"
     ),
     DesktopTests::Group.new(
-      file: "test/tasks/test_pool_run_test.rb",
-      tests: %w[TestPoolRunTest#test_a_process_that_is_killed_shows_which_test_was_running],
-      reason: "on Windows a process that kills itself this way exits with status 0, so TestPool reports its " \
-        "file as passed"
-    ),
-    DesktopTests::Group.new(
       file: "test/tasks/windows_build_test.rb",
       tests: %w[
         WindowsBuildTest#test_the_dependencies_build_each_archive_with_its_options_and_then_are_current
