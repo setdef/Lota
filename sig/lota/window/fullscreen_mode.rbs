@@ -10,15 +10,6 @@ module Lota
     # value with LÖVE's field names (rule 28 of
     # doc/contributors/design/translation.md).
     #
-    # width
-    # :   Integer width, in pixels.
-    #
-    # height
-    # :   Integer height, in pixels.
-    #
-    # refreshrate
-    # :   Float refresh rate, in Hz.
-    #
     # ### Example
     #
     #     mode = Lota::Window.fullscreen_modes.first
@@ -26,13 +17,13 @@ module Lota
     class FullscreenMode < ::Data
       include Record
 
-      # How wide the display is in this mode, in pixels.
+      # How wide the display is in this mode, an Integer of pixels.
       attr_reader width: Integer
 
-      # How tall the display is in this mode, in pixels.
+      # How tall the display is in this mode, an Integer of pixels.
       attr_reader height: Integer
 
-      # How often the display redraws in this mode, in Hz.
+      # How often the display redraws in this mode, a Float in Hz.
       attr_reader refreshrate: Float
 
       # Makes a FullscreenMode with the three fields.

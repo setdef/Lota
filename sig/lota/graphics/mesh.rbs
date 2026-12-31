@@ -29,44 +29,30 @@ module Lota
       # frozen value with LÖVE's field names (rule 28 of
       # doc/contributors/design/translation.md).
       #
-      # name
-      # :   The attribute's String name, such as `"VertexPosition"`.
-      #
-      # location
-      # :   Integer binding location, or -1 if it has none.
-      #
-      # format
-      # :   Symbol of its data format, such as `:floatvec2`.
-      #
-      # arraylength
-      # :   Integer length of the array the attribute is, or 0.
-      #
-      # offset
-      # :   Integer bytes from the start of a vertex to the attribute.
-      #
       # ### Example
       #
       #     mesh.vertex_format.first.format # => :floatvec2
       class VertexFormat < ::Data
         include Record
 
-        # The attribute's name, such as `"VertexPosition"`, by which a shader
-        # declares it.
+        # The attribute's name, a String such as `"VertexPosition"`, by which
+        # a shader declares it.
         attr_reader name: String
 
-        # The vertex attribute location that the attribute binds to, or -1
-        # when it has none.
+        # The binding location of the attribute, an Integer, or -1 when it has
+        # none.
         attr_reader location: Integer
 
-        # The kind of value the attribute holds, such as `:floatvec2`, two
+        # The attribute's data format, a Symbol such as `:floatvec2`, two
         # floats.
         attr_reader format: Symbol
 
-        # How many values the attribute is an array of, or 0 when it isn't an
-        # array.
+        # The length of the array the attribute is, an Integer, or 0 when it
+        # isn't an array.
         attr_reader arraylength: Integer
 
-        # Where the attribute starts, in bytes from the start of a vertex.
+        # Where the attribute starts, an Integer of bytes from the start of a
+        # vertex.
         attr_reader offset: Integer
 
         # Makes a VertexFormat with the five fields.

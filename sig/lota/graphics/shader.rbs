@@ -35,30 +35,20 @@ module Lota
       # frozen value with LÖVE's field names (rule 28 of
       # doc/contributors/design/translation.md).
       #
-      # name
-      # :   The member's String name.
-      #
-      # format
-      # :   Symbol of its data format, such as `:floatvec2`.
-      #
-      # arraylength
-      # :   Integer length of the array the member is, or 0.
-      #
       # ### Example
       #
       #     shader.buffer_format("Particles").first.name # => "position"
       class BufferFormat < ::Data
         include Record
 
-        # The name the shader's buffer declares the member by.
+        # The name the shader's buffer declares the member by, a String.
         attr_reader name: String
 
-        # The kind of value the member holds, such as `:floatvec2`, two
-        # floats.
+        # The member's data format, a Symbol such as `:floatvec2`, two floats.
         attr_reader format: Symbol
 
-        # How many values the member is an array of, or 0 when it isn't an
-        # array.
+        # The length of the array the member is, an Integer, or 0 when it
+        # isn't an array.
         attr_reader arraylength: Integer
 
         # Makes a BufferFormat with the three fields.

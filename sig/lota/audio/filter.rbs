@@ -13,13 +13,6 @@ module Lota
     # frozen record with LÖVE's field names (rule 28 of
     # doc/contributors/design/translation.md).
     #
-    # Its `type`, the one String setting the engine gives, is
-    # `:lowpass`, `:highpass`, or `:bandpass` (rule
-    # 9), and `volume`, `lowgain`, and `highgain` are Floats, or `nil` for
-    # a setting the filter's type does not have
-    # (src/modules/audio/Filter.cpp:81-101): a low-pass filter has no
-    # `lowgain`, as Lua reads a missing key.
-    #
     # ### Example
     #
     #     source.set_filter(type: :lowpass, volume: 0.5, highgain: 0.3)
@@ -29,19 +22,24 @@ module Lota
     class Filter < ::Data
       include Record
 
-      # Which frequencies the filter turns down: `:lowpass` the high ones,
-      # `:highpass` the low ones, and `:bandpass` both.
+      # Which frequencies the filter turns down, a Symbol: `:lowpass` the high
+      # ones, `:highpass` the low ones, and `:bandpass` both (rule 9 of
+      # doc/contributors/design/translation.md). It is the one String setting
+      # the engine gives.
       attr_reader type: Symbol?
 
-      # How loud the filtered sound is, from 0 to 1.
+      # How loud the filtered sound is, a Float from 0 to 1, or `nil` when the
+      # filter has no such setting.
       attr_reader volume: Float?
 
-      # How much of the low frequencies passes, from 0 to 1, or `nil` for a
-      # `:lowpass` filter, which has no such setting.
+      # How much of the low frequencies passes, a Float from 0 to 1, or `nil`
+      # for a setting the filter's type does not have
+      # (src/modules/audio/Filter.cpp:81-101): a low-pass filter has no
+      # `lowgain`, as Lua reads a missing key.
       attr_reader lowgain: Float?
 
-      # How much of the high frequencies passes, from 0 to 1, or `nil` for a
-      # `:highpass` filter, which has no such setting.
+      # How much of the high frequencies passes, a Float from 0 to 1, or `nil`
+      # for a `:highpass` filter, which has no such setting.
       attr_reader highgain: Float?
 
       # Makes a Filter with the four fields. Lota::Audio::Source#filter makes

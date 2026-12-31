@@ -35,51 +35,32 @@ module Lota
       # a frozen value with LÖVE's field names (rule 28 of
       # doc/contributors/design/translation.md).
       #
-      # name
-      # :   The member's String name, empty if it has none.
-      #
-      # format
-      # :   Symbol of its data format, such as `:floatvec2`.
-      #
-      # arraylength
-      # :   Integer length of the array the member is, or 0.
-      #
-      # location
-      # :   Integer binding location, or -1 if it has none.
-      #
-      # offset
-      # :   Integer bytes from the start of an element to the member.
-      #
-      # size
-      # :   Integer bytes the member takes.
-      #
       # ### Example
       #
       #     buffer.format.first.name # => "VertexPosition"
       class Format < ::Data
         include Record
 
-        # The name the member has in the format the buffer was made with, such
-        # as `"VertexPosition"`; empty when it has none.
+        # The name the member has in the format the buffer was made with, a
+        # String such as `"VertexPosition"`; empty when it has none.
         attr_reader name: String
 
-        # The kind of value the member holds, such as `:floatvec2`, two
-        # floats.
+        # The member's data format, a Symbol such as `:floatvec2`, two floats.
         attr_reader format: Symbol
 
-        # How many values the member is an array of, or 0 when it isn't an
-        # array.
+        # The length of the array the member is, an Integer, or 0 when it
+        # isn't an array.
         attr_reader arraylength: Integer
 
-        # The vertex attribute location that the member binds to, or -1 when
-        # it has none.
+        # The binding location of the vertex attribute that the member binds
+        # to, an Integer, or -1 when it has none.
         attr_reader location: Integer
 
-        # Where the member starts, in bytes from the start of an element of
-        # the buffer.
+        # Where the member starts, an Integer of bytes from the start of an
+        # element of the buffer.
         attr_reader offset: Integer
 
-        # How much of an element the member takes, in bytes.
+        # The Integer of bytes that the member takes.
         attr_reader size: Integer
 
         # Makes a Format with the six fields.

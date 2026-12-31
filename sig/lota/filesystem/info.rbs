@@ -10,21 +10,6 @@ module Lota
     # value with LÖVE's field names (rule 28 of
     # doc/contributors/design/translation.md).
     #
-    # type
-    # :   What it is: `:file`, `:directory`, `:symlink`, or `:other`.
-    #
-    # readonly
-    # :   Whether the game cannot write to it, as for a file in the
-    #     game's own folder.
-    #
-    # size
-    # :   Its size in bytes, an Integer, or `nil` when the filesystem
-    #     cannot tell, where LÖVE leaves the field out.
-    #
-    # modtime
-    # :   When it last changed, as an Integer of seconds since the
-    #     epoch, or `nil` likewise.
-    #
     # ### Example
     #
     #     info = Lota::Filesystem.info("settings.txt")
@@ -33,20 +18,22 @@ module Lota
     class Info < ::Data
       include Record
 
-      # `:file`, `:directory`, `:symlink`, or `:other`, for a device or a
-      # socket.
+      # What it is: `:file`, `:directory`, `:symlink`, or `:other`, for a
+      # device or a socket.
       attr_reader type: Symbol
 
-      # `true` for a file inside an archive, such as one of a zipped game, and
-      # for one that the system doesn't let the program write. `false`
-      # otherwise.
+      # `true` when the game cannot write to it: for a file inside an archive,
+      # such as one of a zipped game, and for one that the system doesn't let
+      # the program write. `false` otherwise.
       attr_reader readonly: bool
 
-      # Its size in bytes, or `nil` when the filesystem can't tell.
+      # Its size in bytes, an Integer, or `nil` when the filesystem cannot
+      # tell, where LÖVE leaves the field out.
       attr_reader size: Integer?
 
-      # When it last changed, in seconds since the Unix epoch, or `nil` when
-      # the filesystem can't tell.
+      # When it last changed, as an Integer of seconds since the Unix epoch,
+      # or `nil` when the filesystem cannot tell, where LÖVE leaves the field
+      # out.
       attr_reader modtime: Integer?
 
       # Makes an Info with the four fields. Lota::Filesystem.info makes each
