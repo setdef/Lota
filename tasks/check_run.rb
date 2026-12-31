@@ -14,10 +14,9 @@ class CheckRun
   POLL = 0.05
 
   # What runs, and in what order. +build+ starts first, with the checks
-  # +beside+ it. The checks +after+ it start once it has passed, and +last+
-  # once every other has. The build may take +build_limit+ seconds, and the
+  # +beside+ it. The checks +after+ it start once it has passed. The build may take +build_limit+ seconds, and the
   # checks +limit+ seconds after it, which only one that hangs does.
-  Plan = Data.define(:build, :beside, :after, :last, :build_limit, :limit)
+  Plan = Data.define(:build, :beside, :after, :build_limit, :limit)
 
   # [out] Where it says what it does.
   # [clock] Has the time in seconds as +now+.
@@ -51,13 +50,9 @@ class CheckRun
     wait(plan.build_limit, awaited: plan.build)
   end
 
-  # Runs what waited for the build, and +last+ once all of them have passed.
+  # Runs what waited for the build.
   private def check(plan)
     start(plan.after)
-    wait(plan.limit)
-    return if @failed
-
-    start([plan.last])
     wait(plan.limit)
   end
 

@@ -22,10 +22,11 @@ require "tmpdir"
 # Linux gate does, runs rake again inside them, and ends them however that
 # rake ends. Each display is the first free one from FIRST up, clear of a
 # desktop's and of xvfb-run's, and an X server holds its number by its
-# lock, so runs at the same time never share a display. The tests a push
-# waits for (test:at_once) always get displays, one for each process that
-# runs at once, so they neither open a window on a contributor's desktop
-# nor take its pointer or focus.
+# lock, so runs at the same time never share a display. The tests that run
+# in several processes at once (test:at_once, and the checks before a
+# push's test:smoke) always get displays, one for each process, so they
+# neither open a window on a contributor's desktop nor take its pointer or
+# focus.
 #
 # LOTA_HEADLESS=1 makes displays even where DISPLAY names one that works,
 # so no window opens on that desktop, and LOTA_HEADLESS=0 never makes
@@ -84,7 +85,7 @@ class Headless
 
   # The tasks whose processes each open windows on a display of their own,
   # even where DISPLAY names one that works.
-  AT_ONCE = /\A(?:test:at_once(?::|\z)|coverage\z|mutation(?:\[|\z))/
+  AT_ONCE = /\A(?:test:(?:at_once|smoke)(?::|\z)|coverage\z|mutation(?:\[|\z))/
 
   # The render node a GPU mode draws on.
   RENDER_NODE = "/dev/dri/renderD128"

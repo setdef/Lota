@@ -128,7 +128,7 @@ The floors are in `.config/coverage/`, a file for each system, since each has co
 - `rake "coverage:floors[OLD..NEW]"` fails when a commit lets a file miss more than before.
 - When you move a file that has a floor, move its entry to the new path by hand. The check follows a move that git sees as a rename.
 
-CI checks the same floors after you push, in the gate on Linux and macOS and in the Windows checks. Both run every test that a push from their system waits for, and more, such as the tests that take the pointer. So a line that only those extra tests run passes in CI and still counts as missed here: the floors are what your push can meet.
+CI checks the floors after you push, in the gate on Linux and macOS and in the Windows checks, and the checks before a push don't. CI runs more tests than `rake coverage` does, such as those that take the pointer, so a line that only those tests run passes in CI and counts as missed by `rake coverage`.
 
 The count takes in every Ruby file git knows, except those in `test/`, `vendor/`, and `doc/`: `lib/`, `exe/`, `ext/`, `tasks/`, `ipad/`, `.github/`, `bin/`, and the `Rakefile`. A file that no process loads misses all it has. `rake lint:alibi` fails for a SimpleCov comment that takes code out of the count ([below](#switching-a-check-off)). Three kinds of code need care, because Ruby doesn't count them:
 
@@ -171,13 +171,15 @@ bundle exec rake push_check
 
 `rake push_check` is what the pre-push hook (below) runs, over the commits you have not pushed, or over the commits of a range you name as `git rev-list` takes it, `rake "push_check[OLD..NEW]"`. It's the same on Linux, macOS, and Windows.
 
+The checks are a smoke tier: in about a minute, they show that your commits didn't break Lota outright. CI runs everything else after the push, the rest of the tests, the coverage floors, the parity games, the sanitized suite, and the checks of the packaged gem among it.
+
 First it builds what the tests load, as `rake sources:fetch` and `rake compile` do. That takes seconds when little changed, and many minutes on a computer that has never built Lota, so the build has an hour before `rake push_check` ends it as hung. On Windows, run it, or push, from a UCRT64 shell, whose `PATH` has the compiler ([windows.md](windows.md)).
 
-It runs these checks at once. `rake test:at_once`, `rake rbs:parity:built`, and clang-tidy read what the build makes, so they start once it ends. The others start with the build, so they cost a push little time beyond the build's:
+It runs these checks at once. `rake test:smoke:built`, `rake rbs:parity:built`, and clang-tidy read what the build makes, so they start once it ends. The others start with the build, so they cost a push little time beyond the build's:
 
 - RuboCop, `rake rubocop:changed`, over the files the commits change, or over every file git knows when they change RuboCop's settings, Lota's own cops, or the gems RuboCop runs on;
 - the unit tests;
-- `rake test:at_once` (above), every other test but those left to CI;
+- `rake test:smoke:built`, once the build ends, which runs the test files that the commits add or change, and `test/native/readme_games_test.rb`, which runs the README's games with `lota`, so Lota loads, opens a window, and runs a game. `SMOKE_TESTS` in `tasks/test.rake` lists the files that always run; add one only if the checks still take about a minute with it. Like `rake test:at_once` (above), it never runs `test/tasks/rake_tasks_test.rb`, or a test that would take your keyboard, pointer, or focus. It runs neither the parity games nor the sanitized tests;
 - the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml`, `LICENSES/`, or `tasks/ruby_header.rb`. It also fails a Ruby file whose header `rake reuse:normalize_ruby` would rewrite;
 - `rake lint:alibi`, over every file git knows, which fails a check switched off with no alibi ([below](#switching-a-check-off));
 - `rake lint:crosslint`, which fails files that no longer relate as `.config/crosslint/` says ([below](#how-files-relate));
@@ -195,13 +197,11 @@ It runs these checks at once. `rake test:at_once`, `rake rbs:parity:built`, and 
 - `rake cpp:format`, when they change Lota's C++ under `ext/`, written or generated, the binding generator in `tasks/bindings/`, clang-format's or clang-tidy's settings, or the tasks that run those checks;
 - `rake cpp:tidy:changed`, once the build ends, which runs clang-tidy over the C++ sources they change, some seconds for each. It can't read the build's commands on Windows, and checks nothing there. clang-tidy over every source takes minutes, so CI runs it, in the quick gate and the gate. A fault in a header can show only there.
 
-Once these pass, `rake coverage:check` reads what the tests recorded, and fails if they missed code that they have to run ([above](#what-no-test-runs-rake-coverage)).
+`rake push_check` prints what the build and each check printed and how long each took as it ends. When one fails, it ends the rest. A build still running is left to finish first, since one cut short can leave half-written files behind. The tests, the licensing check, Alibi, CrossLint, and Cutter's check run whatever the commits change.
 
-`rake push_check` prints what the build and each check printed and how long each took as it ends. When one fails, it ends the rest. A build still running is left to finish first, since one cut short can leave half-written files behind. The tests, the licensing check, Alibi, CrossLint, and Cutter's check run whatever the commits change, so nobody has to say which tests a change can affect. The parity harness, the sanitized tests, and how Lota behaves on the other systems are CI's to check after you push.
+Every check runs to its end, on a busy computer too. The build and the checks together should take about 60 seconds on a computer that has built Lota. The last lines list how long each check took, the slowest first, and say when they took longer than that together. Being slow never stops a push. When the computer isn't busy with other work, fix the slow check, or leave it to CI, as work of its own.
 
-Every check runs to its end, on a busy computer too, so a push that goes out has been checked in full. Once the build has ended, the checks should take 60 seconds at most. The last lines list how long each took, the slowest first, and name those that took longer than that. A slow check never stops a push. When the computer isn't busy with other work, fix the slow check, as work of its own.
-
-`rake push_check` takes a check for hung when it still runs 30 minutes after the build, ends it, and fails with what the check had printed. While `rake test:at_once` runs, it prints the files it is running every ten seconds, so the last of those lines has the file that hangs.
+`rake push_check` takes a check for hung when it still runs 10 minutes after the build, ends it, and fails with what the check had printed. While the tests run, it prints the files it is running every ten seconds, so the last of those lines has the file that hangs.
 
 ### CI's first verdict: `rake quick_gate`
 

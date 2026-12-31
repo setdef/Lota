@@ -36,7 +36,7 @@ def missed_places
   SuiteCoverage.missed(COVERAGE_RECORDS, files: SuiteCoverage.known(Dir.pwd), root: Dir.pwd, report: COVERAGE_REPORT)
 end
 
-desc "Run the tests a push waits for, and check that they miss no more of any file than its floor allows"
+desc "Run the unit tests and test:at_once, and check that they miss no more of any file than its floor allows"
 task coverage: %w[coverage:record compile test:unit test:at_once:built coverage:check]
 
 namespace :coverage do

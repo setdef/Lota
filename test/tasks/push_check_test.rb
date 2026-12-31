@@ -21,13 +21,14 @@ class PushCheckTest < Minitest::Test
   CUTTER = "lint:cutter"
   RUBOCOP = "rubocop:changed[#{RANGE}]"
   RED = "red_before_green:apart[#{RANGE}]"
+  SMOKE = "test:smoke:built[#{RANGE}]"
 
   def check(changed) = PushCheck.new(range: RANGE, changed:, known: KNOWN)
 
   def names(changed) = check(changed).steps.map(&:name)
 
   def test_a_change_to_a_task_is_linted_unit_tested_licensed_and_checked_red_before_green
-    assert_equal [RUBOCOP, "test:unit", "test:at_once:built", LICENSING, ALIBI, CROSSLINT, CUTTER, RED],
+    assert_equal [RUBOCOP, "test:unit", SMOKE, LICENSING, ALIBI, CROSSLINT, CUTTER, RED],
       names(%w[tasks/gate.rake])
     assert_equal %w[tasks/gate.rake], check(%w[tasks/gate.rake]).linted
   end
@@ -84,7 +85,7 @@ class PushCheckTest < Minitest::Test
   # RuboCop given no file inspects every file under the folder, untracked
   # ones too, so with nothing for it, it does not run; the rest still do.
   def test_a_change_to_no_file_git_knows_runs_no_rubocop_but_still_the_tests_and_licensing
-    rest = ["test:unit", "test:at_once:built", LICENSING, ALIBI, CROSSLINT, CUTTER, "red_before_green:apart[#{RANGE}]"]
+    rest = ["test:unit", SMOKE, LICENSING, ALIBI, CROSSLINT, CUTTER, "red_before_green:apart[#{RANGE}]"]
     assert_equal rest, names(%w[scratch/out.txt])
     assert_equal rest, names([])
   end
@@ -136,8 +137,9 @@ class PushCheckTest < Minitest::Test
     result, out, started = run_checks("test:unit" => FakeChild.new(looks: 1, output: "433 runs\n"))
 
     assert_same true, result
-    assert_equal [*BESIDE_BUILD, "test:at_once:built", "coverage:check"], started
+    assert_equal [*BESIDE_BUILD, SMOKE], started
     assert_includes out, "433 runs\npush_check: test:unit passed in 0.0s\n"
+    refute_includes out, "more than the"
   end
 
   def test_a_check_that_fails_ends_those_still_running
@@ -150,28 +152,13 @@ class PushCheckTest < Minitest::Test
     assert_includes out, "push_check: #{LICENSING} failed"
   end
 
-  # A test that failed or didn't finish leaves places unrun that it covers.
-  def test_the_coverage_is_checked_only_once_every_test_has_passed
-    result, _, started = run_checks("test:unit" => FakeChild.new(exits: 1))
-
-    assert_same false, result
-    refute_includes started, "coverage:check"
-  end
-
-  def test_code_that_no_test_runs_fails
-    result, out, = run_checks("coverage:check" => FakeChild.new(exits: 1, output: "lib/lota/lua.rb misses lines 5 (0 allowed)\n"))
-
-    assert_same false, result
-    assert_includes out, "lib/lota/lua.rb misses lines 5 (0 allowed)\npush_check: coverage:check failed"
-  end
-
   # A check that takes long then costs the push no time beyond the build's.
   def test_the_checks_that_load_nothing_the_build_makes_start_beside_it
     result, out, started = run_checks("push_check:build" => FakeChild.new(looks: 3))
 
     assert_same true, result, out
     assert_operator out.index("test:unit passed"), :<, out.index("push_check:build passed"), out
-    assert_equal "test:at_once:built", started[BESIDE_BUILD.size]
+    assert_equal SMOKE, started[BESIDE_BUILD.size]
   end
 
   def test_the_tests_and_the_coverage_never_start_when_the_build_fails
@@ -235,15 +222,15 @@ class PushCheckTest < Minitest::Test
     result, out, started = run_checks(clock: Ticking.new, **{ "test:unit" => FakeChild.new(looks: 70) })
 
     assert_same true, result, out
-    assert_equal "coverage:check", started.last
-    assert_match(/^push_check: test:unit took more than 60 seconds, the most a push should wait\./, out)
+    assert_equal SMOKE, started.last
+    assert_match(/^push_check: the build and the checks took \d+ seconds, more than the 60 a push should wait\./, out)
   end
 
   def test_the_last_lines_say_how_long_each_check_took_the_slowest_first
     _, out, = run_checks(clock: Ticking.new, **{ "test:unit" => FakeChild.new(looks: 20) })
     times = out[/how long each took:\n(.*)\z/m, 1].lines
 
-    assert_equal BESIDE_BUILD.size + 2, times.size, out
+    assert_equal BESIDE_BUILD.size + 1, times.size, out
     assert_match(/\A +\d+\.0s  test:unit\n\z/, times.first)
     assert_equal times.map(&:to_f).sort.reverse, times.map(&:to_f)
   end
@@ -253,12 +240,12 @@ class PushCheckTest < Minitest::Test
     def now = @now = (@now || -1) + 1
   end
 
-  # A computer that builds much takes long, and no check is slow for it.
-  def test_a_slow_build_is_not_called_a_slow_check
+  # The whole wait is what a push costs, the build with it.
+  def test_the_time_to_keep_to_counts_the_build
     _, out, = run_checks(:clock => SlowClock.new, "push_check:build" => FakeChild.new(looks: 20))
 
     assert_match(/^ +\d+\.0s  push_check:build$/, out)
-    refute_match(/push_check:build.* took more than/, out)
+    assert_match(/took \d{3} seconds, more than the 60/, out)
   end
 
   # The API is what sig/ declares, and CHANGELOG.md marks what breaks it, at

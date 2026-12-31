@@ -26,6 +26,10 @@ module TestFiles
     Dir[*named].sort
   end
 
+  # The files of the smoke tier's run: +always+, and those among +changed+
+  # that the globs +suites+ name, but none in +never+.
+  def self.smoke(changed, always:, suites:, never:) = ((always | (changed & Dir[*suites])) - never).sort
+
   # The library that refuses the message boxes a test run shows
   # (ext/lota/native_test/answer_dialogs_linux.cpp). SDL shows a dialog
   # with zenity or a window of its own and waits for a button no one in an

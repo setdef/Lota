@@ -288,14 +288,21 @@ class RakeTasksTest < Minitest::Test
     end
   end
 
-  # A push waits for every file of test:ruby, in the unit tests or beside
-  # them, but this one, on each system but Windows.
-  def test_a_push_waits_for_every_test_file_but_this_one
-    waited_for = Dir.chdir(ROOT) { UNIT_TESTS + at_once_files }
+  # rake test:at_once, after the unit tests, runs every file of test:ruby but
+  # this one, on each system but Windows.
+  def test_the_unit_tests_and_at_once_run_every_test_file_but_this_one
+    run = Dir.chdir(ROOT) { UNIT_TESTS + at_once_files }
 
-    assert_equal %w[test/tasks/rake_tasks_test.rb], Dir.chdir(ROOT) { Dir[*TEST_SUITES.fetch(:ruby)] } - waited_for
-    assert_empty AT_ONCE_SLICES.keys - waited_for
-    assert_equal waited_for.uniq, waited_for
+    assert_equal %w[test/tasks/rake_tasks_test.rb], Dir.chdir(ROOT) { Dir[*TEST_SUITES.fetch(:ruby)] } - run
+    assert_empty AT_ONCE_SLICES.keys - run
+    assert_equal run.uniq, run
+  end
+
+  # A push that changes a task's tests doesn't wait for this file.
+  def test_the_smoke_tier_adds_the_changed_tests_but_this_file_to_its_own
+    files = Dir.chdir(ROOT) { smoke_files(%w[test/tasks/rake_tasks_test.rb test/native/font_test.rb lib/lota.rb]) }
+
+    assert_equal %w[test/native/font_test.rb test/native/readme_games_test.rb], files
   end
 
   # Each test, as "Class#test", that Minitest would run of +files+.

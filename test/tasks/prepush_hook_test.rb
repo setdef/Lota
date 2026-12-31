@@ -40,7 +40,7 @@ class PrePushHookTest < Minitest::Test
     namespace(:sources) { task(:fetch) { stand_in("sources:fetch") } }
     namespace(:test) do
       task(:unit) { stand_in("test:unit") }
-      namespace(:at_once) { task(:built) { stand_in("test:at_once") } }
+      namespace(:smoke) { task(:built, [:range]) { stand_in("test:smoke") } }
     end
     namespace(:reuse) do
       task(:changed, [:range]) { stand_in("reuse:changed") }
@@ -55,8 +55,6 @@ class PrePushHookTest < Minitest::Test
       task(:crosslint) { stand_in("lint:crosslint") }
       task(:cutter) { stand_in("lint:cutter") }
     end
-    namespace(:coverage) { task(:check) { stand_in("coverage:check") } }
-    def record_coverage = stand_in("record_coverage")
     namespace(:api) { task(:check, [:sha]) { stand_in("api:check") } }
     namespace(:red_before_green) do
       task(:apart, [:range]) { |_task, args| stand_in("red_before_green:apart[\#{args[:range]}]") }
@@ -127,8 +125,6 @@ class PrePushHookTest < Minitest::Test
     assert status.success?, output
     assert_includes output, "Inspecting 1 file\n"
     assert_includes output, "push_check: rubocop:changed[#{@base}..#{tip}] passed"
-    assert_equal "record_coverage", ran.first
-    assert_equal "coverage:check", ran.last
     assert_equal [
       "compile",
       "lint:alibi",
@@ -141,10 +137,10 @@ class PrePushHookTest < Minitest::Test
       "rubycritic",
       "sources:fetch",
       "steep",
-      "test:at_once",
+      "test:smoke",
       "test:unit",
-    ], ran[1...-1].sort
-    assert_operator ran.index("compile"), :<, ran.index("test:at_once"), "the tests ran before the build"
+    ], ran.sort
+    assert_operator ran.index("compile"), :<, ran.index("test:smoke"), "the tests ran before the build"
   end
 
   # The tests would otherwise run against what an earlier commit built.
@@ -157,7 +153,7 @@ class PrePushHookTest < Minitest::Test
     refute status.success?, output
     assert_includes output, "push_check: push_check:build failed"
     assert_includes ran, "compile"
-    assert_empty ran & %w[test:at_once coverage:check]
+    refute_includes ran, "test:smoke"
   end
 
   # Steep reports a call to what a deleted file declared, and the REUSE

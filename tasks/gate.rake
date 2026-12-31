@@ -87,10 +87,9 @@ rescue Gate::Failure => e
   abort "❌ #{e.message}"
 end
 
-# The gate's lanes run every test that rake test runs, those a push waits for
-# among them, so what they miss is checked against the push's floors once
-# they have all ended. The quick gate leaves some of them out, so it can't
-# check that.
+# The gate's lanes run every test that rake test runs, so what they miss is
+# checked against the coverage floors once they have all ended. The quick
+# gate leaves some of them out, so it can't check that.
 desc "Run the gate's checks in lanes, after fixing, engine, and compile"
 task(:gate) do
   record_coverage

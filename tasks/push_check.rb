@@ -11,9 +11,11 @@ require_relative "locked_gems"
 
 # The checks the pre-push hook runs over the commits it pushes (rake
 # push_check[RANGE]), the same on Linux, macOS, and Windows, so a push is
-# checked alike wherever its hook runs. They show the commits broke nothing
-# they reach; CI's quick gate (rake quick_gate) and the gate check the rest
-# after the push.
+# checked alike wherever its hook runs. They are a smoke tier, which shows
+# in about a minute that the commits didn't break Lota outright; CI's quick
+# gate (rake quick_gate) and the gate run everything else after the push,
+# the rest of the tests, the coverage floors, the parity games, the
+# sanitized suite, and the checks of the packaged gem among it.
 #
 # First it builds what the tests load, which takes seconds on a computer
 # that has built Lota and many minutes on one that hasn't, so it has a
@@ -22,22 +24,21 @@ require_relative "locked_gems"
 # little as they can beyond the build. They all run at once, each in a
 # process of its own: RuboCop over the files the commits change (or over
 # every file git knows, when they change RuboCop's settings or its gems),
-# the unit tests, every other test a push waits for (rake test:at_once), the
-# licensing of the files they change (or of every file git knows, when they
-# change the licenses or their settings), Alibi's check of the places where
-# a check is switched off, CrossLint's check of how files relate, Cutter's
-# check of the changelog, the workflows, and the files that state the
-# version, and those of TRIGGERS whose paths they change. clang-tidy over
-# every source takes minutes and is CI's to run (rake cpp).
+# the unit tests, the test files the commits add or change with those that
+# show Lota loads, opens a window, and runs a game (rake test:smoke:built),
+# the licensing of the files they change (or of every file git knows, when
+# they change the licenses or their settings), Alibi's check of the places
+# where a check is switched off, CrossLint's check of how files relate,
+# Cutter's check of the changelog, the workflows, and the files that state
+# the version, and those of TRIGGERS whose paths they change.
 # red_before_green, over the unit tests they add or change, puts other
 # commits' code in the checkout it runs in, so it has one of its own. The
-# tests, the licensing, Alibi,
-# CrossLint, and Cutter's check always run: nobody has to say which tests a
-# change can affect. Once every check has passed, coverage:check reads what
-# the tests recorded. The checks have their limit from when the build ends.
+# tests, the licensing, Alibi, CrossLint, and Cutter's check always run.
+# The checks have their limit from when the build ends.
 #
-# They should take no longer than TARGET. A slower push still goes out, once
-# each check has run to its end, and the last lines say which were slow.
+# The build and the checks should take no longer than TARGET together. A
+# slower push still goes out, once each check has run to its end, and the
+# last lines say that it was slow.
 class PushCheck
   # One check: the rake task by +name+, and whether it +loads_build+,
   # what the build makes, and so waits for it.
@@ -58,12 +59,6 @@ class PushCheck
     def step(range:, tip:) = Step.new(name: format(name, range:, tip:), loads_build:)
   end
 
-  # Every test but the unit tests.
-  TESTS = Step.new(name: "test:at_once:built", loads_build: true)
-
-  # The check of what the tests ran, which starts once they have ended.
-  COVERAGE = Step.new(name: "coverage:check")
-
   # What builds what the tests load.
   BUILD = Step.new(name: "push_check:build")
 
@@ -71,12 +66,11 @@ class PushCheck
   BUILD_LIMIT = 60 * 60
 
   # The seconds the checks may take after the build, which only a hang does:
-  # five times what they took on a slow and busy computer.
-  LIMIT = 30 * 60
+  # ten times what they should take.
+  LIMIT = 10 * 60
 
-  # The seconds the checks should take after the build, since whoever pushes
-  # waits for them. One that takes longer has become slow, or the computer
-  # is busy.
+  # The seconds the build and the checks should take, since whoever pushes
+  # waits for them.
   TARGET = 60
 
   # A change that can change what Steep finds.
@@ -217,7 +211,7 @@ class PushCheck
     [
       *(Step.new(name: "rubocop:changed[#{@range}]") unless linted.empty?),
       Step.new(name: "test:unit"),
-      TESTS,
+      Step.new(name: "test:smoke:built[#{@range}]", loads_build: true),
       Step.new(name: licensing),
       ALIBI_STEP,
       CROSSLINT_STEP,
@@ -235,36 +229,37 @@ class PushCheck
   end
 
   # The CheckRun::Plan of these checks: one that loads what the build makes
-  # waits for it, and COVERAGE reads what every check recorded.
+  # waits for it.
   def plan
     after, beside = steps.partition(&:loads_build)
-    CheckRun::Plan.new(build: BUILD, beside:, after:, last: COVERAGE, build_limit: BUILD_LIMIT, limit: LIMIT)
+    CheckRun::Plan.new(build: BUILD, beside:, after:, build_limit: BUILD_LIMIT, limit: LIMIT)
   end
 
   # Builds what the tests load and runs every check, as plan orders them,
   # each started with +start+, which takes the check and answers a
   # Gate::Child. Writes to +out+ what each printed and how long it took as
-  # it ends, and at the end which were slow. When one fails, ends those
+  # it ends, and at the end whether the push was slow. When one fails, ends those
   # running, but lets the build finish. Answers whether all passed. +clock+
   # has the time in seconds as +now+, and +pause+ waits the seconds it is
   # given.
   def run(out:, clock:, pause: Kernel.method(:sleep), &)
+    started = clock.now
     seconds = CheckRun.new(out:, clock:, pause:, &).run(plan) or return false
 
-    report(seconds, out)
+    report(seconds, clock.now - started, out)
     true
   end
 
   # Says how long each check took, by +seconds+, the slowest first, and
-  # which took longer than TARGET.
-  private def report(seconds, out)
+  # whether +total+, the wait for all of them, was longer than TARGET.
+  private def report(seconds, total, out)
     out.puts "", "push_check: how long each took:"
     seconds.sort_by { |_step, took| -took }.each { |step, took| out.puts format("  %7.1fs  %s", took, step.name) }
-    slow = seconds.filter_map { |step, took| step.name if step != BUILD && took > TARGET }
-    return if slow.empty?
+    return if total <= TARGET
 
-    out.puts "push_check: #{slow.join(', ')} took more than #{TARGET} seconds, the most a push should wait. " \
-      "Unless this computer is busy with other work, that needs fixing, as work of its own."
+    out.puts "push_check: the build and the checks took #{total.round} seconds, more than the #{TARGET} a push " \
+      "should wait. Unless this computer is busy with other work, or hadn't built Lota, that needs fixing, as " \
+      "work of its own."
   end
 
   # The commit the range ends at.

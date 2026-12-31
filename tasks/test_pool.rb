@@ -87,10 +87,11 @@ class TestPool
   #            that opens over another process's takes its mouse moves
   #            (tasks/gate.rb), so no two workers share one.
   # [options] Minitest's options.
+  # [name] The task that runs it, which starts each line it says.
   # [environment] What each process gets beside this one's environment.
   # [out] Where it says what it does.
   # [clock] Has the time in seconds as +now+.
-  def initialize(parts:, workers:, displays: [], options: [], environment: {}, out: $stdout, clock: Gate)
+  def initialize(parts:, workers:, displays: [], options: [], environment: {}, name: "test:at_once", out: $stdout, clock: Gate)
     if displays.any? && displays.size < workers
       raise ArgumentError, "#{workers} workers need a display each, and there are #{displays.size}"
     end
@@ -100,6 +101,7 @@ class TestPool
     @displays = displays
     @options = options
     @environment = environment
+    @name = name
     @out = out
     @clock = clock
   end
@@ -187,7 +189,7 @@ class TestPool
   private def seconds_since(started) = format("%.1f", @clock.now - started)
 
   private def say(text)
-    @out.puts "test:at_once: #{text}"
+    @out.puts "#{@name}: #{text}"
     @out.flush
   end
 end

@@ -65,6 +65,12 @@ class TestPoolRunTest < Minitest::Test
     end
   end
 
+  def test_each_line_starts_with_the_name_of_the_task_that_runs_the_pool
+    pool({ "quiet" => "" }, name: "test:smoke") do |_result, out|
+      assert_includes out, "test:smoke: 1 of 1 test processes passed"
+    end
+  end
+
   def test_a_process_that_is_killed_shows_which_test_was_running
     killed = "class KilledTest < Minitest::Test\n  def test_it = Process.kill(:KILL, Process.pid)\nend\n"
 

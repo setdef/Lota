@@ -12,7 +12,6 @@ desc "Build what the tests load, then run the pre-push hook's checks over the co
 task :push_check, [:range] do |_task, args|
   check = PushCheck.of(Dir.pwd, args[:range] || red_before_green_range)
   rake = [RbConfig.ruby, Gem.bin_path("rake", "rake")]
-  record_coverage
   passed = check.run(out: $stdout, clock: Gate) { |step| Gate::Child.new([*rake, step.name]) }
   abort "❌ push_check failed; the check that failed says why" unless passed
 

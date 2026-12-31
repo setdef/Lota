@@ -37,6 +37,24 @@ class TestFilesTest < Minitest::Test
     end
   end
 
+  def test_the_smoke_tier_runs_its_own_files_and_the_tests_that_a_push_adds_or_changes
+    in_test_tree do
+      files = TestFiles.smoke(%w[test/c_test.rb test/gone_test.rb lib/lota.rb], always: %w[test/a_test.rb],
+        suites: %w[test/*_test.rb], never: [])
+
+      assert_equal %w[test/a_test.rb test/c_test.rb], files
+    end
+  end
+
+  def test_the_smoke_tier_never_runs_a_file_that_it_leaves_out
+    in_test_tree do
+      files = TestFiles.smoke(%w[test/b_test.rb test/c_test.rb], always: %w[test/a_test.rb],
+        suites: %w[test/*_test.rb], never: %w[test/b_test.rb])
+
+      assert_equal %w[test/a_test.rb test/c_test.rb], files
+    end
+  end
+
   def test_a_name_that_matches_no_file_stops_the_task
     in_test_tree do
       error = assert_raises(ArgumentError) { TestFiles.of(%w[test/*_test.rb], env: { "TEST" => "test/a_test.rb,test/gone_test.rb" }) }
