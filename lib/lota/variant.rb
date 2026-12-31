@@ -17,7 +17,7 @@ module Lota
   # the engine, named after love::Variant (vendor/love/src/common/Variant.h),
   # which carries them in LÖVE: tokens translates luax_checkvariant, which
   # reads a Lua value into one, and read translates luax_pushvariant, which
-  # makes a Lua value of one again (src/common/runtime.cpp:732-871). :nodoc:
+  # makes a Lua value of one again (src/common/runtime.cpp:732-871).
   #
   # Between Ruby and Lota::Native a value is a flat Array of tokens, in the
   # order luax_checkvariant reads them: nil, +true+, +false+, a Float, a
@@ -31,17 +31,17 @@ module Lota
   # itself, so a table nests as deep as Ruby can build it, and each Ruby
   # object it reads stays in the one Array where Ruby's collector sees it.
   module Variant
-    # The token that starts a table. :nodoc:
+    # The token that starts a table.
     TABLE = :table
 
-    # The token of a value of unknown type. :nodoc:
+    # The token of a value of unknown type.
     UNKNOWN = :unknown
 
-    # What a table holds that a TypeError names. :nodoc:
+    # What a table holds that a TypeError names.
     EXPECTED = "nil, true, false, a number, a String, a Symbol, an Array, a Hash, a Proc, a Lota::Object, " \
       "or a Fiddle::Pointer"
 
-    # What a modal draw callback may return, in a TypeError. :nodoc:
+    # What a modal draw callback may return, in a TypeError.
     COPYABLE = "nil, true, false, a number, a String, a Symbol, an Array, a Hash, a Proc, or a Fiddle::Pointer"
 
     # The tokens of +value+, read as luax_checkvariant reads a Lua value:
@@ -54,7 +54,7 @@ module Lota
     # one among its keys or values. Raises RuntimeError for a table that holds
     # itself, with LÖVE's message, TypeError for any other value, and
     # SystemStackError for tables nested too deeply for Ruby's stack, where
-    # Lua's would overflow. :nodoc:
+    # Lua's would overflow.
     def self.tokens(value)
       tokens = [] #: Array[token]
       outer = {} #: Hash[::Object, bool]
@@ -67,7 +67,7 @@ module Lota
     # Array of them or the first alone, each read as tokens reads a value,
     # as drawCallbackInner reads the function's two results with
     # luax_checkvariant (src/modules/event/wrap_Event.cpp:161-174), which it
-    # tells to refuse an engine object. :nodoc:
+    # tells to refuse an engine object.
     def self.results(values)
       first, second = values.is_a?(Array) ? values : [values]
       [copyable(first), copyable(second)]
@@ -82,7 +82,7 @@ module Lota
       raise TypeError, "a Lota::Object can't be returned here (expected #{COPYABLE})"
     end
 
-    # Whether +value+ is one that tokens reads, at its top. :nodoc:
+    # Whether +value+ is one that tokens reads, at its top.
     def self.value?(value)
       case value
       when nil, true, false, String, Symbol, Array, Hash, ::Proc, ::Method, Lota::Object then true
@@ -93,7 +93,7 @@ module Lota
 
     # +value+, one of a message's arguments as Lota::Native gives it, as
     # Ruby sees it: a table from its tokens, and anything else from the one
-    # it is, as read makes them. :nodoc:
+    # it is, as read makes them.
     def self.ruby(value)
       return read(value) if value.is_a?(Array)
 
@@ -108,7 +108,7 @@ module Lota
     # pairs with one key winning, as luax_pushvariant sets each pair in
     # turn (runtime.cpp:847-863), or as an Array of its values when its
     # keys are 1 to n, a Lua sequence, which the empty table is too.
-    # Raises ArgumentError for tokens that are not one value's. :nodoc:
+    # Raises ArgumentError for tokens that are not one value's.
     def self.read(tokens)
       value, after = at(tokens, 0)
       raise ArgumentError, "not the tokens of one value" unless after == tokens.size

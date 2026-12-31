@@ -54,16 +54,16 @@ module Lota
   #   end
   module Restart
     # How deep tables nest in the value, a table in a table being two deep,
-    # so that reading it cannot exhaust the stack. :nodoc:
+    # so that reading it cannot exhaust the stack.
     MAXIMUM_DEPTH = 100
 
-    # Rejects what the event queue cannot carry. :nodoc:
+    # Rejects what the event queue cannot carry.
     class Unsupported < TypeError; end
 
     # Catches the exit procs a game registers while it runs, so that they
     # run when that run ends, as they would when its process ended. Only
     # the main Ractor's are caught, since Ruby lets no other Ractor, a
-    # Lota thread's among them, register one. :nodoc:
+    # Lota thread's among them, register one.
     module ExitProcs
       private def at_exit(&block)
         procs = Restart.__send__(:exit_procs, Ractor.current) #: Array[Proc]?
@@ -81,7 +81,7 @@ module Lota
 
     class << self
       # The value the game that restarted chose, or +nil+ when the game
-      # was not started by a restart. Lota.restart returns it. :nodoc:
+      # was not started by a restart. Lota.restart returns it.
       attr_reader :value
       private :value
 

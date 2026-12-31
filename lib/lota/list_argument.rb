@@ -9,7 +9,7 @@ module Lota
   # The values a game passes to a method that takes any number of them, as
   # several arguments or as one Array, where LÖVE takes them as several
   # arguments or as one table (w_isDown in src/modules/keyboard/
-  # wrap_Keyboard.cpp, and the functions like it). :nodoc:
+  # wrap_Keyboard.cpp, and the functions like it).
   module ListArgument
     # The values in +arguments+: those of the Array that comes first, which
     # LÖVE reads alone, or the arguments themselves. An empty Array is no

@@ -9,7 +9,7 @@ require_relative "error_message/names"
 
 module Lota
   # LÖVE's error messages, with their Lua names translated (rule 23 of
-  # doc/contributors/design/translation.md). :nodoc:
+  # doc/contributors/design/translation.md).
   #
   # LÖVE's C++ throws love::Exception, whose message sometimes names a Lua
   # module ("love.image must be loaded in order to decode an ImageData.",

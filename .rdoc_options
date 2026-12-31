@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 setdef <kerrick@setdef.com>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# RDoc gives a page to a class that private_constant hides, so the reference
+# leaves out the files that define only what a game can't reach.
+# test/reference_test.rb fails when this list lacks one or has one too many.
+# lota.gemspec reads each line that starts with "- " as text.
+---
+exclude:
+- ^lib/lota/app(/|\.rb$)
+- ^lib/lota/arg\.rb$
+- ^lib/lota/archive\.rb$
+- ^lib/lota/argument_count\.rb$
+- ^lib/lota/cache_folder\.rb$
+- ^lib/lota/callbacks\.rb$
+- ^lib/lota/cli(/|\.rb$)
+- ^lib/lota/data/packing\.rb$
+- ^lib/lota/deprecation\.rb$
+- ^lib/lota/engine_classes\.rb$
+- ^lib/lota/enum_name\.rb$
+- ^lib/lota/error_message(/|\.rb$)
+- ^lib/lota/fuse(/|\.rb$)
+- ^lib/lota/fuser(/|\.rb$)
+- ^lib/lota/graphics/render_targets\.rb$
+- ^lib/lota/graphics/texture_settings\.rb$
+- ^lib/lota/list_argument\.rb$
+- ^lib/lota/lua\.rb$
+- ^lib/lota/no_game\.rb$
+- ^lib/lota/notices\.rb$
+- ^lib/lota/pointer\.rb$
+- ^lib/lota/restart(/|\.rb$)
+- ^lib/lota/settings/
+- ^lib/lota/thread/body\.rb$
+- ^lib/lota/thread/message\.rb$
+- ^lib/lota/variant\.rb$

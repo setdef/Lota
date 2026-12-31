@@ -14,25 +14,25 @@ module Lota
   module Restart
     # The text a restart's value is held as between two runs, which copies
     # it as the event queue carries one, and refuses what the queue cannot
-    # carry. :nodoc:
+    # carry.
     module Text
-      # The text of +value+. :nodoc:
+      # The text of +value+.
       def self.write(value)
         Writer.new.text_of(value)
       end
 
-      # The value +text+ holds, which write wrote. :nodoc:
+      # The value +text+ holds, which write wrote.
       def self.parse(text)
         Reader.new(text).value
       end
 
-      # Writes one value, keeping the tables it is inside. :nodoc:
+      # Writes one value, keeping the tables it is inside.
       class Writer
-        def initialize # :nodoc:
+        def initialize
           @outer = [] #: Array[table]
         end
 
-        # The text of +value+, inside the tables being written. :nodoc:
+        # The text of +value+, inside the tables being written.
         def text_of(value)
           case value
           when nil then "nil:"
@@ -77,15 +77,15 @@ module Lota
       end
 
       # Reads one text into the tokens Lota::Variant reads a value from,
-      # with a String's bytes as they are. :nodoc:
+      # with a String's bytes as they are.
       class Reader
-        def initialize(text) # :nodoc:
+        def initialize(text)
           @scanner = StringScanner.new(text.b)
           @tokens = [] #: Array[Variant::token]
           @depth = 0
         end
 
-        # The value the whole text holds, or ArgumentError. :nodoc:
+        # The value the whole text holds, or ArgumentError.
         def value
           read
           refuse unless @scanner.eos?

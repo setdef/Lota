@@ -19,7 +19,7 @@ module Lota
   # <tt>--console</tt>, <tt>--game PATH</tt>, <tt>--renderers LIST</tt>,
   # and <tt>--excluderenderers LIST</tt>. Lota::Boot reads them with
   # parse, as love.boot does (boot.lua:74-87).
-  module Arg # :nodoc:
+  module Arg
     # The options, each with how many arguments after it are its value
     # (arg.lua:98-104).
     OPTIONS = { "console" => 0, "fused" => 0, "game" => 1, "renderers" => 1, "excluderenderers" => 1 }.freeze

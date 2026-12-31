@@ -10,7 +10,7 @@ module Lota
   # (rule 44 of doc/contributors/design/translation.md), where Ruby can't
   # raise it: a writer takes everything after its = as one Array, and a
   # method that takes any number of arguments reads fewer in some of its
-  # forms. :nodoc:
+  # forms.
   module ArgumentCount
     # Raises ArgumentError when +given+, a count of arguments, is more than
     # +expected+, a count or a Range of them. Fewer than +expected+ is left

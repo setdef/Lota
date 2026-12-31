@@ -55,6 +55,11 @@ Gem::Specification.new do |spec|
   spec.files = IO.popen(["git", "ls-files", "-z", "--", *packaged], chdir: __dir__, err: IO::NULL) do |ls|
     ls.readlines("\x0", chomp: true)
   end
+  # gem install, which makes the data that ri reads, reads these options and
+  # not .rdoc_options. That file is read here as text, since Bundler evaluates
+  # this one before it chooses the psych gem that YAML would load.
+  internal = File.readlines(File.expand_path(".rdoc_options", __dir__), chomp: true).grep(/\A- /)
+  spec.rdoc_options = [*internal.map { |line| line.delete_prefix("- ") }, "^ext/"].flat_map { |pattern| ["--exclude", pattern] }
   spec.bindir = "exe"
   spec.executables = ["lota"]
   spec.require_paths = ["lib"]

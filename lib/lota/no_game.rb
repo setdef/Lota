@@ -24,7 +24,7 @@ module Lota
   # resize callbacks, which only move that artwork, have no counterpart.
   # The screen's words, title, and colors are the constants below, and
   # nothing else.
-  module NoGame # :nodoc: all
+  module NoGame
     # The window's title, which load follows with the renderer's name, as
     # nogame.lua's does (lines 3170-3171). LÖVE's names LÖVE, its version,
     # and its codename (line 3276); Lota's names Lota.

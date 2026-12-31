@@ -9,7 +9,7 @@ module Lota
   module Graphics
     # The settings a texture is made with, read from keyword arguments as
     # LÖVE reads its settings table, for Lota::Graphics::Texture.new and
-    # the modules that make textures. :nodoc:
+    # the modules that make textures.
     #
     # SPDX-SnippetBegin
     # SPDX-SnippetCopyrightText: 2006-2026 LOVE Development Team

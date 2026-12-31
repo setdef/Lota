@@ -10,7 +10,7 @@ module Lota
     # What drawing goes to, as Lota::Graphics.set_canvas takes it and
     # Lota::Graphics.canvas returns it: LÖVE's table of render targets and
     # its options (w_setCanvas and w_getCanvas,
-    # src/modules/graphics/wrap_Graphics.cpp). :nodoc:
+    # src/modules/graphics/wrap_Graphics.cpp).
     class RenderTargets
       # The options of set_canvas, by name.
       OPTIONS = %i[depthstencil depth stencil shaderlayer].freeze

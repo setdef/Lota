@@ -6,7 +6,7 @@
 #++
 
 module Lota
-  module Lua # :nodoc: all
+  module Lua
     # What Float() reads and LuaJIT refuses: Ruby's 1_000, and a hexadecimal
     # number with no digit after a leading point.
     REFUSED = /_|0x\.(?!\h)/i

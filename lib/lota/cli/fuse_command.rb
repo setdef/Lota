@@ -79,7 +79,7 @@ module Lota
       # <tt>--name VALUE</tt> or <tt>--name=VALUE</tt>. Raises
       # Lota::Fuse::Error for an option it does not know, one with no value,
       # a phone, or more than one folder.
-      def self.parse(argv) # :nodoc:
+      def self.parse(argv)
         paths = [] #: Array[String]
         options = {} #: Hash[Symbol, String | Array[String]]
         arguments = argv.dup
@@ -109,7 +109,7 @@ module Lota
       end
 
       # Returns command-specific usage.
-      def self.usage # :nodoc:
+      def self.usage
         <<~USAGE
           Usage: lota fuse [path] [options]
 

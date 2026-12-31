@@ -18,7 +18,7 @@ module Lota
     # variables the game added to Lota's other modules go too. What the
     # game changed elsewhere stays, as a change to a built-in class, a
     # constant it added inside another namespace, or a gem it loaded.
-    class Snapshot # :nodoc:
+    class Snapshot
       # The globals Ruby's English library adds. Each is another name for one
       # Ruby keeps of its own, $/ and $> among them, so setting one to nil
       # would change that one, and several refuse it.

@@ -10,7 +10,7 @@ module Lota
     # Lua 5.3's string.pack, string.unpack, and string.packsize, which
     # love.data.pack, unpack, and getPackedSize call in the copy LÖVE
     # bundles (src/libraries/lua53/lstrlib.c:155-599), ported to Ruby,
-    # since Lota builds no Lua (doc/contributors/design/engine.md). :nodoc:
+    # since Lota builds no Lua (doc/contributors/design/engine.md).
     #
     # The sizes are those of the machine's C types, as LÖVE's build
     # compiles them: a long is 4 bytes on Windows and 8 elsewhere, and a
@@ -61,7 +61,7 @@ module Lota
 
       # A format string being read, with the byte order and alignment its
       # options set (Header, lines 222-226).
-      class Format # :nodoc:
+      class Format
         attr_reader :little, :maxalign
 
         def initialize(format)

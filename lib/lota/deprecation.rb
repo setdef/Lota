@@ -50,7 +50,7 @@ module Lota
     DEPRECATION_TYPES = %i[noreplacement replaced renamed].freeze
 
     # One deprecated name's record, as DeprecationInfo holds it
-    # (common/deprecation.h). :nodoc:
+    # (common/deprecation.h).
     Info = Struct.new(:type, :api_type, :uses, :name, :replacement, :where)
 
     @deprecated = {} #: Hash[String, Info]
@@ -86,7 +86,7 @@ module Lota
 
     # Where a caller called from, as luaL_where gives it for level 1: its
     # file and line and a colon and space, or an empty String when
-    # unknown. Pass it <tt>caller_locations(1, 1)</tt>. :nodoc:
+    # unknown. Pass it <tt>caller_locations(1, 1)</tt>.
     def self.where(locations)
       location = locations&.first
       location ? "#{location.path}:#{location.lineno}: " : ""
@@ -109,7 +109,7 @@ module Lota
     end
 
     # The notice of +info+, as getDeprecationNotice writes it with where
-    # it was used. :nodoc:
+    # it was used.
     def self.notice(info)
       notice = +"#{info.where}Using deprecated #{API_TYPES.fetch(info.api_type)}#{info.name}"
       unless info.replacement.empty?
