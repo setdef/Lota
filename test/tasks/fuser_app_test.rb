@@ -41,7 +41,7 @@ class FuserAppTest < Minitest::Test
   def test_the_entry_script_given_build_makes_an_app_before_it_starts_the_window
     script = fuser_app.__send__(:entry_script, FuserApp::IDENTITY)
 
-    assert_operator script.index("Lota::Fuser.main"), :<, script.index("Lota::Boot.new")
+    assert_operator script.index("Fuser.main"), :<, script.index("Lota::Boot.new")
     Dir.mktmpdir do |folder|
       File.write(File.join(folder, "main.rb"), script)
       output, status = Open3.capture2e(RbConfig.ruby, "-I#{File.join(ROOT, 'lib')}", File.join(folder, "main.rb"), "--build")
@@ -107,7 +107,7 @@ class FuserAppTest < Minitest::Test
   end
 
   def test_downloads_that_fail_stop_the_fusers_build
-    error = assert_raises(Lota::Fuse::Error) { downloads("exit 1") }
+    error = assert_raises(FuserApp::Error) { downloads("exit 1") }
 
     assert_equal "Fledge says above why it could not build an empty program.", error.message
   end

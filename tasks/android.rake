@@ -52,8 +52,7 @@ namespace :android do
 
     notices = PhoneNotices.new(licensing: Licensing.load("ext/lota/licenses.rb"), phone: "Android", root: ".")
     notices.fetch
-    notices.write(project)
-    puts "✅ Wrote #{File.join(project, Lota::Notices::FILE)}"
+    puts "✅ Wrote #{notices.write(project)}"
   rescue Licensing::Invalid, Licensing::Unrecorded, SourceArchive::Failure => e
     abort "❌ #{e.message}"
   end

@@ -53,4 +53,7 @@ if (os = ENV["LOTA_NO_GAME_OS"])
 end
 
 require "lota/cli"
-exit Lota::CLI.call(ARGV)
+
+module Lota
+  exit CLI.call(ARGV)
+end

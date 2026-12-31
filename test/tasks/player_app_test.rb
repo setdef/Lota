@@ -76,8 +76,8 @@ class PlayerAppTest < Minitest::Test
     RubyVM::InstructionSequence.compile(script)
 
     refute_includes script, ":remember"
-    assert_includes script, "dropped = Lota::Native.check_drop_events"
-    assert_includes script, "exit Lota::Boot.new(nil, argv).call"
+    assert_includes script, "dropped = Native.check_drop_events"
+    assert_includes script, "exit Boot.new(nil, argv).call"
     refute_includes script, "fused: true"
   end
 end

@@ -59,7 +59,7 @@ class AndroidPlayerAppTest < Minitest::Test
 
     refute_includes project("Gemfile"), "fledge"
     assert_includes project("Gemfile"), %(gem "lota", path: #{ROOT.dump})
-    assert_includes File.read(File.join(@app.tools, "Gemfile")), %(gem "fledge", "#{Lota::Fuse.fledge_version}")
+    assert_includes File.read(File.join(@app.tools, "Gemfile")), %(gem "fledge", "#{PlayerApp.fledge_version}")
   end
 
   # What a game's host has, the app's has too, and a game's opens no file.

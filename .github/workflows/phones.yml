@@ -106,7 +106,7 @@ jobs:
           mkdir -p "$project/game"
           cp -R test/games/phone "$project/game/$APP_NAME"
           # The Fledge lota fuse builds with.
-          fledge_version=$(ruby -Ilib -rlota/fuse -e 'print Lota::Fuse.fledge_version(ENV)')
+          fledge_version=$(ruby -Ilib -rlota/fuse -e 'module Lota; print Fuse.fledge_version(ENV); end')
           cat > "$project/main.rb" <<'RUBY'
           # frozen_string_literal: true
 

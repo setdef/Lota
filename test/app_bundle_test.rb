@@ -21,7 +21,7 @@ class AppBundleTest < Minitest::Test
 
   # The app's program. Fledge's launcher hides GEM_HOME from the app's Ruby
   # as it starts, and nothing does here, so the Ruby's folder is named.
-  PROGRAM = 'require "lota/app"; exit Lota::App.call(ARGV, ruby: Lota::App::OwnRuby.new(folder: Gem.default_dir))'
+  PROGRAM = 'require "lota/app"; module Lota; exit App.call(ARGV, ruby: App::OwnRuby.new(folder: Gem.default_dir)); end'
 
   # What each game prints: the gem it asks for, whether it finds the
   # variables of the developer's Ruby, and its arguments.

@@ -10,4 +10,7 @@
 # in a folder, a .lota, or a Ruby file, as love path/to/game runs a LÖVE
 # game, and exits with the status it quits with. See Lota::CLI.
 require "lota/cli"
-exit Lota::CLI.call(ARGV)
+
+module Lota
+  exit CLI.call(ARGV)
+end

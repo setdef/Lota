@@ -137,10 +137,10 @@ license: ["LGPL-2.0-or-later"],
     in_tree do |root|
       project = File.join(root, "MyGame-phone")
       FileUtils.mkdir_p(project)
-      PhoneNotices.new(licensing: small_record(root, "x's source"), phone: "Android", root:).write(project)
+      path = PhoneNotices.new(licensing: small_record(root, "x's source"), phone: "Android", root:).write(project)
+      text = File.read(path)
 
-      text = File.read(File.join(project, "NOTICES.txt"))
-
+      assert_equal File.join(project, "NOTICES.txt"), path
       assert_includes text, "Engine\n  License: Zlib\n  Copyright 2026 E"
       assert_includes text, "  Source: app/sources/x-1.0.tar.bz2\n"
       assert_equal "x's source", File.read(File.join(project, "sources/x-1.0.tar.bz2"))

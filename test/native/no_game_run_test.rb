@@ -71,6 +71,9 @@ class NoGameRunTest < Minitest::Test
     reader&.close
   end
 
+  # How to use the +lota+ program, as it says itself.
+  def usage = ruby_of_its_own(File.join(ROOT, "exe/lota"), "--help").first
+
   # The lines the game logged as it loaded, each as [pid, arguments,
   # restart].
   def logged_loads
@@ -82,7 +85,7 @@ class NoGameRunTest < Minitest::Test
     output, status = start_with_no_game("directory")
 
     assert_predicate status, :success?, output
-    assert output.start_with?(Lota::CLI.usage), output
+    assert output.start_with?(usage), output
     loads = logged_loads
 
     assert_equal 1, loads.size, output
@@ -129,7 +132,7 @@ class NoGameRunTest < Minitest::Test
     output, status = start_with_no_game("escape")
 
     assert_equal 0, status.exitstatus, output
-    assert_includes output, "#{Lota::CLI.usage}\n", output
+    assert_includes output, "#{usage}\n", output
     assert_empty logged_loads, output
   end
 

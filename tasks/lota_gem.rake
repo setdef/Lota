@@ -13,7 +13,7 @@ namespace :package do
     require_relative "lota_gem"
     library = arguments[:library]
     puts "✅ Built #{LotaGem.new(library && File.expand_path(library), arguments[:out] || 'dist/gem').call}"
-  rescue Lota::Fuse::Error => e
+  rescue LotaGem::Error => e
     abort "rake package:app: #{e.message}"
   end
 end

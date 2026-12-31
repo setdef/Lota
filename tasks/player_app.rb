@@ -70,16 +70,19 @@ class PlayerApp < NoGameApp
     # with it when it restarts, as LÖVE keeps it.
     RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
     require "lota"
-    argv = ARGV.dup
-    unless $stdin.tty?
-      dropped = Lota::Native.check_drop_events
-      argv.unshift(dropped) unless dropped.empty?
+
+    module Lota
+      argv = ARGV.dup
+      unless $stdin.tty?
+        dropped = Native.check_drop_events
+        argv.unshift(dropped) unless dropped.empty?
+      end
+      exit Boot.new(nil, argv).call
     end
-    exit Lota::Boot.new(nil, argv).call
   RUBY
 
   # Prepares to build the app into the folder +out+, as NoGameApp does.
-  def initialize(gem_file, out, platform: Lota::Fuse.this_platform)
+  def initialize(gem_file, out, platform: PlayerApp.this_platform)
     super(gem_file, out, name: NAME, identity: IDENTITY, identifier: IDENTIFIER, platform:)
   end
 

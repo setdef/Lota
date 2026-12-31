@@ -57,6 +57,9 @@ class LotaRunTest < Minitest::Test
       File.join(ROOT, "exe/lota"), *)
   end
 
+  # How to use the +lota+ program, as it says itself.
+  def usage = lota_run("--help").first
+
   # The load path of a run: the extension this process loaded, Lota's
   # lib, and the test extension, last.
   def run_load_path
@@ -1266,7 +1269,7 @@ class LotaRunTest < Minitest::Test
       output, status = lota_run(file, preload: QUIT_ON_ERROR)
 
       assert_equal 1, status.exitstatus, output
-      assert output.start_with?(Lota::CLI.usage), output
+      assert output.start_with?(usage), output
       assert_includes output, "Cannot load game at path '#{file}'."
       assert_includes output, "\nMake sure a folder exists at the specified path.\n"
       assert output.end_with?("error screen shown\n"), output
@@ -1282,7 +1285,7 @@ class LotaRunTest < Minitest::Test
       output, status = lota_run(missing, preload: QUIT_ON_ERROR)
 
       assert_equal 1, status.exitstatus, output
-      assert output.start_with?("#{Lota::CLI.usage}\n"), output
+      assert output.start_with?("#{usage}\n"), output
       assert_includes output, "Cannot load game at path '#{missing}'."
       assert output.end_with?("error screen shown\n"), output
     end

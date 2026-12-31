@@ -65,7 +65,7 @@ class AndroidPlayerApp
     File.write(File.join(project, "main.rb"), PlayerApp::ENTRY_SCRIPT)
     File.write(File.join(project, "Gemfile"), gemfile(%(gem "lota", path: #{@gem_folder.dump})))
     File.write(File.join(tools, "Gemfile"),
-      gemfile(%(gem "fledge", "#{Lota::Fuse.fledge_version}")))
+      gemfile(%(gem "fledge", "#{PlayerApp.fledge_version}")))
     File.write(File.join(project, "fledge.kdl"), fledge_kdl)
     write_host
   end

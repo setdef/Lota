@@ -40,7 +40,7 @@ repo=$(pwd)
 app=${APP_NAME:-PhoneCheck}
 identifier=${APP_IDENTIFIER:-com.example.$app}
 # The Fledge lota fuse builds with.
-fledge_ref=$(ruby -Ilib -rlota/fuse -e 'print Lota::Fuse.fledge_ref(ENV)')
+fledge_ref=$(ruby -Ilib -rlota/fuse -e 'module Lota; print Fuse.fledge_ref(ENV); end')
 
 case "$phone" in
   ios) targets="ios-arm64 ios-arm64-simulator" ;;

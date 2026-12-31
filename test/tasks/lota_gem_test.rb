@@ -121,7 +121,7 @@ class LotaGemTest < Minitest::Test
     lota = app(gem("libexec/fledge.cfg"))
     lota.instance_variable_set(:@bundle, [RbConfig.ruby, bundle])
 
-    error = assert_raises(Lota::Fuse::Error) { capture_io { lota.call } }
+    error = assert_raises(LotaGem::Error) { capture_io { lota.call } }
     assert_includes error.message, "cannot give them"
   end
 
@@ -165,7 +165,7 @@ class LotaGemTest < Minitest::Test
 
   def test_the_task_says_why_it_built_nothing
     refusing = Object.new
-    refusing.define_singleton_method(:call) { raise Lota::Fuse::Error, "found no installed gem" }
+    refusing.define_singleton_method(:call) { raise LotaGem::Error, "found no installed gem" }
     given, _, err = package_app(built: refusing)
 
     assert_nil given.first

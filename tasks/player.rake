@@ -12,6 +12,6 @@ task :player, %i[gem out] do |_task, arguments|
   require_relative "player_app"
   gem = arguments[:gem]
   PlayerApp.new(gem && File.expand_path(gem), arguments[:out] || "dist/player").call
-rescue Lota::Fuse::Error => e
+rescue PlayerApp::Error => e
   abort "rake player: #{e.message}"
 end

@@ -38,11 +38,14 @@ class LotaGem < NoGameApp
     # Ruby (Lota::App).
     RubyVM::YJIT.enable if defined?(RubyVM::YJIT.enable)
     require "lota/app"
-    exit Lota::App.call(ARGV)
+
+    module Lota
+      exit App.call(ARGV)
+    end
   RUBY
 
   # Prepares to build the gem into the folder +out+, as NoGameApp does.
-  def initialize(gem_file, out, platform: Lota::Fuse.this_platform)
+  def initialize(gem_file, out, platform: LotaGem.this_platform)
     super(gem_file, out, name: NAME, identity: IDENTITY, identifier: IDENTIFIER, platform:)
   end
 
