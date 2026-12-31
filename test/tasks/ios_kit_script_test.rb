@@ -49,4 +49,11 @@ class IosKitScriptTest < Minitest::Test
     refute status.success?
     assert_includes output, "usage: ruby prepare.rb layout | finish PROJECT"
   end
+
+  def test_the_simulator_runs_say_how_to_call_them
+    output, status = Open3.capture2e(RbConfig.ruby, File.join(ROOT, "ipad/simulator.rb"))
+
+    refute status.success?
+    assert_includes output, "usage: simulator.rb"
+  end
 end
