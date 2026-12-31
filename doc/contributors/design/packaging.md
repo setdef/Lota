@@ -64,6 +64,8 @@ A third gem has the name `lota` and no platform. Fledge writes one for each app,
 
 Lota builds its native extension as a precompiled gem for each platform, the library gem, with LÖVE's engine libraries beside it. A native gem has to match the Ruby it loads into, so each Lota gem names the Ruby versions it was built for, and a new Fledge Ruby needs a matching Lota gem first. Lota's continuous integration builds one for every supported platform, and from it the app's gem, which a release publishes.
 
+A library gem holds nothing of the source gem's `ext/`, which has the extension's C++ and the phone hosts, or of `sig/_internal/`. It compiles nothing at install, a phone build takes the source gem or a clone's files, and RBS skips the signatures of Lota's internal code, so nothing in a desktop app reads them. Some were the deepest files of an app, and on Windows Fledge can't write a setup program once a file's full path reaches 260 characters. An app's notices say where Lota's source is published.
+
 Lota runs on Ruby 4.1. `lota.gemspec` asks for 4.1.0 or later, and each precompiled gem also stops below 4.2 (`tasks/native_gem.rb`), so RubyGems refuses it on a preview of 4.1. The maintainer chose 4.1 on 2026-11-09, while it was a preview. Neither a player nor a developer installs that Ruby, since the apps have Fledge's. Lota's threads need it: Ruby 4.0 keeps one list for `rb_gc_register_address` that every Ractor changes with no lock, and Rice registers every object it holds there ([engine.md](engine.md), "Threads and Ractors"). Every 4.1 release has one ABI, so a gem built on 4.1.0 loads in each.
 
 The platforms are:

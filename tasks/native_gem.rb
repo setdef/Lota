@@ -136,11 +136,19 @@ class NativeGem
     File.join(File.dirname(@bundle), @format.directory)
   end
 
-  # The paths the gem builds for itself rather than copying from the
-  # source gem: its license texts, chosen by what its files use, so it
-  # may leave out a text the repository ships.
+  # What the source gem has that no desktop app reads: the extension's
+  # sources and phone hosts, and the signatures of Lota's internal code,
+  # which RBS skips.
+  UNREAD = %w[ext sig/_internal].freeze
+
+  # The source gem's folders whose files this gem doesn't copy: the
+  # license texts, which it chooses by what its files use, so it may leave
+  # out a text the repository ships; and UNREAD, since this gem compiles
+  # nothing, a phone build takes the source gem, and the paths of some of
+  # those files are too deep for an app on Windows
+  # (doc/contributors/design/packaging.md, "Platform gems").
   def assembled
-    [LICENSES]
+    [LICENSES, *UNREAD]
   end
 
   # Builds the gem in a staging directory under +work+ and returns the
@@ -152,7 +160,7 @@ class NativeGem
     stage = File.join(work, "stage")
     FileUtils.rm_rf(stage)
     spec = source_spec
-    files = spec.files.reject { |file| file.start_with?("#{LICENSES}/") }
+    files = spec.files.reject { |file| assembled.any? { |folder| file.start_with?("#{folder}/") } }
     files.each { |file| copy(File.join(@root, file), File.join(stage, file)) }
     companions.each_key { |companion| copy(File.join(@root, companion), File.join(stage, companion)) }
     files += stage_bundle(stage) + companions.keys
@@ -334,6 +342,8 @@ class NativeGem
       spec.required_ruby_version = self.class.required_ruby_version(source.required_ruby_version)
       spec.extensions = []
       spec.files = files
+      # Its files would count among spec's, and the signatures are among them.
+      spec.extra_rdoc_files &= files
     end
   end
 

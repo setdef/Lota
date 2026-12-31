@@ -116,7 +116,7 @@ module Lota
     def test_it_ships_the_source_gems_files_with_the_bundle_frameworks_and_licensing
       source = Gem::Specification.load(File.join(ROOT, "lota.gemspec")).files
 
-      assert_empty source.grep_v(%r{\ALICENSES/}) - spec.files
+      assert_empty source.grep_v(%r{\A(?:LICENSES|ext|sig/_internal)/}) - spec.files
       assert_includes spec.files, BUNDLE
       assert_includes spec.files, "REUSE.toml"
       if LINUX
@@ -129,6 +129,15 @@ module Lota
       assert_empty spec.files.grep(%r{\ANOTICES/})
     end
 
+    # An app on Windows has the gem's files at the deepest of its paths, and
+    # nothing there reads the extension's sources or the signatures of Lota's
+    # internal code. Frameworks are macOS's.
+    def test_it_adds_no_path_longer_than_a_license_texts_to_an_app
+      assert_empty spec.files.grep(%r{\A(?:ext|sig/_internal)/})
+      longest = "LICENSES/LicenseRef-libmodplug-Public-Domain.txt".size
+      assert_empty(spec.files.grep_v(%r{\Alib/lota/frameworks/}).select { |file| file.size > longest })
+    end
+
     # The REUSE tool, run on the unpacked gem, finds every file's copyright
     # and license, and a text for each license and no other.
     def test_the_gem_is_reuse_compliant
@@ -138,11 +147,7 @@ module Lota
     end
 
     # LICENSES holds what the gem's files use: the licenses of the
-    # frameworks and bundled libraries, from ext/lota/licenses, and the
-    # repository's CC0-1.0, which the phone engines' pin
-    # (ext/lota/phone/engines.txt) is under. SDL's dlmalloc and PDCLib code
-    # are under it too, but neither platform's SDL compiles them, since both
-    # define HAVE_MALLOC and HAVE_STRTOK_R, so nothing else brings it. Each
+    # frameworks and bundled libraries, from ext/lota/licenses. Each
     # platform's libraries bring their own: libm's SunPro and bzip2's on
     # Linux, and on macOS the Unicode license HarfBuzz 6.0.0's data was under.
     def test_the_gem_ships_the_license_texts_its_files_use_and_no_other
@@ -159,7 +164,6 @@ module Lota
       assert_includes licenses, "MIT-0"
       assert_includes licenses, "LicenseRef-libmodplug-Public-Domain"
       %w[TU-Berlin-1.0 MIT-open-group ISC LicenseRef-libmodplug-MikMod].each { |id| assert_includes licenses, id }
-      assert_includes licenses, "CC0-1.0"
       if LINUX
         %w[SunPro HPND-sell-variant bzip2-1.0.6 Unicode-3.0].each { |id| assert_includes licenses, id }
       else
