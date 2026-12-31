@@ -67,6 +67,7 @@ require "json"
 require "open3"
 require "rbconfig"
 require "tmpdir"
+require_relative "../tasks/windows_checks/compiled_notices"
 require_relative "../tasks/windows_checks/dll_closure"
 require_relative "../tasks/windows_checks/dll_search"
 require_relative "../tasks/windows_checks/mesa_dlls"
@@ -78,39 +79,9 @@ require_relative "../tasks/windows_test_run"
 
 # The checks, one method each.
 module WindowsChecks
-  # Words that name or quote a license, for which #notices reports a file.
-  LICENSE_WORDS = [
-    "GNU Library General Public",
-    "GNU Lesser General Public",
-    "GNU General Public",
-    "MIT",
-    "BSD",
-    "Apache",
-    "public domain",
-    "Permission is hereby",
-    "Redistribution and use",
-  ].freeze
-
   extend self
 
-  def notices(build, source)
-    deps, status = Open3.capture2("ninja", "-C", build, "-t", "deps")
-    abort "ninja -t deps failed in #{build}" unless status.success?
-    prefix = normal(source)
-    files = deps.lines.map(&:strip).select { |line| normal(line).start_with?(prefix) }.uniq.sort
-    puts "#{files.size} files of #{source} compiled"
-    by_notice = Hash.new { |hash, key| hash[key] = [] }
-    files.each do |file|
-      text = File.binread(file).force_encoding(Encoding::UTF_8).scrub
-      notices = text.scan(/^.*copyright.*$/i).map { |line| line.gsub(%r{\A[\s/*#;-]+|[\s*/]+\z}, "") }
-      licenses = LICENSE_WORDS.select { |word| text.include?(word) }
-      by_notice[[notices.sort, licenses]] << file.delete_prefix(prefix)
-    end
-    by_notice.sort_by { |key, _| key.inspect }.each do |(notices, licenses), paths|
-      puts "--- #{licenses.join(', ')}: #{notices.join(' | ')}"
-      puts paths.map { |path| "    #{path}" }
-    end
-  end
+  def notices(build, source) = CompiledNotices.new(build, source).run
 
   def werror(commands) = WarningsAsErrors.new(commands).run
 
@@ -246,10 +217,6 @@ module WindowsChecks
     puts text
     summary = ENV.fetch("GITHUB_STEP_SUMMARY", nil)
     File.write(summary, "#{text}\n", mode: "a") if summary
-  end
-
-  def normal(path)
-    File.expand_path(path).tr("\\", "/").downcase
   end
 end
 
