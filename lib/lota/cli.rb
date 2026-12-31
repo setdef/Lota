@@ -6,7 +6,7 @@
 #++
 
 require_relative "version"
-require_relative "cli/commands/fuse"
+require_relative "cli/fuse_command"
 
 module Lota
   # The +lota+ program, which runs a game as the +love+ program runs one
@@ -41,7 +41,7 @@ module Lota
     # the game the arguments name, until it quits.
     #
     # <tt>lota fuse</tt> still builds a game into an app, until a game is
-    # made into one only from an app Lota publishes (Commands::Fuse).
+    # made into one only from an app Lota publishes (FuseCommand).
     #
     # Yields the Lota::Boot of the game before it runs the game, given a
     # block.
@@ -54,7 +54,7 @@ module Lota
         print usage
         0
       when "fuse"
-        Commands::Fuse.call(argv.drop(1))
+        FuseCommand.call(argv.drop(1))
         0
       else
         require "lota"

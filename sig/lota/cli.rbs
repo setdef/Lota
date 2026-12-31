@@ -7,20 +7,18 @@ module Lota
 
     def self.usage: () -> String
 
-    module Commands
-      module Fuse
-        PHONES: Array[String]
+    module FuseCommand
+      PHONES: Array[String]
 
-        VALUES: Hash[String, Symbol]
+      VALUES: Hash[String, Symbol]
 
-        REPEATED: Hash[String, Symbol]
+      REPEATED: Hash[String, Symbol]
 
-        def self.call: (Array[String] argv) -> void
+      def self.call: (Array[String] argv) -> void
 
-        def self.parse: (Array[String] argv) -> [String, Hash[Symbol, String | Array[String]]]
+      def self.parse: (Array[String] argv) -> [String, Hash[Symbol, String | Array[String]]]
 
-        def self.usage: () -> String
-      end
+      def self.usage: () -> String
     end
   end
 end

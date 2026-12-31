@@ -701,9 +701,9 @@ class FuseTest < Minitest::Test
 
   def test_the_command_takes_notarize_and_sign_command
     assert_equal ["game", { sign: "Me (T)", notarize: "sample-profile", sign_command: "sign-it /a %1" }],
-      Lota::CLI::Commands::Fuse.parse(["game", "--sign", "Me (T)", "--notarize", "sample-profile", "--sign-command=sign-it /a %1"])
+      Lota::CLI::FuseCommand.parse(["game", "--sign", "Me (T)", "--notarize", "sample-profile", "--sign-command=sign-it /a %1"])
     %w[--notarize --sign-command].each do |option|
-      error = assert_raises(Lota::Fuse::Error) { Lota::CLI::Commands::Fuse.parse([option]) }
+      error = assert_raises(Lota::Fuse::Error) { Lota::CLI::FuseCommand.parse([option]) }
 
       assert_includes error.message, "#{option} needs a value"
     end
@@ -1051,9 +1051,9 @@ class FuseTest < Minitest::Test
     end
     assert_equal "lota fuse: found no game folder at #{File.join(@root, 'missing')}.\n", stderr
 
-    assert_equal [".", {}], Lota::CLI::Commands::Fuse.parse([])
+    assert_equal [".", {}], Lota::CLI::FuseCommand.parse([])
     assert_equal ["game", { out: "b", sign: "Me (T)", identifier: "com.example.G", app_version: "1.0", icon: "icons/icon" }],
-      Lota::CLI::Commands::Fuse.parse([
+      Lota::CLI::FuseCommand.parse([
         "game",
         "-o",
         "b",
@@ -1070,7 +1070,7 @@ class FuseTest < Minitest::Test
       [["--bogus"], "unrecognized option '--bogus'"],
       [%w[a b], "takes one game folder, but got a and b"],
 ].each do |argv, message|
-      error = assert_raises(Lota::Fuse::Error) { Lota::CLI::Commands::Fuse.parse(argv) }
+      error = assert_raises(Lota::Fuse::Error) { Lota::CLI::FuseCommand.parse(argv) }
 
       assert_includes error.message, message
     end
@@ -1334,8 +1334,8 @@ class FuseTest < Minitest::Test
 
   def test_the_command_takes_exclude_as_often_as_it_is_given
     assert_equal [".", { exclude: %w[server test/**] }],
-      Lota::CLI::Commands::Fuse.parse(["--exclude", "server", "--exclude=test/**"])
-    error = assert_raises(Lota::Fuse::Error) { Lota::CLI::Commands::Fuse.parse(["--exclude"]) }
+      Lota::CLI::FuseCommand.parse(["--exclude", "server", "--exclude=test/**"])
+    error = assert_raises(Lota::Fuse::Error) { Lota::CLI::FuseCommand.parse(["--exclude"]) }
 
     assert_includes error.message, "--exclude needs a value"
   end
