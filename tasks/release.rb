@@ -16,6 +16,7 @@ require_relative "changelog"
 require_relative "gate"
 require_relative "gem_command"
 require_relative "gem_kind"
+require_relative "outside_bundle"
 require_relative "../ext/lota/phone/extension"
 
 # The files of a release of Lota, which CI builds and Cutter publishes
@@ -101,8 +102,10 @@ class Release
   SOURCE_REFUSAL = "This gem is for apps on phones."
 
   # [root] The repository.
-  def initialize(root:)
+  # [outside] What runs the source gem's commands outside rake's bundle.
+  def initialize(root:, outside: OutsideBundle.new)
     @root = root
+    @outside = outside
   end
 
   # The version VERSION_FILE has in the working tree, or at the commit
@@ -404,7 +407,7 @@ class Release
     script = 'spec = Gem::Specification.load(ARGV[0]); spec.files |= [ARGV[1]]; require "rubygems/package"; ' \
       'spec.required_ruby_version = spec.required_rubygems_version = ">= 0"; ' \
       "Gem::Package.build(spec, false, false, ARGV[2])"
-    output, status = unbundled do
+    output, status = @outside.run do
       Open3.capture2e(RbConfig.ruby, "-e", script, GEMSPEC, ENGINES, path, chdir: @root)
     end
     raise Refusal, "building #{File.basename(path)} failed:\n#{output}" unless status.success? && File.file?(path)
@@ -427,7 +430,7 @@ class Release
       File.file?(packed) && File.read(packed) == pin
 
     home = File.join(work, "gems")
-    output, status = unbundled do
+    output, status = @outside.run do
       Open3.capture2e({ "GEM_HOME" => home, "GEM_PATH" => home }, *GemCommand.command, "install", "--norc",
         "--local", "--no-document", "--install-dir", home, path, chdir: work)
     end
@@ -435,10 +438,6 @@ class Release
       status.success?
     raise Refusal, "#{File.basename(path)} did not stop with its message:\n#{output}" unless
       output.include?(SOURCE_REFUSAL)
-  end
-
-  private def unbundled(&)
-    defined?(Bundler) ? Bundler.with_unbundled_env(&) : yield
   end
 
   # The lines of the SHA256SUMS +text+ whose name begins with +prefix+,

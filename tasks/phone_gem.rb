@@ -9,6 +9,7 @@ require "fileutils"
 require "open3"
 require "rbconfig"
 require "rubygems/package"
+require_relative "outside_bundle"
 
 # The folder of the files Lota's gem packages, which a phone project's
 # Gemfile names as its lota gem (doc/guide/phones.md). A gem named by its
@@ -50,11 +51,7 @@ class PhoneGem
   # developer's own gem build in the clone runs.
   private def package(gem)
     command = [RbConfig.ruby, File.join(RbConfig::CONFIG["bindir"], "gem"), "build", GEMSPEC, "--output", gem]
-    output, status = unbundled { Open3.capture2e(*command, chdir: @root) }
+    output, status = OutsideBundle.new.run { Open3.capture2e(*command, chdir: @root) }
     raise Failure, "gem build #{GEMSPEC} failed:\n#{output}" unless status.success?
-  end
-
-  private def unbundled(&)
-    defined?(Bundler) ? Bundler.with_unbundled_env(&) : yield
   end
 end

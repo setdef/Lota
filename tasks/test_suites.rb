@@ -87,6 +87,7 @@ UNIT_TESTS = %w[
   test/tasks/locked_gems_test.rb
   test/tasks/lovetest_delivery_test.rb
   test/tasks/no_build_test.rb
+  test/tasks/outside_bundle_test.rb
   test/tasks/package_check_runs_test.rb
   test/tasks/package_dependencies_test.rb
   test/tasks/mutation_test.rb

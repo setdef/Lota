@@ -11,6 +11,7 @@ require_relative "android_player_app"
 require_relative "phone_gem"
 require_relative "phone_notices"
 require_relative "engine_sources"
+require_relative "outside_bundle"
 
 # LÖVE's dependencies for an Android app's ABIs (tasks/android_build.rb),
 # which a Fledge project points Lota's extension at with
@@ -58,7 +59,7 @@ namespace :android do
       version: Lota::VERSION, rice: Gem::Specification.find_by_name("rice").gem_dir)
     app.write
     Rake::Task["android:notices"].invoke(app.project)
-    apks = app.build { |folder, command| Bundler.with_unbundled_env { system(*command, chdir: folder) } }
+    apks = app.build { |folder, command| OutsideBundle.new.run { system(*command, chdir: folder) } }
     puts "✅ Built #{apks.join(' and ')}"
   rescue AndroidPlayerApp::Failure, PhoneGem::Failure => e
     abort "❌ #{e.message}"
