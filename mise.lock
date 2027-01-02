@@ -235,26 +235,26 @@ url_api = "https://api.github.com/repos/setdef/Conveyance/releases/assets/962430
 provenance = "github-attestations"
 
 [[tools."github:setdef/CrossLint"]]
-version = "0.5.0"
+version = "0.10.1"
 backend = "github:setdef/CrossLint"
-specifiers = ["0.5.0"]
+specifiers = ["0.10.1"]
 
 [tools."github:setdef/CrossLint"."platforms.linux-x64"]
-checksum = "sha256:2ab2df4b8b132ebd9f0253c5b0d1245b5307895e3a26eb10d4e086137ee55fcd"
-url = "https://github.com/setdef/CrossLint/releases/download/v0.5.0/crosslint-0.5.0-linux-x86_64.tar.gz"
-url_api = "https://api.github.com/repos/setdef/CrossLint/releases/assets/898532258"
+checksum = "sha256:c71f975805369552bfeccf192159dd2cd1a3320a1dfadf71aa0db25da9bb7fda"
+url = "https://github.com/setdef/CrossLint/releases/download/v0.10.1/crosslint-0.10.1-linux-x86_64.tar.gz"
+url_api = "https://api.github.com/repos/setdef/CrossLint/releases/assets/986859049"
 provenance = "github-attestations"
 
 [tools."github:setdef/CrossLint"."platforms.macos-arm64"]
-checksum = "sha256:d684b33b3dcd7f6dafc20f18109a66db68b9962bb70d02074687b98f5f5deb3b"
-url = "https://github.com/setdef/CrossLint/releases/download/v0.5.0/crosslint-0.5.0-macos-aarch64.tar.gz"
-url_api = "https://api.github.com/repos/setdef/CrossLint/releases/assets/898532379"
+checksum = "sha256:5f8160212a163f74077ffb362f8fa2c11a90fcc04462fe6ccffe488009ec7033"
+url = "https://github.com/setdef/CrossLint/releases/download/v0.10.1/crosslint-0.10.1-macos-aarch64.tar.gz"
+url_api = "https://api.github.com/repos/setdef/CrossLint/releases/assets/986859296"
 provenance = "github-attestations"
 
 [tools."github:setdef/CrossLint"."platforms.windows-x64"]
-checksum = "sha256:ca412d5cb574c46afdf3845e39119397c61d76dc2cd1fee00050948a4d40c923"
-url = "https://github.com/setdef/CrossLint/releases/download/v0.5.0/crosslint-0.5.0-windows-x86_64.zip"
-url_api = "https://api.github.com/repos/setdef/CrossLint/releases/assets/898532460"
+checksum = "sha256:ee95487ee08c19715439b59ac270a32597f6056e78bc34c60129042f34359d31"
+url = "https://github.com/setdef/CrossLint/releases/download/v0.10.1/crosslint-0.10.1-windows-x86_64.zip"
+url_api = "https://api.github.com/repos/setdef/CrossLint/releases/assets/986859481"
 provenance = "github-attestations"
 
 [[tools."github:setdef/Cutter"]]
