@@ -66,6 +66,7 @@ UNIT_TESTS = %w[
   test/tasks/bench_unit_test.rb
   test/tasks/binding_source_files_test.rb
   test/tasks/bindings_port_test.rb
+  test/tasks/bindings_tasks_test.rb
   test/tasks/ccache_test.rb
   test/tasks/changelog_test.rb
   test/tasks/cmake_command_test.rb
@@ -80,6 +81,7 @@ UNIT_TESTS = %w[
   test/tasks/ios_kit_layout_test.rb
   test/tasks/ios_kit_simulator_test.rb
   test/tasks/ios_kit_test.rb
+  test/tasks/ios_tasks_test.rb
   test/tasks/jobs_test.rb
   test/tasks/licensing_test.rb
   test/tasks/lint_tasks_test.rb
@@ -103,10 +105,14 @@ UNIT_TESTS = %w[
   test/tasks/phone_extension_test.rb
   test/tasks/phone_host_test.rb
   test/tasks/phone_notices_test.rb
+  test/tasks/phone_tasks_test.rb
   test/tasks/player_app_test.rb
+  test/tasks/player_task_test.rb
   test/tasks/push_check_test.rb
+  test/tasks/push_check_tasks_test.rb
   test/tasks/release_tasks_test.rb
   test/tasks/rbs_parity_test.rb
+  test/tasks/red_before_green_tasks_test.rb
   test/tasks/release_apps_test.rb
   test/tasks/release_engines_test.rb
   test/tasks/release_ruby_test.rb
@@ -116,6 +122,7 @@ UNIT_TESTS = %w[
   test/tasks/same_members_test.rb
   test/tasks/signature_sides_test.rb
   test/tasks/source_downloads_test.rb
+  test/tasks/steep_tasks_test.rb
   test/tasks/test_files_test.rb
   test/tasks/test_pool_test.rb
   test/tasks/test_start_test.rb
@@ -132,6 +139,7 @@ UNIT_TESTS = %w[
   test/tasks/windows_checks/test_suite_test.rb
   test/tasks/windows_desktop_test.rb
   test/tasks/windows_excluded_test.rb
+  test/tasks/windows_task_test.rb
   test/tasks/windows_test_run_test.rb
   test/tasks/workflow_checkouts_test.rb
   test/tasks/workflow_downloads_test.rb

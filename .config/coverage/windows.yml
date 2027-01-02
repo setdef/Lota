@@ -25,9 +25,6 @@ tasks/bench.rb:
 tasks/bench/recorder.rb:
   lines: 81
   branches: 17
-tasks/bindings.rake:
-  lines: 22
-  branches: 4
 tasks/bindings/analysis.rb:
   lines: 4
   branches: 10
@@ -112,9 +109,6 @@ tasks/gem_command.rb:
 tasks/headless.rake:
   lines: 12
   branches: 8
-tasks/ios.rake:
-  lines: 18
-  branches: 2
 tasks/ios_build.rb:
   lines: 19
   branches: 2
@@ -145,27 +139,15 @@ tasks/package.rake:
 tasks/parity.rake:
   lines: 12
   branches: 2
-tasks/phone.rake:
-  lines: 34
-  branches: 4
 tasks/phone_notices.rb:
   lines: 1
   branches: 1
-tasks/player.rake:
-  lines: 7
-  branches: 0
 tasks/prepush.rb:
   lines: 101
   branches: 34
-tasks/push_check.rake:
-  lines: 30
-  branches: 13
 tasks/push_check.rb:
   lines: 8
   branches: 5
-tasks/red_before_green.rake:
-  lines: 22
-  branches: 4
 tasks/red_before_green.rb:
   lines: 182
   branches: 93
@@ -193,9 +175,6 @@ tasks/source_cache.rb:
 tasks/sources.rake:
   lines: 23
   branches: 6
-tasks/steep.rake:
-  lines: 13
-  branches: 0
 tasks/suite_coverage.rb:
   lines: 27
   branches: 2
@@ -211,9 +190,6 @@ tasks/test_pool.rb:
 tasks/test_start.rb:
   lines: 0
   branches: 3
-tasks/windows.rake:
-  lines: 7
-  branches: 0
 tasks/windows_affected.rb:
   lines: 45
   branches: 14

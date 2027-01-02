@@ -85,6 +85,7 @@ module RakeFile
 
   private def recording_commands(&)
     ran = @commands
-    replacing(MAIN, :sh, -> (*command, **) { ran << command }, &)
+    record = -> (*command, **) { ran << command }
+    replacing(MAIN, :sh, record) { replacing(MAIN, :ruby, record, &) }
   end
 end
