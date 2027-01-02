@@ -34,7 +34,6 @@ module WindowsExcluded
     "test/tasks/linux_packages/programs_test.rb" => "it runs bin/apt-packages, #{NO_SHEBANG}, and sh",
     "test/tasks/native_gem_test.rb" => "it builds the gem as macOS and Linux build it; the Windows build job " \
       "builds Windows' own",
-    "test/tasks/phone_gem_test.rb" => "it runs the gem script beside Ruby, and this Ruby has gem.cmd alone",
     "test/tasks/prepush_hook_test.rb" => "it runs the checks before a push under #{NO_BUNDLE}",
     "test/tasks/rake_tasks_test.rb" => "it loads Lota's Rake tasks, which need #{NO_BUNDLE}",
     "test/tasks/reference_love_test.rb" => NO_PARITY,

@@ -7,8 +7,8 @@
 
 require "fileutils"
 require "open3"
-require "rbconfig"
 require "rubygems/package"
+require_relative "gem_command"
 require_relative "outside_bundle"
 
 # The folder of the files Lota's gem packages, which a phone project's
@@ -50,7 +50,7 @@ class PhoneGem
   # Builds +gem+ with gem build, outside the bundle rake may run in, as a
   # developer's own gem build in the clone runs.
   private def package(gem)
-    command = [RbConfig.ruby, File.join(RbConfig::CONFIG["bindir"], "gem"), "build", GEMSPEC, "--output", gem]
+    command = GemCommand.command("build", GEMSPEC, "--output", gem)
     output, status = OutsideBundle.new.run { Open3.capture2e(*command, chdir: @root) }
     raise Failure, "gem build #{GEMSPEC} failed:\n#{output}" unless status.success?
   end
