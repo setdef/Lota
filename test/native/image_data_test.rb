@@ -162,7 +162,7 @@ class ImageDataTest < Minitest::Test
   end
 
   # mapPixel's Lua checks that each number of the rectangle is a number,
-  # then that the function is one (wrap_ImageData.lua:367-372), each with
+  # then that the function is one (wrap_ImageData.lua:368-373), each with
   # an error of its own message, which names Lota's method (rule 23).
   def test_map_pixel_checks_the_rectangle_before_the_block
     image = ImageData.new(3, 2, :rgba8)

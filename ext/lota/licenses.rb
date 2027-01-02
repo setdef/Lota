@@ -406,7 +406,7 @@ work "Box2D",
 # patch's own header puts under the same license.
 work "LÖVE's patched physics module",
   sources: ["tmp/*/build/patched/love/src/modules/physics/**"],
-  copyright: ["2006-2026 LOVE Development Team", "2026 setdef <kerrick@setdef.com>"],
+  copyright: ["2006-present LOVE Development Team", "2026 setdef <kerrick@setdef.com>"],
   license: ["Zlib"],
   title: "LÖVE #{love_version}'s physics module, as Lota's physics patch changes it"
 
@@ -417,7 +417,7 @@ work "LÖVE's patched physics module",
 # license.
 work "LÖVE's patched Mesh",
   sources: ["tmp/*/build/patched/love/src/modules/graphics/Mesh.cpp"],
-  copyright: ["2006-2026 LOVE Development Team", "2026 setdef <kerrick@setdef.com>"],
+  copyright: ["2006-present LOVE Development Team", "2026 setdef <kerrick@setdef.com>"],
   license: ["Zlib"],
   title: "LÖVE #{love_version}'s graphics/Mesh.cpp, as Lota's Mesh patch changes it"
 
@@ -428,7 +428,7 @@ work "LÖVE's patched Mesh",
 # same license.
 work "LÖVE's patched video stream",
   sources: ["tmp/*/build/patched/love/src/modules/video/theora/TheoraVideoStream.cpp"],
-  copyright: ["2006-2026 LOVE Development Team", "2026 setdef <kerrick@setdef.com>"],
+  copyright: ["2006-present LOVE Development Team", "2026 setdef <kerrick@setdef.com>"],
   license: ["Zlib"],
   title: "LÖVE #{love_version}'s video/theora/TheoraVideoStream.cpp, as Lota's Theora patch changes it"
 
@@ -440,7 +440,7 @@ work "LÖVE's patched video stream",
 # changes the patches' own headers put under the same license.
 work "LÖVE's patched Vulkan renderer",
   sources: ["tmp/*/build/patched/love/src/modules/graphics/vulkan/Graphics.cpp"],
-  copyright: ["2006-2026 LOVE Development Team", "2026 setdef <kerrick@setdef.com>"],
+  copyright: ["2006-present LOVE Development Team", "2026 setdef <kerrick@setdef.com>"],
   license: ["Zlib"],
   title: "LÖVE #{love_version}'s graphics/vulkan/Graphics.cpp, as Lota's Vulkan patches change it"
 
@@ -466,7 +466,7 @@ work "LÖVE's patched LZ4",
 # stops the build.
 work "LÖVE",
   sources: ["vendor/love/src/common/**", "vendor/love/src/modules/**"],
-  copyright: ["2006-2026 LOVE Development Team"],
+  copyright: ["2006-present LOVE Development Team"],
   license: ["Zlib"],
   version: love_version
 
@@ -1552,7 +1552,7 @@ library "fledgelib.SDL3.framework",
 work "LÖVE's patched Core Audio decoder (iOS)",
   platform: "iOS",
   sources: ["tmp/*/build/patched/love/src/modules/sound/lullaby/CoreAudioDecoder.cpp"],
-  copyright: ["2006-2026 LOVE Development Team", "2026 setdef <kerrick@setdef.com>"],
+  copyright: ["2006-present LOVE Development Team", "2026 setdef <kerrick@setdef.com>"],
   license: ["Zlib"],
   title: "LÖVE #{love_version}'s sound/lullaby/CoreAudioDecoder.cpp, as Lota's Core Audio patch changes it"
 

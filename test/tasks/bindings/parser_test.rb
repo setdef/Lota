@@ -208,7 +208,7 @@ class ParserTest < Minitest::Test
   # function of another name, _random, and ImageData:paste is C++ alone.
   def test_the_survey_knows_which_lua_replaces_which_cpp
     assert_equal "src/modules/sound/wrap_SoundData.lua:79", survey.replaced_by_lua("SoundData:getSample").location
-    assert_equal "src/modules/image/wrap_ImageData.lua:395", survey.replaced_by_lua("ImageData:getPixel").location
+    assert_equal "src/modules/image/wrap_ImageData.lua:396", survey.replaced_by_lua("ImageData:getPixel").location
     assert_nil survey.replaced_by_lua("RandomGenerator:random")
     assert_nil survey.replaced_by_lua("ImageData:paste")
   end

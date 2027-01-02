@@ -208,7 +208,7 @@ module Lota
       assert_includes toml, %(path = "#{BUNDLE}")
       CARRIED.each { |name| assert_includes toml, %(path = "#{FORMAT.annotation("#{DIRECTORY}/#{name}")}") }
       assert_includes toml, %("2005-2021 Lode Vandevenne")
-      assert_includes toml, %("2006-2026 LOVE Development Team")
+      assert_includes toml, %("2006-present LOVE Development Team")
       assert_includes toml, %("OFL-1.1")
       assert_includes toml, %("GPL-3.0-or-later WITH Bison-exception-2.2")
       assert_includes toml, %("Unlicense OR MIT-0")

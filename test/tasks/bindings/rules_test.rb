@@ -377,7 +377,7 @@ class RulesTest < Minitest::Test
     assert_includes text, "RandomGenerator:random  src/modules/math/wrap_RandomGenerator.lua:46  defined in Lua (l, u)"
     assert_includes text, "SoundData:getSample  src/modules/sound/wrap_SoundData.lua:79  defined in Lua (i, channel), " \
       "which replaces its C++ (src/modules/sound/wrap_SoundData.cpp:"
-    assert_match %r{    ImageData:getPixel  src/modules/image/wrap_ImageData.cpp:105  by src/modules/image/wrap_ImageData.lua:395 when }, text
+    assert_match %r{    ImageData:getPixel  src/modules/image/wrap_ImageData.cpp:105  by src/modules/image/wrap_ImageData.lua:396 when }, text
     counts = report.counts
 
     assert_equal 1133, counts.fetch(:functions)

@@ -157,7 +157,7 @@ double need(const std::optional<double> &component) {
   return *component;
 }
 
-// clamp01 (wrap_ImageData.lua:37-39): math.min(math.max(x, 0), 1).
+// clamp01 (wrap_ImageData.lua:38-40): math.min(math.max(x, 0), 1).
 double clamp01(double x) {
   const double low = (0 > x) ? 0 : x;
   return (low > 1) ? 1 : low;

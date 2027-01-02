@@ -1494,7 +1494,7 @@ class GeneratorTest < Minitest::Test
     generated = Bindings::BindingList.new
     generated.generate("ImageData:getPixel")
     error = assert_raises(Bindings::Generator::Failure) { BindingsHelper.generator(list: generated).files }
-    assert_includes error.message, "ImageData:getPixel: LÖVE runs src/modules/image/wrap_ImageData.lua:395 in place " \
+    assert_includes error.message, "ImageData:getPixel: LÖVE runs src/modules/image/wrap_ImageData.lua:396 in place " \
       "of its C++ when LÖVE runs on LuaJIT"
     assert_includes error.message, "list it with bound_from_lua"
 
