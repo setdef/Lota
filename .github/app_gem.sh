@@ -170,7 +170,7 @@ else
   zip -q -r -X "$work/game.lota" Gemfile Gemfile.lock conf.rb main.rb gems
 fi
 case "$(uname -s)" in
-  Darwin) fuser=$(ls "$work"/fuser/*/*.app/Contents/MacOS/*) ;;
+  Darwin) fuser=$(ls "$work"/fuser/*/*.app/Contents/MacOS/"Lota Fuser") ;;
   Linux) fuser="$(ls -d "$work"/fuser/*)/Lota Fuser" ;;
   *) fuser="$(ls -d "$work"/fuser/*)/Lota Fuser.exe" ;;
 esac
