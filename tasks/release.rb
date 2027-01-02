@@ -91,9 +91,6 @@ class Release
   # shipped.
   APP_EXTRAS = ["fuse-project/Gemfile.lock"].freeze
 
-  # A name GitHub stores an asset under unchanged.
-  ASSET_NAME = /\A[A-Za-z0-9._-]+\z/
-
   # The specification Lota's gems are built from.
   GEMSPEC = "lota.gemspec"
 
@@ -193,9 +190,6 @@ class Release
     raise Refusal, "Lota builds no app for #{unknown.join(', ')}" unless unknown.empty?
 
     files = APPS.flat_map { |kind, name| platforms.flat_map { |platform| app_files(from, kind, name, platform) } }.to_h
-    bad = files.keys.grep_v(ASSET_NAME)
-    raise Refusal, "#{bad.join(', ')} is not a name GitHub keeps" unless bad.empty?
-
     published = Lota::PhoneEngine.sums(File.read(File.join(dir, CHECKSUMS)))
     clash = files.keys & (Dir.children(dir) + published.keys)
     raise Refusal, "#{dir} already holds #{clash.join(', ')}" unless clash.empty?
