@@ -19,7 +19,7 @@ A job of the quick gate's also runs [Alibi](https://github.com/setdef/Alibi) on 
 
 `.github/workflows/mutation.yml` runs `rake mutation` over all of `lib/` ([development.md](development.md#what-the-tests-miss-rake-mutation)), once a day and when someone starts it. It takes hours, so no push and no release waits for it, and nothing reverts a commit for it.
 
-`.github/workflows/ci.yml` runs on every push to a branch but the ones that Cutter makes (`bisect/` branches and `stable`), on the tag `v1.0.0` and no other ([releasing.md](releasing.md)), and by hand. A push to a branch cancels the run before it on that branch. A run on trunk or a `release/` branch is never canceled once it starts, but only the newest push waits for it: GitHub cancels a waiting run when a newer push joins the queue. A rerun of a run's failed jobs, and a run that Cutter or a person starts, wait in no such queue, so no push replaces them. This is how Cutter has [one run test several pushes](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/build-cop.md#testing-several-pushes-in-one-run). A run asks for 16 macOS jobs, some 390 runner-minutes, so a run for every commit would queue hours deep. One run proves every commit up to its own.
+`.github/workflows/ci.yml` runs on every push to a branch but the ones that Cutter makes (`bisect/` branches and `stable`), on the tag `v1.0.0` and no other ([releasing.md](releasing.md)), and by hand. A push to a branch cancels the run before it on that branch. A run on trunk or a `release/` branch is never canceled once it starts, but only the newest push waits for it: GitHub cancels a waiting run when a newer push joins the queue. A rerun of a run's failed jobs, and a run that Cutter or a person starts, wait in no such queue, so no push replaces them. This is how Cutter has [one run test several pushes](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/build-cop.md#testing-several-pushes-in-one-run). A run asks for 16 macOS jobs, some 390 runner-minutes, so a run for every commit would queue hours deep. One run proves every commit up to its own.
 
 Every run does all of its work, whatever changed, and builds every file of a release, so the build cop can tell which commit broke one. Its jobs:
 
@@ -146,15 +146,15 @@ Run by hand, with the library gems of a CI run (`gems_run`), the fuser makes an 
 
 A commit the pre-push checks let through can still break a full run, and a full run takes an hour or more and holds every commit pushed while the run before it went on. Waiting for someone to bisect leaves trunk red for everyone meanwhile, so Cutter's build cop finds the commit and reverts it (`.github/workflows/build-cop.yml`). It runs when a full run or a quick gate run ends, and judges each push by its quick gate first, so a commit that the quick gate finds broken is reverted alone, long before the full run's verdict on its batch. Nothing else reverts.
 
-Cutter's documentation describes it: [The build cop](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/build-cop.md) has each step it takes and what it never reverts, and [Why the build cop reverts](https://github.com/setdef/Cutter/blob/v3.2.0/docs/explanation/build-cop.md) how it avoids blaming a good commit.
+Cutter's documentation describes it: [The build cop](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/build-cop.md) has each step it takes and what it never reverts, and [Why the build cop reverts](https://github.com/setdef/Cutter/blob/v3.6.1/docs/explanation/build-cop.md) how it avoids blaming a good commit.
 
 ### If your commit was reverted
 
-The revert's message has a link to the run that failed and the jobs that failed in it. Read what failed there, then bring your change back, fix it, and push it: [If the build cop reverted your commit](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/build-cop.md#if-the-build-cop-reverted-your-commit) has the commands. If you did nothing wrong, because a server was down for hours, land the commit again as it was.
+The revert's message has a link to the run that failed and the jobs that failed in it. Read what failed there, then bring your change back, fix it, and push it: [If the build cop reverted your commit](https://github.com/setdef/Cutter/blob/v3.6.1/docs/how-to/build-cop.md#if-the-build-cop-reverted-your-commit) has the commands. If you did nothing wrong, because a server was down for hours, land the commit again as it was.
 
 ### If the build cop files an issue
 
-It files an issue, labeled `cutter`, for what it can't put right: [If a build cop's issue asks for you](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/build-cop.md#if-a-build-cops-issue-asks-for-you).
+It files an issue, labeled `cutter`, for what it can't put right: [If a build cop's issue asks for you](https://github.com/setdef/Cutter/blob/v3.6.1/docs/how-to/build-cop.md#if-a-build-cops-issue-asks-for-you).
 
 ### What costs nobody a commit
 

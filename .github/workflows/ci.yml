@@ -127,7 +127,7 @@ jobs:
     if: >-
       ${{ github.repository == 'setdef/Lota' || (github.ref_type == 'branch' && github.ref != 'refs/heads/trunk'
       && !startsWith(github.ref, 'refs/heads/release/')) }}
-    uses: setdef/Cutter/.github/workflows/prepare.yml@d5b7f890245c1b165b79b84a6d6204e9e3f0dd74 # v3.2.0
+    uses: setdef/Cutter/.github/workflows/prepare.yml@30ade04a06ffe8a5b3d976aeafba383be50ec490 # v3.6.1
     permissions:
       contents: write
       actions: read
@@ -1079,7 +1079,7 @@ jobs:
     needs: [prepare, api, gate, compared, delivery, linux-gate, linux-delivery, windows-build, windows-delivery,
       phones, ios-kit, ios-kit-call, phone-engines, fuse, release-files]
     if: ${{ !cancelled() && github.repository == 'setdef/Lota' }}
-    uses: setdef/Cutter/.github/workflows/release.yml@d5b7f890245c1b165b79b84a6d6204e9e3f0dd74 # v3.2.0
+    uses: setdef/Cutter/.github/workflows/release.yml@30ade04a06ffe8a5b3d976aeafba383be50ec490 # v3.6.1
     permissions:
       contents: write
       actions: write
@@ -1101,7 +1101,7 @@ jobs:
     name: RubyGems.org
     needs: release
     if: needs.release.outputs.published == 'true'
-    uses: setdef/Cutter/.github/workflows/rubygems.yml@d5b7f890245c1b165b79b84a6d6204e9e3f0dd74 # v3.2.0
+    uses: setdef/Cutter/.github/workflows/rubygems.yml@30ade04a06ffe8a5b3d976aeafba383be50ec490 # v3.6.1
     permissions:
       contents: read
       id-token: write

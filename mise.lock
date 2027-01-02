@@ -258,32 +258,32 @@ url_api = "https://api.github.com/repos/setdef/CrossLint/releases/assets/9868594
 provenance = "github-attestations"
 
 [[tools."github:setdef/Cutter"]]
-version = "3.2.0"
+version = "3.6.1"
 backend = "github:setdef/Cutter"
-specifiers = ["3.2.0"]
+specifiers = ["3.6.1"]
 
 [tools."github:setdef/Cutter"."platforms.linux-arm64"]
-checksum = "sha256:07b83c637d9883281dacbc75955f0a718845387f9c482558d0a483459049cc40"
-url = "https://github.com/setdef/Cutter/releases/download/v3.2.0/cutter-aarch64-linux.tar.gz"
-url_api = "https://api.github.com/repos/setdef/Cutter/releases/assets/962736650"
+checksum = "sha256:c40d46031c93c8ac53b23e00a68108a90779eaed247baa9a9027c5dba8776f3c"
+url = "https://github.com/setdef/Cutter/releases/download/v3.6.1/cutter-aarch64-linux.tar.gz"
+url_api = "https://api.github.com/repos/setdef/Cutter/releases/assets/986672318"
 provenance = "github-attestations"
 
 [tools."github:setdef/Cutter"."platforms.linux-x64"]
-checksum = "sha256:6e6ae5efd2b84fec96c02fd1fe493af8e4c9365e70a8447731ed9ae1f7ee87e6"
-url = "https://github.com/setdef/Cutter/releases/download/v3.2.0/cutter-x86_64-linux.tar.gz"
-url_api = "https://api.github.com/repos/setdef/Cutter/releases/assets/962737117"
+checksum = "sha256:364408b1c5f992d2286a5c35935afeba6f52d62c7e776e94b603c119383551dc"
+url = "https://github.com/setdef/Cutter/releases/download/v3.6.1/cutter-x86_64-linux.tar.gz"
+url_api = "https://api.github.com/repos/setdef/Cutter/releases/assets/986673726"
 provenance = "github-attestations"
 
 [tools."github:setdef/Cutter"."platforms.macos-arm64"]
-checksum = "sha256:b13ee163076dc5a0ba80da1ae80a2be239624034e50dbe4171811081bc2eb638"
-url = "https://github.com/setdef/Cutter/releases/download/v3.2.0/cutter-arm64-darwin.tar.gz"
-url_api = "https://api.github.com/repos/setdef/Cutter/releases/assets/962736772"
+checksum = "sha256:7b89dd0ccdd14ee5628980670bc1ecdc3cee86982b0b15ae22dd5ae7cf41376d"
+url = "https://github.com/setdef/Cutter/releases/download/v3.6.1/cutter-arm64-darwin.tar.gz"
+url_api = "https://api.github.com/repos/setdef/Cutter/releases/assets/986672454"
 provenance = "github-attestations"
 
 [tools."github:setdef/Cutter"."platforms.windows-x64"]
-checksum = "sha256:495e47ad15871b4c9402d8540fe8ff9688adcf8e7ac47516dc6ba97e70e2acbe"
-url = "https://github.com/setdef/Cutter/releases/download/v3.2.0/cutter-x64-mingw-ucrt.zip"
-url_api = "https://api.github.com/repos/setdef/Cutter/releases/assets/962737005"
+checksum = "sha256:49f6cdf8faefcb01d64e0e5ec5b0a0ccc9b384507a1112f530f653a79bd0a7a2"
+url = "https://github.com/setdef/Cutter/releases/download/v3.6.1/cutter-x64-mingw-ucrt.zip"
+url_api = "https://api.github.com/repos/setdef/Cutter/releases/assets/986672556"
 provenance = "github-attestations"
 
 [[tools."github:setdef/PokaYokeMutation"]]

@@ -64,7 +64,7 @@ ccache = { version = "4.14.4", os = ["linux", "macos"] }
 # whose workflows .github/workflows calls: move them together. Cutter
 # publishes none for Windows on ARM64. Its program is at the root of the
 # archive, whose bin folder holds a Ruby that would hide Lota's.
-"github:setdef/Cutter" = { version = "3.2.0", strip_components = 1, bin_path = ".", os = ["linux", "macos", "windows/x64"] }
+"github:setdef/Cutter" = { version = "3.6.1", strip_components = 1, bin_path = ".", os = ["linux", "macos", "windows/x64"] }
 # CrossLint checks the rules about how files relate that .config/crosslint/
 # states (rake lint:crosslint). It has no build for Windows or Linux on
 # ARM64 or for macOS on Intel, its Linux build needs glibc 2.28, and its

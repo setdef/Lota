@@ -7,7 +7,7 @@
 
 A developer installs Lota as a gem that has Lota's app and its Ruby in it, so each platform has one of its own ([packaging.md](design/packaging.md), "Lota is an app"). Building those gems by hand on five machines, and checking each one, is slow and easy to get wrong. A release that waits for someone to remember it waits too long, and one that waits for trunk to stand still never comes. So nobody makes a release: when a push to trunk leaves something new in [CHANGELOG.md](../../CHANGELOG.md), [Cutter](https://github.com/setdef/Cutter) commits the next version, CI tests and builds that commit, and Cutter tags it and publishes the files that run built, however far trunk has moved on since, and then pushes the gems among them to RubyGems.org ([RubyGems.org](#rubygemsorg)). To release a change, land it with its changelog entry.
 
-Every setdef project releases this way, and Cutter's documentation describes it: [Release a version](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/release.md) has the steps, [Why Cutter releases the way it does](https://github.com/setdef/Cutter/blob/v3.2.0/docs/explanation/releases.md) the reasons, and [Release](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/release.md) each thing a run does. This page has what is Lota's alone.
+Every setdef project releases this way, and Cutter's documentation describes it: [Release a version](https://github.com/setdef/Cutter/blob/v3.6.1/docs/how-to/release.md) has the steps, [Why Cutter releases the way it does](https://github.com/setdef/Cutter/blob/v3.6.1/docs/explanation/releases.md) the reasons, and [Release](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/release.md) each thing a run does. This page has what is Lota's alone.
 
 `.github/workflows/ci.yml` calls Cutter's workflows by the SHA of a release's commit, and `mise.toml` pins the same release's command line. To move to a newer one, change these together, and run `mise lock` ([development.md](development.md), "Moving Ruby's pin"):
 
@@ -24,7 +24,7 @@ Nobody publishes by hand. Bundler's `rake release` task would tag the commit and
 
 ## The version
 
-Cutter works out each version from what `[Unreleased]` lists ([How Cutter picks a version](https://github.com/setdef/Cutter/blob/v3.2.0/docs/explanation/versions.md)), and writes it in `lib/lota/version.rb` and `Gemfile.lock`, in the commit that it tags. So `Lota::VERSION` in a clone is the last release's version, or the version that CI is testing.
+Cutter works out each version from what `[Unreleased]` lists ([How Cutter picks a version](https://github.com/setdef/Cutter/blob/v3.6.1/docs/explanation/versions.md)), and writes it in `lib/lota/version.rb` and `Gemfile.lock`, in the commit that it tags. So `Lota::VERSION` in a clone is the last release's version, or the version that CI is testing.
 
 A breaking change needs an entry that starts with `**Breaking:**`, or one under `### Removed`. The entry is easy to forget, or to write without the mark, so `rake api:check` looks for it, in the pre-push hook, in each push's quick gate, and in the full run. It compares the API that `sig/` declares under `Lota`, but for `sig/_internal/`, which declares what no game can reach, with the API at the last release's tag (`tasks/api_diff.rb`). Each method, attribute, constant, class, module, or type that was removed or changed needs a breaking entry that has its name. The entry may stand under `[Unreleased]`, or under the heading of a version that CI is testing. The check fails when one is left, and prints each that is, as it was and as it is now.
 
@@ -42,10 +42,10 @@ Answer it in one of three ways:
 
 The check reads the trailers of every commit since the last release's tag, so a trailer in a later commit counts too, and none outlives the release. An entry or a trailer covers its names until then: when you break the same method in another way, edit its entry.
 
-A changelog that Cutter can't read, or a job that doesn't check out Cutter's commit, stops every release, so the pre-push hook and both gates run `rake lint:cutter`, which runs [`cutter lint`](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/cli.md#cutter-lint) ([development.md](development.md)).
+A changelog that Cutter can't read, or a job that doesn't check out Cutter's commit, stops every release, so the pre-push hook and both gates run `rake lint:cutter`, which runs [`cutter lint`](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/cli.md#cutter-lint) ([development.md](development.md)).
 
 > [!WARNING]
-> After you rebase, look where your changelog entry went. When Cutter has dated a section meanwhile, Git can leave your entry in it without a conflict: [An entry in the wrong place](https://github.com/setdef/Cutter/blob/v3.2.0/docs/explanation/versions.md#an-entry-in-the-wrong-place).
+> After you rebase, look where your changelog entry went. When Cutter has dated a section meanwhile, Git can leave your entry in it without a conflict: [An entry in the wrong place](https://github.com/setdef/Cutter/blob/v3.6.1/docs/explanation/versions.md#an-entry-in-the-wrong-place).
 
 ## 1.0.0
 
@@ -53,7 +53,7 @@ A changelog that Cutter can't read, or a job that doesn't check out Cutter's com
 
 1.0.0 does not wait for LÖVE 12.0. `vendor/love` pins a commit of LÖVE's `main` branch, where 12.0 is developed, and 12.0 has no release date, so the maintainer decided on 2026-11-12 that 1.0.0 ships on the pinned commit. A move of the pin after that is a change like any other: the API check marks what LÖVE renamed or removed as breaking, so it ships in a major release, and what LÖVE added ships in a minor one.
 
-To release it, follow Cutter's [Release 1.0.0](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/release-1.0.md). Before you tag the commit, check it:
+To release it, follow Cutter's [Release 1.0.0](https://github.com/setdef/Cutter/blob/v3.6.1/docs/how-to/release-1.0.md). Before you tag the commit, check it:
 
 ```sh
 bundle exec rake release:ruby
@@ -63,7 +63,7 @@ cutter lint --places
 The first prints the version that the commit states and whether its Ruby may ship in it. The second lists each place that states the version, and each has to say 1.0.0. Neither tags or pushes anything, so you can mend the commit and check it again.
 
 > [!WARNING]
-> GitHub refuses to move or delete `v1.0.0` in this repository, by two rulesets, **Release tags** and **Release 1.0.0**, and Cutter releases nothing else from trunk while `v1.0.0` is there without its release. So the steps for [taking 1.0.0 back](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/release-1.0.md#if-100-doesnt-come-out) work here only once an admin has let `v1.0.0` out of both.
+> GitHub refuses to move or delete `v1.0.0` in this repository, by two rulesets, **Release tags** and **Release 1.0.0**, and Cutter releases nothing else from trunk while `v1.0.0` is there without its release. So the steps for [taking 1.0.0 back](https://github.com/setdef/Cutter/blob/v3.6.1/docs/how-to/release-1.0.md#if-100-doesnt-come-out) work here only once an admin has let `v1.0.0` out of both.
 
 ## What a release carries
 
@@ -79,7 +79,7 @@ Each run of CI builds every file of a release, whether or not it releases one, s
 
 ## Before anything is published
 
-Every job of the run has to pass. Cutter holds the release when one failed, and when GitHub skipped one, so to leave work out of a run, put the condition on the job's steps: [Leave out work that a change doesn't need](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/leave-out-work.md).
+Every job of the run has to pass. Cutter holds the release when one failed, and when GitHub skipped one, so to leave work out of a run, put the condition on the job's steps: [Leave out work that a change doesn't need](https://github.com/setdef/Cutter/blob/v3.6.1/docs/how-to/leave-out-work.md).
 
 Each platform's gate, or on Windows its build job, builds a gem and records its SHA-256. Its delivery job checks that SHA-256, installs the gem into an empty `GEM_HOME` on a runner that did not build it, runs Lövetest from it, and checks the SHA-256 again ([ci.md](ci.md), "The gem's checks"). That is the library gem. The fuse workflow builds the gem of Lota's app from it, installs that one on a runner with Ruby 3.4 and no Ruby 4.1, runs games with it, and uploads the gem it verified.
 
@@ -128,7 +128,7 @@ SHA256SUMS
 
 The fuser's files follow the app's, platform by platform. Each app's archive is about as large as a fused game's, some 58 MB on Linux, so the apps add about a gigabyte. The gems are about 50 MB each.
 
-No workflow stores a token of anyone's, and nothing stores a key for RubyGems.org ([RubyGems.org](#rubygemsorg)). Cutter uses the token GitHub gives the run, and where GitHub refuses that one, setdef's GitHub App: GitHub won't let a run tag a commit whose workflow files differ from trunk's newest, and a push may change one while a run goes on. The App's ID is the variable `RELEASE_APP_ID` ([A GitHub App](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/github-app.md)). Its key is the secret `RELEASE_APP_PRIVATE_KEY` of the environment `release`, which only runs for trunk, a `release/` branch, or a version's tag may use.
+No workflow stores a token of anyone's, and nothing stores a key for RubyGems.org ([RubyGems.org](#rubygemsorg)). Cutter uses the token GitHub gives the run, and where GitHub refuses that one, setdef's GitHub App: GitHub won't let a run tag a commit whose workflow files differ from trunk's newest, and a push may change one while a run goes on. The App's ID is the variable `RELEASE_APP_ID` ([A GitHub App](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/github-app.md)). Its key is the secret `RELEASE_APP_PRIVATE_KEY` of the environment `release`, which only runs for trunk, a `release/` branch, or a version's tag may use.
 
 ### A run that didn't compare every game
 
@@ -138,17 +138,17 @@ The GPU of a macOS runner can hang under LÖVE and Lota alike, and a parity test
 - the summary of the job **Gate** lists each game that wasn't compared, and says what to do,
 - the job **Every game compared with LÖVE** is skipped, and when a version was on its way, the summary of the job **Release** says that this kept it from coming out.
 
-Cutter's build cop then takes back the commit that Cutter made for the version, and Cutter files an issue that names the skipped job. Both are [what Cutter does for any skipped job](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/release.md#when-a-version-doesnt-come-out), so change nothing in the workflow for it. The next push to trunk releases what waited, if its run compares every game.
+Cutter's build cop then takes back the commit that Cutter made for the version, and Cutter files an issue that names the skipped job. Both are [what Cutter does for any skipped job](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/release.md#when-a-version-doesnt-come-out), so change nothing in the workflow for it. The next push to trunk releases what waited, if its run compares every game.
 
 No later run releases the tag `v1.0.0`. For that one, run all of the tag's run again. Rerunning **Release** alone releases nothing, since the gate's skip still stands.
 
 ## RubyGems.org
 
-CI's job **RubyGems.org** runs after each release, and pushes the release's gems, which it takes from the GitHub release: [The RubyGems.org job](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/rubygems.md) says how. RubyGems.org trusts that job by [trusted publishing](https://guides.rubygems.org/trusted-publishing/): the repository, Cutter's `rubygems.yml`, and the environment `rubygems`, which only runs for trunk, a `release/` branch, or a version's tag may use. The source gem goes last, and only once every platform's gem is there, since RubyGems installs it wherever a version has no gem for the computer.
+CI's job **RubyGems.org** runs after each release, and pushes the release's gems, which it takes from the GitHub release: [The RubyGems.org job](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/rubygems.md) says how. RubyGems.org trusts that job by [trusted publishing](https://guides.rubygems.org/trusted-publishing/): the repository, Cutter's `rubygems.yml`, and the environment `rubygems`, which only runs for trunk, a `release/` branch, or a version's tag may use. The source gem goes last, and only once every platform's gem is there, since RubyGems installs it wherever a version has no gem for the computer.
 
-[`cutter connect rubygems`](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/cli.md#rubygemsorg), which an admin of the repository runs, adds that trust and makes the environment. It also pushes each gem of the newest release that RubyGems.org lacks. After a rename of the repository or the environment, it has to run again.
+[`cutter connect rubygems`](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/cli.md#rubygemsorg), which an admin of the repository runs, adds that trust and makes the environment. It also pushes each gem of the newest release that RubyGems.org lacks. After a rename of the repository or the environment, it has to run again.
 
-A release stands on GitHub when RubyGems.org can't be reached or refuses a gem. The job stays green, and Cutter files an issue, labeled `cutter`, that says why and what to do: [What a run says](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/rubygems.md#what-a-run-says).
+A release stands on GitHub when RubyGems.org can't be reached or refuses a gem. The job stays green, and Cutter files an issue, labeled `cutter`, that says why and what to do: [What a run says](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/rubygems.md#what-a-run-says). When the reason is [RubyGems.org's limit on pushes](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/rubygems.md#rubygemsorgs-limit-on-pushes), the build cop runs the job again, for up to 2 days after the release, until every gem is there. For any other reason, put it right and run the job again yourself.
 
 ## After a release
 
@@ -163,9 +163,9 @@ A release's own tag pins an earlier release's engines, which a phone build at th
 
 ## When a release stops
 
-The summary of the run's job **Release** says why. When the run has ended, Cutter's build cop takes back the commit that has the version's number and heading, and the changes go out with a later version: [When a version doesn't come out](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/release.md#when-a-version-doesnt-come-out). To stop a release yourself, follow [Stop a release](https://github.com/setdef/Cutter/blob/v3.2.0/docs/how-to/stop-a-release.md).
+The summary of the run's job **Release** says why. When the run has ended, Cutter's build cop takes back the commit that has the version's number and heading, and the changes go out with a later version: [When a version doesn't come out](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/release.md#when-a-version-doesnt-come-out). To stop a release yourself, follow [Stop a release](https://github.com/setdef/Cutter/blob/v3.6.1/docs/how-to/stop-a-release.md).
 
-What no later run puts right, Cutter files as an issue in this repository, labeled `cutter`: [Issues](https://github.com/setdef/Cutter/blob/v3.2.0/docs/reference/issues.md) says what to do about each.
+What no later run puts right, Cutter files as an issue in this repository, labeled `cutter`: [Issues](https://github.com/setdef/Cutter/blob/v3.6.1/docs/reference/issues.md) says what to do about each.
 
 ## Building a release's files from a branch
 
