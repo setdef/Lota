@@ -91,15 +91,9 @@ tasks/gem_command.rb:
 tasks/headless.rake:
   lines: 5
   branches: 6
-tasks/ios_build.rb:
-  lines: 19
-  branches: 2
 tasks/jobs.rake:
   lines: 1
   branches: 0
-tasks/jobs.rb:
-  lines: 6
-  branches: 4
 tasks/licensing.rb:
   lines: 0
   branches: 3

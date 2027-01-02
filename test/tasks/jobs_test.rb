@@ -6,7 +6,9 @@
 #++
 
 require_relative "tree_helper"
+require_relative "../replaced_method"
 require_relative "../../tasks/jobs"
+require "stringio"
 
 # Jobs counts how many processes the builds and clang-tidy run at once:
 # LOTA_JOBS when given, else the cores, and fewer when a real cgroup
@@ -14,6 +16,7 @@ require_relative "../../tasks/jobs"
 # memory available than its compile jobs want.
 class JobsTest < Minitest::Test
   include TreeHelper
+  include ReplacedMethod
 
   def test_lota_jobs_says_how_many
     assert_equal 3, Jobs.count(env: { "LOTA_JOBS" => "3" }, cores: 24, cgroup: nil, memory: nil)
@@ -91,6 +94,54 @@ class JobsTest < Minitest::Test
       assert_equal 4096, Jobs.memory(meminfo: path, others: -> { raise "not asked" })
       assert_equal 7, Jobs.memory(meminfo: File.join(dir, "missing"), others: -> { 7 })
       assert_nil Jobs.memory(meminfo: File.join(dir, "missing"), others: -> {})
+    end
+  end
+
+  def test_a_meminfo_that_cannot_be_read_says_nothing
+    in_tree do |dir|
+      path = write(dir, "meminfo")
+      replacing(File, :read, -> (_) { raise Errno::EACCES }) do
+        assert_nil Jobs.memory(meminfo: path, others: -> { raise "not asked" })
+      end
+    end
+  end
+
+  # Answers a program's output to whoever starts it, and notes its command.
+  def saying(output)
+    @started = nil
+    lambda do |command, **, &read|
+      @started = command
+      read.call(StringIO.new(output))
+    end
+  end
+
+  def test_macos_is_asked_with_vm_stat
+    popen = saying("(page size of 4096 bytes)\nPages free: 2.\n")
+
+    assert_equal 8192, Jobs.ask(system: "darwin27", popen:)
+    assert_equal ["vm_stat"], @started
+  end
+
+  def test_windows_is_asked_with_powershell
+    assert_equal 2048, Jobs.ask(system: "mingw-ucrt", popen: saying("2\r\n"))
+    assert_equal "powershell", @started.first
+  end
+
+  def test_no_other_system_has_a_program_to_ask
+    assert_nil Jobs.ask(system: "linux-gnu", popen: -> (*, **) { raise "not asked" })
+  end
+
+  def test_a_program_that_cannot_start_says_nothing
+    assert_nil Jobs.ask(system: "darwin27", popen: -> (*, **) { raise Errno::ENOENT })
+  end
+
+  def test_a_cgroup_file_without_a_quota_and_its_period_sets_no_limit
+    ["", "250000\n"].each do |text|
+      in_tree do |dir|
+        write(dir, "cpu.max", text)
+
+        assert_equal 24, Jobs.count(env: {}, cores: 24, cgroup: dir, memory: nil)
+      end
     end
   end
 

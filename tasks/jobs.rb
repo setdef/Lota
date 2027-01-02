@@ -127,21 +127,19 @@ module Jobs
     ].compact
   end
 
-  # What macOS's vm_stat or Windows' PowerShell says is available, run
-  # only there; nil elsewhere or when it fails.
-  private_class_method def self.ask
-    case RbConfig::CONFIG["host_os"]
-    when /darwin/ then vm_stat(run("vm_stat"))
+  # What +system+'s own program says is available: macOS's vm_stat, or
+  # Windows' PowerShell. Nil elsewhere, or when it can't start. +popen+
+  # starts it, as IO.popen does.
+  def self.ask(system: RbConfig::CONFIG["host_os"], popen: IO.method(:popen))
+    say = -> (*command) { popen.call(command, err: File::NULL, &:read) }
+    case system
+    when /darwin/ then vm_stat(say.call("vm_stat"))
     when /mingw|mswin|cygwin/
-      free_physical_memory(run("powershell", "-NoProfile", "-NonInteractive", "-Command",
+      free_physical_memory(say.call("powershell", "-NoProfile", "-NonInteractive", "-Command",
         "(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory"))
     end
   rescue SystemCallError
     nil
-  end
-
-  private_class_method def self.run(*command)
-    IO.popen(command, err: File::NULL, &:read)
   end
 
   private_class_method def self.read(cgroup, name)
