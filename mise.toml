@@ -67,7 +67,7 @@ ccache = { version = "4.14.4", os = ["linux", "macos"] }
 "github:setdef/Cutter" = { version = "3.2.0", strip_components = 1, bin_path = ".", os = ["linux", "macos", "windows/x64"] }
 # CrossLint checks the rules about how files relate that .config/crosslint/
 # states (rake lint:crosslint). It has no build for Windows or Linux on
-# ARM64 or for macOS on Intel, its Linux build needs glibc 2.39, and its
+# ARM64 or for macOS on Intel, its Linux build needs glibc 2.28, and its
 # macOS build macOS 26 (tasks/tool_build.rb). Its program is at the top of
 # the archive's one folder, which strip_components takes off, and the
 # folder's bin holds a Ruby that would hide Lota's.

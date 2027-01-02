@@ -42,7 +42,7 @@ class ToolBuildTest < Minitest::Test
 
   def test_crosslint_runs_where_it_has_a_build
     assert_nil crosslint("arm64-darwin25")
-    assert_nil crosslint("x86_64-linux", glibc: "2.39")
+    assert_nil crosslint("x86_64-linux", glibc: "2.28")
     assert_nil crosslint("x64-mingw-ucrt")
   end
 
@@ -53,10 +53,9 @@ class ToolBuildTest < Minitest::Test
     assert_nil ToolBuild::ALIBI.missing(arch: "arm64-darwin23", glibc: nil, release: "23.0.0")
   end
 
-  # Ubuntu 22.04, where CI's Linux gates run, has glibc 2.35.
-  def test_crosslint_needs_a_newer_glibc_than_alibi
-    assert_equal "CrossLint's Linux build needs glibc 2.39, and this computer has 2.38",
-      crosslint("x86_64-linux", glibc: "2.38")
+  def test_an_older_glibc_is_named_as_why_crosslint_cannot_run
+    assert_equal "CrossLint's Linux build needs glibc 2.28, and this computer has 2.27",
+      crosslint("x86_64-linux", glibc: "2.27")
   end
 
   def test_the_computers_crosslint_has_no_build_for_are_named

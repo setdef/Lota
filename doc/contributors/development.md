@@ -334,7 +334,7 @@ crosslint: checked 2 workflow-calling-cutter and 1 pause-report artifacts: 1 err
 
 Each rule's comment in `.config/crosslint/lota/plugin.kdl` says why it holds. A warning fails the check too, since CrossLint only warns when a rule finds no file to check. Rules that need Lota loaded stay in Ruby: `rake rbs:parity` compares `sig/` with what Ruby itself says `lib/` and the extension define, and tests under `test/` hold the rest.
 
-CrossLint has no build for Windows or Linux on ARM64 or for macOS on Intel, its Linux build needs glibc 2.39, and its macOS build needs macOS 26. There `rake lint:crosslint` says so and checks nothing, and CI checks your push. So does `rake lint:cutter` on Windows on ARM64, on Linux on ARM64 with a glibc before 2.39, on macOS on Intel, and on macOS before 26.
+CrossLint has no build for Windows or Linux on ARM64 or for macOS on Intel, its Linux build needs glibc 2.28, and its macOS build needs macOS 26. There `rake lint:crosslint` says so and checks nothing, and CI checks your push. So does `rake lint:cutter` on Windows on ARM64, on Linux on ARM64 with a glibc before 2.39, on macOS on Intel, and on macOS before 26.
 
 ### Other tasks
 
