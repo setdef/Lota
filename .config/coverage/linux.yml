@@ -88,9 +88,6 @@ tasks/licensing.rb:
 tasks/linux_build.rb:
   lines: 0
   branches: 4
-tasks/lovetest_image.rb:
-  lines: 4
-  branches: 8
 tasks/native_gem.rb:
   lines: 7
   branches: 4
@@ -109,12 +106,6 @@ tasks/red_before_green.rb:
 tasks/reference_love.rb:
   lines: 0
   branches: 4
-tasks/reuse_lint.rb:
-  lines: 2
-  branches: 8
-tasks/same_binary.rb:
-  lines: 3
-  branches: 5
 tasks/sanitized_build.rb:
   lines: 0
   branches: 2

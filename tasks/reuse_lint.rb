@@ -85,8 +85,8 @@ class ReuseLint
     raise Failure, "git ls-files failed in #{@root}" unless status.success?
 
     output.split("\0").filter_map do |entry|
-      mode, path = entry.match(/\A(\d+) \h+ \d+\t(.*)\z/m)&.captures
-      next if mode.nil? || %w[160000 120000].include?(mode)
+      mode, path = entry.match(/\A(\d+) \h+ \d+\t(.*)\z/m).captures
+      next if %w[160000 120000].include?(mode)
 
       path if File.file?(File.join(@root, path)) && !File.symlink?(File.join(@root, path))
     end.uniq

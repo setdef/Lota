@@ -114,4 +114,69 @@ class ReuseLintTest < Minitest::Test
       assert_empty lint.check_files([])
     end
   end
+
+  def test_a_license_whose_text_the_project_lacks_is_named
+    in_tree do |dir|
+      project(dir)
+      write(dir, "other.rb", HEADER.sub("CC0-1.0", "MIT"))
+      run!(dir, "git", "add", "other.rb")
+
+      assert_equal ["missing_licenses: MIT"], ReuseLint.new(dir).check.problems
+    end
+  end
+
+  # A git entry for a submodule and one for a symbolic link are written by
+  # hand, since a clone on Windows may have no real links.
+  def test_a_submodule_a_link_and_a_file_that_is_gone_are_not_known
+    in_tree do |dir|
+      project(dir)
+      write(dir, "gone.rb", HEADER)
+      run!(dir, "git", "add", "gone.rb")
+      File.delete(File.join(dir, "gone.rb"))
+      object = run!(dir, "git", "rev-parse", "HEAD:game.rb").strip
+      commit = run!(dir, "git", "rev-parse", "HEAD").strip
+      run!(dir, "git", "update-index", "--add", "--cacheinfo", "160000,#{commit},module", "--cacheinfo", "120000,#{object},link")
+      write(dir, "link", HEADER)
+
+      assert_equal %w[LICENSES/CC0-1.0.txt game.rb], ReuseLint.new(dir).known
+    end
+  end
+
+  def test_a_folder_that_is_no_repository_is_refused
+    in_tree do |dir|
+      error = assert_raises(ReuseLint::Failure) { capture_subprocess_io { ReuseLint.new(dir).known } }
+
+      assert_equal "git ls-files failed in #{dir}", error.message
+    end
+  end
+
+  # What +check+, a block, refuses with in a project, where the REUSE tool is
+  # the Ruby program +script+.
+  def refusal(script, reuse: [RbConfig.ruby, "-e", script, "--"])
+    in_tree do |dir|
+      project(dir)
+      return assert_raises(ReuseLint::Failure) { yield ReuseLint.new(dir, reuse:) }.message
+    end
+  end
+
+  def test_a_tool_that_fails_and_says_nothing_is_refused
+    assert_equal "reuse lint-file failed and said nothing", refusal("exit 1") { |lint| lint.check_files(%w[game.rb]) }
+  end
+
+  def test_a_tool_that_is_missing_is_refused
+    missing = ["no-such-reuse"]
+
+    assert_match(/\Areuse lint-file didn't run .*; bin.setup installs reuse\z/, refusal(nil, reuse: missing) { |lint| lint.check_files(%w[game.rb]) })
+    assert_match(/\Areuse lint gave no report \([^;]*\); bin.setup/, refusal(nil, reuse: missing, &:check))
+  end
+
+  def test_a_tool_that_gives_no_report_is_refused_with_what_it_said
+    assert_match(/\Areuse lint gave no report .*; it broke\); bin/, refusal("warn 'it broke'", &:check))
+  end
+
+  def test_a_report_on_no_file_is_refused
+    report = "{\"summary\": {\"files_total\": 0}}"
+
+    assert_equal "reuse lint checked no file of the 2 git knows", refusal("puts #{report.dump}", &:check)
+  end
 end

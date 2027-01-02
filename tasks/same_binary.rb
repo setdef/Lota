@@ -39,10 +39,14 @@ module SameBinary
       contents.first == contents.last
     end
   end
+
+  # Says on +out+ whether the libraries are the same, and answers the
+  # program's exit status.
+  def self.main(one, two, out: $stdout, run: method(:system))
+    same = same?(one, two, run:)
+    out.puts same ? "the same code and data" : "code or data differ"
+    same ? 0 : 1
+  end
 end
 
-if $PROGRAM_NAME == __FILE__
-  same = SameBinary.same?(*ARGV)
-  puts same ? "the same code and data" : "code or data differ"
-  exit(same ? 0 : 1)
-end
+exit SameBinary.main(*ARGV) if $PROGRAM_NAME == __FILE__

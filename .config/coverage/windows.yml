@@ -118,9 +118,6 @@ tasks/licensing.rb:
 tasks/linux_build.rb:
   lines: 131
   branches: 22
-tasks/lovetest_image.rb:
-  lines: 4
-  branches: 8
 tasks/native.rake:
   lines: 29
   branches: 0
@@ -151,12 +148,6 @@ tasks/reference_love.rb:
 tasks/reference_lovetest.rb:
   lines: 33
   branches: 6
-tasks/reuse_lint.rb:
-  lines: 2
-  branches: 9
-tasks/same_binary.rb:
-  lines: 3
-  branches: 5
 tasks/sanitized_build.rb:
   lines: 39
   branches: 10

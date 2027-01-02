@@ -7,6 +7,7 @@
 
 require_relative "tree_helper"
 require_relative "../../tasks/same_binary"
+require "stringio"
 
 # SameBinary compares two Mach-O libraries with what every link writes anew
 # taken out. A stand-in takes it out here, where a binary is a text and its
@@ -42,6 +43,16 @@ class SameBinaryTest < Minitest::Test
   private def write(dir, *contents)
     contents.each_with_index.map do |content, index|
       File.join(dir, index.to_s).tap { |path| File.write(path, content) }
+    end
+  end
+
+  def test_the_program_says_whether_they_are_the_same_and_exits_by_it
+    Dir.mktmpdir do |dir|
+      one, alike, other = write(dir, "code\n", "code\ndebug two\n", "other code\n")
+      out = StringIO.new
+
+      assert_equal [0, 1], [alike, other].map { |two| SameBinary.main(one, two, out:, run: STRIP) }
+      assert_equal "the same code and data\ncode or data differ\n", out.string
     end
   end
 end
