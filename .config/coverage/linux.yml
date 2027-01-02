@@ -67,9 +67,6 @@ tasks/checkout_apart.rb:
 tasks/compilers.rake:
   lines: 0
   branches: 1
-tasks/coverage.rake:
-  lines: 24
-  branches: 10
 tasks/cpp.rake:
   lines: 5
   branches: 2

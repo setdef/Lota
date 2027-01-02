@@ -92,7 +92,7 @@ end
 # gate leaves some of them out, so it can't check that.
 desc "Run the gate's checks in lanes, after fixing, engine, and compile"
 task(:gate) do
-  record_coverage
+  COVERAGE.start(ENV)
   run_gate(GATE_LANES, last: [Gate::Check.of("coverage:check")])
 end
 
