@@ -8,20 +8,11 @@ bin/console:
   lines: 4
   branches: 0
 ext/lota/extconf.rb:
-  lines: 5
-  branches: 6
+  lines: 0
+  branches: 1
 ipad/check_app.rb:
   lines: 14
   branches: 8
-tasks/bench.rake:
-  lines: 18
-  branches: 2
-tasks/bench.rb:
-  lines: 8
-  branches: 20
-tasks/bench/recorder.rb:
-  lines: 0
-  branches: 3
 tasks/bindings/analysis.rb:
   lines: 4
   branches: 10
@@ -64,9 +55,6 @@ tasks/checkout_apart.rb:
 tasks/compilers.rake:
   lines: 0
   branches: 1
-tasks/fuser_app.rb:
-  lines: 13
-  branches: 2
 tasks/gate.rb:
   lines: 0
   branches: 2
@@ -86,7 +74,7 @@ tasks/linux_build.rb:
   lines: 0
   branches: 4
 tasks/native_gem.rb:
-  lines: 7
+  lines: 6
   branches: 4
 tasks/phone_notices.rb:
   lines: 1
@@ -96,7 +84,7 @@ tasks/prepush.rb:
   branches: 2
 tasks/push_check.rb:
   lines: 0
-  branches: 3
+  branches: 2
 tasks/red_before_green.rb:
   lines: 5
   branches: 18
@@ -113,7 +101,7 @@ tasks/source_cache.rb:
   lines: 2
   branches: 1
 tasks/test.rake:
-  lines: 1
+  lines: 0
   branches: 1
 tasks/test_files.rb:
   lines: 0
