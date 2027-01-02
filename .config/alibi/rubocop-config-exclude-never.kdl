@@ -6,7 +6,7 @@ about #"""
 
     RuboCop's own default excludes vendor/, tmp/, node_modules/, and .git/, which no pattern over these files can see.
     """#
-files "{**/.rubocop*.yml,vendor/goodcop/*.yml}"
+files "{{,{.config,.github,.mise,bin,doc,exe,ext,ipad,lib,sig,skills,tasks,test,vendor/goodcop}/**/}.rubocop*.yml,vendor/goodcop/*.yml}"
 pattern #"(?:\bExclude|"Exclude"|'Exclude')[ \t]*:[^\n]*(?:\n[ \t]*-[^\n]*)*"#
 
-seal "sha256:89c18756757f38983f70ab9836856ce031c574da5d81efde4672cb44d4460ab5"
+seal "sha256:18e4411cd8a5314948c2b6859f4bd73edd534b10932489fa1c11aad5de5583c1"

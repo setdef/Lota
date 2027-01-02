@@ -4,7 +4,7 @@ format 1
 about #"""
     The REUSE tool reads nothing between REUSE-IgnoreStart and REUSE-IgnoreEnd, so what is there counts for neither copyright nor license.
     """#
-files "{**/*.{rb,rbs,rake,md,rdoc,toml,yml,yaml,sh,cpp,cc,c,h,hpp,mm,m,java,kts,swift},.githooks/*,bin/*,Rakefile}"
+files "{{,{.config,.github,.mise,bin,doc,exe,ext,ipad,lib,sig,skills,tasks,test,vendor/goodcop}/**/}*.{rb,rbs,rake,md,rdoc,toml,yml,yaml,sh,cpp,cc,c,h,hpp,mm,m,java,kts,swift},.githooks/*,bin/*,Rakefile}"
 pattern #"REUSE-IgnoreStart[\s\S]*?(?:REUSE-IgnoreEnd|\z)"#
 
 alibi "test/tasks/ruby_header_test.rb" {
@@ -28,4 +28,4 @@ alibi "test/tasks/ruby_header_test.rb" {
         """#
 }
 
-seal "sha256:b743e9c4abe5ae1a086e7c25fd723eb0e20ebdf4b4ce4c95dcad1d31acec59a0"
+seal "sha256:13b070f65922d545fc0fe7c71234cb389fb179dbdfe1f4f595344c28a30db4f2"

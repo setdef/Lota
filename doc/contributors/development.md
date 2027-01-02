@@ -185,7 +185,7 @@ It runs these checks at once. `rake test:smoke:built` and `rake rbs:parity:built
 - the unit tests;
 - `rake test:smoke:built`, once the build ends, which runs the test files that the commits add or change, and `test/native/readme_games_test.rb`, which runs the README's games with `lota`, so Lota loads, opens a window, and runs a game. It also runs the tests that compare a list, or what a walk of the files finds, with Lota's files, such as the reference's test and the source gem's, whatever the commits change. `AtOnce::SMOKE_TESTS` and `AtOnce::LISTING_TESTS` in `tasks/at_once.rb` list the files that always run; add one only if the checks still take about a minute with it. Like `rake test:at_once` (above), it never runs `test/tasks/sanitized_suite_test.rb`, or a test that would take your keyboard, pointer, or focus. It runs neither the parity games nor the sanitized tests;
 - the licensing check, `rake reuse:changed`, over the files the commits change, or `rake reuse:lint`, over every file git knows, when they change `REUSE.toml`, `LICENSES/`, or `tasks/ruby_header.rb`. It also fails a Ruby file whose header `rake reuse:normalize_ruby` would rewrite;
-- `rake lint:alibi`, over every file git knows, which fails a check switched off with no alibi ([below](#switching-a-check-off));
+- `rake lint:alibi`, which fails a check switched off with no alibi ([below](#switching-a-check-off));
 - `rake lint:crosslint`, which fails files that no longer relate as `.config/crosslint/` says ([below](#how-files-relate));
 - `rake lint:cutter`, which runs [Cutter](https://github.com/setdef/Cutter)'s `cutter lint` over `CHANGELOG.md`, `.config/cutter.yml`, the files that state Lota's version, and the workflows, by the rules that Cutter releases by ([releasing.md](releasing.md));
 - Steep over Lota's code, and RBS over the signatures that a game's developer gets (`rake rbs:public`), when they change `lib/`, `sig/`, `Steepfile`, or `Gemfile.lock`;
@@ -308,7 +308,9 @@ $ mise x -- alibi add .config/alibi/rubocop-directives-never.kdl lib/lota/exampl
 
 `alibi add` asks what you tried, what shows the check has to be off there, why no change to the code satisfies it, and the reason. Each file in `.config/alibi/` says what it bans and why. Commit it with the code. Only Alibi writes these files. When the code an alibi quotes changes, the check fails until you remove the alibi and, if the check is still off there, add it again.
 
-Alibi has no build for Windows on ARM64, and its Linux build needs glibc 2.38. There `rake lint:alibi` says so and checks nothing, and CI checks your push.
+When you add a folder at the top of Lota, a test fails until each glob there that lists Lota's folders has it. Don't write `**/` in place of the list: Alibi reads the files on disk, whatever git knows of them, so `**/` also reaches what else your checkout has in it, such as another worktree. No command changes a glob. Move the file away, write it again with `alibi init`, and add its alibis again.
+
+Alibi has no build for Windows on ARM64 or for macOS on Intel, its Linux build needs glibc 2.28, or 2.39 on ARM64, and its macOS build needs macOS 26. There `rake lint:alibi` says so and checks nothing, and CI checks your push.
 
 ### Where doc comments go
 

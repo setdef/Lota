@@ -4,7 +4,7 @@ format 1
 about #"""
     DisabledByDefault switches off every cop that the settings don't turn on, and nothing marks the code that those cops would report. A settings file that has it needs its reason here.
     """#
-files "{**/.rubocop*.yml,vendor/goodcop/*.yml}"
+files "{{,{.config,.github,.mise,bin,doc,exe,ext,ipad,lib,sig,skills,tasks,test,vendor/goodcop}/**/}.rubocop*.yml,vendor/goodcop/*.yml}"
 pattern #"\bDisabledByDefault["']?[ \t]*:[ \t]*+(?!false\b)"#
 
 alibi "vendor/goodcop/base.yml" {
@@ -26,4 +26,4 @@ alibi "vendor/goodcop/base.yml" {
         """#
 }
 
-seal "sha256:096ae56370763df46af323a902484752b16f592ad50ec18547cb6c71dca42872"
+seal "sha256:6f6d74546343e2a6a3330306817d1db7bde6d4057874143fddfab0bc40160c37"

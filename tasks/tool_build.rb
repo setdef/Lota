@@ -62,8 +62,10 @@ class ToolBuild
     "#{@name}'s Linux build needs glibc #{needed}, and this computer has #{glibc}"
   end
 
-  ALIBI = new(name: "Alibi", glibc: { "x86_64-linux" => "2.38", "aarch64-linux" => "2.38" },
-    unbuilt: { "aarch64-mingw" => "Windows on ARM64" })
+  ALIBI = new(name: "Alibi", glibc: { "x86_64-linux" => "2.28", "aarch64-linux" => "2.39" }, darwin: 25, unbuilt: {
+    "aarch64-mingw" => "Windows on ARM64",
+    "x86_64-darwin" => "macOS on Intel",
+  })
   CUTTER = new(name: "Cutter", glibc: { "x86_64-linux" => "2.28", "aarch64-linux" => "2.39" }, darwin: 25, unbuilt: {
     "aarch64-mingw" => "Windows on ARM64",
     "x86_64-darwin" => "macOS on Intel",

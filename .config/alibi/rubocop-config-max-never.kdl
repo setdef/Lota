@@ -4,7 +4,7 @@ format 1
 about #"""
     A Max above a cop's default lets code pass that the cop reported, with no change to the code and no mark on it. Every Max needs its reason here.
     """#
-files "{**/.rubocop*.yml,vendor/goodcop/*.yml}"
+files "{{,{.config,.github,.mise,bin,doc,exe,ext,ipad,lib,sig,skills,tasks,test,vendor/goodcop}/**/}.rubocop*.yml,vendor/goodcop/*.yml}"
 pattern #"\bMax["']?[ \t]*:"#
 
-seal "sha256:be7f17d6fe2ee0645f0dca2cfac664a3e8a0f55ae67ceee5c979fe05f7dea5b4"
+seal "sha256:6125a0e7dcdc571b113442f6dd0484f6e94f176c597c4ce4a6dd29d292e56258"

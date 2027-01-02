@@ -156,59 +156,59 @@ url_api = "https://api.github.com/repos/outfit-rb/builds/releases/assets/9728980
 provenance = "github-attestations"
 
 [[tools."github:setdef/Alibi"]]
-version = "0.5.3"
+version = "0.6.1"
 backend = "github:setdef/Alibi"
-specifiers = ["0.5.3"]
+specifiers = ["0.6.1"]
 
 [tools."github:setdef/Alibi".options]
 asset_pattern = "alibi-aarch64-linux.tar.gz"
 
 [tools."github:setdef/Alibi"."platforms.linux-arm64"]
-checksum = "sha256:61870cb4d7f06873ad865bed1d3e28c956e5b834f97b75e41b8310e87f1d34d0"
-url = "https://github.com/setdef/Alibi/releases/download/v0.5.3/alibi-aarch64-linux.tar.gz"
-url_api = "https://api.github.com/repos/setdef/Alibi/releases/assets/835731743"
+checksum = "sha256:74990b9922ec7475e509d2fcde2feb46915f61a7fb8c4233a4041d07aa49459c"
+url = "https://github.com/setdef/Alibi/releases/download/v0.6.1/alibi-aarch64-linux.tar.gz"
+url_api = "https://api.github.com/repos/setdef/Alibi/releases/assets/987043397"
 provenance = "github-attestations"
 
 [[tools."github:setdef/Alibi"]]
-version = "0.5.3"
+version = "0.6.1"
 backend = "github:setdef/Alibi"
-specifiers = ["0.5.3"]
+specifiers = ["0.6.1"]
 
 [tools."github:setdef/Alibi".options]
 asset_pattern = "alibi-x86_64-linux.tar.gz"
 
 [tools."github:setdef/Alibi"."platforms.linux-x64"]
-checksum = "sha256:79b3521519c55885b643175c548659150bbe0878878fdc23b214297a42ba3378"
-url = "https://github.com/setdef/Alibi/releases/download/v0.5.3/alibi-x86_64-linux.tar.gz"
-url_api = "https://api.github.com/repos/setdef/Alibi/releases/assets/835732262"
+checksum = "sha256:a15128efd0f5963c2f54dc2fb3493e32833929d3bb232d39843c52a43b17f8e8"
+url = "https://github.com/setdef/Alibi/releases/download/v0.6.1/alibi-x86_64-linux.tar.gz"
+url_api = "https://api.github.com/repos/setdef/Alibi/releases/assets/987044944"
 provenance = "github-attestations"
 
 [[tools."github:setdef/Alibi"]]
-version = "0.5.3"
+version = "0.6.1"
 backend = "github:setdef/Alibi"
-specifiers = ["0.5.3"]
+specifiers = ["0.6.1"]
 
 [tools."github:setdef/Alibi".options]
 asset_pattern = "alibi-arm64-darwin.tar.gz"
 
 [tools."github:setdef/Alibi"."platforms.macos-arm64"]
-checksum = "sha256:7754f56bac4ffc2b21e7e7f82257cb6fb9840375eca6e0d4ccb4063efd75a381"
-url = "https://github.com/setdef/Alibi/releases/download/v0.5.3/alibi-arm64-darwin.tar.gz"
-url_api = "https://api.github.com/repos/setdef/Alibi/releases/assets/835731878"
+checksum = "sha256:33c6829403896ef55488c53fc53d43b108f75e347d273111e4f7e40c9d712071"
+url = "https://github.com/setdef/Alibi/releases/download/v0.6.1/alibi-arm64-darwin.tar.gz"
+url_api = "https://api.github.com/repos/setdef/Alibi/releases/assets/987043614"
 provenance = "github-attestations"
 
 [[tools."github:setdef/Alibi"]]
-version = "0.5.3"
+version = "0.6.1"
 backend = "github:setdef/Alibi"
-specifiers = ["0.5.3"]
+specifiers = ["0.6.1"]
 
 [tools."github:setdef/Alibi".options]
 asset_pattern = "alibi-x64-mingw-ucrt.zip"
 
 [tools."github:setdef/Alibi"."platforms.windows-x64"]
-checksum = "sha256:c769b3abdcd3c5048cc0c6eff8904874070a03b42d81660ffefdeacba98f3958"
-url = "https://github.com/setdef/Alibi/releases/download/v0.5.3/alibi-x64-mingw-ucrt.zip"
-url_api = "https://api.github.com/repos/setdef/Alibi/releases/assets/835731992"
+checksum = "sha256:b7f6b61a6b3d7ad77793033faf386c95fe35c51d49a8409fb19aed1a2f9ec397"
+url = "https://github.com/setdef/Alibi/releases/download/v0.6.1/alibi-x64-mingw-ucrt.zip"
+url_api = "https://api.github.com/repos/setdef/Alibi/releases/assets/987044551"
 provenance = "github-attestations"
 
 [[tools."github:setdef/Conveyance"]]

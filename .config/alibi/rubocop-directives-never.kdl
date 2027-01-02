@@ -6,7 +6,7 @@ about #"""
 
     The glob covers the files RuboCop reads as Ruby here, the RBS signatures, and the programs in bin/ and exe/. Markdown is left out, since no RuboCop plugin here reads it.
     """#
-files "{**/*.{rb,rbs,rake,gemspec},**/Gemfile,Rakefile,Steepfile,exe/*,bin/*}"
+files "{{,{.config,.github,.mise,bin,doc,exe,ext,ipad,lib,sig,skills,tasks,test,vendor/goodcop}/**/}*.{rb,rbs,rake,gemspec},{,{.config,.github,.mise,bin,doc,exe,ext,ipad,lib,sig,skills,tasks,test,vendor/goodcop}/**/}Gemfile,Rakefile,Steepfile,exe/*,bin/*}"
 pattern #"#\s*rubocop\s*:\s*(?:disable|todo|push|next)\b"#
 
-seal "sha256:daa9ffc2c43387d04fb44c1d2a1dd16b392f15c5b97a8fb76bcaa740b5c0c763"
+seal "sha256:027726272c2a334aaa7f3e2c8ae02ffbc82d4dba32ca11bbd5afcd90f5eaf62a"

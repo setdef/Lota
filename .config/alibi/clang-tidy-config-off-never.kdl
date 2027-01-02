@@ -4,7 +4,7 @@ format 1
 about #"""
     A check that .clang-tidy takes out of Checks, or a header that it tells a check to ignore, is off for every file, and a clean run of clang-tidy says nothing about it. An IgnoreHeaders match runs over the line that lists the headers.
     """#
-files "**/.clang-tidy"
+files "{,{.config,.github,.mise,bin,doc,exe,ext,ipad,lib,sig,skills,tasks,test,vendor/goodcop}/**/}.clang-tidy"
 pattern #"(?m)^[ \t]+-[a-z][^\n]*$|^[ \t]+misc-include-cleaner\.IgnoreHeaders[^\n]*\n[^\n]*"#
 
 alibi "ext/.clang-tidy" {
@@ -65,4 +65,4 @@ alibi "ext/.clang-tidy" {
         """#
 }
 
-seal "sha256:5db94f77132293a70e51c03968bb6d59d481792203c5dc045cdc7d57fd8dac12"
+seal "sha256:79d98c1be1444821be2d2e5024d4f19334e36effa0443100855d6aead242ced6"

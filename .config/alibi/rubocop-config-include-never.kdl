@@ -4,7 +4,7 @@ format 1
 about #"""
     An Include list under a cop takes every file it doesn't match out of that cop. A match runs from the key to the end of its list, so a change to the list makes the alibi stale. Include under AllCops adds files instead, and needs an alibi too, so that someone reads why.
     """#
-files "{**/.rubocop*.yml,vendor/goodcop/*.yml}"
+files "{{,{.config,.github,.mise,bin,doc,exe,ext,ipad,lib,sig,skills,tasks,test,vendor/goodcop}/**/}.rubocop*.yml,vendor/goodcop/*.yml}"
 pattern #"(?:\bInclude|"Include"|'Include')[ \t]*:[^\n]*(?:\n[ \t]*-[^\n]*)*"#
 
 alibi ".rubocop.yml" {
@@ -29,4 +29,4 @@ alibi ".rubocop.yml" {
         """#
 }
 
-seal "sha256:3c3b30f0bf5c29584db36eed3f08f623ea7d8d9126fa7188337d53afc8945120"
+seal "sha256:26cd151c5020eb5db4163fdfc907b524d93e667eec4d96e45068138d2538025d"

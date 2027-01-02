@@ -4,7 +4,7 @@ format 1
 about #"""
     RDoc leaves whatever has a :nodoc: directive out of its output and out of its coverage count. The reference shows what a game can call: a constant that only Lota uses is private, and .rdoc_options leaves out the file that defines it (doc/contributors/design/public-surface.md). Make the code private instead. :stopdoc: and :enddoc: have a file of their own.
     """#
-files "{**/*.{rb,rake,rbs,gemspec},Rakefile,exe/*}"
+files "{{,{.config,.github,.mise,bin,doc,exe,ext,ipad,lib,sig,skills,tasks,test,vendor/goodcop}/**/}*.{rb,rake,rbs,gemspec},Rakefile,exe/*}"
 pattern #"(?i)(?:#|^)[^\n]*(?<![\w"`]):nodoc:"#
 
-seal "sha256:43e1ceec186e6cfb0a7ec9c34d31e5db802f476741d44888371f8d33284b34c2"
+seal "sha256:eb984323d72becfabc2046f4c3ec91e42cd01894f2543a616430f31b00ccbd9e"
