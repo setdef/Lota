@@ -186,4 +186,161 @@ class ApiDiffTest < Minitest::Test
 
     assert_empty compare(before, after).breaks
   end
+
+  # Asserts that +kept+ names what a game that called Lota.f as the overload
+  # +before+ loses nothing by when it becomes +after+, or that it does.
+  def assert_kept(before, after, kept: true, declared: "")
+    trees = [before, after].map { |overload| "module Lota\n#{declared}  def self.f: #{overload}\nend\n" }
+    breaks = compare(*trees).breaks
+
+    assert_equal kept, breaks.empty?, "#{before} became #{after}: #{breaks.join("\n")}"
+  end
+
+  def refute_kept(before, after, declared: "") = assert_kept(before, after, kept: false, declared:)
+
+  def test_a_rest_is_kept_by_one_as_wide
+    assert_kept "(*Integer) -> nil", "(*Integer | String) -> nil"
+    assert_kept "(Integer, *Integer) -> nil", "(*Integer) -> nil"
+    refute_kept "(*Integer) -> nil", "(*String) -> nil"
+    refute_kept "(*Integer) -> nil", "(?Integer, ?Integer) -> nil"
+  end
+
+  def test_any_keyword_is_kept_by_one_as_wide
+    assert_kept "(**Integer) -> nil", "(**Integer | String) -> nil"
+    assert_kept "(size: Integer) -> nil", "(**Integer) -> nil"
+    refute_kept "(**Integer) -> nil", "(**String) -> nil"
+    refute_kept "(**Integer) -> nil", "(?size: Integer) -> nil"
+  end
+
+  # Nothing here compares an argument that follows a rest, so a method with
+  # one counts as changed.
+  def test_what_cannot_be_compared_is_a_change
+    refute_kept "(*Integer, String) -> nil", "(*Integer | Float, String) -> nil"
+    refute_kept "(?) -> nil", "(Integer) -> nil"
+    refute_kept "[T] (T) -> T", "[T, U] (T) -> T"
+  end
+
+  def test_a_result_of_void_may_become_anything
+    assert_kept "() -> void", "() -> Integer"
+    refute_kept "() -> Integer", "() -> void"
+  end
+
+  def test_a_type_that_takes_any_value_takes_every_other
+    assert_kept "(Integer) -> nil", "(untyped) -> nil"
+    refute_kept "(untyped) -> nil", "(Integer) -> nil"
+  end
+
+  def test_bool_takes_true_and_false_and_no_other_literal
+    assert_kept "(true | false) -> nil", "(bool) -> nil"
+    refute_kept "(1) -> nil", "(bool) -> nil"
+  end
+
+  def test_a_tuple_is_kept_by_one_of_as_many_types_each_as_wide
+    assert_kept "([Integer, String]) -> nil", "([Integer | Float, String]) -> nil"
+    refute_kept "([Integer, String]) -> nil", "([Integer, Integer]) -> nil"
+    refute_kept "([Integer, String]) -> nil", "([Integer, String, String]) -> nil"
+    refute_kept "([Integer]) -> nil", "(Array[Integer]) -> nil"
+  end
+
+  def test_a_subclass_and_what_includes_a_module_are_taken_where_the_wider_type_is
+    declared = <<-RBS
+      module Named
+      end
+      class Shape
+        include Named
+      end
+      class Circle < Shape
+        include Named
+      end
+    RBS
+
+    assert_kept("(Circle) -> nil", "(Shape) -> nil", declared:)
+    assert_kept("(Circle) -> nil", "(Named) -> nil", declared:)
+    refute_kept("(Shape) -> nil", "(Circle) -> nil", declared:)
+  end
+
+  def test_an_alias_is_what_it_stands_for_however_often_it_names_itself
+    assert_kept "(Integer) -> nil", "(size) -> nil", declared: "  type size = Integer | String\n"
+    assert_kept "(Integer) -> nil", "(tree) -> nil", declared: "  type tree = Integer | Array[tree] | tree\n"
+    refute_kept "(Integer) -> nil", "(list[Integer]) -> nil", declared: "  type list[T] = T | Array[T]\n"
+  end
+
+  def test_a_blocks_shape_may_change_only_the_names_of_its_parameters
+    block = "() { (Integer a, ?String b, *Float c, d: Integer, ?e: String, **Float f) -> nil } -> nil"
+
+    assert_kept block, "() { (Integer g, ?String h, *Float i, d: Integer, ?e: String, **Float j) -> nil } -> nil"
+    refute_kept block, block.sub("?String", "?Integer")
+    refute_kept "() { (*Integer, String) -> nil } -> nil", "() { (*Integer, Float) -> nil } -> nil"
+    refute_kept "() { (?) -> nil } -> nil", "() { () -> nil } -> nil"
+  end
+
+  def test_a_block_may_be_taken_where_none_was_and_never_the_reverse
+    assert_kept "() -> nil", "() ?{ () -> void } -> nil"
+    refute_kept "() -> nil", "() { () -> void } -> nil"
+    refute_kept "() ?{ () -> void } -> nil", "() -> nil"
+  end
+
+  EVERY_KIND = <<~RBS
+    module Lota
+      interface _Drawn
+        def draw: () -> void
+      end
+      type size = Integer
+      module Named
+      end
+      class Thing
+        include Named
+        extend Named
+        prepend Named
+        attr_writer width: Integer
+        attr_accessor height: Integer
+        attr_reader self.count: Integer
+        def grow: () -> void
+        alias enlarge grow
+        private attr_reader secret: Integer
+        private
+        attr_reader hidden: Integer
+        public
+        def initialize_copy: (Thing) -> void
+        def self?.make: () -> void
+      end
+      class Other = Thing
+    end
+  RBS
+
+  def test_each_kind_of_declaration_is_part_of_the_api
+    names = compare("module Lota\nend\n", EVERY_KIND).added
+
+    assert_equal [
+      "Lota::Named",
+      "Lota::Other",
+      "Lota::Thing",
+      "Lota::Thing extends Lota::Named",
+      "Lota::Thing includes Lota::Named",
+      "Lota::Thing prepends Lota::Named",
+      "Lota::Thing#enlarge",
+      "Lota::Thing#grow",
+      "Lota::Thing#height",
+      "Lota::Thing#height=",
+      "Lota::Thing#width=",
+      "Lota::Thing.count",
+      "Lota::Thing.make",
+      "Lota::_Drawn#draw",
+      "Lota::size",
+    ].sort, names
+  end
+
+  def test_an_include_a_superclass_an_alias_and_a_type_that_change_are_breaks
+    changed = EVERY_KIND.sub("    include Named\n", "").sub("class Thing", "class Thing < String")
+      .sub("alias enlarge grow", "alias enlarge make").sub("size = Integer", "size = String").sub("Other = Thing", "Other = Named")
+    changed = changed.sub("class Other", "module Other")
+
+    assert_equal [
+      "removed Lota::Thing includes Lota::Named",
+      "changed Lota::Other",
+      "changed Lota::Thing",
+      "changed Lota::Thing#enlarge",
+      "changed Lota::size",
+    ], compare(EVERY_KIND, changed).breaks.map { |found| "#{found.how} #{found.name}" }
+  end
 end

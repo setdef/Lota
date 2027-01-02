@@ -16,12 +16,6 @@ ext/lota/extconf.rb:
 ipad/check_app.rb:
   lines: 14
   branches: 8
-tasks/android.rake:
-  lines: 55
-  branches: 8
-tasks/api_diff.rb:
-  lines: 9
-  branches: 19
 tasks/bench.rake:
   lines: 24
   branches: 2
@@ -187,9 +181,6 @@ tasks/reference_love.rb:
 tasks/reference_lovetest.rb:
   lines: 33
   branches: 6
-tasks/release.rb:
-  lines: 107
-  branches: 50
 tasks/reuse_lint.rb:
   lines: 2
   branches: 9
