@@ -19,7 +19,7 @@ class GemCommandTest < Minitest::Test
   STARTERS = "{.github,.githooks,bin,tasks}/**/{*,.*}"
 
   # Nothing on the PATH, and no bundle, as a tool run outside one has.
-  ALONE = { "PATH" => "", "RUBYOPT" => nil, "BUNDLE_GEMFILE" => nil }.freeze
+  ALONE = { "PATH" => "", "RUBYOPT" => CoverageRecorder.rubyopt(nil), "BUNDLE_GEMFILE" => nil }.freeze
 
   def test_it_runs_the_rubygems_of_the_ruby_that_runs_it_with_nothing_on_the_path
     output, status = Open3.capture2e(ALONE, *GemCommand.command("--version"), chdir: ROOT)

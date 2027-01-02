@@ -58,4 +58,8 @@ class ReuseReportTest < Minitest::Test
     assert_equal ["sub/game.rb"], found.missing
     assert_equal ["missing_copyright_info: sub/game.rb"], found.problems
   end
+
+  def test_a_backslash_in_a_name_stays_where_the_tool_writes_slashes
+    assert_equal "sub/a\\b.rb", ReuseLint.slashed("sub/a\\b.rb", nil)
+  end
 end

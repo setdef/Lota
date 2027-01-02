@@ -19,7 +19,8 @@ class SameBinaryScriptTest < Minitest::Test
     in_tree do |root|
       one = write(root, "one")
       output, status = OutsideBundle.new.run do
-        Open3.capture2e({ "PATH" => root }, RbConfig.ruby, File.join(ROOT, "tasks/same_binary.rb"), one, one)
+        environment = { "PATH" => root, "RUBYOPT" => CoverageRecorder.rubyopt(nil) }
+        Open3.capture2e(environment, RbConfig.ruby, File.join(ROOT, "tasks/same_binary.rb"), one, one)
       end
 
       assert_equal 1, status.exitstatus
