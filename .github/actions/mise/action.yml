@@ -3,8 +3,8 @@
 
 # The tools mise.toml pins, through jdx/mise-action, whose installs it
 # caches under a key of mise.toml's hash. Each run still downloads mise
-# itself from GitHub's releases, which mise-action tries five times two
-# seconds apart, and an outage of those downloads lasts longer, so a
+# itself from GitHub's releases, which mise-action tries six times within
+# about a minute, and an outage of those downloads lasts longer, so a
 # failed attempt is tried again a minute later, and then three minutes
 # after that; only the third attempt's failure fails the job.
 #
@@ -25,9 +25,9 @@ runs:
   steps:
     - id: first
       continue-on-error: true
-      uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f # v5.9.1
       with:
-        version: 2026.12.21
+        version: 2027.1.1
         install_args: ${{ inputs.install_args }}
         cache_restore_retry_budget: 60s
 
@@ -39,9 +39,9 @@ runs:
     - id: second
       if: steps.first.outcome == 'failure'
       continue-on-error: true
-      uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f # v5.9.1
       with:
-        version: 2026.12.21
+        version: 2027.1.1
         install_args: ${{ inputs.install_args }}
         cache_restore_retry_budget: 60s
 
@@ -51,9 +51,9 @@ runs:
       run: sleep 180
 
     - if: steps.second.outcome == 'failure'
-      uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      uses: jdx/mise-action@bc30249b41c81d3b2b854c6d75811b645312ae9f # v5.9.1
       with:
-        version: 2026.12.21
+        version: 2027.1.1
         install_args: ${{ inputs.install_args }}
         cache_restore_retry_budget: 60s
 
