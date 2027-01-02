@@ -283,7 +283,8 @@ class RbsParity
       when RBS::AST::Members::MethodDefinition then add_method(methods, member, default)
       when RBS::AST::Members::AttrReader, RBS::AST::Members::AttrWriter, RBS::AST::Members::AttrAccessor
         add_attribute(methods, member, default)
-      when RBS::AST::Members::Include then add_interface(methods, member)
+      when RBS::AST::Members::Include then add_interface(methods, member, :instance)
+      when RBS::AST::Members::Extend then add_interface(methods, member, :singleton)
       when RBS::AST::Members::Alias
         methods[[(member.kind == :singleton) ? :singleton : :instance, member.new_name]] = default
       end
@@ -303,16 +304,27 @@ class RbsParity
     end
   end
 
-  # Including an interface declares its methods on the class, unless the
-  # library's caller defines them.
-  private def add_interface(methods, member)
-    return if !member.name.interface? || @supplied.include?(member.name.to_s.delete_prefix("::"))
+  # Mixing in an interface declares each of its methods, by +kind+: on the
+  # instances of what includes it, and on the module itself that extends
+  # itself with it.
+  private def add_interface(methods, member, kind)
+    interface_methods(member.name).each { |name| methods[[kind, name]] = :public }
+  end
 
-    entry = environment.interface_decls[member.name] or return
-    entry.decl.members.each do |interface_member|
-      next unless interface_member.is_a?(RBS::AST::Members::MethodDefinition)
+  # The names of the methods that the interface +type_name+ has, those of the
+  # interfaces it includes among them. None for an interface whose methods the
+  # library's caller defines, and for what sig/ has no interface of, such as a
+  # module.
+  private def interface_methods(type_name)
+    entry = environment.interface_decls[type_name]
+    return [] if entry.nil? || @supplied.include?(type_name.to_s.delete_prefix("::"))
 
-      methods[[:instance, interface_member.name]] = :public
+    entry.decl.members.flat_map do |member|
+      case member
+      when RBS::AST::Members::Include then interface_methods(member.name)
+      when RBS::AST::Members::Alias then [member.new_name]
+      else [member.name]
+      end
     end
   end
 

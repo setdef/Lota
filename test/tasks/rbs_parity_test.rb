@@ -395,7 +395,7 @@ class RbsParityTest < Minitest::Test
     assert_equal ["RbsParityNotFunctions#add: private in sig/ but public in lib/"], found
   end
 
-  def test_an_interface_declares_its_methods_and_nothing_for_its_other_members
+  def test_an_interface_declares_its_methods_its_aliases_and_those_of_the_interfaces_it_includes
     found = violations(<<~RUBY, <<~RBS)
       module RbsParityIncluding
         def own = 1
@@ -409,6 +409,8 @@ class RbsParityTest < Minitest::Test
         include _RbsParityOther
 
         def own: () -> Integer
+
+        alias mine own
       end
 
       module RbsParityIncluding
@@ -418,7 +420,53 @@ class RbsParityTest < Minitest::Test
       end
     RBS
 
-    assert_empty found
+    assert_equal [
+      "RbsParityIncluding#mine: declared in sig/ but not defined in lib/",
+      "RbsParityIncluding#other: declared in sig/ but not defined in lib/",
+], found
+  end
+
+  def test_an_interface_that_a_module_extends_itself_with_declares_methods_of_the_module
+    found = violations(<<~RUBY, <<~RBS)
+      module RbsParityExtending
+        def self.own = 1
+      end
+    RUBY
+      interface _RbsParityExtension
+        def own: () -> Integer
+
+        def other: () -> Integer
+      end
+
+      module RbsParityExtending
+        extend _RbsParityExtension
+      end
+    RBS
+
+    assert_equal ["RbsParityExtending.other: declared in sig/ but not defined in lib/"], found
+  end
+
+  def test_what_the_librarys_caller_supplies_is_not_missing_from_an_interface_that_includes_it
+    found = violations("module RbsParityHost\nend\n", <<~RBS, supplied: ["_RbsParityHooks"])
+      interface _RbsParityHooks
+        def update: (?) -> void
+      end
+
+      interface _RbsParityDrawn
+        def draw: () -> void
+      end
+
+      interface _RbsParityHosted
+        include _RbsParityHooks
+        include _RbsParityDrawn
+      end
+
+      module RbsParityHost
+        include _RbsParityHosted
+      end
+    RBS
+
+    assert_equal ["RbsParityHost#draw: declared in sig/ but not defined in lib/"], found
   end
 
   # What rake rbs:parity runs: the lib dirs are put on the load path, and
