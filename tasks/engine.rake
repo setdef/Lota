@@ -60,34 +60,29 @@ LINUX_SOURCES = "vendor/sources/linux"
 LINUX_BUILD = LinuxBuild.new(makefile: "vendor/love-appimage-source/Makefile", sources: LINUX_SOURCES,
   root: "tmp/dependencies")
 
-if ENGINE_PLATFORM == "linux"
-  # Built again when the Makefile or the recipe changes, or when the stamp
-  # is gone, as after rm -rf tmp.
-  file LINUX_BUILD.dependencies_stamp => [LINUX_BUILD.makefile, "tasks/linux_build.rb"] do
-    LINUX_BUILD.dependencies
-  rescue LinuxBuild::Failure => e
-    abort "❌ #{e.message}"
-  end
-end
-
 # On Windows, tasks/windows_build.rb builds them from each release's source,
 # as rake sources:fetch downloaded it.
 WINDOWS_BUILD = WindowsBuild.new(sources: WindowsBuild::SOURCES, root: "tmp/dependencies")
 
-if ENGINE_PLATFORM == "windows"
-  file WINDOWS_BUILD.dependencies_stamp => ["tasks/windows_build.rb"] do
-    WINDOWS_BUILD.dependencies
-  rescue WindowsBuild::Failure => e
-    abort "❌ #{e.message}"
-  end
+# What builds LÖVE's dependencies on each platform where Lota builds them,
+# and the files that have them built again when they change, or when the
+# stamp is gone, as after rm -rf tmp.
+DEPENDENCY_BUILDS = {
+  "linux" => [LINUX_BUILD, [LINUX_BUILD.makefile, "tasks/linux_build.rb"]],
+  "windows" => [WINDOWS_BUILD, ["tasks/windows_build.rb"]],
+}.slice(ENGINE_PLATFORM).freeze
+
+def build_dependencies(build)
+  build.dependencies
+rescue LinuxBuild::Failure, WindowsBuild::Failure => e
+  abort "❌ #{e.message}"
 end
+
+DEPENDENCY_BUILDS.each_value { |build, recipe| file(build.dependencies_stamp => recipe) { build_dependencies(build) } }
 
 # What the engine build waits for on each platform: the stamp of LÖVE's
 # dependencies where Lota builds them, and nothing on macOS.
-DEPENDENCIES_STAMPS = {
-  "linux" => [LINUX_BUILD.dependencies_stamp],
-  "windows" => [WINDOWS_BUILD.dependencies_stamp],
-}.fetch(ENGINE_PLATFORM, []).freeze
+DEPENDENCIES_STAMPS = DEPENDENCY_BUILDS.values.map { |build, _| build.dependencies_stamp }.freeze
 
 desc "Build LÖVE's Linux or Windows dependencies into tmp/dependencies, from what sources:fetch downloaded"
 task dependencies: DEPENDENCIES_STAMPS

@@ -28,6 +28,7 @@ module WindowsExcluded
     "test/native/bundle_test.rb" => "it reads rpaths and dynamic symbols, which Windows has none of; " \
       "the closure and load checks read the extension's DLLs instead",
     "test/tasks/apt_packages_test.rb" => "it runs bin/apt-packages, #{NO_SHEBANG}",
+    "test/tasks/build_tasks_test.rb" => "it loads Lota's Rake tasks, which need #{NO_BUNDLE}",
     "test/tasks/coreaudio_patch_test.rb" => "it applies a patch with #{NO_PATCH}",
     "test/tasks/licensing_bundle_test.rb" => "it asks Xcode for the files Apple's compiler read",
     "test/tasks/linux_build_test.rb" => "it builds Linux's libraries with make, which the tests' PATH has none of",
