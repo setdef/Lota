@@ -64,16 +64,117 @@ class ReleaseSourceGemTest < Minitest::Test
     end
   end
 
+  # A clone that has +files+, a Hash of each path to what it holds, in place
+  # of its own.
+  def changed_clone(root, files)
+    clone = clone(File.join(root, "clone"))
+    files.each { |path, content| write(clone, path, content) }
+    clone
+  end
+
+  # What add_source_gem refuses in +repository+, and lists no gem.
+  def refusal_of_the_source_gem(repository, root)
+    dir = release(root)
+    error = assert_raises(Release::Refusal) { repository.add_source_gem(dir) }
+    refute_includes File.read(File.join(dir, "SHA256SUMS")), "lota-0.4.0.gem"
+    error.message
+  end
+
+  def test_add_source_gem_says_why_the_gem_could_not_be_built
+    in_tree do |root|
+      repository = Release.new(root: changed_clone(root, "lota.gemspec" => "raise \"no gemspec today\"\n"))
+
+      said = refusal_of_the_source_gem(repository, root)
+
+      assert_includes said, "building lota-0.4.0.gem failed:\n"
+      assert_includes said, "no gemspec today"
+    end
+  end
+
+  # A gemspec of a gem named +name+, with +files+.
+  def gemspec(name, files: [])
+    <<~RUBY
+      Gem::Specification.new do |s|
+        s.name = #{name.inspect}
+        s.version = "0.4.0"
+        s.summary = "A test gem."
+        s.authors = ["Test"]
+        s.files = #{files.inspect}
+      end
+    RUBY
+  end
+
+  def test_add_source_gem_refuses_a_gem_of_another_name
+    in_tree do |root|
+      repository = Release.new(root: changed_clone(root, "lota.gemspec" => gemspec("other")))
+
+      assert_equal "lota-0.4.0.gem holds other 0.4.0 ruby, not lota 0.4.0 ruby",
+        refusal_of_the_source_gem(repository, root)
+    end
+  end
+
+  # A gem with no extension installs on any computer, with no make.
   def test_add_source_gem_refuses_a_gem_that_would_install_on_this_computer
     in_tree do |root|
-      repository = Release.new(root: clone(File.join(root, "clone")))
-      File.write(File.join(root, "clone/ext/lota/extconf.rb"), "File.write(\"Makefile\", \"all:\\ninstall:\\n\")\n")
-      dir = release(root)
+      repository = Release.new(root: changed_clone(root, "lota.gemspec" => gemspec("lota")))
 
-      error = assert_raises(Release::Refusal) { repository.add_source_gem(dir) }
+      assert_equal "lota-0.4.0.gem installed here; a source gem must stop and name the precompiled gems",
+        refusal_of_the_source_gem(repository, root)
+    end
+  end
 
-      assert_match(/installed/, error.message)
-      refute_includes File.read(File.join(dir, "SHA256SUMS")), "lota-0.4.0.gem"
+  def test_add_source_gem_refuses_a_gem_that_does_not_carry_the_pin
+    in_tree do |root|
+      clone = changed_clone(root, "lota.gemspec" => gemspec("lota"))
+      repository = Release.new(root: clone)
+      repository.define_singleton_method(:build_source_gem) do |path|
+        Dir.chdir(clone) do
+          Gem::DefaultUserInteraction.use_ui(Gem::SilentUI.new) do
+            Gem::Package.build(Gem::Specification.load("lota.gemspec"), true, false, path)
+          end
+        end
+      end
+
+      assert_equal "lota-0.4.0.gem does not carry the pin ext/lota/phone/engines.txt wrote",
+        refusal_of_the_source_gem(repository, root)
+    end
+  end
+
+  def test_add_source_gem_refuses_a_gem_that_stops_without_its_message
+    in_tree do |root|
+      repository = Release.new(root: changed_clone(root, "ext/lota/extconf.rb" => "abort \"something else\"\n"))
+
+      said = refusal_of_the_source_gem(repository, root)
+
+      assert_includes said, "lota-0.4.0.gem did not stop with its message:\n"
+      assert_includes said, "something else"
+    end
+  end
+
+  # Notes each run outside the bundle.
+  class Outside < OutsideBundle
+    attr_reader :runs
+
+    def initialize
+      super
+      @runs = 0
+    end
+
+    def run
+      @runs += 1
+      super
+    end
+  end
+
+  # The bundle that rake runs in would hold the gem's build and install to
+  # the gems in it.
+  def test_add_source_gem_builds_and_installs_outside_rakes_bundle
+    in_tree do |root|
+      outside = Outside.new
+
+      Release.new(root: clone(File.join(root, "clone")), outside:).add_source_gem(release(root))
+
+      assert_equal 2, outside.runs
     end
   end
 end

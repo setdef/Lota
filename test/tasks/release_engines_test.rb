@@ -236,4 +236,76 @@ class ReleaseEnginesTest < Minitest::Test
       refute_path_exists File.join(root, "ext/lota/phone/engines.txt")
     end
   end
+  # A SHA256SUMS, or a pin, that is no such thing.
+  NOT_SUMS = "not a checksum\n"
+  SAID = "\"not a checksum\" is not a line of SHA256SUMS"
+
+  def assert_refused(message, &)
+    error = assert_raises(Release::Refusal, &)
+
+    assert_equal message, error.message
+  end
+
+  def test_pin_published_engines_refuses_what_is_not_a_sha256sums
+    in_tree do |root|
+      assert_refused(SAID) { Release.new(root:).pin_published_engines("v0.4.0", NOT_SUMS) }
+    end
+  end
+
+  def test_the_pinned_release_of_a_pin_that_is_no_pin_is_refused
+    in_tree do |root|
+      write(root, "ext/lota/phone/engines.txt", NOT_SUMS)
+
+      assert_refused(SAID) { Release.new(root:).pinned_release }
+    end
+  end
+
+  def test_add_engines_refuses_a_release_whose_sha256sums_is_none
+    in_tree do |root|
+      release = assembled(root)
+      write(root, "release/SHA256SUMS", NOT_SUMS)
+
+      assert_refused(SAID) { Release.new(root:).add_engines(release, engines(root)) }
+
+      assert_equal (GEMS + ["SHA256SUMS"]).sort, Dir.children(release).sort
+    end
+  end
+
+  def test_add_engines_refuses_an_engine_the_release_holds_or_lists_already
+    in_tree do |root|
+      release = assembled(root)
+      write(root, "release/#{ASSETS.first}", "earlier")
+      File.write(File.join(release, "SHA256SUMS"), sums(ASSETS.drop(1).take(1)), mode: "a")
+
+      assert_refused("#{release} already holds #{ASSETS.take(2).join(', ')}") do
+        Release.new(root:).add_engines(release, engines(root))
+      end
+
+      assert_equal "earlier", File.read(File.join(release, ASSETS.first))
+    end
+  end
+
+  # A tree whose version file states 0.4.0.
+  def versioned(root)
+    write(root, "lib/lota/version.rb", "module Lota\n  VERSION = \"0.4.0\"\nend\n")
+    root
+  end
+
+  def test_add_source_gem_refuses_a_release_that_holds_it_already
+    in_tree do |root|
+      release = assembled(versioned(root))
+      write(root, "release/lota-0.4.0.gem", "earlier")
+
+      assert_refused("#{release} already holds lota-0.4.0.gem") { Release.new(root:).add_source_gem(release) }
+    end
+  end
+
+  def test_add_source_gem_refuses_a_release_whose_sha256sums_is_none
+    in_tree do |root|
+      release = assembled(versioned(root))
+      write(root, "release/SHA256SUMS", NOT_SUMS)
+
+      assert_refused(SAID) { Release.new(root:).add_source_gem(release) }
+    end
+  end
 end

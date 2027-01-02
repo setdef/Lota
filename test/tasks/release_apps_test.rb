@@ -137,7 +137,7 @@ class ReleaseAppsTest < Minitest::Test
         Release.new(root:).add_apps(assembled(root), artifacts(root), PLATFORMS + ["x86_64-linux-musl"])
       end
 
-      assert_match(/x86_64-linux-musl/, error.message)
+      assert_equal "Lota builds no app for x86_64-linux-musl", error.message
     end
   end
 
@@ -157,5 +157,17 @@ class ReleaseAppsTest < Minitest::Test
   # extension, so its test checks the fuser's.
   def test_the_apps_are_lotas_app_and_the_fuser
     assert_equal({ "player" => PlayerApp::NAME, "fuser" => "Lota Fuser" }, Release::APPS)
+  end
+
+  def test_add_apps_refuses_a_release_whose_sha256sums_is_none
+    in_tree do |root|
+      release = assembled(root)
+      write(root, "release/SHA256SUMS", "not a checksum\n")
+
+      error = assert_raises(Release::Refusal) { Release.new(root:).add_apps(release, artifacts(root), PLATFORMS) }
+
+      assert_equal "\"not a checksum\" is not a line of SHA256SUMS", error.message
+      assert_equal (GEMS + ["SHA256SUMS"]).sort, Dir.children(release).sort
+    end
   end
 end

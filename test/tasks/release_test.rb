@@ -6,6 +6,7 @@
 #++
 
 require_relative "tree_helper"
+require_relative "../replaced_method"
 require_relative "../../tasks/release"
 require "digest"
 require "open3"
@@ -16,6 +17,7 @@ require "stringio"
 # real git repository, and assembles real gems built by RubyGems.
 class ReleaseTest < Minitest::Test
   include TreeHelper
+  include ReplacedMethod
 
   # Bundler's `release` task tags, pushes, and pushes the gem to RubyGems.
   # Only a dry run (-n), which runs nothing, may ask rake for it here.
@@ -145,6 +147,16 @@ class ReleaseTest < Minitest::Test
 
       assert_equal "v0.1.0", release.previous(tagged)
       assert_equal "v0.2.0", release.previous(commit(root, "feat: after"))
+    end
+  end
+
+  def test_the_newest_release_is_the_highest_version_not_the_last_by_its_letters
+    in_tree do |root|
+      repository(root)
+      tag(root, "v0.9.0")
+      tag(root, "v0.10.0")
+
+      assert_equal "v0.10.0", Release.new(root:).previous(commit(root, "feat: after"))
     end
   end
 
@@ -340,6 +352,59 @@ class ReleaseTest < Minitest::Test
 
       error = assert_raises(Release::Refusal) { Release.new(root:).assemble(dir, ["arm64-darwin"]) }
       assert_equal "lota-0.2.0-arm64-darwin.gem holds lota 0.1.0 arm64-darwin, not lota 0.2.0 arm64-darwin", error.message
+    end
+  end
+
+  def test_a_commit_that_git_cannot_find_is_refused_with_what_git_said
+    in_tree do |root|
+      repository(root)
+
+      error = assert_raises(Release::Refusal) { Release.new(root:).commit("no-such") }
+
+      assert_includes error.message, "git rev-parse --verify no-such^{commit} failed:\n"
+      assert_includes error.message, "fatal"
+    end
+  end
+
+  def test_export_refuses_when_git_cannot_read_the_files
+    in_tree do |root|
+      repository(root)
+      failed = Data.define(:success?).new(false)
+
+      error = replacing(Open3, :capture2, -> (*, **) { ["", failed] }) do
+        assert_raises(Release::Refusal) { Release.new(root:).export("HEAD", "lib", File.join(root, "out")) }
+      end
+
+      assert_equal "git cat-file --batch failed in #{root}", error.message
+    end
+  end
+
+  def test_a_fetch_of_tags_that_takes_too_long_is_ended_and_refused
+    in_tree do |root|
+      _, release = without_tags(root)
+      ended = []
+      child = Object.new
+      child.define_singleton_method(:finish_by) { |_| false }
+      child.define_singleton_method(:end_group) { ended << true }
+
+      error = replacing(Gate::Child, :new, -> (*, **) { child }) do
+        assert_raises(Release::Refusal) do
+          release.fetch_release_tags("HEAD", url: "elsewhere", err: StringIO.new, limit: 9)
+        end
+      end
+
+      assert_includes error.message, "(it took more than 9 seconds); run git fetch --tags elsewhere"
+      assert_equal [true], ended
+    end
+  end
+
+  def test_a_fetch_of_tags_that_cannot_start_says_why
+    in_tree do |root|
+      _, release = without_tags(root)
+
+      replacing(Gate::Child, :new, -> (*, **) { raise Errno::ENOENT, "git" }) do
+        assert_raises(Errno::ENOENT) { release.fetch_release_tags("HEAD", err: StringIO.new) }
+      end
     end
   end
 end
