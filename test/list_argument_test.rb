@@ -6,6 +6,7 @@
 #++
 
 require_relative "test_helper"
+require "lota/argument_count"
 require "lota/list_argument"
 
 module Lota
